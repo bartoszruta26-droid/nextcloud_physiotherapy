@@ -143,6 +143,10 @@ static void details(GtkWidget*,gpointer p){
         gtk_widget_show_all(scroll);gtk_dialog_run(GTK_DIALOG(dlg));gtk_widget_destroy(dlg);
     }catch(const std::exception& e){status(u,e.what());}
 }
+static void row_activated(GtkTreeView* view,GtkTreePath* path,GtkTreeViewColumn*,gpointer p){
+    gtk_tree_selection_select_path(gtk_tree_view_get_selection(view),path);details(nullptr,p);
+}
+static void clear_search(GtkWidget*,gpointer p){auto u=static_cast<Ui*>(p);gtk_entry_set_text(GTK_ENTRY(u->search),"");gtk_widget_grab_focus(u->search);}
 static void edit_order(GtkWidget*,gpointer p){
     auto u=static_cast<Ui*>(p);
     try{
@@ -235,7 +239,9 @@ int main(int argc,char** argv){
         Ui u;auto win=gtk_window_new(GTK_WINDOW_TOPLEVEL);u.win=win;gtk_window_set_title(GTK_WINDOW(win),"Physiotherapy");gtk_window_set_default_size(GTK_WINDOW(win),760,540);
         auto box=gtk_box_new(GTK_ORIENTATION_VERTICAL,8);gtk_container_set_border_width(GTK_CONTAINER(box),12);gtk_container_add(GTK_CONTAINER(win),box);
         u.kind=gtk_combo_box_text_new();gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(u.kind),"Ćwiczenia");gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(u.kind),"Konspekty");gtk_combo_box_set_active(GTK_COMBO_BOX(u.kind),0);gtk_box_pack_start(GTK_BOX(box),u.kind,FALSE,FALSE,0);
-        u.search=gtk_entry_new();gtk_entry_set_placeholder_text(GTK_ENTRY(u.search),"Szukaj");gtk_box_pack_start(GTK_BOX(box),u.search,FALSE,FALSE,0);
+        auto searchbar=gtk_box_new(GTK_ORIENTATION_HORIZONTAL,6);gtk_box_pack_start(GTK_BOX(box),searchbar,FALSE,FALSE,0);
+        u.search=gtk_entry_new();gtk_entry_set_placeholder_text(GTK_ENTRY(u.search),"Szukaj");gtk_box_pack_start(GTK_BOX(searchbar),u.search,TRUE,TRUE,0);
+        auto clear=gtk_button_new_with_label("Wyczyść");gtk_box_pack_start(GTK_BOX(searchbar),clear,FALSE,FALSE,0);g_signal_connect(clear,"clicked",G_CALLBACK(clear_search),&u);
         u.store=gtk_list_store_new(3,G_TYPE_STRING,G_TYPE_STRING,G_TYPE_STRING);u.view=gtk_tree_view_new_with_model(GTK_TREE_MODEL(u.store));g_object_unref(u.store);
         gtk_tree_view_insert_column_with_attributes(GTK_TREE_VIEW(u.view),-1,"Nazwa",gtk_cell_renderer_text_new(),"text",0,nullptr);
         gtk_tree_view_insert_column_with_attributes(GTK_TREE_VIEW(u.view),-1,"Kategoria",gtk_cell_renderer_text_new(),"text",1,nullptr);
@@ -248,6 +254,7 @@ int main(int argc,char** argv){
         for(auto b:{button,plan,rename,remove,preview,dose,order})gtk_box_pack_start(GTK_BOX(actions),b,FALSE,FALSE,0);
         auto selection=gtk_tree_view_get_selection(GTK_TREE_VIEW(u.view));gtk_tree_selection_set_mode(selection,GTK_SELECTION_SINGLE);
         g_signal_connect(selection,"changed",G_CALLBACK(selection_changed),&u);
+        g_signal_connect(u.view,"row-activated",G_CALLBACK(row_activated),&u);
         u.status=gtk_label_new("");gtk_box_pack_start(GTK_BOX(box),u.status,FALSE,FALSE,0);
         g_signal_connect(win,"destroy",G_CALLBACK(gtk_main_quit),nullptr);g_signal_connect(u.kind,"changed",G_CALLBACK(changed),&u);g_signal_connect(u.search,"changed",G_CALLBACK(changed),&u);
         g_signal_connect(button,"clicked",G_CALLBACK(add),&u);g_signal_connect(plan,"clicked",G_CALLBACK(new_plan),&u);g_signal_connect(rename,"clicked",G_CALLBACK(rename_record),&u);g_signal_connect(remove,"clicked",G_CALLBACK(delete_record),&u);g_signal_connect(preview,"clicked",G_CALLBACK(details),&u);g_signal_connect(dose,"clicked",G_CALLBACK(edit_dose),&u);g_signal_connect(order,"clicked",G_CALLBACK(edit_order),&u);
