@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');
+const {format}=require('../js/plan-text.js');
+const plan={id:'synthetic-id',revision:42,title:'Konspekt próbny',description:'Opis testowy',items:[{title:'A',section:'Rozgrzewka',instructions:'Instrukcja A',precautions:'Uwaga A',equipment:'Piłka',notes:'Notatka A',sets:2,repetitions:0,durationSeconds:5,restSeconds:3},{title:'B'},{title:'A'}]};
+const snapshot=JSON.stringify(plan),out=format(plan);
+assert.ok(out.startsWith('Konspekt próbny\nOpis: Opis testowy\n'));
+assert.ok(out.includes('1. A\nSekcja: Rozgrzewka'));
+assert.ok(out.includes('Instrukcja: Instrukcja A'));
+assert.ok(out.includes('Środki ostrożności: Uwaga A'));
+assert.ok(out.includes('Sprzęt: Piłka\nUwagi: Notatka A'));
+assert.ok(out.includes('Serie: 2\nPowtórzenia: 0\nCzas (s): 5\nPrzerwa (s): 3'));
+assert.ok(out.indexOf('1. A')<out.indexOf('2. B')&&out.indexOf('2. B')<out.indexOf('3. A'));
+assert.ok(!out.includes('synthetic-id')&&!out.includes('42'));
+assert.equal(JSON.stringify(plan),snapshot);
+assert.equal(format({title:'X',items:[{title:'Y',sets:'2',durationSeconds:-1}]}),'X\n\n1. Y\n');
+for(const invalid of [null,{title:'',items:[]},{title:'X',items:[]},{title:'X',items:[{}]},{title:'X',items:Array(101).fill({title:'Y'})}])assert.throws(()=>format(invalid));
+console.log('Plain-text plan export regressions OK');
