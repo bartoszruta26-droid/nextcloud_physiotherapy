@@ -36,7 +36,10 @@ script('nextcloud_physiotherapy','session-timer');
  <label>Odnośnik do materiału (tekst)<input name="mediaReference" maxlength="1000"></label>
  <div><button type="submit" class="primary">Zapisz</button><button type="reset">Wyczyść</button></div>
  </form></details>
- <p id="physio-catalogue-count" role="status"></p><button id="physio-catalogue-prev" type="button" disabled>Poprzednia</button><button id="physio-catalogue-next" type="button" disabled>Następna</button><section id="physio-list" aria-label="Ćwiczenia"></section>
+ <p id="physio-catalogue-count" role="status"></p><nav aria-label="Strony katalogu ćwiczeń">
+  <button id="physio-catalogue-prev" type="button" aria-controls="physio-list physio-catalogue-count" disabled>Poprzednia</button>
+  <button id="physio-catalogue-next" type="button" aria-controls="physio-list physio-catalogue-count" disabled>Następna</button>
+ </nav><section id="physio-list" aria-label="Ćwiczenia"></section>
  <details><summary>Import z Free Exercise DB (JSON)</summary><p>Wybierz lokalny plik JSON z danymi ćwiczeń. Zdjęcia nie są importowane; zweryfikuj instrukcje przed użyciem.</p>
  <input id="physio-import-file" type="file" accept=".json,application/json"><p id="physio-import-status" role="status"></p><div id="physio-import-preview"></div><button id="physio-import-save" type="button" disabled>Importuj zaznaczone</button></details>
  <section id="physio-plans"><h2>Konspekty prywatne</h2><p id="physio-plan-status" role="status"></p>
