@@ -109,6 +109,21 @@ int main(){
         require(long_title["title"]==polish);
         require(c.query("exercises",polish).size()==1);
         require(c.remove("exercises",long_title["id"].get<std::string>()));
+        // Existing libraries from the earlier byte-limit implementation stay readable.
+        const auto pre_legacy=read_file();
+        auto legacy=physio::Json::parse(pre_legacy);
+        const auto legacy_id=legacy["exercises"][0]["id"].get<std::string>();
+        const std::string legacy_title(200,'L');
+        legacy["exercises"][0]["title"]=legacy_title;
+        std::ofstream(p)<<legacy.dump();
+        physio::Library legacy_library(p);
+        require(legacy_library.query("exercises",legacy_title).size()==1);
+        const auto another=legacy_library.add("Synthetic new entry","fitness");
+        require(legacy_library.query("exercises",legacy_title).size()==1);
+        require(legacy_library.remove("exercises",another["id"].get<std::string>()));
+        const auto renamed=legacy_library.rename("exercises",legacy_id,"Shorter title");
+        require(renamed["title"]=="Shorter title");
+        std::ofstream(p)<<pre_legacy;
         std::ofstream(p)<<"invalid";rejected=false;try{c.query();}catch(const std::exception&){rejected=true;}require(rejected);
         fs::remove_all(path);std::cout<<"Native library OK\n";return 0;
     }catch(const std::exception& e){fs::remove_all(path);std::cerr<<e.what()<<'\n';return 1;}
