@@ -30,3 +30,7 @@ assert.equal(group([geo(0,0),geo(1,2,{x00280030:'0.5\\0.6'})]).groups[0].geometr
 assert.equal(group([geo(0,0),geo(1,2,{x00280008:'2'})]).groups[0].geometry,null);
 assert.equal(spatialOrder([geo(0,0)]),null);
 console.log('DICOM series index and spatial order tests OK');
+
+const {geometry}=require('../apps/nextcloud_dicomplus/js/series-index.js');
+const animal={string:k=>k==='x00102210'?'QUADRUPED':undefined};
+assert.equal(geometry(animal),null);

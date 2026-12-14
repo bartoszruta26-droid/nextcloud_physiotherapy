@@ -6,3 +6,5 @@
 #dicom-multi-grid[data-expanded]{grid-template-columns:1fr}#dicom-multi-grid[data-expanded] .dv-panel{display:none}#dicom-multi-grid[data-expanded="1"] .dv-panel:nth-child(1),#dicom-multi-grid[data-expanded="2"] .dv-panel:nth-child(2),#dicom-multi-grid[data-expanded="3"] .dv-panel:nth-child(3),#dicom-multi-grid[data-expanded="4"] .dv-panel:nth-child(4){display:block;grid-column:1/-1}#dicom-multi-grid[data-expanded] .dv-surface{height:clamp(240px,65vh,900px)}
 
 .dv-controls input[type=number]{width:100px}.dv-layer{max-width:none;transform-origin:center}.dv-surface{touch-action:pan-y}
+
+.dv-surface{position:relative}.dv-orientation{position:absolute;z-index:2;color:#fff;background:rgba(0,0,0,.7);font-weight:bold;font-size:12px;padding:2px 4px;pointer-events:none}.dv-orientation:empty{display:none}.dv-orientation-left{left:4px;top:50%;transform:translateY(-50%)}.dv-orientation-right{right:4px;top:50%;transform:translateY(-50%)}.dv-orientation-top{top:4px;left:50%;transform:translateX(-50%)}.dv-orientation-bottom{bottom:4px;left:50%;transform:translateX(-50%)}

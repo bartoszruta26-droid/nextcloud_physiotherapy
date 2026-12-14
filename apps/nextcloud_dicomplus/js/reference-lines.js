@@ -12,6 +12,14 @@
   const n=cross(x,y),length=Math.hypot(...n);
   return {x,y,n:n.map(v=>v/length),g};
  }
+ function direction(v){
+  const axes=[['R','L'],['A','P'],['I','S']];
+  return v.map((x,i)=>({x,i})).filter(({x})=>Math.abs(x)>0.0001).sort((a,b)=>Math.abs(b.x)-Math.abs(a.x)||a.i-b.i).map(({x,i})=>axes[i][x>0?1:0]).join('');
+ }
+ function orientationLabels(g){
+  const b=basis(g);if(!b)return null;
+  return {left:direction(b.x.map(v=>-v)),right:direction(b.x),top:direction(b.y.map(v=>-v)),bottom:direction(b.y)};
+ }
  function planeName(g){
   const b=basis(g);if(!b)return 'Płaszczyzna nieustalona';
   const n=b.n.map(Math.abs),i=n.indexOf(Math.max(...n));
@@ -62,5 +70,26 @@
   for(let i=0;i<offsets.length;i++){const d=Math.abs(p-offsets[i]);if(d<distance){index=i;distance=d;}}
   return {index,distance};
  }
- const api={intersection,planeName,imagePoint,nearestPlane};if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioDicomReference=api;
+ // Clip the target-plane intersection to the finite source image footprint.
+ function footprintIntersection(source,target){
+  const r=intersection(source,target);if(!r.line)return r;
+  const s=basis(source.geometry),t=basis(target.geometry);
+  function sourceCoordinates(p){
+   const world=t.g.position.map((v,i)=>v+(p[0]-0.5)*t.g.spacing[1]*t.x[i]+(p[1]-0.5)*t.g.spacing[0]*t.y[i]);
+   const delta=sub(world,s.g.position),xx=dot(s.x,s.x),yy=dot(s.y,s.y),xy=dot(s.x,s.y),det=xx*yy-xy*xy;
+   const a=dot(delta,s.x),b=dot(delta,s.y);
+   return [(a*yy-b*xy)/det/s.g.spacing[1]+0.5,(b*xx-a*xy)/det/s.g.spacing[0]+0.5];
+  }
+  const [a,b]=r.line,pa=sourceCoordinates(a),pb=sourceCoordinates(b);let lo=0,hi=1;
+  for(let i=0;i<2;i++){
+   const max=i===0?s.g.cols:s.g.rows,d=pb[i]-pa[i];
+   if(!Number.isFinite(pa[i])||!Number.isFinite(pb[i]))return {reason:'geometry'};
+   if(Math.abs(d)<1e-10){if(pa[i]<-1e-7||pa[i]>max+1e-7)return {reason:'footprint'};continue;}
+   const q0=-pa[i]/d,q1=(max-pa[i])/d;
+   lo=Math.max(lo,Math.min(q0,q1));hi=Math.min(hi,Math.max(q0,q1));
+   if(hi-lo<1e-9)return {reason:'footprint'};
+  }
+  return {line:[lo,hi].map(k=>a.map((v,i)=>v+(b[i]-v)*k))};
+ }
+ const api={intersection,footprintIntersection,orientationLabels,planeName,imagePoint,nearestPlane};if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioDicomReference=api;
 })(globalThis);

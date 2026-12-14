@@ -16,7 +16,8 @@
  function geometry(ds){
   const orientation=vector(ds.string('x00200037'),6),position=vector(ds.string('x00200032'),3),spacing=vector(ds.string('x00280030'),2),frame=ds.string('x00200052');
   const rows=ds.uint16?.('x00280010'),cols=ds.uint16?.('x00280011');
-  const frames=ds.string('x00280008');
+  const frames=ds.string('x00280008'),anatomy=ds.string('x00102210');
+  if(anatomy!==undefined&&anatomy!==''&&anatomy!=='BIPED')return null;
   if(!orientation||!position||!spacing||spacing.some(x=>x<=0)||!uid(frame)||!Number.isInteger(rows)||rows<=0||!Number.isInteger(cols)||cols<=0||(frames!==undefined&&frames!=='1'))return null;
   const row=orientation.slice(0,3),col=orientation.slice(3);
   if(Math.abs(norm(row)-1)>0.001||Math.abs(norm(col)-1)>0.001||Math.abs(dot(row,col))>0.001)return null;
