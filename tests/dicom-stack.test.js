@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {state,target}=require('../apps/nextcloud_dicomplus/js/stack-navigation.js');
+const {state,target,keyboardCommand}=require('../apps/nextcloud_dicomplus/js/stack-navigation.js');
 assert.deepEqual(state(0,0),{value:0,max:1,previous:false,next:false});
 assert.deepEqual(state(0,3),{value:1,max:3,previous:false,next:true});
 assert.deepEqual(state(2,3),{value:3,max:3,previous:true,next:false});
@@ -12,4 +12,16 @@ assert.equal(target(0,3,2),2);
 assert.equal(target(0,3,3),null);
 assert.equal(target(0,3,1.5),null);
 assert.throws(()=>state(1,0));assert.throws(()=>state(3,3));
+assert.equal(keyboardCommand('ArrowRight'),'next');
+assert.equal(keyboardCommand('ArrowLeft'),'previous');
+assert.equal(keyboardCommand('PageDown'),'next');
+assert.equal(keyboardCommand('PageUp'),'previous');
+assert.equal(keyboardCommand('Home'),'first');
+assert.equal(keyboardCommand('End'),'last');
+assert.equal(keyboardCommand('Tab'),null);
+for(const modifier of ['altKey','ctrlKey','metaKey','shiftKey','isComposing']){
+ assert.equal(keyboardCommand('PageDown',{[modifier]:true}),null);
+}
+assert.equal(target(2,3,keyboardCommand('PageDown')),null);
+assert.equal(target(0,3,keyboardCommand('PageUp')),null);
 console.log('DICOM stack navigation tests OK');

@@ -116,7 +116,14 @@
  });
  for(const field of [center,width])field.addEventListener('change',()=>{cine.stop();windowChoice.value='manual';draw();});
  zoom.addEventListener('input',()=>{cine.stop();if(image)setScale(Number(zoom.value));});
- viewport.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();go(e.key==='ArrowRight'?'next':'previous');}else if(e.key==='Home'||e.key==='End'){e.preventDefault();go(e.key==='Home'?'first':'last');}else if(e.key==='+'||e.key==='-'){e.preventDefault();cine.stop();if(image)setScale(scale*(e.key==='+'?1.2:1/1.2));}});
+ viewport.addEventListener('keydown',e=>{
+  if(e.target!==viewport||e.defaultPrevented)return;
+  const command=PhysioDicomStack.keyboardCommand(e.key,e);
+  if(command!==null){e.preventDefault();go(command);}
+  else if(!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.isComposing&&(e.key==='+'||e.key==='-')){
+   e.preventDefault();cine.stop();if(image)setScale(scale*(e.key==='+'?1.2:1/1.2));
+  }
+ });
  viewport.addEventListener('pointerdown',e=>{if(!image||e.button!==0)return;cine.stop();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:viewport.scrollLeft,top:viewport.scrollTop};viewport.setPointerCapture(e.pointerId);});
  viewport.addEventListener('pointermove',e=>{if(drag?.id===e.pointerId){viewport.scrollLeft=drag.left+drag.x-e.clientX;viewport.scrollTop=drag.top+drag.y-e.clientY;}});
  const end=e=>{if(drag?.id===e.pointerId)drag=null;};for(const name of ['pointerup','pointercancel','lostpointercapture'])viewport.addEventListener(name,end);
