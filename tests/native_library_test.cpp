@@ -6,7 +6,8 @@
 #include <unistd.h>
 #include <cstdlib>
 namespace fs=std::filesystem;
-void require(bool b){if(!b)throw std::runtime_error("Test assertion failed");}
+void require_at(bool b,const char* expression,int line){if(!b)throw std::runtime_error(std::string("Test assertion failed at line ")+std::to_string(line)+": "+expression);}
+#define require(expr) require_at((expr),#expr,__LINE__)
 int main(){
     char path[]="/tmp/physio-native-test-XXXXXX";if(!mkdtemp(path))return 1;
     auto p=fs::path(path)/"library.json";

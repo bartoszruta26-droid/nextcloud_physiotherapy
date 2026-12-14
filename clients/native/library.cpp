@@ -28,7 +28,7 @@ using Statement=std::unique_ptr<sqlite3_stmt,decltype(&sqlite3_finalize)>;
 void check(int rc,sqlite3* db){if(rc!=SQLITE_OK)throw std::runtime_error(sqlite3_errmsg(db));}
 Statement prepare(sqlite3* db,const char* sql){sqlite3_stmt* s=nullptr;check(sqlite3_prepare_v2(db,sql,-1,&s,nullptr),db);return Statement(s,sqlite3_finalize);}
 void exec(sqlite3* db,const char* sql){check(sqlite3_exec(db,sql,nullptr,nullptr,nullptr),db);}
-void bind(sqlite3* db,sqlite3_stmt* s,int index,const std::string& v){check(sqlite3_bind_text(s,index,v.c_str(),static_cast<int>(v.size()),SQLITE_TRANSIENT),db);}
+void bind_text(sqlite3* db,sqlite3_stmt* s,int index,const std::string& v){check(sqlite3_bind_text(s,index,v.c_str(),static_cast<int>(v.size()),SQLITE_TRANSIENT),db);}
 bool category(const std::string& s){return s=="gymnastics"||s=="fitness"||s=="rehabilitation";}
 bool title_ok(const std::string& s){return !s.empty()&&s.size()<=640&&s.find_first_not_of(" \t\r\n")!=std::string::npos&&s.find('\0')==std::string::npos;}
 std::string id(){
@@ -78,7 +78,7 @@ void Library::reindex(){
         exec(db_,"DELETE FROM records");
         auto s=prepare(db_,"INSERT INTO records VALUES (?,?,?,?)");
         for(auto kind:{"exercises","plans"})for(auto& r:doc_[kind]){
-            bind(db_,s.get(),1,kind);bind(db_,s.get(),2,r["id"].get<std::string>());bind(db_,s.get(),3,r["title"].get<std::string>());bind(db_,s.get(),4,r.dump());
+            bind_text(db_,s.get(),1,kind);bind_text(db_,s.get(),2,r["id"].get<std::string>());bind_text(db_,s.get(),3,r["title"].get<std::string>());bind_text(db_,s.get(),4,r.dump());
             if(sqlite3_step(s.get())!=SQLITE_DONE)throw std::runtime_error(sqlite3_errmsg(db_));
             check(sqlite3_reset(s.get()),db_);check(sqlite3_clear_bindings(s.get()),db_);
         }
@@ -87,10 +87,11 @@ void Library::reindex(){
 }
 Json Library::query(const std::string& kind,const std::string& term){
     if(kind!="exercises"&&kind!="plans")throw std::invalid_argument("Invalid kind");
-    reload();auto s=prepare(db_,"SELECT body FROM records WHERE kind=? AND instr(lower(title),lower(?))>0 ORDER BY title,id");bind(db_,s.get(),1,kind);bind(db_,s.get(),2,term);
+    reload();auto s=prepare(db_,"SELECT body FROM records WHERE kind=? AND instr(lower(title),lower(?))>0 ORDER BY title,id");bind_text(db_,s.get(),1,kind);bind_text(db_,s.get(),2,term);
     Json out=Json::array();int rc;
     while((rc=sqlite3_step(s.get()))==SQLITE_ROW)out.push_back(Json::parse(reinterpret_cast<const char*>(sqlite3_column_text(s.get(),0))));
-    if(rc!=SQLITE_DONE)throw std::runtime_error(sqlite3_errmsg(db_));return out;
+    if(rc!=SQLITE_DONE)throw std::runtime_error(sqlite3_errmsg(db_));
+    return out;
 }
 void Library::persist(const Json& next){
     validate(next);std::string bytes=next.dump(2)+"\n";
@@ -115,5 +116,5 @@ Json Library::add(const std::string& title,const std::string& cat){
     Json row={{"id",id()},{"title",title},{"category",cat},{"updatedAt",now}};
     auto next=doc_;next["exercises"].push_back(row);persist(next);return row;
 }
-bool Library::memory_only() const {const char* p=sqlite3_db_filename(db_,"main");return p&&!*p;}
+bool Library::memory_only() const {const char* p=sqlite3_db_filename(db_,"main");return p==nullptr||!*p;}
 }
