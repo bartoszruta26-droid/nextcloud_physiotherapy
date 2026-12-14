@@ -11,5 +11,6 @@ return ['routes' => [
  ['name'=>'plan#index','url'=>'/api/v1/plans','verb'=>'GET'],
  ['name'=>'plan#create','url'=>'/api/v1/plans','verb'=>'POST'],
  ['name'=>'plan#update','url'=>'/api/v1/plans/{id}','verb'=>'PUT'],
+ ['name'=>'plan#duplicate','url'=>'/api/v1/plans/{id}/duplicate','verb'=>'POST'],
  ['name'=>'plan#delete','url'=>'/api/v1/plans/{id}','verb'=>'DELETE'],
 ]];
