@@ -5,13 +5,13 @@
  function queue(plan){
   if(!plan||!Array.isArray(plan.items)||plan.items.length<1||plan.items.length>100)throw Error('Nieprawidłowy konspekt');
   const result=[];
-  for(const item of plan.items){
+  for(const [itemIndex,item] of plan.items.entries()){
    if(!item||typeof item.title!=='string'||!item.title.trim())throw Error('Brak nazwy ćwiczenia');
    const sets=number(item.sets??0,100)||1,reps=number(item.repetitions??0,1000),seconds=number(item.durationSeconds??0,86400),rest=number(item.restSeconds??0,3600);
    const detail={title:item.title,section:String(item.section??''),instructions:String(item.instructions??''),precautions:String(item.precautions??''),notes:String(item.notes??''),repetitions:reps,sets};
    for(let s=1;s<=sets;s++){
     result.push({...detail,kind:'exercise',set:s,seconds});
-    if(rest&&(s<sets||item!==plan.items[plan.items.length-1]))result.push({kind:'rest',title:'Odpoczynek',seconds:rest,set:s,sets});
+    if(rest&&(s<sets||itemIndex<plan.items.length-1))result.push({kind:'rest',title:'Odpoczynek',seconds:rest,set:s,sets});
    }
   }
   return result;
@@ -23,7 +23,11 @@
   tick(){if(this.state==='running'){this.remaining=Math.max(0,this.deadline-this.now());if(this.remaining===0){this.deadline=null;this.state='elapsed';}}return this.remaining;}
   start(){if(!['ready','paused'].includes(this.state))return;if(this.remaining===0){this.state='manual';return;}this.deadline=this.now()+this.remaining;this.state='running';}
   pause(){this.tick();if(this.state==='running'){this.deadline=null;this.state='paused';}}
-  next(){if(this.state==='finished')return;this.deadline=null;this.index++;if(this.index>=this.steps.length){this.remaining=0;this.state='finished';return;}this.remaining=this.current().seconds*1000;this.state='ready';}
+  seek(index){if(!Number.isInteger(index)||index<0||index>=this.steps.length)return false;this.index=index;this.deadline=null;this.remaining=this.current().seconds*1000;this.state='ready';return true;}
+  previous(){return this.index>0?this.seek(this.index-1):false;}
+  restart(){return this.seek(this.index);}
+  progress(){this.tick();const s=this.current();const future=this.steps.slice(this.index+1);return {completed:Math.min(this.index,this.steps.length),total:this.steps.length,remainingTimedMs:(s?this.remaining:0)+future.reduce((sum,v)=>sum+v.seconds*1000,0),manualRemaining:(s&&s.seconds===0?1:0)+future.filter(v=>v.seconds===0).length};}
+  next(){if(this.state==='finished')return;if(!this.seek(this.index+1)){this.index=this.steps.length;this.deadline=null;this.remaining=0;this.state='finished';}}
  }
  const api={queue,Player};if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioPlanPlayer=api;
 })(globalThis);
