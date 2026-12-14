@@ -43,7 +43,6 @@ jobs:
       - run: node tests/catalogue-filter.test.js
       - run: node tests/grant-qr.test.js
       - run: node tests/plan-player.test.js
-      - run: node tests/plan-text.test.js
       - run: node --test tests/plan-editor-keyboard.test.js tests/patient-list-empty.test.js tests/patient-revision-conflict.test.js
       - run: node tests/session-timer.test.js
       - run: node tests/dicom-preview.test.js
@@ -60,3 +59,4 @@ jobs:
       - run: bash apps/nextcloud_dicomplus/build-assets.sh
       - run: bash -n scripts/package-nextcloud.sh scripts/verify-nextcloud-package.sh tests/package-verification.test.sh
       - run: bash tests/package-verification.test.sh
+      - run: node tests/plan-text.test.js
