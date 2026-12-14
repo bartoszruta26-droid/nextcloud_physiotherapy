@@ -10,3 +10,5 @@ To nie jest test integracji z Nextcloud. Przed wydaniem sprawdzić w odizolowany
 - Linux GUI: utworzyć konspekt A/B/A, zmienić kolejność, usunąć jedną pozycję, zapisać i ponownie uruchomić; sprawdzić migawki po zmianie nazwy ćwiczenia, anulowanie okna i usuwanie z potwierdzeniem.
 - DICOM: syntetyczne serie osiowe i ukośne, odwrócone InstanceNumber, nieregularne odstępy, brak IOP/IPP, odmienny Frame of Reference i powtórzone położenia. Sprawdzić opis metody kolejności. Nie uznawać jej za walidację MPR.
 - Nawigacja: 0/1/wiele plików, pierwszy/ostatni, suwak, szybkie zmiany serii, kółko, Shift+kółko, wyczyszczenie w trakcie odczytu. Nie wyświetlać poprzedniego obrazu jako nowego po błędzie odczytu.
+
+- GTK3: niepoprawna nazwa lub pusty konspekt nie zamyka kreatora i nie usuwa wybranych pozycji; po korekcie zapis działa. Szczegóły zapisanej migawki pokazują kolejność, instrukcje, uwagi i dawki bez modyfikacji danych.
