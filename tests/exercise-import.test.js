@@ -18,7 +18,8 @@ assert.equal(prepare([src],[map(src)]).duplicates,1);assert.throws(()=>prepare({
  assert.equal(map({name:'X',instructions:['a'.repeat(15999)+symbol+'b']}).instructions,'a'.repeat(15999)+symbol);
  assert.equal(map({name:'X',equipment:'a'.repeat(999)+symbol+'b'}).equipment,'a'.repeat(999)+symbol);
  assert.equal(map({name:'X',primaryMuscles:['a'.repeat(159)+symbol+'b']}).bodyRegion,'a'.repeat(159)+symbol);
- assert.equal(map({name:'X',instructions:['A','\ud800','B']}).instructions,'A\nB');
+ assert.throws(()=>map({name:'X',instructions:['A','\ud800','B']}));
+ assert.throws(()=>map({name:'X',equipment:'\ud800'}));
  assert.equal(key({title:'Ａ',category:'fitness'}),key({title:'a',category:'fitness'}));
  assert.notEqual(key({title:'a',category:'b',bodyRegion:'c\u001fd',equipment:'e'}),key({title:'a',category:'b',bodyRegion:'c',equipment:'d\u001fe'}));
  console.log('Unicode import regressions OK');
