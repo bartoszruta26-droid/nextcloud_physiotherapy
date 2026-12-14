@@ -70,7 +70,7 @@ Library::Library(fs::path p):path_(fs::absolute(p)){
 }
 Library::~Library(){sqlite3_close(db_);}
 void Library::reload(){
-    if(fs::exists(path_)){if(fs::file_size(path_)>50*1024*1024)throw std::runtime_error("Library exceeds 50 MB");std::ifstream in(path_);if(!in)throw std::runtime_error("Cannot read JSON");in>>doc_;}
+    if(fs::exists(path_)){if(fs::file_size(path_)>50*1024*1024)throw std::runtime_error("Library exceeds 50 MB");std::ifstream in(path_);if(!in)throw std::runtime_error("Cannot read JSON");doc_=Json::parse(in);}
     else doc_=blank();
     validate(doc_);reindex();
 }

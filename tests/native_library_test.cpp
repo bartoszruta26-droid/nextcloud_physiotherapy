@@ -1,5 +1,6 @@
 #include "library.hpp"
 #include <filesystem>
+#include <array>
 #include <fstream>
 #include <iterator>
 #include <iostream>
@@ -81,6 +82,18 @@ int main(){
         std::ofstream(p)<<good;
         physio::Library recovered(p);require(recovered.query().size()==parsed["exercises"].size());
         require(read_file()==good);
+        // Reject additional non-whitespace content; do not rewrite failed input.
+        for(const auto& suffix:std::array<std::string,3>{{"{}","null","garbage"}}){
+            const auto bytes=good+suffix;
+            std::ofstream(p)<<bytes;
+            bool failed=false;try{physio::Library invalidTrailing(p);}catch(const std::exception&){failed=true;}
+            require(failed);require(read_file()==bytes);
+        }
+        const auto whitespace=good+" \t\r\n";
+        std::ofstream(p)<<whitespace;
+        physio::Library trailingWhitespace(p);
+        require(trailingWhitespace.query().size()==parsed["exercises"].size());
+        require(read_file()==whitespace);
         std::ofstream(p)<<"invalid";rejected=false;try{c.query();}catch(const std::exception&){rejected=true;}require(rejected);
         fs::remove_all(path);std::cout<<"Native library OK\n";return 0;
     }catch(const std::exception& e){fs::remove_all(path);std::cerr<<e.what()<<'\n';return 1;}
