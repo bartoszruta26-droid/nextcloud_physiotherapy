@@ -111,3 +111,5 @@ DICOM Plus: techniczna kolejność przestrzenna zgodnych pojedynczych warstw na 
 Linux GUI: edycja serii, powtórzeń, czasu, odpoczynku i kolejności zapisanych pozycji; usuwanie pozycji z zachowaniem innych migawek i kontrolą konfliktów. DICOM Plus: techniczne odtwarzanie kolejnych plików z ograniczonym tempem i wyborem okien z metadanych, bez walidacji klinicznego CINE i bez diagnostycznych presetów CT.
 
 DICOM Plus — priorytet użytkownika: 1–4 niezależne okna z istniejącymi płaszczyznami, przewijanie aktywnego okna kółkiem/klawiaturą, linie odniesienia w pozostałych oknach w zgodnych układach przestrzennych. Generowanie MPR z pojedynczej serii nadal do wdrożenia. Podgląd techniczny, nie narzędzie diagnostyczne.
+
+DICOM Plus: opcjonalny techniczny wolumen z regularnej serii CT/MR, trzy prostopadłe przekroje siatki bez interpolacji i wspólne linie odniesienia. Pełny MPR z walidacją i obsługą kodeków nadal otwarty.

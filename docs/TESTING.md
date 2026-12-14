@@ -22,3 +22,5 @@ To nie jest test integracji z Nextcloud. Przed wydaniem sprawdzić w odizolowany
 ## Priorytet: 1–4 widoki i linie odniesienia
 - Syntetyczne serie osiowa/czołowa/strzałkowa/ukośna: otworzyć 1–4 okna, przydzielić serie, kliknąć drugie okno, zmienić klatkę kółkiem i klawiaturą; inne indeksy nie zmieniają się. Linie na nieaktywnych oknach podążają za aktywną płaszczyzną.
 - Zmiana aktywnego okna i serii, zmiana rozmiaru, układ 4→1→4, czyszczenie w trakcie odczytu, nieobsługiwany obraz, różne FrameOfReferenceUID, brak geometrii, równoległe płaszczyzny i przecięcie poza kadrem: żadnych nieaktualnych linii. Porównać położenie z fantomem i niezależnym viewerem. Testy przeglądarkowe i walidacja kliniczna pozostają otwarte.
+
+- Eksperymentalny wolumen: syntetyczny fantom 3D z jednoznacznymi wartościami pikseli, trzy przekroje i położenie linii; odrzucenie nieregularnej/pochylonej siatki, niezgodnych wymiarów, zmiany modalności i przekroczenia limitu pamięci. Przeglądarkowo sprawdzić budowanie, zmianę układu, czyszczenie w trakcie budowania i brak opóźnionych obrazów. Porównanie z klinicznym rendererem nadal wymagane.

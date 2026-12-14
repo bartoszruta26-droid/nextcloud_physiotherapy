@@ -5,7 +5,7 @@
   const root=document.getElementById('dicom-multi');if(!root)return;
   const get=id=>document.getElementById('dicom-multi-'+id),grid=get('grid'),input=get('files'),layout=get('layout'),summary=get('summary'),activeLabel=get('active');
   const NS='http://www.w3.org/2000/svg',panels=[],pending=new Map();
-  let active=0,count=3,groups=[],files=[],entries=new Map(),indexToken=0,draining=false;
+  let active=0,count=3,groups=[],files=[],entries=new Map(),indexToken=0,draining=false,volume=null,building=false;
   const reasons={geometry:'Brak prawidłowej geometrii',frame:'Inne badanie lub układ odniesienia',parallel:'Płaszczyzny równoległe',outside:'Poza zakresem obrazu'};
   function node(tag,parent,label){const n=document.createElement(tag);if(label!==undefined)n.textContent=label;parent.append(n);return n;}
   function option(select,value,label){const n=node('option',select,label);n.value=String(value);return n;}
@@ -38,6 +38,7 @@
    activeLabel.textContent='Aktywne okno: '+(active+1);
    get('previous').disabled=!n||p.index===0;get('next').disabled=!n||p.index===n-1;
    get('first').disabled=get('previous').disabled;get('last').disabled=get('next').disabled;
+   get('build').disabled=building||volume!==null||!p?.group||!!p.group.axis||n<3;
   }
   function activate(i){
    if(i<0||i>=count)return;active=i;
@@ -53,8 +54,9 @@
    p.counter.textContent=(n?p.index+1:0)+' / '+n;
    if(!n||p.element.hidden){p.status.textContent='Wybierz serię';controls();overlays();return;}
    const fileIndex=p.group.items[p.index],file=files[fileIndex],entry=entries.get(fileIndex);
-   if(!file||!entry){p.status.textContent='Brak pliku';controls();overlays();return;}
-   p.status.textContent='Wczytywanie…';pending.set(p.number,{p,token:p.token,file,entry});
+   const derived=p.group.axis?{volume,axis:p.group.axis,index:p.index}:null;
+   if(!derived&&(!file||!entry)){p.status.textContent='Brak pliku';controls();overlays();return;}
+   p.status.textContent='Wczytywanie…';pending.set(p.number,{p,token:p.token,file,entry,derived});
    controls();overlays();drain();
   }
   async function drain(){
@@ -62,12 +64,18 @@
    try{
     while(pending.size){
      const key=pending.keys().next().value,job=pending.get(key);pending.delete(key);
-     const {p,token,file,entry}=job;
+     const {p,token,file,entry,derived}=job;
      if(token!==p.token||p.element.hidden)continue;
      try{
-      const bytes=new Uint8Array(await file.arrayBuffer());if(token!==p.token||p.element.hidden)continue;
-      const ds=dicomParser.parseDicom(bytes),image=PhysioDicomPreview.decode(ds);
-      const geometry=PhysioDicomSeries.geometry(ds);
+      let image,geometry,study;
+      if(derived){
+       const cut=PhysioDicomVolume.slice(derived.volume,derived.axis,derived.index);
+       ({image,geometry,study}=cut);
+      }else{
+       const bytes=new Uint8Array(await file.arrayBuffer());if(token!==p.token||p.element.hidden)continue;
+       const ds=dicomParser.parseDicom(bytes);image=PhysioDicomPreview.decode(ds);
+       geometry=PhysioDicomSeries.geometry(ds);study=entry.study;
+      }
       const context=p.canvas.getContext('2d');p.canvas.width=image.cols;p.canvas.height=image.rows;
       const pixels=context.createImageData(image.cols,image.rows);
       for(let i=0;i<image.values.length;i++){
@@ -75,15 +83,15 @@
        pixels.data[k]=pixels.data[k+1]=pixels.data[k+2]=gray;pixels.data[k+3]=255;
       }
       context.putImageData(pixels,0,0);p.overlay.setAttribute('viewBox','0 0 '+image.cols+' '+image.rows);
-      p.displayed={study:entry.study,geometry};p.layer.hidden=false;fit(p);
-      p.status.textContent=PhysioDicomReference.planeName(geometry)+' · '+image.cols+' × '+image.rows+' px';
+      p.displayed={study,geometry};p.layer.hidden=false;fit(p);
+      p.status.textContent=(derived?'Przekrój techniczny · ':'')+PhysioDicomReference.planeName(geometry)+' · '+image.cols+' × '+image.rows+' px';
      }catch(e){if(token===p.token){clearImage(p);p.status.textContent='Nieobsługiwany lub błędny obraz';}}
      overlays();
     }
    }finally{draining=false;}
   }
-  function selectSeries(p,value){
-   p.group=value===''?null:groups[Number(value)]??null;p.index=0;p.select.value=value;enqueue(p);
+  function selectSeries(p,value,initial=0){
+   p.group=value===''?null:groups[Number(value)]??null;p.index=Math.min(initial,Math.max(0,(p.group?.items.length??0)-1));p.select.value=value;enqueue(p);
   }
   function navigate(p,command){
    const n=PhysioDicomMultiState.navigate(p.index,p.group?.items.length??0,command);
@@ -91,7 +99,7 @@
   }
   function populate(p){
    p.select.replaceChildren();option(p.select,'','Wybierz serię');
-   groups.forEach((g,i)=>option(p.select,i,'Badanie '+g.studyNumber+' / seria '+(i+1)+' · '+PhysioDicomReference.planeName(entries.get(g.items[0])?.geometry)+' · '+g.items.length+' pl.'));
+   groups.forEach((g,i)=>option(p.select,i,g.axis?'Wolumen techniczny · '+PhysioDicomReference.planeName(PhysioDicomVolume.geometry(volume.spec,g.axis,0))+' · '+g.items.length+' warstw':'Badanie '+g.studyNumber+' / seria '+(i+1)+' · '+PhysioDicomReference.planeName(entries.get(g.items[0])?.geometry)+' · '+g.items.length+' pl.'));
    p.select.disabled=!groups.length;
   }
   for(let i=0;i<4;i++){
@@ -134,7 +142,7 @@
    activate(next.active);
   }
   function reset(){
-   indexToken++;pending.clear();groups=[];files=[];entries.clear();
+   indexToken++;pending.clear();groups=[];files=[];entries.clear();volume=null;building=false;get('volume-status').textContent='';
    for(const p of panels){invalidate(p);p.group=null;p.index=0;populate(p);enqueue(p);}
    summary.textContent='';controls();overlays();
   }
@@ -158,6 +166,35 @@
    for(const p of panels){populate(p);if(!p.element.hidden&&groups[p.number])selectSeries(p,String(p.number));}
    activate(0);
   }
+  async function buildVolume(){
+   const source=panels[active],group=source?.group;
+   if(building||volume||!group||group.axis||group.items.length<3)return;
+   const token=indexToken,currentFile=group.items[source.index],message=get('volume-status');
+   building=true;controls();
+   try{
+    const spec=PhysioDicomVolume.specification(group.items.map(i=>entries.get(i)));
+    const builder=new PhysioDicomVolume.Builder(spec);
+    for(let i=0;i<spec.indices.length;i++){
+     if(token!==indexToken)return;
+     const fileIndex=spec.indices[i],file=files[fileIndex];
+     message.textContent='Wczytywanie wolumenu '+(i+1)+' / '+spec.indices.length;
+     const bytes=new Uint8Array(await file.arrayBuffer());if(token!==indexToken)return;
+     const ds=dicomParser.parseDicom(bytes),image=PhysioDicomPreview.decode(ds);
+     builder.append(fileIndex,image);
+    }
+    if(token!==indexToken)return;
+    volume=builder.finish();
+    const start=groups.length,axes=['xy','xz','yz'];
+    for(const axis of axes)groups.push({axis,items:Array.from({length:PhysioDicomVolume.length(spec,axis)},(_,i)=>i)});
+    for(const p of panels){const selected=groups.indexOf(p.group);populate(p);p.select.value=selected<0?'':String(selected);}
+    if(count<3){layout.value='3';setLayout();}
+    const positions=[Math.max(0,spec.indices.indexOf(currentFile)),Math.floor(spec.ny/2),Math.floor(spec.nx/2)];
+    for(let i=0;i<3;i++)selectSeries(panels[i],String(start+i),positions[i]);
+    activate(0);message.textContent='Wolumen techniczny: '+spec.nx+' × '+spec.ny+' × '+spec.nz+'; przekroje siatki bez interpolacji. Aby utworzyć inny, wczytaj pliki ponownie.';
+   }catch(e){if(token===indexToken)message.textContent='Nie można utworzyć wolumenu: '+(e instanceof Error?e.message:'błąd danych');}
+   finally{if(token===indexToken){building=false;controls();}}
+  }
+  get('build').addEventListener('click',buildVolume);
   input.addEventListener('change',indexFiles);get('clear').addEventListener('click',()=>{input.value='';reset();});
   layout.addEventListener('change',setLayout);
   for(const command of ['first','previous','next','last'])get(command).addEventListener('click',()=>navigate(panels[active],command));
