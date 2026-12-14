@@ -12,4 +12,11 @@ rejected(['title'=>'Test','category'=>'fitness','sets'=>-1]);
 rejected(['title'=>'Test','category'=>'fitness','sets'=>'1']);
 rejected(['title'=>str_repeat('a',161),'category'=>'fitness']);
 check(!isset(ExerciseData::validate(['title'=>'Test','category'=>'fitness','owner'=>'foreign'])['owner']));
+$base=['title'=>'Próba','category'=>'fitness'];
+foreach (['title','description','instructions','precautions','equipment','bodyRegion','mediaReference'] as $field) {
+ rejected(array_replace($base,[$field=>"\xC3\x28"]));
+}
+check(ExerciseData::validate(array_replace($base,['title'=>str_repeat('ą',160)]))['title']===str_repeat('ą',160));
+rejected(array_replace($base,['title'=>str_repeat('ą',161)]));
+check(ExerciseData::validate(array_replace($base,['description'=>'  Ćwiczenie  ']))['description']==='Ćwiczenie');
 echo "ExerciseData validation OK\n";

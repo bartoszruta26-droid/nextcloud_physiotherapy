@@ -8,7 +8,7 @@ final class ExerciseData {
   $result=[];
   foreach (['title'=>160,'description'=>12000,'instructions'=>16000,'precautions'=>6000,'equipment'=>1000,'bodyRegion'=>160,'mediaReference'=>1000] as $key=>$max) {
    $v=$input[$key]??'';
-   if (!is_string($v) || mb_strlen($v)>$max) throw new InvalidArgumentException('Invalid '.$key);
+   if (!is_string($v) || !mb_check_encoding($v,'UTF-8') || mb_strlen($v,'UTF-8')>$max) throw new InvalidArgumentException('Invalid '.$key);
    $result[$key]=trim($v);
   }
   if ($result['title']==='') throw new InvalidArgumentException('Title is required');
