@@ -6,9 +6,12 @@
  <input type="hidden" name="id"><input type="hidden" name="revision">
  <label>Imię <input name="givenName" required maxlength="100"></label>
  <label>Nazwisko <input name="familyName" required maxlength="100"></label>
- <label>Data urodzenia <input name="birthDate" type="date"></label>
- <label>Telefon <input name="phone" type="tel" maxlength="40"></label>
- <label>E-mail <input name="email" type="email" maxlength="254"></label>
+ <fieldset>
+  <legend>Dane dodatkowe (opcjonalne)</legend>
+  <label>Data urodzenia <input name="birthDate" type="date"></label>
+  <label>Telefon <input name="phone" type="tel" maxlength="40"></label>
+  <label>E-mail <input name="email" type="email" maxlength="254"></label>
+ </fieldset>
  <button type="submit" class="primary">Zapisz</button><button type="reset">Nowy rekord</button>
 </form>
 <label>Szukaj na tej stronie <input id="patient-search" type="search"></label>
