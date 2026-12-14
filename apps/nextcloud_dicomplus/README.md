@@ -6,3 +6,5 @@ Do 100 lokalnych plików, 32 MiB każdy i 256 MiB łącznie. Parser odczytuje id
 
 ## Techniczna kolejność przestrzenna
 Dla zgodnych pojedynczych klatek z poprawnymi Image Orientation (Patient), Image Position (Patient), Pixel Spacing, rozmiarem macierzy oraz wspólnym Frame of Reference UID obliczany jest rzut położenia na normalną płaszczyzny. Powtórzone położenia lub niezgodność orientacji, macierzy albo układu odniesienia powodują powrót do kolejności technicznej. Osobno raportowana jest regularność odstępów i przesunięcie w płaszczyźnie. Przyjęte progi są heurystykami prototypu, nie normami diagnostycznymi. Wynik nie oznacza poprawności przestrzennej do MPR, pomiarów ani diagnozy. Źródło: DICOM PS3.3 C.7.6.2, https://dicom.nema.org/medical/dicom/2026c/output/chtml/part03/sect_C.7.6.2.html.
+
+Nawigacja po wybranej serii: pierwszy/ostatni obraz, suwak numeru pliku, strzałki, Home/End i kółko myszy nad widokiem. Shift+kółko zachowuje przewijanie powiększonego widoku. Brak zapętlania; podczas wczytywania poprzedni obraz jest usuwany, a starsze odpowiedzi są ignorowane. To techniczne przeglądanie plików, nie CINE ani narzędzie diagnostyczne.
