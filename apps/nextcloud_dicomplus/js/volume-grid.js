@@ -1,0 +1,67 @@
+/* SPDX-License-Identifier: MIT */
+(function(root){
+ 'use strict';
+ // Technical orthogonal reslice only. No clinical validation or interpolation.
+ const MAX_VOXELS=16777216,MAX_PLANE=4194304;
+ const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+ const sub=(a,b)=>a.map((v,i)=>v-b[i]);
+ const add=(a,b,t)=>a.map((v,i)=>v+b[i]*t);
+ const norm=a=>Math.hypot(...a);
+ const unit=a=>a.map(v=>v/norm(a));
+ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ const near=(a,b,t)=>a.length===b.length&&a.every((v,i)=>Math.abs(v-b[i])<=t);
+ const vector=(v,n)=>Array.isArray(v)&&v.length===n&&v.every(x=>Number.isFinite(x)&&Math.abs(x)<=1e7);
+ function valid(g){
+  return g&&vector(g.orientation,6)&&vector(g.position,3)&&vector(g.spacing,2)&&g.spacing.every(v=>v>0)&&Number.isInteger(g.rows)&&g.rows>0&&Number.isInteger(g.cols)&&g.cols>0&&typeof g.frame==='string'&&g.frame&&Math.abs(norm(g.orientation.slice(0,3))-1)<1e-5&&Math.abs(norm(g.orientation.slice(3))-1)<1e-5&&Math.abs(dot(g.orientation.slice(0,3),g.orientation.slice(3)))<1e-5;
+ }
+ function specification(entries){
+  if(!Array.isArray(entries)||entries.length<3||entries.length>100||entries.some(e=>!valid(e.geometry)))throw Error('Wymagane 3–100 warstw o prawidłowej geometrii');
+  const first=entries[0],g=first.geometry;
+  if(!['CT','MR'].includes(first.modality)||!first.study||!first.series)throw Error('Wymagana pojedyncza seria CT lub MR');
+  if(new Set(entries.map(e=>e.fileIndex)).size!==entries.length||new Set(entries.map(e=>e.sop)).size!==entries.length)throw Error('Powtórzone obrazy');
+  if(entries.some(e=>e.study!==first.study||e.series!==first.series||e.modality!==first.modality||e.geometry.frame!==g.frame||e.geometry.rows!==g.rows||e.geometry.cols!==g.cols||!near(e.geometry.spacing,g.spacing,1e-5)||!near(e.geometry.orientation,g.orientation,1e-5)))throw Error('Niezgodne warstwy');
+  const x=unit(g.orientation.slice(0,3)),y0=unit(g.orientation.slice(3)),n=unit(cross(x,y0)),y=unit(cross(n,x));
+  const order=[...entries].sort((a,b)=>dot(a.geometry.position,n)-dot(b.geometry.position,n));
+  const origin=order[0].geometry.position.slice(),nz=order.length,ny=g.rows,nx=g.cols,dy=g.spacing[0],dx=g.spacing[1];
+  const dz=dot(sub(order[nz-1].geometry.position,origin),n)/(nz-1);
+  if(!Number.isFinite(dz)||dz<=0.01||dz>1000)throw Error('Nieprawidłowy odstęp warstw');
+  const tolerance=Math.min(0.05,Math.min(dx,dy,dz)*0.05);
+  for(let i=0;i<nz;i++){
+   const delta=sub(order[i].geometry.position,add(origin,n,i*dz));
+   if(norm(delta)>tolerance)throw Error('Nieregularna lub przesunięta siatka warstw');
+  }
+  if(nx*ny*nz>MAX_VOXELS||Math.max(nx*ny,nx*nz,ny*nz)>MAX_PLANE)throw Error('Przekroczono limit pamięci rekonstrukcji');
+  return {nx,ny,nz,dx,dy,dz,x,y,n,origin,study:first.study,series:first.series,frame:g.frame,modality:first.modality,indices:order.map(e=>e.fileIndex)};
+ }
+ class Builder{
+  constructor(spec){this.spec=spec;this.values=new Float64Array(spec.nx*spec.ny*spec.nz);this.cursor=0;this.min=Infinity;this.max=-Infinity;this.inverted=null;}
+  append(fileIndex,image){
+   const s=this.spec;
+   if(this.cursor>=s.nz||s.indices[this.cursor]!==fileIndex||image.cols!==s.nx||image.rows!==s.ny||image.modality!==s.modality||!(image.values instanceof Float64Array)||image.values.length!==s.nx*s.ny||typeof image.inverted!=='boolean'||(this.inverted!==null&&this.inverted!==image.inverted))throw Error('Niezgodne dane pikseli');
+   for(const v of image.values){if(!Number.isFinite(v))throw Error('Nieprawidłowy piksel');this.min=Math.min(this.min,v);this.max=Math.max(this.max,v);}
+   this.inverted=image.inverted;this.values.set(image.values,this.cursor*s.nx*s.ny);this.cursor++;
+  }
+  finish(){
+   if(this.cursor!==this.spec.nz)throw Error('Niekompletny wolumen');
+   return {spec:this.spec,values:this.values,inverted:this.inverted,center:(this.min+this.max)/2,width:Math.max(1,this.max-this.min+1)};
+  }
+ }
+ function length(s,axis){if(axis==='xy')return s.nz;if(axis==='xz')return s.ny;if(axis==='yz')return s.nx;throw Error('Invalid axis');}
+ function geometry(s,axis,index){
+  if(!Number.isInteger(index)||index<0||index>=length(s,axis))throw Error('Invalid slice');
+  let rows,cols,orientation,spacing,position;
+  if(axis==='xy'){rows=s.ny;cols=s.nx;orientation=[...s.x,...s.y];spacing=[s.dy,s.dx];position=add(s.origin,s.n,index*s.dz);}
+  else if(axis==='xz'){rows=s.nz;cols=s.nx;orientation=[...s.x,...s.n];spacing=[s.dz,s.dx];position=add(s.origin,s.y,index*s.dy);}
+  else{rows=s.nz;cols=s.ny;orientation=[...s.y,...s.n];spacing=[s.dz,s.dy];position=add(s.origin,s.x,index*s.dx);}
+  return {rows,cols,orientation,spacing,position,frame:s.frame};
+ }
+ function slice(volume,axis,index){
+  const s=volume.spec,g=geometry(s,axis,index),values=new Float64Array(g.rows*g.cols);
+  const at=(x,y,z)=>volume.values[(z*s.ny+y)*s.nx+x];
+  for(let r=0;r<g.rows;r++)for(let c=0;c<g.cols;c++){
+   values[r*g.cols+c]=axis==='xy'?at(c,r,index):axis==='xz'?at(c,index,r):at(index,c,r);
+  }
+  return {geometry:g,study:s.study,image:{rows:g.rows,cols:g.cols,values,inverted:volume.inverted,center:volume.center,width:volume.width,modality:s.modality}};
+ }
+ const api={specification,Builder,length,geometry,slice};if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioDicomVolume=api;
+})(globalThis);
