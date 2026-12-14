@@ -14,7 +14,7 @@ int main(int argc,char** argv){
             std::cerr<<"Usage: physio-tui [list exercises|plans [term] | add title category | add-plan title exercise-id ... | rename kind id title | remove kind id --confirm]\n";return 2;
         }
         for(std::string cmd;;){
-            std::cout<<"\n1. Ćwiczenia  2. Konspekty  3. Szukaj  4. Dodaj  5. Utwórz konspekt  0. Wyjście\n> ";
+            std::cout<<"\n1. Ćwiczenia  2. Konspekty  3. Szukaj ćwiczeń  4. Dodaj  5. Utwórz konspekt  6. Szukaj konspektów  0. Wyjście\n> ";
             if(!std::getline(std::cin,cmd)||cmd=="0")break;
             try{
                 if(cmd=="4"){std::string title,cat;std::cout<<"Nazwa: ";if(!std::getline(std::cin,title))break;std::cout<<"Kategoria (gymnastics/fitness/rehabilitation): ";if(!std::getline(std::cin,cat))break;lib.add(title,cat);continue;}
@@ -25,9 +25,14 @@ int main(int argc,char** argv){
                     std::istringstream input(line);std::vector<std::string> ids;std::string eid;while(input>>eid)ids.push_back(eid);
                     std::cout<<lib.add_plan(title,ids).dump(2)<<'\n';continue;
                 }
-                if(cmd!="1"&&cmd!="2"&&cmd!="3")continue;
-                std::string term;if(cmd=="3"){std::cout<<"Szukaj: ";if(!std::getline(std::cin,term))break;}
-                for(auto& row:lib.query(cmd=="2"?"plans":"exercises",term))std::cout<<row["title"].get<std::string>()<<" | "<<row.value("category","")<<" | "<<row["id"].get<std::string>()<<'\n';
+                if(cmd!="1"&&cmd!="2"&&cmd!="3"&&cmd!="6"){
+                    std::cerr<<"Nieznana opcja. Wybierz numer z menu.\n";
+                    continue;
+                }
+                std::string term;if(cmd=="3"||cmd=="6"){std::cout<<(cmd=="6"?"Szukaj konspektów: ":"Szukaj ćwiczeń: ");if(!std::getline(std::cin,term))break;}
+                const auto rows=lib.query(cmd=="2"||cmd=="6"?"plans":"exercises",term);
+                if(rows.empty())std::cout<<"Brak wyników.\n";
+                for(const auto& row:rows)std::cout<<row["title"].get<std::string>()<<" | "<<row.value("category","")<<" | "<<row["id"].get<std::string>()<<'\n';
             }catch(const std::exception& e){std::cerr<<e.what()<<'\n';}
         }
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
