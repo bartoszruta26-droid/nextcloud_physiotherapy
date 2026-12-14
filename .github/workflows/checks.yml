@@ -41,6 +41,7 @@ jobs:
       - run: node tests/dicom-transform.test.js
       - run: node tests/dicom-series.test.js
       - run: node tests/dicom-reference.test.js
+      - run: node tests/dicom-multiview.test.js
       - run: node tests/dicom-stack.test.js
       - run: node tests/dicom-cine.test.js
       - run: bash apps/nextcloud_dicomplus/build-assets.sh

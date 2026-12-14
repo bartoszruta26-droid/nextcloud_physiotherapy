@@ -18,3 +18,7 @@ To nie jest test integracji z Nextcloud. Przed wydaniem sprawdzić w odizolowany
 - Odtwarzanie techniczne DICOM: 0/1/wiele plików, koniec serii, powtarzanie, błąd dekodowania, przerwanie podczas odczytu, zmiana serii, ukrycie karty; potwierdzić brak dalszych odczytów po zatrzymaniu. Tempo nie stanowi odtworzenia czasu akwizycji.
 
 - Edycja kolejności zapisanych pozycji: zmiana A/B na B/A, usunięcie jednej pozycji bez zmiany migawki, odmowa pustego konspektu i powtórzonego indeksu, odmowa nadpisania nowszego rekordu. Interaktywnie sprawdzić anulowanie.
+
+## Priorytet: 1–4 widoki i linie odniesienia
+- Syntetyczne serie osiowa/czołowa/strzałkowa/ukośna: otworzyć 1–4 okna, przydzielić serie, kliknąć drugie okno, zmienić klatkę kółkiem i klawiaturą; inne indeksy nie zmieniają się. Linie na nieaktywnych oknach podążają za aktywną płaszczyzną.
+- Zmiana aktywnego okna i serii, zmiana rozmiaru, układ 4→1→4, czyszczenie w trakcie odczytu, nieobsługiwany obraz, różne FrameOfReferenceUID, brak geometrii, równoległe płaszczyzny i przecięcie poza kadrem: żadnych nieaktualnych linii. Porównać położenie z fantomem i niezależnym viewerem. Testy przeglądarkowe i walidacja kliniczna pozostają otwarte.

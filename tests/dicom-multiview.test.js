@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const {layout,navigate}=require('../apps/nextcloud_dicomplus/js/multiview-state.js');
+assert.deepEqual(layout(1,3),{count:1,active:0,columns:1});
+assert.deepEqual(layout(4,2),{count:4,active:2,columns:2});
+assert.throws(()=>layout(5,0));assert.throws(()=>layout(0,0));
+assert.equal(navigate(0,0,'next'),null);
+assert.equal(navigate(0,3,'next'),1);assert.equal(navigate(2,3,'next'),null);
+assert.equal(navigate(2,3,'first'),0);assert.equal(navigate(0,3,'last'),2);
+assert.equal(navigate(0,3,2),2);assert.equal(navigate(0,3,3),null);
+const stackIndices=[0,2,1,0];stackIndices[1]=navigate(stackIndices[1],5,'next');
+assert.deepEqual(stackIndices,[0,3,1,0]);
+console.log('DICOM multiview state tests OK');

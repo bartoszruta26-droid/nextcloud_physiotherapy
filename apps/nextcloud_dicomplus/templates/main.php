@@ -7,11 +7,25 @@ script('nextcloud_dicomplus','series-index');
 script('nextcloud_dicomplus','stack-navigation');
 script('nextcloud_dicomplus','cine-core');
 script('nextcloud_dicomplus','viewer');
+script('nextcloud_dicomplus','reference-lines');
+script('nextcloud_dicomplus','multiview-state');
+script('nextcloud_dicomplus','multiview');
 ?>
 <main id="dicom-app">
 <h1>DICOM Viewer Plus</h1>
 <p>Prototyp podglądu technicznego — nie do diagnozy ani pomiarów klinicznych. Na tym etapie używaj wyłącznie danych syntetycznych lub właściwie zanonimizowanych.</p>
 <p>Pliki są przetwarzane w pamięci przeglądarki, bez wysyłania na serwer. Obsługiwany podzbiór: pojedyncze nieskompresowane monochromatyczne obrazy 8/16-bit Little Endian. Pozostałe pliki są odrzucane.</p>
+<section id="dicom-multi" aria-label="Wielookienkowy podgląd DICOM">
+<h2>Podgląd 1–4 płaszczyzn</h2>
+<p>Wczytaj istniejące serie z różnymi płaszczyznami. Kliknij okno, aby je aktywować. Kółko myszy lub strzałki w aktywnym oknie zmieniają tylko jego obraz; żółta linia w pozostałych oknach oznacza przecięcie z aktywną płaszczyzną, o ile geometria jest zgodna.</p>
+<div class="dv-controls"><label>Wybierz pliki <input id="dicom-multi-files" type="file" multiple></label>
+<label>Liczba okien <select id="dicom-multi-layout"><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option></select></label>
+<button id="dicom-multi-clear" type="button">Wyczyść</button><strong id="dicom-multi-active">Aktywne okno: 1</strong>
+<button id="dicom-multi-first" type="button" disabled>Pierwszy</button><button id="dicom-multi-previous" type="button" disabled>Poprzedni</button><button id="dicom-multi-next" type="button" disabled>Następny</button><button id="dicom-multi-last" type="button" disabled>Ostatni</button></div>
+<p id="dicom-multi-summary" role="status"></p><div id="dicom-multi-grid" data-count="3"></div>
+<p>Linie odnoszą się do nieskończonej płaszczyzny, nie do pełnego pokrycia pola obrazowania. Brak linii nie oznacza braku zmian anatomicznych. Rekonstrukcja MPR z jednej serii nie jest jeszcze dostępna.</p>
+</section>
+<details><summary>Widok pojedynczy — dodatkowe narzędzia obrazu</summary>
 <label>Otwórz pliki DICOM <input id="dicom-files" type="file" multiple></label>
 <button id="dicom-clear" type="button">Wyczyść</button><p id="dicom-status" role="status"></p>
 <label>Badanie i seria <select id="dicom-series" disabled></select></label><p id="dicom-index-summary" role="status"></p><p id="dicom-series-note"></p>
@@ -26,4 +40,4 @@ script('nextcloud_dicomplus','viewer');
 <label>Zoom <input id="dicom-zoom" type="range" min="0.1" max="4" step="0.1" value="1"> <output id="dicom-zoom-label">100%</output></label>
 <button id="dicom-negative" type="button">Negatyw</button><button id="dicom-rotate" type="button">Obróć 90°</button><button id="dicom-flip-x" aria-pressed="false" type="button">Odbicie poziome</button><button id="dicom-flip-y" aria-pressed="false" type="button">Odbicie pionowe</button><button id="dicom-fit" type="button">Dopasuj</button><button id="dicom-reset" type="button">Reset widoku</button>
 </div><div id="dicom-viewport" tabindex="0" aria-label="Widok techniczny; strzałki i kółko myszy zmieniają plik, Home i End przechodzą na krańce, plus i minus powiększenie"><div id="dicom-stage"><canvas id="dicom-canvas" width="1" height="1" aria-label="Podgląd obrazu DICOM"></canvas></div></div>
-<p id="dicom-meta"></p></main>
+<p id="dicom-meta"></p></details></main>
