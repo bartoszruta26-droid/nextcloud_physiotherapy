@@ -13,3 +13,11 @@
 | https://github.com/LibreFitOrg/LibreFit | Do audytu | Wzorzec mobilnego katalogu |
  
 Projekt pozostaje MIT. Implementacje w tym repozytorium są własne; nie skopiowano kodu GPL/AGPL. Importer wykorzystuje udokumentowany format Free Exercise DB, nie pobiera obrazów ani nie kontaktuje się z usługą zewnętrzną. Instrukcje z importu wymagają oceny autora przed przekazaniem odbiorcy. Importowane ćwiczenia nie są automatycznie klasyfikowane jako rehabilitacja. Przed przejęciem kodu MIT zachować informacje copyright i licencję; przed użyciem innych licencji oddzielnie zweryfikować obowiązki dystrybucyjne, dane i multimedia. Nie przejmować żadnej dokumentacji medycznej ani historii pacjentów.
+
+## Własne repozytoria — kandydaci do ponownego użycia
+- https://github.com/bartoszruta26-droid/mObywatel-2.0 — JSON, Android, Nextcloud, synchronizacja, ustawienia.
+- https://github.com/bartoszruta26-droid/biofeedback — Linux/Raspberry Pi, GUI, lokalne dane i dystrybucja.
+- https://github.com/bartoszruta26-droid/OfficeCLI — TUI/CLI, eksport.
+- https://github.com/bartoszruta26-droid/book-parserX — dokumenty i formaty.
+- https://github.com/bartoszruta26-droid/Magic_moodle_course_maker — struktury materiałów edukacyjnych.
+Nazwy repozytoriów potwierdzone na liście właściciela. Konkretne pliki i licencje jeszcze do audytu. Rejestr jest trwałą pamięcią projektową: dla każdej integracji dopisać URL, commit/tag, plik, licencję, funkcję i modyfikacje. Nie przenosić sekretów ani danych pacjentów.

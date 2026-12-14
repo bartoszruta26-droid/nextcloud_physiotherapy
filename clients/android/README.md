@@ -1,0 +1,2 @@
+# Android
+Kotlin / Jetpack Compose, minSdk 26 (plan), wariant admin i recipient. Wspólny model JSON v1, pamięciowy SQLite, prywatny plik JSON i repozytorium synchronizacji. Model w src/main/kotlin jest początkiem kodu, nie ma jeszcze konfiguracji Gradle ani APK. Nie zapisywać danych pacjenta ani sekretów w JSON. Administrator edytuje, odbiorca odczytuje; autoryzacja na serwerze. Nextcloud 27.1.x. 
