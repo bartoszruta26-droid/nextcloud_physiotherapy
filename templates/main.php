@@ -6,9 +6,10 @@ script('nextcloud_physiotherapy','import-ui');
 script('nextcloud_physiotherapy','plan-player-core');
 script('nextcloud_physiotherapy','plan-player');
 script('nextcloud_physiotherapy','plans');
+script('nextcloud_physiotherapy','plan-grants');
 script('nextcloud_physiotherapy','session-timer');
 ?>
-<div id="physio-app" data-api="<?php p($_['api']); ?>" data-plans-api="<?php p($_['plansApi']); ?>">
+<div id="physio-app" data-api="<?php p($_['api']); ?>" data-plans-api="<?php p($_['plansApi']); ?>" data-grants-api="<?php p($_['grantsApi']); ?>">
  <h1>Fizjoterapia – katalog ćwiczeń</h1>
  <p id="physio-status" role="status" aria-live="polite"></p>
  <div class="physio-toolbar">
@@ -40,6 +41,8 @@ script('nextcloud_physiotherapy','session-timer');
  <form id="physio-plan-form"><input type="hidden" name="id"><label>Nazwa <input name="title" maxlength="160" required></label><label>Opis <textarea name="description" maxlength="6000"></textarea></label>
  <label>Ćwiczenie <select id="physio-plan-exercise"></select></label><div id="physio-plan-actions"></div><div id="physio-plan-items"></div><button type="submit" class="primary">Zapisz konspekt</button></form>
  <details><summary>Import prywatnego konspektu JSON</summary><p>Import tworzy nowy konspekt z zapisanymi migawkami; nie zmienia katalogu ćwiczeń. Nie importuj danych medycznych ani identyfikujących pacjenta. Sprawdź instrukcje i parametry.</p><input type="file" id="physio-plan-import-file" accept=".json,application/json"><div id="physio-plan-import-preview"></div><button type="button" id="physio-plan-import-save" disabled>Importuj jako nowy</button></details><div id="physio-plan-list"></div></section>
+ <section id="physio-grants" hidden><h2>Udostępnianie konspektu</h2><p>Odbiorca musi zalogować się na wskazane konto Nextcloud. Nie umieszczaj danych pacjenta w konspekcie.</p><p id="physio-grant-status" role="status"></p><form id="physio-grant-form"><label>UID odbiorcy <input name="recipient" maxlength="64" required></label><label>Ważność (dni) <input name="days" type="number" min="1" max="30" value="7" required></label><label><input name="confirmed" type="checkbox" required> Sprawdziłem treść konspektu i odbiorcę</label><button type="submit">Utwórz link</button></form><div id="physio-grant-list"></div><button id="physio-grant-close" type="button">Zamknij</button></section>
+ <section id="physio-grant-received" hidden><h2>Otrzymany konspekt (tylko odczyt)</h2><p id="physio-grant-received-status" role="status"></p><div id="physio-grant-received-body"></div><button id="physio-grant-play" type="button" disabled>Odtwórz</button></section>
  <section id="physio-plan-player" hidden aria-label="Odtwarzacz konspektu">
  <h2>Odtwarzacz konspektu</h2><p>Przejścia między ćwiczeniami wymagają potwierdzenia. Wykonuj tylko wcześniej dobrany konspekt; w razie potrzeby przerwij.</p>
  <h3 id="physio-player-title" tabindex="-1"></h3><p id="physio-player-detail"></p><output id="physio-player-clock" role="timer"></output>

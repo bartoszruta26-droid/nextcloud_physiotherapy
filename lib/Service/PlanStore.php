@@ -32,6 +32,6 @@ final class PlanStore {
  }
  public function delete(string $uid,string $id): bool {
   $q=$this->db->getQueryBuilder();
-  return $q->delete('physio_plans')->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)))->executeStatement()>0;
+  $this->db->beginTransaction();try{$ok=$q->delete('physio_plans')->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)))->executeStatement()>0;if($ok){$q=$this->db->getQueryBuilder();$q->delete('physio_plan_grants')->where($q->expr()->eq('plan_id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)))->executeStatement();}$this->db->commit();return $ok;}catch(\Throwable $e){$this->db->rollBack();throw $e;}
  }
 }
