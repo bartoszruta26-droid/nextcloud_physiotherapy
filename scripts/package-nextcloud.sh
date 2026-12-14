@@ -19,7 +19,13 @@ done
 cp apps/nextcloud_dicomplus/package.json apps/nextcloud_dicomplus/build-assets.sh "$stage/nextcloud_dicomplus/"
 bash "$stage/nextcloud_dicomplus/build-assets.sh"
 rm -rf -- "$stage/nextcloud_dicomplus/node_modules"
+# Produce and verify all packages before replacing any existing output.
+mkdir -p "$stage/packages"
 for app in nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus; do
- tar -C "$stage" -czf "$out/$app.tar.gz" "$app"
+ tar -C "$stage" -czf "$stage/packages/$app.tar.gz" "$app"
+ bash "$root/scripts/verify-nextcloud-package.sh" "$stage/packages/$app.tar.gz" "$app"
+done
+for app in nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus; do
+ mv -- "$stage/packages/$app.tar.gz" "$out/$app.tar.gz"
 done
 printf 'Packages in %s\n' "$out"
