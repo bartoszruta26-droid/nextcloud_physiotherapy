@@ -6,10 +6,11 @@
  function truncate(value,limit){return Array.from(value).slice(0,limit).join('');}
  function map(record){
   if(!record||typeof record.name!=='string'||!record.name.trim()||!wellFormed(record.name)||Array.from(record.name.trim()).length>160)throw new Error('Invalid exercise name');
-  const join=(v,sep)=>Array.isArray(v)?v.filter(x=>typeof x==='string'&&wellFormed(x)).join(sep):'';
+  const join=(v,sep)=>{if(!Array.isArray(v))return '';const strings=v.filter(x=>typeof x==='string');if(strings.some(x=>!wellFormed(x)))throw Error('Invalid Unicode text');return strings.join(sep);};
+  if(typeof record.equipment==='string'&&!wellFormed(record.equipment))throw Error('Invalid Unicode text');
   const levels=['beginner','intermediate','advanced'];
   const category=record.category==='stretching'?'gymnastics':'fitness';
-  return {title:record.name.trim(),category,description:'Źródło: Free Exercise DB (Unlicense); materiał do weryfikacji.',instructions:truncate(join(record.instructions,'\n'),16000),precautions:'Przed użyciem sprawdź technikę i przydatność ćwiczenia. Materiał nie jest indywidualnym zaleceniem rehabilitacyjnym.',equipment:typeof record.equipment==='string'&&wellFormed(record.equipment)?truncate(record.equipment,1000):'',bodyRegion:truncate(join(record.primaryMuscles,', '),160),difficulty:levels.includes(record.level)?record.level:'beginner',sets:0,repetitions:0,durationSeconds:0,restSeconds:0,mediaReference:''};
+  return {title:record.name.trim(),category,description:'Źródło: Free Exercise DB (Unlicense); materiał do weryfikacji.',instructions:truncate(join(record.instructions,'\n'),16000),precautions:'Przed użyciem sprawdź technikę i przydatność ćwiczenia. Materiał nie jest indywidualnym zaleceniem rehabilitacyjnym.',equipment:typeof record.equipment==='string'?truncate(record.equipment,1000):'',bodyRegion:truncate(join(record.primaryMuscles,', '),160),difficulty:levels.includes(record.level)?record.level:'beginner',sets:0,repetitions:0,durationSeconds:0,restSeconds:0,mediaReference:''};
  }
  function key(exercise){
   return JSON.stringify([exercise.title,exercise.category,exercise.bodyRegion,exercise.equipment].map(v=>String(v??'').normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ')));
