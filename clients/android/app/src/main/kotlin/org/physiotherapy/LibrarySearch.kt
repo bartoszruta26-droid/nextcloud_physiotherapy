@@ -19,6 +19,12 @@ internal object LibrarySearch {
         (listOf(title) + related.take(100)).map(::normalize)
             .filter { it.isNotEmpty() }.distinct().joinToString(" ")
 
+    fun resultLabel(count: Int, query: String): String {
+        require(count >= 0)
+        if (count > 0) return "Wyniki: $count"
+        return if (terms(query).isEmpty()) "Biblioteka jest pusta." else "Brak wyników wyszukiwania."
+    }
+
     /** Bound the number of SQL parameters. Very long queries remain a literal phrase. */
     fun terms(value: String): List<String> {
         val normalized = normalize(value)

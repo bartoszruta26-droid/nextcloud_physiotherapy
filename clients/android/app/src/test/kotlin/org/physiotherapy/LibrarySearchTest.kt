@@ -27,4 +27,9 @@ class LibrarySearchTest {
     @Test fun relatedFieldLimit() { val key = LibrarySearch.indexText("plan", (1..101).map { "x$it" }); assertTrue(key.endsWith("x100")); assertFalse(key.contains("x101")) }
     @Test fun emptyRelatedFields() { assertEquals("plan", LibrarySearch.indexText("Plan", emptyList())) }
 
+    @Test fun nonemptyCount() { assertEquals("Wyniki: 3", LibrarySearch.resultLabel(3,"ruch")) }
+    @Test fun emptyLibrary() { assertEquals("Biblioteka jest pusta.", LibrarySearch.resultLabel(0," \t ")) }
+    @Test fun noMatches() { assertEquals("Brak wyników wyszukiwania.", LibrarySearch.resultLabel(0,"łokieć")) }
+    @Test(expected = IllegalArgumentException::class) fun negativeCountRejected() { LibrarySearch.resultLabel(-1,"") }
+
 }
