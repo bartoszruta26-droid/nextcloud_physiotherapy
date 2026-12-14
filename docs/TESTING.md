@@ -44,3 +44,22 @@ To nie jest test integracji z Nextcloud. Przed wydaniem sprawdzić w odizolowany
 - Statystyki ROI: fantom 2×2 [1,2,3,4], średnia 2,5, SD populacji sqrt(1,25), pojedynczy piksel, elipsa, pusty ROI i NaN. Przeglądarkowo sprawdzić wynik po zmianie warstwy w trakcie odczytu, niezależność od okna jasności i brak przeniesienia wartości do innych widoków. Nie jest to walidacja kliniczna.
 
 - MIP/MinIP: syntetyczny wolumen 3×2×3, wszystkie trzy osie, maksimum i minimum, ograniczenie przy brzegu, nieprawidłowy promień i indeks. Przeglądarkowo sprawdzić niezależny tryb okien, przewijanie, brak linii/pomiarów na projekcjach, powrót do pojedynczej warstwy oraz pamięć. Test nie jest walidacją kliniczną.
+
+## Odbiór pakietów przed próbą instalacji (C-07, C-09, P-01)
+
+Buduj z czystego drzewa na zapisanym SHA, w odizolowanym środowisku roboczym.
+Użyj pustego katalogu wyjściowego: `bash scripts/package-nextcloud.sh "$out"`.
+Pakowanie używa npm do pobrania biblioteki DICOM; jeśli nie udało się pobrać i skopiować właściwej biblioteki oraz jej licencji, nie traktuj paczki jako gotowej.
+Nie uruchamiaj prób na serwerze użytkownika.
+
+| Nazwa archiwum | Oczekiwany katalog i identyfikator w `appinfo/info.xml` |
+|---|---|
+| `nextcloud_physiotherapy.tar.gz` | `nextcloud_physiotherapy` |
+| `nextcloud_patients.tar.gz` | `nextcloud_patients` |
+| `nextcloud_dicomplus.tar.gz` | `nextcloud_dicomplus` |
+
+1. Sprawdź zawartość przez `tar -tzf`, bez wypakowywania na serwer. Każde archiwum ma dokładnie jeden właściwy katalog, własne `appinfo/info.xml`, routing, kod aplikacji i `LICENSE`. Nie może zawierać `node_modules`, źródeł innych aplikacji ani lokalnych klientów. W DICOM Plus potwierdź obecność `js/vendor/dicomParser.min.js` i `js/vendor/dicom-parser.LICENSE`. Wersje aplikacji odczytaj z trzech manifestów oddzielnie, a wersję biblioteki DICOM z manifestu zależności; nie kopiuj numeru z nagłówka README.
+2. Z katalogu wyjściowego wygeneruj plik `SHA256SUMS` poleceniem `sha256sum ./*.tar.gz > SHA256SUMS` i sprawdź go przez `sha256sum -c SHA256SUMS`. Zachowaj sumy z pełnym SHA źródła, trzema wersjami aplikacji i wynikiem kontroli zawartości. Sumy wykrywają zmianę względem zapisanego zestawu, ale nie są podpisem ani dowodem pochodzenia.
+3. Dopiero wtedy wykonaj oddzielny odbiór integracyjny na odtwarzalnej instancji **27.1.11** z fikcyjnymi kontami i danymi. Zapisz osobno wersję serwera i PHP, silnik bazy, architekturę, SHA trzech paczek i wyniki instalacji, migracji, niezależnej nawigacji oraz podstawowych funkcji. Zanotuj też wynik aktualizacji i odtworzenia migawki tej instancji. Dla każdej kolejnej wersji powtórz odbiór i zapisz osobny wynik.
+
+`min-version="27"` i `max-version="35"` to metadane manifestu, nie wyniki testów. Oddzielaj **sprawdzenie archiwum**, **testy lokalne/CI na danych syntetycznych** i **test uruchomienia na konkretnej instancji**. Brak wyniku oznacz jako „nie uruchomiono”; zaliczone pakowanie nie potwierdza zgodności serwera ani walidacji klinicznej.
