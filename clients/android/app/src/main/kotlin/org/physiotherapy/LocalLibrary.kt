@@ -16,7 +16,7 @@ class LocalLibrary(directory: File) : AutoCloseable {
             require(doc.opt("schemaVersion") == 1)
             require(doc.getJSONArray("exercises").length() >= 0)
             require(doc.getJSONArray("plans").length() >= 0)
-            db.execSQL("CREATE TABLE records(kind TEXT, id TEXT, title TEXT, body TEXT, PRIMARY KEY(kind,id))")
+            db.execSQL("CREATE TABLE records(kind TEXT, id TEXT, title TEXT, searchKey TEXT NOT NULL, body TEXT, PRIMARY KEY(kind,id))")
             reindex()
         } catch (e: Exception) {
             db.close()
@@ -42,7 +42,7 @@ class LocalLibrary(directory: File) : AutoCloseable {
                 val rows = doc.getJSONArray(kind)
                 for (i in 0 until rows.length()) {
                     val r = rows.getJSONObject(i)
-                    db.execSQL("INSERT INTO records VALUES (?,?,?,?)", arrayOf(kind, r.getString("id"), r.getString("title"), r.toString()))
+                    db.execSQL("INSERT INTO records VALUES (?,?,?,?,?)", arrayOf(kind, r.getString("id"), r.getString("title"), LibrarySearch.normalize(r.getString("title")), r.toString()))
                 }
             }
             db.setTransactionSuccessful()
@@ -50,7 +50,7 @@ class LocalLibrary(directory: File) : AutoCloseable {
     }
     fun query(kind: String, term: String): List<JSONObject> {
         require(kind in listOf("exercises", "plans"))
-        return db.rawQuery("SELECT body FROM records WHERE kind=? AND instr(lower(title),lower(?))>0 ORDER BY title,id", arrayOf(kind,term)).use { cursor ->
+        return db.rawQuery("SELECT body FROM records WHERE kind=? AND instr(searchKey,?)>0 ORDER BY title,id", arrayOf(kind,LibrarySearch.normalize(term))).use { cursor ->
             buildList { while (cursor.moveToNext()) add(JSONObject(cursor.getString(0))) }
         }
     }
