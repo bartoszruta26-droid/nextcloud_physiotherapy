@@ -2,9 +2,18 @@
 (() => {
  'use strict';
  const root=document.getElementById('dicom-app');if(!root)return;
- const get=id=>document.getElementById('dicom-'+id),status=get('status'),input=get('files'),canvas=get('canvas'),meta=get('meta'),center=get('center'),width=get('width'),zoom=get('zoom');
- let files=[],index=0,image=null,invert=false,rotation=0,request=0;
+ const get=id=>document.getElementById('dicom-'+id),status=get('status'),input=get('files'),canvas=get('canvas'),meta=get('meta'),center=get('center'),width=get('width'),zoom=get('zoom'),viewport=get('viewport'),stage=get('stage');
+ let files=[],index=0,image=null,invert=false,rotation=0,flipX=false,flipY=false,scale=1,request=0,drag=null;
  const setStatus=s=>status.textContent=s;
+ function layout(){
+  if(!image)return;
+  const d=PhysioDicomTransform.dimensions(image.cols,image.rows,rotation);
+  stage.style.width=Math.max(viewport.clientWidth,Math.ceil(d.width*scale))+'px';
+  stage.style.height=Math.max(viewport.clientHeight,Math.ceil(d.height*scale))+'px';
+  canvas.style.transform=PhysioDicomTransform.css(rotation,scale,flipX,flipY);
+  get('zoom-label').textContent=Math.round(scale*100)+'%';
+  get('flip-x').setAttribute('aria-pressed',String(flipX));get('flip-y').setAttribute('aria-pressed',String(flipY));
+ }
  function draw(){
   if(!image)return;
   try{
@@ -14,11 +23,13 @@
     const v=PhysioDicomPreview.gray(image.values[i],c,w,image.inverted!==invert),j=i*4;
     pixels.data[j]=pixels.data[j+1]=pixels.data[j+2]=v;pixels.data[j+3]=255;
    }
-   ctx.putImageData(pixels,0,0);canvas.style.transform='rotate('+rotation+'deg) scale('+zoom.value+')';
+   ctx.putImageData(pixels,0,0);layout();
   }catch(e){setStatus(e.message);}
  }
- function reset(){if(!image)return;center.value=image.center;width.value=image.width;zoom.value=1;invert=false;rotation=0;draw();}
- function clearImage(){image=null;canvas.width=1;canvas.height=1;meta.textContent='';center.value='';width.value='';canvas.style.transform='';}
+ function setScale(value){scale=Math.max(0.01,Math.min(4,value));zoom.value=String(Math.max(0.1,scale));layout();}
+ function fit(){if(image)setScale(PhysioDicomTransform.fit(image.cols,image.rows,rotation,Math.max(1,viewport.clientWidth-4),Math.max(1,viewport.clientHeight-4)));}
+ function reset(){if(!image)return;center.value=image.center;width.value=image.width;invert=false;rotation=0;flipX=false;flipY=false;scale=1;zoom.value=1;draw();fit();viewport.scrollLeft=0;viewport.scrollTop=0;}
+ function clearImage(){image=null;canvas.width=1;canvas.height=1;meta.textContent='';center.value='';width.value='';canvas.style.transform='';stage.style.width='';stage.style.height='';}
  async function open(){
   const ticket=++request;clearImage();if(!files.length)return;
   try{
@@ -29,14 +40,22 @@
    image=PhysioDicomPreview.decode(dicomParser.parseDicom(bytes));canvas.width=image.cols;canvas.height=image.rows;
    meta.textContent='Modalność: '+image.modality+' | '+image.cols+' × '+image.rows+' px | bez kalibracji przestrzennej';
    reset();setStatus('Plik '+(index+1)+' z '+files.length+' — podgląd techniczny');
-  }catch(e){if(ticket===request){clearImage();setStatus('Plik '+(index+1)+': '+(e instanceof Error?e.message:'Nie można odczytać obrazu'));}}
+  }catch(e){if(ticket===request){clearImage();setStatus('Plik '+(index+1)+': nie można wyświetlić obsługiwanego obrazu');}}
  }
+ function move(delta){const n=index+delta;if(n>=0&&n<files.length){index=n;open();}}
  input.addEventListener('change',()=>{files=Array.from(input.files).slice(0,100);index=0;open();});
- get('prev').addEventListener('click',()=>{if(index>0){index--;open();}});
- get('next').addEventListener('click',()=>{if(index+1<files.length){index++;open();}});
+ get('prev').addEventListener('click',()=>move(-1));get('next').addEventListener('click',()=>move(1));
  get('clear').addEventListener('click',()=>{request++;files=[];index=0;input.value='';clearImage();setStatus('Wyczyszczono');});
  get('negative').addEventListener('click',()=>{invert=!invert;draw();});
- get('rotate').addEventListener('click',()=>{rotation=(rotation+90)%360;draw();});
- get('reset').addEventListener('click',reset);
- for(const field of [center,width,zoom])field.addEventListener('change',draw);
+ get('rotate').addEventListener('click',()=>{if(image){rotation=(rotation+90)%360;layout();}});
+ get('flip-x').addEventListener('click',()=>{if(image){flipX=!flipX;layout();}});
+ get('flip-y').addEventListener('click',()=>{if(image){flipY=!flipY;layout();}});
+ get('fit').addEventListener('click',fit);get('reset').addEventListener('click',reset);
+ for(const field of [center,width])field.addEventListener('change',draw);
+ zoom.addEventListener('input',()=>{if(image)setScale(Number(zoom.value));});
+ viewport.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();move(e.key==='ArrowRight'?1:-1);}else if(e.key==='+'||e.key==='-'){e.preventDefault();if(image)setScale(scale*(e.key==='+'?1.2:1/1.2));}});
+ viewport.addEventListener('pointerdown',e=>{if(!image||e.button!==0)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:viewport.scrollLeft,top:viewport.scrollTop};viewport.setPointerCapture(e.pointerId);});
+ viewport.addEventListener('pointermove',e=>{if(drag?.id===e.pointerId){viewport.scrollLeft=drag.left+drag.x-e.clientX;viewport.scrollTop=drag.top+drag.y-e.clientY;}});
+ const end=e=>{if(drag?.id===e.pointerId)drag=null;};for(const name of ['pointerup','pointercancel','lostpointercapture'])viewport.addEventListener(name,end);
+ window.addEventListener('resize',layout);
 })();

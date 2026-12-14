@@ -2,6 +2,7 @@
 style('nextcloud_dicomplus','viewer');
 if(is_file(__DIR__.'/../js/vendor/dicomParser.min.js'))script('nextcloud_dicomplus','vendor/dicomParser.min');
 script('nextcloud_dicomplus','preview-core');
+script('nextcloud_dicomplus','view-transform');
 script('nextcloud_dicomplus','viewer');
 ?>
 <main id="dicom-app">
@@ -14,7 +15,7 @@ script('nextcloud_dicomplus','viewer');
 <button id="dicom-prev" type="button">Poprzedni</button><button id="dicom-next" type="button">Następny</button>
 <label>Poziom okna <input id="dicom-center" type="number" step="any"></label>
 <label>Szerokość okna <input id="dicom-width" type="number" min="1" step="any"></label>
-<label>Zoom <input id="dicom-zoom" type="range" min="0.5" max="4" step="0.1" value="1"></label>
-<button id="dicom-negative" type="button">Negatyw</button><button id="dicom-rotate" type="button">Obróć 90°</button><button id="dicom-reset" type="button">Reset widoku</button>
-</div><div id="dicom-viewport"><canvas id="dicom-canvas" width="1" height="1" aria-label="Podgląd obrazu DICOM"></canvas></div>
+<label>Zoom <input id="dicom-zoom" type="range" min="0.1" max="4" step="0.1" value="1"> <output id="dicom-zoom-label">100%</output></label>
+<button id="dicom-negative" type="button">Negatyw</button><button id="dicom-rotate" type="button">Obróć 90°</button><button id="dicom-flip-x" aria-pressed="false" type="button">Odbicie poziome</button><button id="dicom-flip-y" aria-pressed="false" type="button">Odbicie pionowe</button><button id="dicom-fit" type="button">Dopasuj</button><button id="dicom-reset" type="button">Reset widoku</button>
+</div><div id="dicom-viewport" tabindex="0" aria-label="Widok techniczny; strzałki zmieniają plik, plus i minus powiększenie"><div id="dicom-stage"><canvas id="dicom-canvas" width="1" height="1" aria-label="Podgląd obrazu DICOM"></canvas></div></div>
 <p id="dicom-meta"></p></main>

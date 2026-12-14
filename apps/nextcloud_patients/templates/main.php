@@ -12,6 +12,7 @@
  <button type="submit" class="primary">Zapisz</button><button type="reset">Nowy rekord</button>
 </form>
 <label>Szukaj na tej stronie <input id="patient-search" type="search"></label>
+<label>Stan rekordu <select id="patient-state"><option value="all">Wszystkie</option><option value="active">Aktywne</option><option value="archived">Archiwalne</option></select></label>
 <button id="patient-prev" type="button">Poprzednia</button><button id="patient-next" type="button">Następna</button>
 <div id="patient-list"></div>
 </main>

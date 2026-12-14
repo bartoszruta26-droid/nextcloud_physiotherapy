@@ -95,3 +95,6 @@ Zobacz [szczegółowy backlog](docs/ROADMAP.md), [architekturę](docs/ARCHITECTU
 
 ### Pakowanie i instalacja testowa
 `bash scripts/package-nextcloud.sh` (Node/npm, Bash i tar) tworzy trzy niezależne archiwa. Każde rozpakować do właściwego katalogu custom_apps; włączyć oddzielnie przez occ app:enable APP_ID. Dla Patients utworzyć grupę physio-clinicians, dla DICOM Plus physio-imaging. Udzielać dostępu świadomie. DICOM Plus ma techniczny podgląd lokalnych plików; nie zastępuje istniejącej wtyczki dicomviewer. Wskazane repo https://github.com/harsh1d/Radiant-Dicom-viewer ma licencję MIT, lecz jest napisane w Pythonie, dlatego stanowi źródło odniesienia do portowania, nie zależność. Oficjalny RadiAnt: https://www.radiantviewer.com/. Lista 66 zadań z kryteriami odbioru: [ROADMAP.md](docs/ROADMAP.md) i [ROADMAP.json](docs/ROADMAP.json).
+
+### Rozwój odtwarzacza, DICOM i kartoteki
+Odtwarzacz konspektu: [docs/PLAYER.md](docs/PLAYER.md); kroki, serie, przerwy, pauza, ręczne potwierdzanie kolejnego kroku, opcjonalny lokalny polski TTS. DICOM Plus: techniczny podgląd z odbiciami, obrotem, dopasowaniem, przewijaniem powiększonego obrazu i klawiaturą; nie jest to walidowane obrazowanie diagnostyczne. Patients: dodatkowa walidacja UTF-8 i dat oraz filtrowanie aktywnych/archiwalnych rekordów na aktualnej stronie. Testy jednostkowe nie zastępują integracji NC27.1.11.
