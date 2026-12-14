@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {map,key,prepare,describeRejections}=require('../js/exercise-import.js');
+const {map,key,prepare,prepareCsv,describeRejections}=require('../js/exercise-import.js');
 const x=map({name:'Sample',category:'stretching',level:'beginner',instructions:['A','B'],primaryMuscles:['shoulders'],images:['unlicensed.jpg'],owner:'other'});
 assert.equal(x.category,'gymnastics');assert.equal(x.instructions,'A\nB');assert.equal(x.mediaReference,'');assert.equal(x.bodyRegion,'shoulders');assert.equal(x.owner,undefined);assert.equal(x.sets,0);
 assert.throws(()=>map({name:''}));
@@ -57,3 +57,19 @@ assert.equal(describeRejections(prepare([]).rejectionReasons),'');
 assert.equal(describeRejections({other:1}),'inne błędy: 1');
 assert.equal(describeRejections({other:-1,unknown:50,missingName:'3'}),'');
 assert.equal(describeRejections(null),'');
+
+const csv=prepareCsv('\uFEFFtitle,category,instructions,bodyRegion\r\n"Próba, A",fitness,"Linia 1\r\nLinia ""2""",Łokieć\r\n');
+assert.equal(csv.items.length,1);
+assert.equal(csv.items[0].title,'Próba, A');
+assert.equal(csv.items[0].instructions,'Linia 1\r\nLinia "2"');
+assert.equal(csv.items[0].bodyRegion,'Łokieć');
+assert.match(csv.items[0].description,/lokalny CSV/);
+assert.equal(csv.items[0].description.includes('Unlicense'),false);
+assert.deepEqual([csv.items[0].sets,csv.items[0].repetitions,csv.items[0].durationSeconds,csv.items[0].restSeconds],[0,0,0,0]);
+assert.equal(csv.items[0].mediaReference,'');
+assert.equal(prepareCsv('title,category\nX,fitness\nx,fitness').duplicates,1);
+assert.equal(prepareCsv('title,category\nX,unknown').rejected,1);
+assert.equal(prepareCsv('title,category\n').items.length,0);
+for(const invalid of ['title,title,category\nX,X,fitness','title,category,owner\nX,fitness,owner','title,category\n"X,fitness','title,category\nX','title,category\n"X"x,fitness'])assert.throws(()=>prepareCsv(invalid));
+assert.throws(()=>prepareCsv('title,category\n'+'X,fitness\n'.repeat(5001)));
+console.log('Local CSV regressions OK');
