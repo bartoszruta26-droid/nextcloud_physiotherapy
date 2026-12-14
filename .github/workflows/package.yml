@@ -31,6 +31,8 @@ jobs:
             echo "Candidate archives only; no installation or clinical validation."
             node --version
             npm --version
+            printf "Declared dicom-parser dependency: "
+            tar -xOzf "$out/nextcloud_dicomplus.tar.gz" nextcloud_dicomplus/package.json | node -e 'const p=JSON.parse(require("node:fs").readFileSync(0,"utf8"));if(!p.dependencies?.["dicom-parser"])process.exit(1);console.log(p.dependencies["dicom-parser"])';
             for manifest in appinfo/info.xml apps/nextcloud_patients/appinfo/info.xml apps/nextcloud_dicomplus/appinfo/info.xml; do
               printf '%s: ' "$manifest"
               grep -oE '<version>[^<]+</version>' "$manifest"
