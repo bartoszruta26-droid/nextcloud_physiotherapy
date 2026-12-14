@@ -41,7 +41,7 @@ class MainActivity : Activity() {
             rows.adapter=ArrayAdapter(this,android.R.layout.simple_list_item_1,result.map{it.getString("title")})
             rows.setOnItemClickListener { _,_,position,_ ->
                 val r=result[position]
-                android.app.AlertDialog.Builder(this).setTitle(r.getString("title")).setMessage(listOf("description","instructions","precautions").map{r.optString(it)}.filter{it.isNotBlank()}.joinToString("\n\n").ifBlank{"Brak dodatkowego opisu"}).setPositiveButton("OK",null).show()
+                android.app.AlertDialog.Builder(this).setTitle(r.getString("title")).setMessage(LibraryDetails.describe(r,kind.selectedItemPosition==1)).setPositiveButton("OK",null).show()
             }
         }
         search.addTextChangedListener(object:TextWatcher{
