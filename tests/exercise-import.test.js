@@ -23,3 +23,21 @@ assert.equal(prepare([src],[map(src)]).duplicates,1);assert.throws(()=>prepare({
  assert.equal(key({title:'Ａ',category:'fitness'}),key({title:'a',category:'fitness'}));
  assert.notEqual(key({title:'a',category:'b',bodyRegion:'c\u001fd',equipment:'e'}),key({title:'a',category:'b',bodyRegion:'c',equipment:'d\u001fe'}));
  console.log('Unicode import regressions OK');
+
+// Synthetic batch invariants. No imported treatment prescription or media trust.
+const source={name:'Synthetic batch',category:'strength',level:'unknown',sets:99,repetitions:99,durationSeconds:99,restSeconds:99,mediaReference:'external',images:['external'],owner:'someone'};
+const neutral=map(source);
+assert.deepEqual([neutral.sets,neutral.repetitions,neutral.durationSeconds,neutral.restSeconds],[0,0,0,0]);
+assert.equal(neutral.mediaReference,'');
+assert.equal(neutral.owner,undefined);
+assert.equal(neutral.difficulty,'beginner');
+assert.equal(neutral.category,'fitness');
+assert.equal(prepare([]).items.length,0);
+const existing=[map(source)];const before=JSON.stringify(existing);
+const result=prepare([source,{name:'Other'},{name:' OTHER '},null],existing);
+assert.deepEqual([result.items.length,result.duplicates,result.rejected],[1,2,1]);
+assert.equal(JSON.stringify(existing),before);
+const boundary=prepare(Array(5000).fill(source));
+assert.deepEqual([boundary.items.length,boundary.duplicates,boundary.rejected],[1,4999,0]);
+assert.throws(()=>prepare([source],null));
+console.log('Synthetic batch regressions OK');
