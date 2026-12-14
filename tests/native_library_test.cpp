@@ -1,6 +1,7 @@
 #include "library.hpp"
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <iostream>
 #include <stdexcept>
 #include <unistd.h>
@@ -57,6 +58,29 @@ int main(){
         require(d.remove("plans",pid));
         require(c.query("plans").empty());
         for(auto& entry:fs::directory_iterator(path))require(entry.path().filename()=="library.json"||entry.path().filename()=="library.json.lock");
+        // Synthetic on-disk fixtures: the reader must not silently rewrite invalid libraries.
+        auto read_file=[&](){std::ifstream in(p);return std::string(std::istreambuf_iterator<char>(in),std::istreambuf_iterator<char>());};
+        const auto good=read_file();
+        const auto parsed=physio::Json::parse(good);
+        const auto check_invalid=[&](const physio::Json& fixture){
+            const auto bytes=fixture.dump();
+            std::ofstream(p)<<bytes;
+            bool failed=false;try{physio::Library invalid(p);}catch(const std::exception&){failed=true;}
+            require(failed);require(read_file()==bytes);
+        };
+        auto invalid=parsed;invalid["schemaVersion"]=2;check_invalid(invalid);
+        invalid=parsed;invalid.erase("plans");check_invalid(invalid);
+        invalid=parsed;invalid["exercises"]=physio::Json::object();check_invalid(invalid);
+        invalid=parsed;invalid["unexpected"]=true;check_invalid(invalid);
+        invalid=parsed;invalid["exercises"].push_back(invalid["exercises"].at(0));check_invalid(invalid);
+        invalid=parsed;invalid["exercises"][0]["category"]="unknown";check_invalid(invalid);
+        invalid=parsed;invalid["exercises"][0]["updatedAt"]=-1;check_invalid(invalid);
+        invalid=parsed;invalid["exercises"][0]["id"]="bad";check_invalid(invalid);
+        invalid=parsed;invalid["exercises"][0]["title"]="   ";check_invalid(invalid);
+        invalid=parsed;invalid["exercises"][0]["unexpected"]=true;check_invalid(invalid);
+        std::ofstream(p)<<good;
+        physio::Library recovered(p);require(recovered.query().size()==parsed["exercises"].size());
+        require(read_file()==good);
         std::ofstream(p)<<"invalid";rejected=false;try{c.query();}catch(const std::exception&){rejected=true;}require(rejected);
         fs::remove_all(path);std::cout<<"Native library OK\n";return 0;
     }catch(const std::exception& e){fs::remove_all(path);std::cerr<<e.what()<<'\n';return 1;}
