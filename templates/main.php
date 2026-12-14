@@ -6,6 +6,7 @@ script('nextcloud_physiotherapy','exercise-import');
 script('nextcloud_physiotherapy','import-ui');
 script('nextcloud_physiotherapy','plan-player-core');
 script('nextcloud_physiotherapy','plan-player');
+script('nextcloud_physiotherapy','plan-text');
 script('nextcloud_physiotherapy','plans');
 script('nextcloud_physiotherapy','plan-grants');
 script('nextcloud_physiotherapy','session-timer');
