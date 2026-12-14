@@ -21,3 +21,17 @@ if($single['difference']!==null||$single['sampleSd']!==null||abs($single['mean']
 $even=H::summarize([$make('a','2024-01-01',1,'10'),$make('b','2024-01-02',2,'15')])['groups'][0]['summary'];
 if(abs($even['median']-12.5)>1e-10)throw new RuntimeException('Invalid even median');
 echo "Measurement history tests OK\n";
+
+ // Additional synthetic regression cases; no patient records or clinical interpretation.
+ $check=static function(bool $ok,string $label):void{if(!$ok)throw new RuntimeException($label);};
+ $check(H::summarize([])===['complete'=>true,'groups'=>[],'excluded'=>0],'empty input');
+ $check(H::summarize(array_fill(0,H::LIMIT,['kind'=>'visit']))['complete'],'exact history limit');
+ $check(!H::summarize(array_fill(0,H::LIMIT+1,['kind'=>'visit']))['complete'],'over history limit');
+ $check(H::summarize((function(){yield ['kind'=>'visit'];})())['groups']===[],'iterable input');
+ $check(H::summarize([['kind'=>'correction','corrects'=>'a'],$make('a','2024-01-01',1,'5')])['excluded']===1,'correction before source');
+ $check(H::summarize([$make('a','2024-01-01',1,'5'),['kind'=>'correction','corrects'=>'missing']])['excluded']===0,'unrelated correction');
+ $check(array_column(H::summarize([$make('b','2024-01-01',2,'8'),$make('a','2024-01-01',1,'2')])['groups'][0]['points'],'value')===['2','8'],'same-day sequence');
+ $check(count(H::summarize([$make('a','2024-01-01',1,'5','deg','left'),$make('b','2024-01-01',2,'5','deg','right')])['groups'])===2,'side separation');
+ $check(H::summarize([$make('a','2024-01-01',1,'1e2')])['excluded']===1,'reject exponent notation');
+ $check(H::summarize([$make('a','2024-01-01',1,'0'),$make('b','2024-01-02',2,'0')])['groups'][0]['summary']['sampleSd']===0.0,'constant synthetic values');
+ echo "Additional synthetic history regressions OK\n";
