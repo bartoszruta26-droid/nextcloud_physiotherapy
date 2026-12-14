@@ -2,7 +2,7 @@
 (function(root){
  'use strict';
  const collator=new Intl.Collator('pl',{sensitivity:'base',numeric:true});
- const normalize=v=>String(v??'').normalize('NFD').toLocaleLowerCase('pl').replace(/\p{M}/gu,'').replace(/ł/g,'l').trim();
+ const normalize=v=>String(v??'').normalize('NFD').toLocaleLowerCase('pl').replace(/\p{M}/gu,'').replace(/ł/g,'l').replace(/\s+/gu,' ').trim();
  const areas={
   head:['glowa','szyja','kark','head','neck','odcinek szyjny'],
   shoulder:['bark','barki','staw barkowy','obrecz barkowa','shoulders','shoulder'],
