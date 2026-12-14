@@ -30,7 +30,13 @@ Statement prepare(sqlite3* db,const char* sql){sqlite3_stmt* s=nullptr;check(sql
 void exec(sqlite3* db,const char* sql){check(sqlite3_exec(db,sql,nullptr,nullptr,nullptr),db);}
 void bind_text(sqlite3* db,sqlite3_stmt* s,int index,const std::string& v){check(sqlite3_bind_text(s,index,v.c_str(),static_cast<int>(v.size()),SQLITE_TRANSIENT),db);}
 bool category(const std::string& s){return s=="gymnastics"||s=="fitness"||s=="rehabilitation";}
-bool title_ok(const std::string& s){return !s.empty()&&s.size()<=640&&s.find_first_not_of(" \t\r\n")!=std::string::npos&&s.find('\0')==std::string::npos;}
+bool title_ok(const std::string& s){
+    if(s.empty()||s.size()>640||s.find_first_not_of(" \t\r\n")==std::string::npos||s.find('\0')!=std::string::npos)return false;
+    // The existing JSON serializer strictly validates UTF-8 before counting Unicode code points.
+    try{(void)Json(s).dump();}catch(const Json::exception&){return false;}
+    const auto count=std::count_if(s.begin(),s.end(),[](unsigned char c){return (c&0xc0)!=0x80;});
+    return count<=160;
+}
 long long timestamp(){return std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();}
 void check_kind(const std::string& kind){if(kind!="exercises"&&kind!="plans")throw std::invalid_argument("Invalid kind");}
 std::string id(){

@@ -94,6 +94,21 @@ int main(){
         physio::Library trailingWhitespace(p);
         require(trailingWhitespace.query().size()==parsed["exercises"].size());
         require(read_file()==whitespace);
+        // Exercise titles use the same code-point limit for ASCII and multi-byte UTF-8.
+        const auto title_before=read_file();
+        const auto verify_bad_title=[&](const std::string& title){
+            bool failed=false;try{c.add(title,"fitness");}catch(const std::invalid_argument&){failed=true;}
+            require(failed);require(read_file()==title_before);
+        };
+        verify_bad_title(std::string(161,'a'));
+        std::string polish;for(int i=0;i<160;++i)polish+=u8"ą";
+        verify_bad_title(polish+u8"ą");
+        verify_bad_title(std::string("bad\xC3\x28"));
+        verify_bad_title(std::string("a\0b",3));
+        const auto long_title=c.add(polish,"fitness");
+        require(long_title["title"]==polish);
+        require(c.query("exercises",polish).size()==1);
+        require(c.remove("exercises",long_title["id"].get<std::string>()));
         std::ofstream(p)<<"invalid";rejected=false;try{c.query();}catch(const std::exception&){rejected=true;}require(rejected);
         fs::remove_all(path);std::cout<<"Native library OK\n";return 0;
     }catch(const std::exception& e){fs::remove_all(path);std::cerr<<e.what()<<'\n';return 1;}
