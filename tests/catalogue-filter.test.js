@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');
+const {normalize,filterRows,regions,page}=require('../js/catalogue-filter.js');
+const rows=[{id:'a',title:'Ćwiczenie 10',category:'rehabilitation',difficulty:'beginner',bodyRegion:'Łokieć',equipment:'',editable:true,updatedAt:2},{id:'b',title:'Ćwiczenie 2',category:'fitness',difficulty:'advanced',bodyRegion:'łokieć',equipment:'Piłka',editable:false,updatedAt:3}];
+assert.equal(normalize('ŁÓDŹ'),'lodz');
+assert.deepEqual(filterRows(rows,{search:'cwiczenie lokiec'}).map(x=>x.id),['b','a']);
+assert.deepEqual(filterRows(rows,{scope:'own',difficulty:'beginner',noEquipment:true,region:'lokiec'}).map(x=>x.id),['a']);
+assert.deepEqual(filterRows(rows,{scope:'shared',category:'rehabilitation'}),[]);
+assert.deepEqual(filterRows(rows,{sort:'recent'}).map(x=>x.id),['b','a']);
+assert.deepEqual(regions(rows),['Łokieć']);
+assert.deepEqual(page(rows,5,1),{rows:[rows[1]],current:1,pages:2,total:2});
+assert.equal(page([],0).pages,1);assert.throws(()=>page(rows,0,0));
+assert.equal(rows[0].id,'a');
+console.log('Catalogue filtering tests OK');

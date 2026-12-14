@@ -9,7 +9,8 @@
  const search = document.getElementById('physio-search');
  const filter = document.getElementById('physio-filter');
  const status = document.getElementById('physio-status');
- let rows = [];
+ let rows = [],pageIndex=0,refreshTicket=0;
+ const get=id=>document.getElementById('physio-'+id),region=get('region'),difficulty=get('difficulty-filter'),scope=get('scope'),equipment=get('no-equipment'),sort=get('sort'),prev=get('catalogue-prev'),next=get('catalogue-next'),count=get('catalogue-count');
  const labels = {gymnastics:'Gimnastyka',fitness:'Fitness',rehabilitation:'Rehabilitacja'};
  const numeric = ['sets','repetitions','durationSeconds','restSeconds'];
  const notify = msg => {status.textContent = msg;};
@@ -28,10 +29,10 @@
  }
  function render(){
   list.replaceChildren();
-  const term=search.value.toLocaleLowerCase();
-  const matching=rows.filter(r=>(!filter.value||r.category===filter.value)&&[r.title,r.description,r.bodyRegion,r.equipment].join(' ').toLocaleLowerCase().includes(term));
+  const matching=PhysioCatalogueFilter.filterRows(rows,{search:search.value,category:filter.value,region:region.value,difficulty:difficulty.value,scope:scope.value,noEquipment:equipment.checked,sort:sort.value});
+  const page=PhysioCatalogueFilter.page(matching,pageIndex);pageIndex=page.current;count.textContent='Wyniki: '+page.total+' / '+rows.length+' · strona '+(page.current+1)+' z '+page.pages;prev.disabled=page.current===0;next.disabled=page.current+1>=page.pages;
   if(!matching.length) add(list,'p','Nie znaleziono ćwiczeń.');
-  for(const row of matching){
+  for(const row of page.rows){
    const item=add(list,'article','');item.className='physio-item';
    add(item,'h2',row.title);
    add(item,'p',labels[row.category]||row.category);
@@ -46,7 +47,7 @@
    }else add(item,'p','Udostępnione – tylko odczyt');
   }
  }
- async function refresh(){rows=await request();render();notify('Liczba ćwiczeń: '+rows.length);}
+ async function refresh(){const ticket=++refreshTicket,received=await request();if(ticket!==refreshTicket)return;rows=received;const old=region.value;region.replaceChildren();const all=add(region,'option','Wszystkie');all.value='';for(const value of PhysioCatalogueFilter.regions(rows)){const o=add(region,'option',value);o.value=value;}if([...region.options].some(o=>o.value===old))region.value=old;render();notify('Liczba ćwiczeń: '+rows.length);}
  form.addEventListener('submit',async e=>{
   e.preventDefault();const submit=form.querySelector('button[type=submit]');submit.disabled=true;
   try{const exercise=Object.fromEntries(new FormData(form));const id=exercise.id;delete exercise.id;for(const key of numeric) exercise[key]=Number(exercise[key]);
@@ -54,6 +55,7 @@
   catch(e){notify(e.message);}finally{submit.disabled=false;}
  });
  form.addEventListener('reset',()=>{form.elements.id.value='';});
- search.addEventListener('input',render);filter.addEventListener('change',render);
+ const changed=()=>{pageIndex=0;render();};search.addEventListener('input',changed);for(const field of [filter,region,difficulty,scope,equipment,sort])field.addEventListener('change',changed);
+ prev.addEventListener('click',()=>{pageIndex--;render();});next.addEventListener('click',()=>{pageIndex++;render();});get('catalogue-reset').addEventListener('click',()=>{search.value=filter.value=region.value=difficulty.value=scope.value='';equipment.checked=false;sort.value='title';changed();});
  refresh().catch(e=>notify(e.message));
 })();
