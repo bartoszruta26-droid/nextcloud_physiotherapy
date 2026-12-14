@@ -3,13 +3,14 @@ declare(strict_types=1);
 namespace OCA\NextcloudPatients\Service;
 use InvalidArgumentException;
 final class MedicalEntryData {
- public const KINDS=['visit','assessment','treatment','history','examination','diagnosis','recommendation','result','measurement','correction'];
+ public const KINDS=['visit','assessment','treatment','history','examination','diagnosis','recommendation','result','measurement','functional_scale','correction'];
  public const DETAIL_FIELDS=[
   'history'=>['chiefComplaint'=>1000,'onset'=>1000,'medicalHistory'=>2000,'medications'=>2000,'allergies'=>1000,'functionalLimitations'=>2000],
   'examination'=>['observation'=>2000,'palpation'=>2000,'rangeOfMotion'=>2000,'strength'=>2000,'functionalTests'=>2000],
   'diagnosis'=>['codeSystem'=>80,'code'=>80,'clinicalReasoning'=>2000],
   'recommendation'=>['activity'=>2000,'homeExercises'=>2000,'followUp'=>1000,'precautions'=>2000],
   'result'=>['testName'=>160,'resultSummary'=>2000,'unit'=>80,'referenceRange'=>160],
+  'functional_scale'=>['instrument'=>160,'instrumentVersion'=>80,'score'=>32,'minimum'=>32,'maximum'=>32,'method'=>1000,'context'=>2000],
   'measurement'=>['metric'=>160,'value'=>32,'unit'=>40,'bodyRegion'=>160,'side'=>20,'method'=>1000],
   'treatment'=>['procedure'=>2000,'bodyRegion'=>160,'response'=>2000],
  ];
@@ -25,6 +26,14 @@ final class MedicalEntryData {
    if(!isset($out['metric'],$out['value'],$out['unit'],$out['method'])||!preg_match('/^-?(?:0|[1-9][0-9]{0,8})(?:[.,][0-9]{1,6})?$/D',$out['value']))throw new InvalidArgumentException('Invalid measurement');
    $out['value']=str_replace(',','.',$out['value']);
    if(isset($out['side'])&&!in_array($out['side'],['left','right','bilateral','midline','not_applicable'],true))throw new InvalidArgumentException('Invalid side');
+  }
+  if($kind==='functional_scale'){
+   foreach(['instrument','instrumentVersion','score','minimum','maximum','method'] as $k)if(!isset($out[$k]))throw new InvalidArgumentException('Incomplete functional scale');
+   foreach(['score','minimum','maximum'] as $k){
+    if(!preg_match('/^-?(?:0|[1-9][0-9]{0,5})(?:[.,][0-9]{1,6})?$/D',$out[$k]))throw new InvalidArgumentException('Invalid scale number');
+    $out[$k]=str_replace(',','.',$out[$k]);
+   }
+   if((float)$out['minimum']>=(float)$out['maximum']||(float)$out['score']<(float)$out['minimum']||(float)$out['score']>(float)$out['maximum'])throw new InvalidArgumentException('Score outside declared range');
   }
   return $out;
  }

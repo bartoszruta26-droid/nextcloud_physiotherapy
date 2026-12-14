@@ -34,4 +34,10 @@ if($m['details']['value']!=='42.5'||$m['details']['side']!=='left')throw new Run
 foreach([['value'=>'NaN'],['value'=>'1e3'],['value'=>'9999999999'],['unit'=>''],['method'=>''],['side'=>'unknown'],['value'=>['1']]] as $bad){
  try{MedicalEntryData::validate(array_replace($base,['kind'=>'measurement','details'=>array_replace($measurement['details'],$bad)]));}catch(InvalidArgumentException $e){continue;}throw new RuntimeException('Invalid measurement accepted');
 }
+$scale=['kind'=>'functional_scale','details'=>['instrument'=>'Synthetic instrument','instrumentVersion'=>'1','score'=>'4,5','minimum'=>'0','maximum'=>'10','method'=>'Manual test']];
+$r=MedicalEntryData::validate(array_replace($base,$scale));
+if($r['details']['score']!=='4.5'||$r['details']['instrumentVersion']!=='1')throw new RuntimeException('Invalid scale normalization');
+foreach([['score'=>'11'],['score'=>'-1'],['score'=>'NaN'],['minimum'=>'10'],['maximum'=>'0'],['instrumentVersion'=>''],['method'=>''],['score'=>'1e2'],['score'=>['5']]] as $bad){
+ try{MedicalEntryData::validate(array_replace($base,['kind'=>'functional_scale','details'=>array_replace($scale['details'],$bad)]));}catch(InvalidArgumentException $e){continue;}throw new RuntimeException('Invalid functional scale accepted');
+}
 echo "Medical entry validation OK\n";
