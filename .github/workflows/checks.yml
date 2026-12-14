@@ -47,6 +47,7 @@ jobs:
       - run: node tests/dicom-series.test.js
       - run: node tests/dicom-reference.test.js
       - run: node tests/dicom-measurements.test.js
+      - run: node tests/dicom-roi-statistics.test.js
       - run: node tests/dicom-multiview.test.js
       - run: node tests/dicom-viewport-settings.test.js
       - run: node tests/dicom-volume-grid.test.js

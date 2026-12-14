@@ -40,3 +40,5 @@ To nie jest test integracji z Nextcloud. Przed wydaniem sprawdzić w odizolowany
 - Pomiary DICOM: syntetyczny obraz CT/MR o różnym rozstawie wierszy i kolumn, odległość 3-4-5, kąt prosty, punkt poza obrazem, zdegenerowany kąt, brak geometrii i inna modalność. Przeglądarkowo sprawdzić aktywację, zoom/pan, usuwanie i brak przeniesienia pomiaru na kolejną klatkę. Walidacja fantomu i kliniczna pozostaje otwarta.
 
 - ROI: prostokąt 30 × 40 mm (1200 mm²) i elipsa o tej samej obwiedni (300π mm²), odwrócone narożniki, zerowa szerokość, punkt poza obrazem, inna modalność. Interaktywnie potwierdzić nakładkę, zoom, zmianę warstwy i niezależność okien. Brak pomiaru intensywności i walidacji klinicznej.
+
+- Statystyki ROI: fantom 2×2 [1,2,3,4], średnia 2,5, SD populacji sqrt(1,25), pojedynczy piksel, elipsa, pusty ROI i NaN. Przeglądarkowo sprawdzić wynik po zmianie warstwy w trakcie odczytu, niezależność od okna jasności i brak przeniesienia wartości do innych widoków. Nie jest to walidacja kliniczna.

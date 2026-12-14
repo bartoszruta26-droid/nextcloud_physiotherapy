@@ -41,3 +41,6 @@ Nowy kod własny MIT; brak bezpośrednio skopiowanego kodu GPL/AGPL/EUPL. Odręb
 
 ### QR konspektów
 Bezpośrednio włączony plik `js/qrcode-vendor.js`: https://github.com/kazuhikoarase/qrcode-generator/blob/83b7e8fe3fddd3b0368dbafd6ce56995bd25e3c8/js/dist/qrcode.js (blob df13f829bf41f36b82f0ed85751ed3b4c39cfeb8). Licencja MIT z tego samego commitu, zachowana w `js/qrcode-LICENSE.txt` (blob 150770c0fc2994865ccdbef6662735cc083e780d). Lokalny wrapper nie wysyła adresów do zewnętrznego serwisu. Test matrycy nie jest testem odczytu aparatem.
+
+### Biofeedback — statystyki ROI
+Źródło: https://github.com/bartoszruta26-droid/biofeedback/blob/3af2bc9b1893cfc99618b2a9071700add1985e3a/src/formulas.cpp (blob 80e2a88db39a8094aca34c1a68a5ebc46d43d070), metoda calculateStdDev. Adaptacja C++ → JS w `apps/nextcloud_dicomplus/js/roi-statistics.js`, nie bezpośrednia kopia całego modułu. Wersja źródłowa Apache-2.0; zachowano tekst licencji z tego commitu (blob 261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64) obok adaptacji. Zmieniono odchylenie próbki N-1 na populacji N i dodano selekcję środków pikseli, kontrolę zakresu i kompensowane sumowanie. Brak przypisania jednostki HU.
