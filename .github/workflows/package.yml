@@ -1,0 +1,47 @@
+name: Nextcloud package candidates
+on:
+  pull_request:
+    branches: [main, feature/physiotherapy-mvp]
+    paths: ['appinfo/**','lib/**','templates/**','js/**','css/**','img/**','apps/**','scripts/**','.github/workflows/package.yml','LICENSE']
+  push:
+    branches: [feature/physiotherapy-mvp, main]
+    paths: ['appinfo/**','lib/**','templates/**','js/**','css/**','img/**','apps/**','scripts/**','.github/workflows/package.yml','LICENSE']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build and verify three candidate packages
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/nextcloud-candidates"
+          mkdir -p "$out"
+          bash scripts/package-nextcloud.sh "$out"
+          for app in nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus; do
+            bash scripts/verify-nextcloud-package.sh "$out/$app.tar.gz" "$app"
+          done
+          git rev-parse HEAD > "$out/SOURCE_SHA"
+          {
+            echo "Candidate archives only; no installation or clinical validation."
+            node --version
+            npm --version
+            for manifest in appinfo/info.xml apps/nextcloud_patients/appinfo/info.xml apps/nextcloud_dicomplus/appinfo/info.xml; do
+              printf '%s: ' "$manifest"
+              grep -oE '<version>[^<]+</version>' "$manifest"
+            done
+          } > "$out/BUILD_INFO.txt"
+          cd "$out"
+          sha256sum ./*.tar.gz > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nextcloud-candidates-${{ github.sha }}
+          path: ${{ runner.temp }}/nextcloud-candidates/
+          if-no-files-found: error
+          retention-days: 7
