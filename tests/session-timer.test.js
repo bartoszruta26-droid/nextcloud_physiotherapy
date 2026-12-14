@@ -22,3 +22,20 @@ f.input.value='2';f.click('start');assert.equal(f.output.textContent,'0:02'); //
 f.click('reset');assert.equal(f.active(),0);assert.equal(f.output.textContent,'0:00'); // 9 reset
 for(const v of ['0','-1','1.5','86401','NaN','']){f.input.value=v;f.click('start');assert.equal(f.active(),0);} // 10 invalid new durations
 console.log('Standalone session timer: 10 scenarios OK');
+
+const fractional=fixture('5');
+fractional.click('start');
+for(let cycle=0;cycle<4;cycle++){
+ fractional.advance(250); fractional.click('pause');
+ fractional.advance(20000); assert.equal(fractional.active(),0);
+ fractional.click('start');
+}
+assert.equal(fractional.output.textContent,'0:04');
+fractional.advance(3999); assert.equal(fractional.output.textContent,'0:01');
+fractional.advance(1); assert.equal(fractional.output.textContent,'0:00');
+assert.equal(fractional.active(),0);
+const boundary=fixture('1');
+boundary.click('start');boundary.advance(999);boundary.click('pause');boundary.click('start');
+boundary.advance(1); assert.equal(boundary.output.textContent,'0:00');
+assert.equal(boundary.active(),0);
+console.log("Fractional pause and one-millisecond boundary passed");
