@@ -17,6 +17,9 @@ jobs:
         with:
           php-version: '8.1'
       - name: Check shell syntax
-        run: bash -n scripts/smoke-nextcloud-install.sh tests/smoke-nextcloud-install.test.sh scripts/verify-nextcloud-package.sh
+        run: |
+          for script in scripts/smoke-nextcloud-install.sh tests/smoke-nextcloud-install.test.sh scripts/verify-nextcloud-package.sh; do
+            bash -n "$script" || exit 1
+          done
       - name: Run isolated mock lifecycle tests
         run: bash tests/smoke-nextcloud-install.test.sh
