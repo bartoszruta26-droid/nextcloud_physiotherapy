@@ -5,14 +5,25 @@
  const get=id=>document.getElementById('physio-player-'+id),status=get('status'),title=get('title'),detail=get('detail'),clock=get('clock'),voice=get('voice');
  let player=null,timer=null,lastStatus='',lastStep=null,opener=null;
  const voiceStatus=get('voice-status'),progress=get('progress'),remaining=get('remaining');
- const cancelVoice=()=>{if('speechSynthesis' in window)window.speechSynthesis.cancel();};
+ const cancelVoice=()=>{try{window.speechSynthesis?.cancel();}catch(e){/* Timer controls remain independent of speech. */}};
+ function localVoice(){
+  if(!window.speechSynthesis||typeof window.SpeechSynthesisUtterance!=='function')return null;
+  return window.speechSynthesis.getVoices().find(v=>v.localService===true&&typeof v.lang==='string'&&/^pl(?:-|$)/i.test(v.lang))??null;
+ }
+ function updateVoiceStatus(){
+  if(!voice.checked){voiceStatus.textContent='';return;}
+  try{voiceStatus.textContent=localVoice()?'Dostępny lokalny polski głos.':'Brak lokalnego polskiego głosu.';}
+  catch(e){voiceStatus.textContent='Nie można odczytać dostępnych głosów.';}
+ }
  function speak(){
-  if(!voice.checked||!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window))return;
+  if(!voice.checked)return;
   const step=player?.current();if(!step)return;
   // Do not speak free-text notes or use an external TTS service.
-  const selected=window.speechSynthesis.getVoices().find(v=>v.localService&&v.lang.toLowerCase().startsWith('pl'));
-  if(!selected){voiceStatus.textContent='Brak lokalnego polskiego głosu.';return;}voiceStatus.textContent='';
-  cancelVoice();const utterance=new SpeechSynthesisUtterance(step.title);utterance.voice=selected;utterance.lang=selected.lang;window.speechSynthesis.speak(utterance);
+  try{
+   const selected=localVoice();if(!selected){updateVoiceStatus();return;}
+   cancelVoice();const utterance=new window.SpeechSynthesisUtterance(step.title);utterance.voice=selected;utterance.lang=selected.lang;
+   window.speechSynthesis.speak(utterance);voiceStatus.textContent='';
+  }catch(e){voiceStatus.textContent='Nie można odtworzyć lokalnego głosu.';}
  }
  function stop(){if(timer!==null){clearInterval(timer);timer=null;}}
  function render(){
@@ -29,7 +40,7 @@
   const labels={ready:'Gotowe do rozpoczęcia',running:'Odliczanie',paused:'Pauza',manual:'Krok bez czasu — zakończ ręcznie',elapsed:'Czas minął — przejdź dalej ręcznie',finished:'Zakończono'};
   const message=(s?'Krok '+(player.index+1)+' z '+player.steps.length+' — ':'')+(labels[player?.state]??'');if(message!==lastStatus){status.textContent=message;lastStatus=message;}
  }
- window.PhysioPlayerUI={open(plan){const next=new PhysioPlanPlayer.Player(PhysioPlanPlayer.queue(plan),()=>performance.now());const active=document.activeElement;if(active&&!root.contains(active))opener=active;stop();cancelVoice();player=next;lastStep=null;lastStatus='';voiceStatus.textContent='';root.hidden=false;render();title.focus();}};
+ window.PhysioPlayerUI={open(plan){const next=new PhysioPlanPlayer.Player(PhysioPlanPlayer.queue(plan),()=>performance.now());const active=document.activeElement;if(active&&!root.contains(active))opener=active;stop();cancelVoice();player=next;lastStep=null;lastStatus='';voiceStatus.textContent='';root.hidden=false;render();updateVoiceStatus();title.focus();}};
  get('start').addEventListener('click',()=>{if(!player)return;const ready=player.state==='ready';player.start();render();if(ready)speak();if(player.state==='running'&&timer===null)timer=setInterval(render,200);});
  get('pause').addEventListener('click',()=>{player?.pause();cancelVoice();render();});
  get('next').addEventListener('click',()=>{stop();cancelVoice();player?.next();render();});
@@ -41,7 +52,8 @@
   const target=opener;opener=null;
   if(target?.isConnected&&typeof target.focus==='function')target.focus();
  });
- voice.addEventListener('change',()=>{if(!voice.checked){cancelVoice();voiceStatus.textContent='';}});
+ voice.addEventListener('change',()=>{if(!voice.checked)cancelVoice();updateVoiceStatus();});
+ window.speechSynthesis?.addEventListener?.('voiceschanged',()=>{if(!root.hidden)updateVoiceStatus();});
  function pauseOnHide(){if(player?.state==='running'){player.pause();stop();render();}cancelVoice();}
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseOnHide();});window.addEventListener('pagehide',pauseOnHide);
 })();

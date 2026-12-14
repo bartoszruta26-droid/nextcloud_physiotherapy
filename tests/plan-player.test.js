@@ -46,3 +46,22 @@ test('closing the player restores the opening control only while it is still att
  close.click();
  assert.equal(opener.focusCalls,calls);
 });
+
+test('optional speech never blocks the player and uses only local Polish voices',()=>{
+ const nodes=new Map(),events={},spoken=[];let voices=[],failure=false,cancelFailure=false,timers=0;
+ const doc={hidden:false,activeElement:null,addEventListener(){},getElementById(id){
+  if(!nodes.has(id))nodes.set(id,{id,checked:false,textContent:'',hidden:true,addEventListener(type,fn){this[type]=fn;},focus(){},contains(){return false;}});
+  return nodes.get(id);
+ }};
+ const synth={getVoices:()=>voices,cancel(){if(cancelFailure)throw Error('fixture');},speak(u){if(failure)throw Error('fixture');spoken.push(u);},addEventListener(type,fn){events[type]=fn;}};
+ const window={speechSynthesis:synth,SpeechSynthesisUtterance:class{constructor(text){this.text=text;}},addEventListener(){}};
+ vm.runInNewContext(uiScript,{document:doc,window,PhysioPlanPlayer:{queue,Player},performance:{now:()=>0},setInterval(){timers++;return 1;},clearInterval(){}});
+ const get=id=>doc.getElementById('physio-player-'+id),plan={items:[{title:'Synthetic exercise',notes:'private note',durationSeconds:5}]};
+ get('voice').checked=true;window.PhysioPlayerUI.open(plan);assert.match(get('voice-status').textContent,/Brak/);
+ voices=[{localService:false,lang:'pl-PL'},{localService:true,lang:'en-US'},{localService:true,lang:'pl-PL'}];events.voiceschanged();
+ assert.match(get('voice-status').textContent,/Dostępny/);get('start').click();assert.equal(spoken.length,1);assert.equal(spoken[0].text,'Synthetic exercise');assert.equal(spoken[0].voice,voices[2]);assert.equal(timers,1);
+ get('reset').click();failure=true;get('start').click();assert.match(get('voice-status').textContent,/Nie można/);assert.equal(timers,2);
+ cancelFailure=true;get('pause').click();assert.match(get('status').textContent,/Pauza/);
+ get('voice').checked=false;get('voice').change();assert.equal(get('voice-status').textContent,'');get('close').click();
+ assert.equal(doc.getElementById('physio-plan-player').hidden,true);
+});
