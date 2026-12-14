@@ -14,22 +14,26 @@
  form.addEventListener('submit',async e=>{e.preventDefault();const p=selected,b=form.querySelector('button[type=submit]');if(!p||!form.elements.confirmed.checked)return;b.disabled=true;try{await req('','POST',{planId:p.id,revision:p.revision,recipient:form.elements.recipient.value,days:Number(form.elements.days.value)});if(selected===p){form.reset();status.textContent='Utworzono link dla wskazanego konta';await refresh();}}catch(e){if(selected===p)status.textContent=e.message;}finally{b.disabled=false;}});
  async function receive(){const ticket=++readSerial;shared=null;play.disabled=true;body.replaceChildren();const m=/^#physio-grant=([a-f0-9]{32})$/.exec(location.hash);received.hidden=!m;if(!m)return;rs.textContent='Wczytywanie…';try{const result=await req('/'+m[1]);if(ticket!==readSerial)return;shared=result.plan;el(body,'h3',shared.title);el(body,'p',shared.description);for(const item of shared.items){el(body,'h4',item.title);for(const k of ['instructions','precautions','equipment','notes'])if(item[k])el(body,'p',item[k]);el(body,'p',item.sets+' serii / '+item.repetitions+' powt. / '+item.durationSeconds+' s / przerwa '+item.restSeconds+' s');}rs.textContent='Ważność do '+new Date(result.expiresAt*1000).toLocaleString();play.disabled=false;}catch(e){if(ticket===readSerial)rs.textContent='Konspekt niedostępny dla tego konta lub wygasł.';}}
  play.addEventListener('click',async()=>{const m=/^#physio-grant=([a-f0-9]{32})$/.exec(location.hash);if(!m)return;const ticket=readSerial;play.disabled=true;try{const r=await req('/'+m[1]);if(ticket===readSerial)window.PhysioPlayerUI.open(r.plan);}catch(e){if(ticket===readSerial){body.replaceChildren();shared=null;rs.textContent='Konspekt niedostępny';}}finally{if(ticket===readSerial)play.disabled=!shared;}});
- const inbox=get('inbox-list'),inboxStatus=get('inbox-status'),prev=get('inbox-prev'),next=get('inbox-next');let offset=0,inboxTicket=0;
- async function loadInbox(){
-  const ticket=++inboxTicket;inbox.replaceChildren();prev.disabled=next.disabled=true;inboxStatus.textContent='Wczytywanie…';
+ const inbox=get('inbox-list'),inboxStatus=get('inbox-status'),prev=get('inbox-prev'),next=get('inbox-next');let offset=0,inboxTicket=0,inboxBusy=false;
+ const retry=el(inboxStatus.parentNode,'button','Ponów odczyt');retry.type='button';retry.hidden=true;
+ retry.addEventListener('click',()=>loadInbox(offset));
+ async function loadInbox(target=offset){
+  const ticket=++inboxTicket;inboxBusy=true;retry.hidden=true;inbox.replaceChildren();prev.disabled=next.disabled=true;inboxStatus.textContent='Wczytywanie…';
   try{
-   const result=await req('/incoming?offset='+offset);if(ticket!==inboxTicket)return;
+   const result=await req('/incoming?offset='+target);if(ticket!==inboxTicket)return;
+   if(!Array.isArray(result.items))throw Error('Nieprawidłowa odpowiedź');
+   offset=target;
    for(const grant of result.items){
     const a=el(inbox,'article');el(a,'h3',grant.title);el(a,'p',grant.itemCount+' ćwiczeń · rewizja '+grant.revision+' · ważność '+new Date(grant.expiresAt*1000).toLocaleString());
     const b=el(a,'button','Otwórz');b.type='button';b.addEventListener('click',()=>{const hash='#physio-grant='+grant.id;if(location.hash===hash)receive();else location.hash=hash;});
    }
-   inboxStatus.textContent=result.items.length?'Konspekty na stronie: '+result.items.length:'Brak aktywnych konspektów na tej stronie';
+   inboxStatus.textContent='Strona '+(offset/50+1)+' · '+(result.items.length?'Konspekty: '+result.items.length:'Brak aktywnych konspektów');
    prev.disabled=offset===0;next.disabled=!result.hasMore;
-  }catch(e){if(ticket===inboxTicket){inboxStatus.textContent='Nie można pobrać konspektów';prev.disabled=offset===0;}}
+  }catch(e){if(ticket===inboxTicket){inbox.replaceChildren();inboxStatus.textContent='Nie można pobrać konspektów. Ponów odczyt bieżącej strony.';retry.hidden=false;prev.disabled=next.disabled=true;}}finally{if(ticket===inboxTicket)inboxBusy=false;}
  }
- get('inbox-refresh').addEventListener('click',()=>{offset=0;loadInbox();});
- prev.addEventListener('click',()=>{offset=Math.max(0,offset-50);loadInbox();});
- next.addEventListener('click',()=>{offset+=50;loadInbox();});
+ get('inbox-refresh').addEventListener('click',()=>loadInbox(0));
+ prev.addEventListener('click',()=>{if(!inboxBusy&&!prev.disabled)loadInbox(Math.max(0,offset-50));});
+ next.addEventListener('click',()=>{if(!inboxBusy&&!next.disabled)loadInbox(offset+50);});
  window.addEventListener('hashchange',receive);receive();loadInbox();
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
