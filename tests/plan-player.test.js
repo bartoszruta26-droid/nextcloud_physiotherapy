@@ -10,3 +10,39 @@ console.log('Plan player tests OK');
 
 const repeated={title:'R',durationSeconds:3,restSeconds:2};assert.deepEqual(queue({items:[repeated,repeated]}).map(x=>x.kind),['exercise','rest','exercise']);
 let now=0;const back=new Player(q,()=>now);assert.deepEqual(back.progress(),{completed:0,total:5,remainingTimedMs:14000,manualRemaining:1});back.start();now=1000;assert.equal(back.progress().remainingTimedMs,13000);back.next();assert.equal(back.previous(),true);assert.equal(back.remaining,5000);assert.equal(back.state,'ready');assert.equal(back.previous(),false);back.start();now=3000;back.restart();assert.equal(back.remaining,5000);assert.equal(back.state,'ready');assert.equal(back.seek(-1),false);assert.equal(back.seek(5),false);for(let i=0;i<5;i++)back.next();assert.deepEqual(back.progress(),{completed:5,total:5,remainingTimedMs:0,manualRemaining:0});assert.equal(back.previous(),true);assert.equal(back.state,'ready');
+
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const test=require('node:test');
+const uiScript=fs.readFileSync(path.join(__dirname,'../js/plan-player.js'),'utf8');
+test('closing the player restores the opening control only while it is still attached',()=>{
+ const nodes=new Map();
+ const doc={hidden:false,activeElement:null,addEventListener(){},getElementById(id){
+  if(!nodes.has(id))nodes.set(id,{id,isConnected:true,checked:false,textContent:'',hidden:true,
+   addEventListener(_type,fn){this.click=fn;},
+   focus(){this.focusCalls=(this.focusCalls??0)+1;doc.activeElement=this;},
+   contains(n){return n===this||n?.id.startsWith('physio-player-');}});
+  return nodes.get(id);
+ }};
+ const window={addEventListener(){}};
+ vm.runInNewContext(uiScript,{document:doc,window,PhysioPlanPlayer:{queue,Player},performance:{now:()=>0},setInterval(){return 1;},clearInterval(){}});
+ const opener=doc.getElementById('synthetic-plan-opener');
+ const title=doc.getElementById('physio-player-title');
+ const close=doc.getElementById('physio-player-close');
+ const root=doc.getElementById('physio-plan-player');
+ const plan={items:[{title:'Synthetic exercise',durationSeconds:5}]};
+ opener.focus();
+ window.PhysioPlayerUI.open(plan);
+ assert.equal(doc.activeElement,title);
+ assert.equal(root.hidden,false);
+ close.focus();close.click();
+ assert.equal(root.hidden,true);
+ assert.equal(doc.activeElement,opener);
+ opener.focus();
+ window.PhysioPlayerUI.open(plan);
+ opener.isConnected=false;
+ const calls=opener.focusCalls;
+ close.click();
+ assert.equal(opener.focusCalls,calls);
+});
