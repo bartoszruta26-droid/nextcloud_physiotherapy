@@ -50,7 +50,10 @@ class LocalLibrary(directory: File) : AutoCloseable {
     }
     fun query(kind: String, term: String): List<JSONObject> {
         require(kind in listOf("exercises", "plans"))
-        return db.rawQuery("SELECT body FROM records WHERE kind=? AND instr(searchKey,?)>0 ORDER BY title,id", arrayOf(kind,LibrarySearch.normalize(term))).use { cursor ->
+        val terms = LibrarySearch.terms(term)
+        val predicates = terms.joinToString("") { " AND instr(searchKey,?)>0" }
+        val args = (listOf(kind) + terms).toTypedArray()
+        return db.rawQuery("SELECT body FROM records WHERE kind=?"+predicates+" ORDER BY title,id", args).use { cursor ->
             buildList { while (cursor.moveToNext()) add(JSONObject(cursor.getString(0))) }
         }
     }

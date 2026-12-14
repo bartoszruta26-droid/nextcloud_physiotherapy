@@ -13,4 +13,12 @@ internal object LibrarySearch {
         .replace('ł', 'l')
         .replace(spaces, " ")
         .trim()
+
+    /** Bound the number of SQL parameters. Very long queries remain a literal phrase. */
+    fun terms(value: String): List<String> {
+        val normalized = normalize(value)
+        if (normalized.isEmpty()) return emptyList()
+        val words = normalized.split(' ').distinct()
+        return if (words.size <= 32) words else listOf(normalized)
+    }
 }

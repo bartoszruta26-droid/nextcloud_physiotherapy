@@ -14,4 +14,11 @@ class LibrarySearchTest {
     @Test fun emojiPreserved() { assertEquals("🟢 ruch", LibrarySearch.normalize("🟢 RUCH")) }
     @Test fun idempotent() { val key = LibrarySearch.normalize(" Łódź "); assertEquals(key, LibrarySearch.normalize(key)) }
     @Test fun originalUnchanged() { val original = "Łokieć"; LibrarySearch.normalize(original); assertEquals("Łokieć", original) }
+    @Test fun multipleWords() { assertEquals(listOf("staw","skokowy"), LibrarySearch.terms("Staw skokowy")) }
+    @Test fun repeatedWords() { assertEquals(listOf("lokiec"), LibrarySearch.terms("Łokieć lokiec")) }
+    @Test fun blankHasNoPredicates() { assertTrue(LibrarySearch.terms(" \t ").isEmpty()) }
+    @Test fun literalWildcards() { assertEquals(listOf("%","_"), LibrarySearch.terms("% _")) }
+    @Test fun exactly32Terms() { assertEquals(32, LibrarySearch.terms((1..32).joinToString(" ")).size) }
+    @Test fun longerQueryIsLiteralPhrase() { val phrase = (1..33).joinToString(" "); assertEquals(listOf(phrase), LibrarySearch.terms(phrase)) }
+
 }
