@@ -10,7 +10,30 @@
  function button(p,v,action){const b=el(p,'button',v);b.type='button';b.addEventListener('click',async()=>{b.disabled=true;try{await action();}catch(e){status.textContent=e.message;}finally{b.disabled=false;}});return b;}
  async function req(url,method='GET',data){const h={Accept:'application/json',requesttoken:OC.requestToken};if(data!==undefined)h['Content-Type']='application/json';const r=await fetch(url,{method,headers:h,credentials:'same-origin',body:data===undefined?undefined:JSON.stringify(data)});if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}
  function editInput(p,label,value,cb,type='text',max=100){const l=el(p,'label',label+' '),i=el(l,'input');i.type=type;i.value=value;if(type==='number'){i.min=0;i.max=max;i.step=1;i.required=true;}else i.maxLength=max;i.addEventListener('input',()=>cb(type==='number'?Number(i.value):i.value));return i;}
- function renderDraft(){items.replaceChildren();draft.forEach((v,i)=>{const a=el(items,'article');a.className='physio-item';el(a,'h3',v.title);editInput(a,'Sekcja',v.section,x=>v.section=x);editInput(a,'Uwagi',v.notes,x=>v.notes=x,'text',2000);for(const [k,[label,max]] of Object.entries(fields))editInput(a,label,v[k],x=>v[k]=x,'number',max);button(a,'↑',()=>{if(i>0){[draft[i-1],draft[i]]=[draft[i],draft[i-1]];renderDraft();}});button(a,'↓',()=>{if(i<draft.length-1){[draft[i+1],draft[i]]=[draft[i],draft[i+1]];renderDraft();}});button(a,'Usuń z konspektu',()=>{draft.splice(i,1);renderDraft();});});}
+ function moveDraft(index,direction){
+  const next=index+direction;
+  if(next<0||next>=draft.length)return;
+  [draft[next],draft[index]]=[draft[index],draft[next]];
+  renderDraft(next,direction);
+ }
+ function renderDraft(focusIndex=-1,direction=0){
+  items.replaceChildren();
+  draft.forEach((v,i)=>{
+   const a=el(items,'article');a.className='physio-item';el(a,'h3',v.title);
+   editInput(a,'Sekcja',v.section,x=>v.section=x);
+   editInput(a,'Uwagi',v.notes,x=>v.notes=x,'text',2000);
+   for(const [k,[label,max]] of Object.entries(fields))editInput(a,label,v[k],x=>v[k]=x,'number',max);
+   const up=button(a,'↑',()=>moveDraft(i,-1)),down=button(a,'↓',()=>moveDraft(i,1));
+   up.setAttribute('aria-label','Przenieś wyżej: '+v.title);
+   down.setAttribute('aria-label','Przenieś niżej: '+v.title);
+   up.disabled=i===0;down.disabled=i===draft.length-1;
+   button(a,'Usuń z konspektu',()=>{draft.splice(i,1);renderDraft();});
+   if(i===focusIndex){
+    const preferred=direction<0?up:down;
+    (preferred.disabled?(direction<0?down:up):preferred).focus();
+   }
+  });
+ }
  async function refreshCatalogue(){catalogue=(await req(exercises)).filter(x=>x.editable);chooser.replaceChildren();for(const x of catalogue){const o=el(chooser,'option',x.title);o.value=x.id;}}
  function reset(){form.reset();form.elements.id.value='';draft=[];revision=0;renderDraft();}
  button(document.getElementById('physio-plan-actions'),'Odśwież katalog',refreshCatalogue);
