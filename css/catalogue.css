@@ -5,3 +5,13 @@
 .physio-atlas-layout{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.physio-atlas-layout svg{width:160px;height:270px;max-width:100%}.physio-atlas-layout svg g{fill:var(--color-background-darker,#bbb);stroke:var(--color-main-text,#555);stroke-width:1;cursor:pointer}.physio-atlas-layout svg g.selected{fill:var(--color-primary-element,#0082c9)}.physio-atlas-buttons{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px;flex:1;min-width:180px}.physio-atlas-buttons button[aria-pressed=true]{outline:2px solid var(--color-primary-element,#0082c9)}
 
 #physio-grant-list canvas{display:block;max-width:100%;height:auto;image-rendering:pixelated;margin:8px 0}
+
+/* The selected region and the keyboard focus are separate states. */
+.physio-atlas-buttons button[aria-pressed="true"] { text-decoration: underline; }
+.physio-atlas-buttons button[aria-pressed]:focus-visible {
+  outline: 2px dashed var(--color-main-text, currentColor);
+  outline-offset: 3px;
+}
+@media (forced-colors: active) {
+  .physio-atlas-buttons button[aria-pressed]:focus-visible { outline-color: Highlight; }
+}
