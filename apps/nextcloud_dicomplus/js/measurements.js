@@ -1,0 +1,26 @@
+/* SPDX-License-Identifier: MIT */
+(function(root){
+ 'use strict';
+ const geometry=typeof module==='object'&&module.exports?require('./reference-lines.js'):root.PhysioDicomReference;
+ function calculate(view,mode,points){
+  if(!view||!['CT','MR'].includes(view.modality)||!Array.isArray(points)||!['distance','angle'].includes(mode))return null;
+  const count=mode==='distance'?2:3;
+  if(points.length!==count)return null;
+  const world=points.map(p=>Array.isArray(p)&&p.length===2?geometry.imagePoint(view,p[0],p[1]):null);
+  if(world.some(p=>!p))return null;
+  const diff=(a,b)=>a.map((v,i)=>v-b[i]);
+  if(mode==='distance'){const value=Math.hypot(...diff(world[1],world[0]));return Number.isFinite(value)?{value,unit:'mm'}:null;}
+  const a=diff(world[0],world[1]),b=diff(world[2],world[1]),la=Math.hypot(...a),lb=Math.hypot(...b);
+  if(la<1e-8||lb<1e-8)return null;
+  const cosine=a.reduce((s,v,i)=>s+(v/la)*(b[i]/lb),0);
+  const value=Math.acos(Math.max(-1,Math.min(1,cosine)))*180/Math.PI;
+  return Number.isFinite(value)?{value,unit:'°'}:null;
+ }
+ function addPoint(previous,mode,p){
+  if(!['distance','angle'].includes(mode)||!Array.isArray(p)||p.length!==2||p.some(v=>!Number.isFinite(v)||v<0||v>1))return null;
+  const count=mode==='distance'?2:3;
+  const points=previous?.mode===mode&&previous.points.length<count?previous.points:[];
+  return {mode,points:[...points,p.slice()]};
+ }
+ const api={calculate,addPoint};if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioDicomMeasurements=api;
+})(globalThis);
