@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {specification,Builder,length,geometry,slice}=require('../apps/nextcloud_dicomplus/js/volume-grid.js');
+const {specification,Builder,length,geometry,slice,project}=require('../apps/nextcloud_dicomplus/js/volume-grid.js');
 const {intersection}=require('../apps/nextcloud_dicomplus/js/reference-lines.js');
 const e=(i,z,extra={})=>({fileIndex:i,sop:'1.2.'+(i+1),study:'1.3',series:'1.4',modality:'CT',geometry:{orientation:[1,0,0,0,1,0],position:[10,20,z],spacing:[2,1],frame:'1.5',rows:2,cols:3,...extra}});
 const entries=[e(2,34),e(0,30),e(1,32)],s=specification(entries);
@@ -21,3 +21,10 @@ assert.throws(()=>specification([e(0,30,{rows:4096,cols:4096}),e(1,32,{rows:4096
 assert.throws(()=>geometry(s,'xy',3));assert.throws(()=>new Builder(s).finish());
 assert.throws(()=>new Builder(s).append(1,{rows:2,cols:3,modality:'CT',inverted:false,values:new Float64Array(6)}));
 console.log('DICOM technical volume grid tests OK');
+
+const mip=project(v,'xy',1,'mip',1),minip=project(v,'xy',1,'minip',1);
+assert.deepEqual([...mip.image.values],[200,201,202,210,211,212]);assert.deepEqual([...minip.image.values],[0,1,2,10,11,12]);assert.deepEqual(mip.projection,{mode:'mip',first:0,last:2,count:3,centerSpan:4});
+assert.deepEqual([...project(v,'xz',0,'mip',1).image.values],[10,11,12,110,111,112,210,211,212]);
+assert.deepEqual([...project(v,'yz',1,'minip',1).image.values],[0,10,100,110,200,210]);
+assert.equal(project(v,'xy',0,'mip',1).projection.count,2);assert.equal(project(v,'xy',0,'mip',1).projection.centerSpan,2);
+assert.throws(()=>project(v,'xy',1,'mip',11));assert.throws(()=>project(v,'xy',1,'invalid',1));assert.throws(()=>project(v,'xy',3,'mip',1));

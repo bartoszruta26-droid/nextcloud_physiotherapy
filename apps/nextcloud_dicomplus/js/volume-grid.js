@@ -63,5 +63,26 @@
   }
   return {geometry:g,study:s.study,image:{rows:g.rows,cols:g.cols,values,inverted:volume.inverted,center:volume.center,width:volume.width,modality:s.modality}};
  }
- const api={specification,Builder,length,geometry,slice};if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioDicomVolume=api;
+ // Technical discrete slab projection. Geometry describes only the central plane,
+ // not the depth of the displayed extrema.
+ function project(volume,axis,index,mode,radius){
+  if(!['mip','minip'].includes(mode)||!Number.isInteger(radius)||radius<1||radius>10)throw Error('Invalid projection parameters');
+  const s=volume.spec,g=geometry(s,axis,index),n=length(s,axis);
+  if(!(volume.values instanceof Float64Array)||volume.values.length!==s.nx*s.ny*s.nz||s.nx*s.ny*s.nz>MAX_VOXELS)throw Error('Invalid volume');
+  const first=Math.max(0,index-radius),last=Math.min(n-1,index+radius);
+  const values=new Float64Array(g.rows*g.cols);
+  const at=(x,y,z)=>volume.values[(z*s.ny+y)*s.nx+x];
+  for(let r=0;r<g.rows;r++)for(let c=0;c<g.cols;c++){
+   let best=mode==='mip'?-Infinity:Infinity;
+   for(let k=first;k<=last;k++){
+    const v=axis==='xy'?at(c,r,k):axis==='xz'?at(c,k,r):at(k,c,r);
+    if(!Number.isFinite(v))throw Error('Invalid voxel');
+    best=mode==='mip'?Math.max(best,v):Math.min(best,v);
+   }
+   values[r*g.cols+c]=best;
+  }
+  const spacing=axis==='xy'?s.dz:axis==='xz'?s.dy:s.dx;
+  return {geometry:g,study:s.study,projection:{mode,first,last,count:last-first+1,centerSpan:(last-first)*spacing},image:{rows:g.rows,cols:g.cols,values,inverted:volume.inverted,center:volume.center,width:volume.width,modality:s.modality}};
+ }
+ const api={specification,Builder,length,geometry,slice,project};if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioDicomVolume=api;
 })(globalThis);

@@ -14,7 +14,7 @@
   }
   function fit(p){
    if(!p.displayed||p.element.hidden)return;
-   const g=p.displayed.geometry;
+   const g=p.displayed.geometry??p.displayed.aspectGeometry;
    const w=p.canvas.width*(g?g.spacing[1]:1),h=p.canvas.height*(g?g.spacing[0]:1);
    const ratio=Math.min(p.surface.clientWidth/w,p.surface.clientHeight/h)*p.settings.zoom;
    if(!Number.isFinite(ratio)||ratio<=0)return;
@@ -101,7 +101,7 @@
    get('previous').disabled=!n||p.index===0;get('next').disabled=!n||p.index===n-1;
    get('first').disabled=get('previous').disabled;get('last').disabled=get('next').disabled;
    get('build').disabled=building||volume!==null||!p?.group||!!p.group.axis||n<3;
-   const ready=!!p?.displayed;get('roi-stats').disabled=statsBusy||!ready||!p.measurement||!['rectangle','ellipse'].includes(p.measurement.mode)||p.measurement.points.length!==2;
+   const ready=!!p?.displayed;const canProject=!!(p?.group?.axis&&volume);get('projection-mode').disabled=!canProject;get('projection-radius').disabled=!canProject||p.projectionMode==='slice';get('projection-mode').value=p?.projectionMode??'slice';get('projection-radius').value=String(p?.projectionRadius??2);get('measure-mode').disabled=!p?.displayed?.geometry;get('roi-stats').disabled=statsBusy||!ready||!p.measurement||!['rectangle','ellipse'].includes(p.measurement.mode)||p.measurement.points.length!==2;
    for(const name of ['wc','ww','window-apply','window-auto','invert','zoom','fit'])get(name).disabled=!ready;
    get('wc').value=p?.renderedWindow?.center??'';get('ww').value=p?.renderedWindow?.width??'';
    get('invert').checked=!!p?.settings.invert;get('zoom').value=String(p?.settings.zoom??1);
@@ -123,7 +123,7 @@
    p.counter.textContent=(n?p.index+1:0)+' / '+n;
    if(!n||p.element.hidden){p.status.textContent='Wybierz serię';controls();overlays();return;}
    const fileIndex=p.group.items[p.index],file=files[fileIndex],entry=entries.get(fileIndex);
-   const derived=p.group.axis?{volume,axis:p.group.axis,index:p.index}:null;
+   const derived=p.group.axis?{volume,axis:p.group.axis,index:p.index,mode:p.projectionMode,radius:p.projectionRadius}:null;
    if(!derived&&(!file||!entry)){p.status.textContent='Brak pliku';controls();overlays();return;}
    p.status.textContent='Wczytywanie…';pending.set(p.number,{p,token:p.token,file,entry,derived});
    controls();overlays();drain();
@@ -136,10 +136,10 @@
      const {p,token,file,entry,derived}=job;
      if(token!==p.token||p.element.hidden)continue;
      try{
-      let image,geometry,study;
+      let image,geometry,study,projection=null;
       if(derived){
-       const cut=PhysioDicomVolume.slice(derived.volume,derived.axis,derived.index);
-       ({image,geometry,study}=cut);
+       const cut=derived.mode==='slice'?PhysioDicomVolume.slice(derived.volume,derived.axis,derived.index):PhysioDicomVolume.project(derived.volume,derived.axis,derived.index,derived.mode,derived.radius);
+       ({image,geometry,study}=cut);projection=cut.projection??null;
       }else{
        const bytes=new Uint8Array(await file.arrayBuffer());if(token!==p.token||p.element.hidden)continue;
        const ds=dicomParser.parseDicom(bytes);image=PhysioDicomPreview.decode(ds);
@@ -153,15 +153,15 @@
        pixels.data[k]=pixels.data[k+1]=pixels.data[k+2]=gray;pixels.data[k+3]=255;
       }
       context.putImageData(pixels,0,0);p.overlay.setAttribute('viewBox','0 0 '+image.cols+' '+image.rows);
-      p.displayed={study,geometry,modality:image.modality};p.renderedWindow=window;p.layer.hidden=false;fit(p);
-      p.status.textContent=(derived?'Przekrój techniczny · ':'')+PhysioDicomReference.planeName(geometry)+' · '+image.cols+' × '+image.rows+' px';
+      p.displayed={study,geometry:projection?null:geometry,aspectGeometry:geometry,projection,modality:image.modality};p.renderedWindow=window;p.layer.hidden=false;fit(p);
+      p.status.textContent=(projection?projection.mode.toUpperCase()+' · '+projection.count+' warstw · rozpiętość środków '+projection.centerSpan.toFixed(2)+' mm · bez lokalizacji głębokości · ':derived?'Przekrój techniczny · ':'')+PhysioDicomReference.planeName(geometry)+' · '+image.cols+' × '+image.rows+' px';
      }catch(e){if(token===p.token){clearImage(p);p.status.textContent='Nieobsługiwany lub błędny obraz';}}
      controls();overlays();
     }
    }finally{draining=false;}
   }
   function selectSeries(p,value,initial=0){
-   p.group=value===''?null:groups[Number(value)]??null;p.settings=PhysioDicomViewportSettings.defaults();p.index=Math.min(initial,Math.max(0,(p.group?.items.length??0)-1));p.select.value=value;enqueue(p);
+   p.group=value===''?null:groups[Number(value)]??null;p.projectionMode='slice';p.projectionRadius=2;p.settings=PhysioDicomViewportSettings.defaults();p.index=Math.min(initial,Math.max(0,(p.group?.items.length??0)-1));p.select.value=value;enqueue(p);
   }
   function navigate(p,command){
    const n=PhysioDicomMultiState.navigate(p.index,p.group?.items.length??0,command);
@@ -242,7 +242,7 @@
    const bar=node('div',element);bar.className='dv-panel-header';
    const slider=node('input',bar);slider.type='range';slider.min='1';slider.max='1';slider.value='1';slider.disabled=true;slider.setAttribute('aria-label','Numer obrazu okna '+(i+1));
    const counter=node('output',bar,'0 / 0'),status=node('div',element,'Wybierz serię'),note=node('div',element);note.className='dv-reference-note';const pointNote=node('div',element);pointNote.className='dv-reference-note';const measureNote=node('div',element);measureNote.className='dv-reference-note';
-   const p={number:i,element,select,surface,layer,canvas,overlay,markers,slider,counter,status,note,pointNote,measureNote,measurement:null,roiStats:null,token:0,index:0,group:null,displayed:null,referenceLine:null,renderedWindow:null,settings:PhysioDicomViewportSettings.defaults(),drag:null,lastWheel:-Infinity};
+   const p={number:i,element,select,surface,layer,canvas,overlay,markers,slider,counter,status,note,pointNote,measureNote,measurement:null,roiStats:null,projectionMode:'slice',projectionRadius:2,token:0,index:0,group:null,displayed:null,referenceLine:null,renderedWindow:null,settings:PhysioDicomViewportSettings.defaults(),drag:null,lastWheel:-Infinity};
    panels.push(p);
    element.addEventListener('focusin',()=>activate(i));
    surface.addEventListener('pointerdown',e=>{
@@ -282,7 +282,7 @@
   }
   function reset(){
    referenceDrag=null;pointAnchor=null;indexToken++;pending.clear();groups=[];files=[];entries.clear();volume=null;building=false;get('volume-status').textContent='';
-   for(const p of panels){invalidate(p);p.group=null;p.index=0;p.settings=PhysioDicomViewportSettings.defaults();p.drag=null;populate(p);enqueue(p);}
+   for(const p of panels){invalidate(p);p.group=null;p.index=0;p.projectionMode='slice';p.projectionRadius=2;p.settings=PhysioDicomViewportSettings.defaults();p.drag=null;populate(p);enqueue(p);}
    summary.textContent='';controls();overlays();
   }
   async function indexFiles(){
@@ -336,6 +336,15 @@
   get('build').addEventListener('click',buildVolume);
   input.addEventListener('change',indexFiles);get('clear').addEventListener('click',()=>{input.value='';reset();});
   layout.addEventListener('change',setLayout);
+  get('projection-mode').addEventListener('change',()=>{
+   const p=panels[active],mode=get('projection-mode').value;if(!p?.group?.axis||!['slice','mip','minip'].includes(mode))return;
+   referenceDrag=null;pointAnchor=null;p.projectionMode=mode;enqueue(p);
+  });
+  get('projection-radius').addEventListener('change',()=>{
+   const p=panels[active],radius=Number(get('projection-radius').value);
+   if(!p?.group?.axis||p.projectionMode==='slice'||!Number.isInteger(radius)||radius<1||radius>10){controls();return;}
+   referenceDrag=null;pointAnchor=null;p.projectionRadius=radius;enqueue(p);
+  });
   get('roi-stats').addEventListener('click',calculateStats);
   get('measure-clear').addEventListener('click',()=>{panels[active].measurement=null;panels[active].roiStats=null;controls();overlays();});
   get('measure-mode').addEventListener('change',()=>{panels[active].measurement=null;panels[active].roiStats=null;controls();overlays();});
