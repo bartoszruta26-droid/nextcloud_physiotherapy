@@ -9,7 +9,8 @@
  const search = document.getElementById('physio-search');
  const filter = document.getElementById('physio-filter');
  const status = document.getElementById('physio-status');
- let rows = [],pageIndex=0,refreshTicket=0;
+ let rows = [],pageIndex=0,refreshTicket=0,area='';
+ const atlas=document.getElementById('physio-atlas');
  const get=id=>document.getElementById('physio-'+id),region=get('region'),difficulty=get('difficulty-filter'),scope=get('scope'),equipment=get('no-equipment'),sort=get('sort'),prev=get('catalogue-prev'),next=get('catalogue-next'),count=get('catalogue-count');
  const labels = {gymnastics:'Gimnastyka',fitness:'Fitness',rehabilitation:'Rehabilitacja'};
  const numeric = ['sets','repetitions','durationSeconds','restSeconds'];
@@ -29,7 +30,7 @@
  }
  function render(){
   list.replaceChildren();
-  const matching=PhysioCatalogueFilter.filterRows(rows,{search:search.value,category:filter.value,region:region.value,difficulty:difficulty.value,scope:scope.value,noEquipment:equipment.checked,sort:sort.value});
+  const matching=PhysioCatalogueFilter.filterRows(rows,{search:search.value,category:filter.value,region:region.value,area,difficulty:difficulty.value,scope:scope.value,noEquipment:equipment.checked,sort:sort.value});
   const page=PhysioCatalogueFilter.page(matching,pageIndex);pageIndex=page.current;count.textContent='Wyniki: '+page.total+' / '+rows.length+' · strona '+(page.current+1)+' z '+page.pages;prev.disabled=page.current===0;next.disabled=page.current+1>=page.pages;
   if(!matching.length) add(list,'p','Nie znaleziono ćwiczeń.');
   for(const row of page.rows){
@@ -55,7 +56,14 @@
   catch(e){notify(e.message);}finally{submit.disabled=false;}
  });
  form.addEventListener('reset',()=>{form.elements.id.value='';});
+ function chooseArea(value){
+  area=value;
+  for(const b of atlas.querySelectorAll('button[data-area]'))b.setAttribute('aria-pressed',String(b.dataset.area===area));
+  for(const shape of atlas.querySelectorAll('svg [data-area]'))shape.classList.toggle('selected',shape.dataset.area===area);
+  pageIndex=0;render();
+ }
+ atlas.addEventListener('click',e=>{const target=e.target.closest('[data-area]');if(target&&atlas.contains(target))chooseArea(target.dataset.area===area?'':target.dataset.area);});
  const changed=()=>{pageIndex=0;render();};search.addEventListener('input',changed);for(const field of [filter,region,difficulty,scope,equipment,sort])field.addEventListener('change',changed);
- prev.addEventListener('click',()=>{pageIndex--;render();});next.addEventListener('click',()=>{pageIndex++;render();});get('catalogue-reset').addEventListener('click',()=>{search.value=filter.value=region.value=difficulty.value=scope.value='';equipment.checked=false;sort.value='title';changed();});
+ prev.addEventListener('click',()=>{pageIndex--;render();});next.addEventListener('click',()=>{pageIndex++;render();});get('catalogue-reset').addEventListener('click',()=>{search.value=filter.value=region.value=difficulty.value=scope.value='';equipment.checked=false;sort.value='title';chooseArea('');});
  refresh().catch(e=>notify(e.message));
 })();

@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {normalize,filterRows,regions,page}=require('../js/catalogue-filter.js');
+const {normalize,filterRows,regions,page,matchesArea}=require('../js/catalogue-filter.js');
 const rows=[{id:'a',title:'Ćwiczenie 10',category:'rehabilitation',difficulty:'beginner',bodyRegion:'Łokieć',equipment:'',editable:true,updatedAt:2},{id:'b',title:'Ćwiczenie 2',category:'fitness',difficulty:'advanced',bodyRegion:'łokieć',equipment:'Piłka',editable:false,updatedAt:3}];
 assert.equal(normalize('ŁÓDŹ'),'lodz');
 assert.deepEqual(filterRows(rows,{search:'cwiczenie lokiec'}).map(x=>x.id),['b','a']);
@@ -11,3 +11,12 @@ assert.deepEqual(page(rows,5,1),{rows:[rows[1]],current:1,pages:2,total:2});
 assert.equal(page([],0).pages,1);assert.throws(()=>page(rows,0,0));
 assert.equal(rows[0].id,'a');
 console.log('Catalogue filtering tests OK');
+
+assert.equal(matchesArea('Łokieć','arm'),true);
+assert.equal(matchesArea('kolano; stopa','foot'),true);
+assert.equal(matchesArea('shoulders','shoulder'),true);
+assert.equal(matchesArea('nieznany opis','arm'),false);
+assert.equal(matchesArea('',''),true);
+assert.equal(matchesArea('Łokieć','toString'),false);
+assert.deepEqual(filterRows(rows,{area:'arm',scope:'own'}).map(x=>x.id),['a']);
+assert.deepEqual(filterRows(rows,{area:'leg'}),[]);

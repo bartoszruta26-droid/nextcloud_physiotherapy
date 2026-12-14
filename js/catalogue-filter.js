@@ -3,12 +3,28 @@
  'use strict';
  const collator=new Intl.Collator('pl',{sensitivity:'base',numeric:true});
  const normalize=v=>String(v??'').normalize('NFD').toLocaleLowerCase('pl').replace(/\p{M}/gu,'').replace(/ł/g,'l').trim();
+ const areas={
+  head:['glowa','szyja','kark','head','neck','odcinek szyjny'],
+  shoulder:['bark','barki','staw barkowy','obrecz barkowa','shoulders','shoulder'],
+  arm:['ramie','lokiec','przedramie','nadgarstek','dlon','rece','arms','forearms','elbow','wrist','hand'],
+  torso:['klatka piersiowa','brzuch','plecy','kregoslup','odcinek piersiowy','odcinek ledzwiowy','chest','abdominals','lower back','middle back','back'],
+  hip:['biodro','biodra','miednica','posladki','hip','hips','glutes'],
+  leg:['udo','uda','kolano','kolana','staw kolanowy','podudzie','lydka','lydki','quadriceps','hamstrings','calves','knee','leg'],
+  foot:['stopa','stopy','staw skokowy','kostka','foot','ankle']
+ };
+ function matchesArea(region,area){
+  if(!area)return true;
+  if(!Object.hasOwn(areas,area))return false;
+  const tokens=normalize(region).split(/[,;\/]+/).map(x=>x.trim());
+  return tokens.some(t=>areas[area].includes(t));
+ }
  function filterRows(rows,options={}){
   const words=normalize(options.search).split(/\s+/).filter(Boolean);
   return rows.filter(r=>{
    if(options.category&&r.category!==options.category)return false;
    if(options.difficulty&&r.difficulty!==options.difficulty)return false;
    if(options.region&&normalize(r.bodyRegion)!==normalize(options.region))return false;
+   if(!matchesArea(r.bodyRegion,options.area))return false;
    if(options.scope==='own'&&r.editable!==true||options.scope==='shared'&&r.editable===true)return false;
    if(options.noEquipment&&normalize(r.equipment)!=='')return false;
    const content=normalize([r.title,r.description,r.instructions,r.bodyRegion,r.equipment].join(' '));
@@ -28,5 +44,5 @@
   const pages=Math.max(1,Math.ceil(rows.length/size)),current=Math.max(0,Math.min(pages-1,Number.isInteger(index)?index:0));
   return {rows:rows.slice(current*size,(current+1)*size),current,pages,total:rows.length};
  }
- const api={normalize,filterRows,regions,page};if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioCatalogueFilter=api;
+ const api={normalize,filterRows,regions,page,matchesArea};if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioCatalogueFilter=api;
 })(globalThis);

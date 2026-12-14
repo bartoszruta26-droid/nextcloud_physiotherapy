@@ -125,3 +125,5 @@ Physiotherapy 0.6.0: wygasające linki do prywatnych migawek konspektów przypis
 Odbiorca może otworzyć otrzymane konspekty bez kopiowania linku: prywatna skrzynka, 50 rekordów na stronę, wyłącznie aktywne przydziały dla konta sesji. API listy zwraca tytuł, liczbę pozycji, rewizję i termin ważności, nie całą treść. Odczyt konkretnego konspektu nadal sprawdza uprawnienie i ważność. Brak publicznego dostępu. Test dwóch kont i wygasania na NC27 pozostaje otwarty.
 
 Katalog ćwiczeń: wyszukiwanie wielowyrazowe bez rozróżnienia polskich znaków diakrytycznych, filtry kategorii, obszaru, poziomu i źródła, filtr pustego pola sprzętu, sortowanie i 25 wyników na stronę. Filtr sprzętu nie oznacza potwierdzenia, że ćwiczenie nie wymaga sprzętu. Stronicowanie dotyczy pobranej listy, nie serwera.
+
+Schemat SVG obszarów ciała: siedem grup i dostępne przyciski klawiaturowe, połączone z filtrami katalogu. Dopasowanie opiera się wyłącznie na jawnej liście polskich/angielskich nazw pola bodyRegion (nie na diagnozie lub analizie instrukcji). Nieznane nazwy można nadal wyszukiwać bez filtra schematu. Schemat autorski, nie atlas kliniczny.
