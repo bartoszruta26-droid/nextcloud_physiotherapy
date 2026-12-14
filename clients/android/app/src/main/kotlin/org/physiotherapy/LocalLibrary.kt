@@ -9,13 +9,30 @@ import java.util.UUID
 
 class LocalLibrary(directory: File) : AutoCloseable {
     private val file = AtomicFile(File(directory, "library.json"))
+    private var doc = readDocument()
     private val db = SQLiteDatabase.create(null)
-    private var doc = if (file.baseFile.exists()) JSONObject(file.readFully().toString(Charsets.UTF_8))
-        else JSONObject().put("schemaVersion", 1).put("exercises", JSONArray()).put("plans", JSONArray())
     init {
-        require(doc.getInt("schemaVersion") == 1)
-        db.execSQL("CREATE TABLE records(kind TEXT, id TEXT, title TEXT, body TEXT, PRIMARY KEY(kind,id))")
-        reindex()
+        try {
+            require(doc.opt("schemaVersion") == 1)
+            require(doc.getJSONArray("exercises").length() >= 0)
+            require(doc.getJSONArray("plans").length() >= 0)
+            db.execSQL("CREATE TABLE records(kind TEXT, id TEXT, title TEXT, body TEXT, PRIMARY KEY(kind,id))")
+            reindex()
+        } catch (e: Exception) {
+            db.close()
+            throw e
+        }
+    }
+
+    private fun readDocument(): JSONObject {
+        val base = file.baseFile
+        val pending = File(base.path + ".new")
+        val backup = File(base.path + ".bak")
+        if (!base.exists() && !pending.exists() && !backup.exists()) {
+            return JSONObject().put("schemaVersion", 1).put("exercises", JSONArray()).put("plans", JSONArray())
+        }
+        // AtomicFile.openRead handles recovery; never overwrite a failed read with a blank library.
+        return file.openRead().use { JSONObject(LibraryTextReader.read(it)) }
     }
     private fun reindex() {
         db.beginTransaction()
@@ -43,8 +60,10 @@ class LocalLibrary(directory: File) : AutoCloseable {
         require(category in listOf("gymnastics","fitness","rehabilitation"))
         val next = JSONObject(doc.toString())
         next.getJSONArray("exercises").put(JSONObject().put("id",UUID.randomUUID().toString().replace("-","")).put("title",title.trim()).put("category",category).put("updatedAt",System.currentTimeMillis()/1000))
+        val bytes = next.toString(2).toByteArray(Charsets.UTF_8)
+        require(bytes.size <= LibraryTextReader.MAX_BYTES)
         val out = file.startWrite()
-        try { out.write(next.toString(2).toByteArray(Charsets.UTF_8)); file.finishWrite(out) }
+        try { out.write(bytes); file.finishWrite(out) }
         catch (e: Exception) { file.failWrite(out); throw e }
         doc=next
         reindex()

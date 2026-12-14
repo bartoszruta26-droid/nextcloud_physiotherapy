@@ -10,7 +10,24 @@ class MainActivity : Activity() {
     private lateinit var library: LocalLibrary
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        library=LocalLibrary(filesDir)
+        try {
+            library=LocalLibrary(filesDir)
+        } catch (_: Exception) {
+            val error = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(24,40,24,24)
+                addView(TextView(this@MainActivity).apply {
+                    text = "Nie można otworzyć biblioteki. Sprawdź dostępne miejsce i kopię zapasową. Dane nie zostały automatycznie usunięte."
+                    textSize = 18f
+                })
+                addView(Button(this@MainActivity).apply {
+                    text = "Zamknij"
+                    setOnClickListener { finish() }
+                })
+            }
+            setContentView(error)
+            return
+        }
         val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(24,40,24,24) }
         val heading=TextView(this).apply { text=if(BuildConfig.CAN_EDIT) "Biblioteka — administrator" else "Biblioteka — odbiorca"; textSize=22f }
         root.addView(heading)

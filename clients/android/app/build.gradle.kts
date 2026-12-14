@@ -22,3 +22,6 @@ android {
     kotlinOptions { jvmTarget = "17" }
     sourceSets["main"].java.srcDir("../src/main/kotlin")
 }
+
+
+dependencies { testImplementation("junit:junit:4.13.2") }
