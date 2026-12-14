@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {gray,decode}=require('../apps/nextcloud_dicomplus/js/preview-core.js');
+const {gray,decode,windowPairs}=require('../apps/nextcloud_dicomplus/js/preview-core.js');
 assert.equal(gray(0,128,256),0);assert.equal(gray(255,128,256),255);
 assert.equal(gray(255,128,256,true),0);assert.equal(gray(0,1,1),0);assert.equal(gray(1,1,1),255);
 assert.throws(()=>gray(0,0,0));
@@ -9,4 +9,13 @@ const ds={uint16:k=>tags[k],string:k=>strs[k],floatString:()=>undefined,byteArra
 assert.deepEqual(Array.from(decode(ds).values),[-1,2]);
 assert.throws(()=>decode({...ds,elements:{x7fe00010:{dataOffset:3,length:4}}}));
 assert.throws(()=>decode({...ds,string:k=>k==='x00020010'?'1.2.840.10008.1.2.4.90':strs[k]}));
+assert.deepEqual(windowPairs('40\\100','80\\200'),[{center:40,width:80},{center:100,width:200}]);
+assert.deepEqual(windowPairs(undefined,undefined),[]);
+assert.throws(()=>windowPairs('40\\100','80'));
+assert.throws(()=>windowPairs('40','0'));
+assert.throws(()=>windowPairs('40','NaN'));
+assert.throws(()=>windowPairs('40',undefined));
+const multi=decode({...ds,string:k=>k==='x00281050'?'40\\100':k==='x00281051'?'80\\200':strs[k]});
+assert.equal(multi.center,40);assert.equal(multi.width,80);assert.equal(multi.windows.length,2);
+assert.equal(decode(ds).automatic.width,4);
 console.log('DICOM technical preview tests OK');

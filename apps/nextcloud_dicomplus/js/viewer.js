@@ -5,7 +5,15 @@
  const get=id=>document.getElementById('dicom-'+id),status=get('status'),input=get('files'),canvas=get('canvas'),meta=get('meta'),center=get('center'),width=get('width'),zoom=get('zoom'),viewport=get('viewport'),stage=get('stage');
  let files=[],allFiles=[],groups=[],indexTicket=0,index=0,image=null,invert=false,rotation=0,flipX=false,flipY=false,scale=1,request=0,drag=null;
  const setStatus=s=>status.textContent=s;
- const slider=get('slice'),sliceLabel=get('slice-label');
+ const slider=get('slice'),sliceLabel=get('slice-label'),windowChoice=get('window-choice');
+ function windowOptions(){
+  windowChoice.replaceChildren();
+  if(!image){windowChoice.disabled=true;return;}
+  function option(value,label){const node=document.createElement('option');node.value=value;node.textContent=label;windowChoice.append(node);}
+  image.windows.forEach((w,i)=>option(String(i),'Okno DICOM '+(i+1)));
+  option('auto','Zakres pikseli');option('manual','Ręczne');
+  windowChoice.disabled=false;windowChoice.value=image.windows.length?'0':'auto';
+ }
  let lastWheel=-Infinity;
  const cineStart=get('cine-start'),cineStop=get('cine-stop'),fps=get('cine-fps'),loop=get('cine-loop');
  function cineControls(){
@@ -47,8 +55,8 @@
  }
  function setScale(value){scale=Math.max(0.01,Math.min(4,value));zoom.value=String(Math.max(0.1,scale));layout();}
  function fit(){if(image)setScale(PhysioDicomTransform.fit(image.cols,image.rows,rotation,Math.max(1,viewport.clientWidth-4),Math.max(1,viewport.clientHeight-4)));}
- function reset(){if(!image)return;center.value=image.center;width.value=image.width;invert=false;rotation=0;flipX=false;flipY=false;scale=1;zoom.value=1;if(!draw())return false;fit();viewport.scrollLeft=0;viewport.scrollTop=0;return true;}
- function clearImage(){image=null;canvas.width=1;canvas.height=1;meta.textContent='';center.value='';width.value='';canvas.style.transform='';stage.style.width='';stage.style.height='';}
+ function reset(){if(!image)return;windowChoice.value=image.windows.length?'0':'auto';center.value=image.center;width.value=image.width;invert=false;rotation=0;flipX=false;flipY=false;scale=1;zoom.value=1;if(!draw())return false;fit();viewport.scrollLeft=0;viewport.scrollTop=0;return true;}
+ function clearImage(){image=null;windowOptions();canvas.width=1;canvas.height=1;meta.textContent='';center.value='';width.value='';canvas.style.transform='';stage.style.width='';stage.style.height='';}
  async function open(){
   const ticket=++request;clearImage();navigation();if(!files.length)return false;setStatus('Wczytywanie pliku '+(index+1)+' z '+files.length);
   try{
@@ -56,7 +64,7 @@
    const f=files[index];if(f.size>32*1024*1024)throw Error('Limit pojedynczego pliku: 32 MiB');
    const bytes=new Uint8Array(await f.arrayBuffer());if(ticket!==request)return false;
    if(bytes.length<132||String.fromCharCode(...bytes.slice(128,132))!=='DICM')throw Error('Wymagany plik DICOM Part 10');
-   image=PhysioDicomPreview.decode(dicomParser.parseDicom(bytes));canvas.width=image.cols;canvas.height=image.rows;
+   image=PhysioDicomPreview.decode(dicomParser.parseDicom(bytes));windowOptions();canvas.width=image.cols;canvas.height=image.rows;
    meta.textContent='Modalność: '+image.modality+' | '+image.cols+' × '+image.rows+' px | bez kalibracji przestrzennej';
    if(!reset())throw Error('Render failed');cineControls();setStatus('Plik '+(index+1)+' z '+files.length+' — podgląd techniczny');return true;
   }catch(e){if(ticket===request){clearImage();cineControls();setStatus('Plik '+(index+1)+': nie można wyświetlić obsługiwanego obrazu');}return false;}
@@ -101,7 +109,12 @@
  get('flip-x').addEventListener('click',()=>{cine.stop();if(image){flipX=!flipX;layout();}});
  get('flip-y').addEventListener('click',()=>{cine.stop();if(image){flipY=!flipY;layout();}});
  get('fit').addEventListener('click',()=>{cine.stop();fit();});get('reset').addEventListener('click',()=>{cine.stop();reset();});
- for(const field of [center,width])field.addEventListener('change',()=>{cine.stop();draw();});
+ windowChoice.addEventListener('change',()=>{
+  cine.stop();if(!image||windowChoice.value==='manual')return;
+  const w=windowChoice.value==='auto'?image.automatic:image.windows[Number(windowChoice.value)];
+  if(w){center.value=w.center;width.value=w.width;draw();}
+ });
+ for(const field of [center,width])field.addEventListener('change',()=>{cine.stop();windowChoice.value='manual';draw();});
  zoom.addEventListener('input',()=>{cine.stop();if(image)setScale(Number(zoom.value));});
  viewport.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();go(e.key==='ArrowRight'?'next':'previous');}else if(e.key==='Home'||e.key==='End'){e.preventDefault();go(e.key==='Home'?'first':'last');}else if(e.key==='+'||e.key==='-'){e.preventDefault();cine.stop();if(image)setScale(scale*(e.key==='+'?1.2:1/1.2));}});
  viewport.addEventListener('pointerdown',e=>{if(!image||e.button!==0)return;cine.stop();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:viewport.scrollLeft,top:viewport.scrollTop};viewport.setPointerCapture(e.pointerId);});

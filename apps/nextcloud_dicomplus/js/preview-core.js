@@ -1,6 +1,20 @@
 /* SPDX-License-Identifier: MIT */
 (function(root){
  'use strict';
+ function windowPairs(center,width){
+  if((center===undefined||center==='')&&(width===undefined||width===''))return [];
+  function parse(raw){
+   if(typeof raw!=='string')throw Error('Niekompletne metadane okna');
+   const parts=raw.split('\\').map(s=>s.trim());
+   if(parts.length>16||parts.some(s=>!s||s.length>16||!/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?$/.test(s)))throw Error('Nieprawidłowe metadane okna');
+   const values=parts.map(Number);
+   if(values.some(v=>!Number.isFinite(v)||Math.abs(v)>1e12))throw Error('Nieprawidłowa wartość okna');
+   return values;
+  }
+  const c=parse(center),w=parse(width);
+  if(c.length!==w.length||w.some(x=>x<1))throw Error('Niezgodne metadane okna');
+  return c.map((value,i)=>({center:value,width:w[i]}));
+ }
  function decode(ds){
   const ts=ds.string('x00020010');
   if(!['1.2.840.10008.1.2','1.2.840.10008.1.2.1'].includes(ts))throw Error('Nieobsługiwana składnia transferu');
@@ -24,8 +38,10 @@
   }
   const voi=ds.string('x00281056');
   if(voi&&voi!=='LINEAR')throw Error('Nieobsługiwana funkcja VOI');
-  const c=ds.floatString('x00281050'),w=ds.floatString('x00281051');
-  return {rows,cols,values,inverted:photo==='MONOCHROME1',center:Number.isFinite(c)?c:(min+max)/2,width:Number.isFinite(w)&&w>=1?w:Math.max(1,max-min+1),modality:ds.string('x00080060')||'?'};
+  const windows=windowPairs(ds.string('x00281050'),ds.string('x00281051'));
+  const automatic={center:(min+max)/2,width:Math.max(1,max-min+1)};
+  const defaults=windows[0]??automatic;
+  return {rows,cols,values,inverted:photo==='MONOCHROME1',center:defaults.center,width:defaults.width,windows,automatic,modality:ds.string('x00080060')||'?'};
  }
  function gray(v,c,w,inverted=false){
   if(!Number.isFinite(v)||!Number.isFinite(c)||!Number.isFinite(w)||w<1)throw Error('Nieprawidłowe okno');
@@ -33,5 +49,5 @@
   const n=v<=lo?0:v>hi?255:Math.round(((v-(c-0.5))/(w-1)+0.5)*255);
   return inverted?255-n:n;
  }
- const api={decode,gray};if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioDicomPreview=api;
+ const api={decode,gray,windowPairs};if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioDicomPreview=api;
 })(globalThis);

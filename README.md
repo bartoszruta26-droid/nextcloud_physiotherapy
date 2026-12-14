@@ -107,3 +107,5 @@ DICOM Plus: indeksowanie lokalnych badań/serii wg UID, raport duplikatów i odr
 Linux GUI (GTK3): tworzenie konspektów przez wybór ćwiczeń, powtórne dodawanie pozycji, usuwanie i zmiana kolejności przed zapisem. Zmiana nazwy i usuwanie zaznaczonych rekordów z potwierdzeniem. Dane wyłącznie w lokalnej bibliotece JSON; edycja zapisanych pozycji i dawkowania nadal planowana.
 
 DICOM Plus: techniczna kolejność przestrzenna zgodnych pojedynczych warstw na podstawie IOP/IPP, wspólnego układu odniesienia i zgodnej macierzy; sprawdzanie odstępów, przesunięcia w płaszczyźnie i powtórzonych położeń. Nie oznacza walidacji MPR ani gotowości diagnostycznej.
+
+Linux GUI: edycja serii, powtórzeń, czasu, odpoczynku i kolejności zapisanych pozycji; usuwanie pozycji z zachowaniem innych migawek i kontrolą konfliktów. DICOM Plus: techniczne odtwarzanie kolejnych plików z ograniczonym tempem i wyborem okien z metadanych, bez walidacji klinicznego CINE i bez diagnostycznych presetów CT.
