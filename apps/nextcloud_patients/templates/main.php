@@ -20,10 +20,10 @@
 <p>Prototyp wpisów chronologicznych. Nie używać rzeczywistych danych przed audytem i walidacją.</p>
 <button id="medical-close" type="button">Zamknij</button><p id="medical-status" role="status"></p>
 <form id="medical-form" autocomplete="off">
-<label>Rodzaj <select name="kind"><option value="visit">Wizyta</option><option value="assessment">Ocena</option><option value="treatment">Postępowanie</option><option value="correction">Sprostowanie</option></select></label>
+<label>Rodzaj <select name="kind"><option value="visit">Wizyta</option><option value="assessment">Ocena</option><option value="treatment">Postępowanie</option><option value="history">Wywiad</option><option value="examination">Badanie przedmiotowe</option><option value="diagnosis">Rozpoznanie (wpis specjalisty)</option><option value="recommendation">Zalecenia</option><option value="result">Wynik badania</option><option value="correction">Sprostowanie</option></select></label>
 <label>Data zdarzenia <input name="eventDate" type="date" required></label>
 <label>ID sprostowanego wpisu (tylko sprostowanie) <input name="corrects" readonly></label>
 <label>Treść <textarea name="body" required maxlength="8000" rows="6"></textarea></label>
 <button type="submit" class="primary">Dodaj wpis</button><button type="button" id="medical-new">Nowy wpis</button></form>
-<button type="button" id="medical-prev" disabled>Poprzednie</button><button type="button" id="medical-next" disabled>Następne</button><div id="medical-list"></div></section>
+<button type="button" id="medical-prev" disabled>Poprzednie</button><button type="button" id="medical-next" disabled>Następne</button><label>Rodzaj wpisu na stronie <select id="medical-filter"><option value="">Wszystkie</option><option value="visit">Wizyta</option><option value="assessment">Ocena</option><option value="treatment">Postępowanie</option><option value="history">Wywiad</option><option value="examination">Badanie przedmiotowe</option><option value="diagnosis">Rozpoznanie</option><option value="recommendation">Zalecenia</option><option value="result">Wynik badania</option><option value="correction">Sprostowanie</option></select></label><div id="medical-list"></div></section>
 </main>

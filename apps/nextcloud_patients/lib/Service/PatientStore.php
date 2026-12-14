@@ -37,9 +37,9 @@ final class PatientStore {
   $r=$q->executeQuery();try{$allowed=$r->fetchAssociative()!==false;}finally{$r->closeCursor();}
   if(!$allowed)return null;
   $q=$this->db->getQueryBuilder();
-  $q->select('id','payload','created_at','seq')->from('physio_medical_entries')->where($q->expr()->eq('patient_id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)))->orderBy('seq','DESC')->setFirstResult($offset)->setMaxResults(50);
+  $q->select('id','payload','created_at','seq','owner')->from('physio_medical_entries')->where($q->expr()->eq('patient_id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)))->orderBy('seq','DESC')->setFirstResult($offset)->setMaxResults(50);
   $r=$q->executeQuery();$rows=[];
-  try{while($x=$r->fetchAssociative())$rows[]=array_merge(json_decode($x['payload'],true,512,JSON_THROW_ON_ERROR),['id'=>$x['id'],'createdAt'=>(int)$x['created_at'],'sequence'=>(int)$x['seq']]);}finally{$r->closeCursor();}
+  try{while($x=$r->fetchAssociative())$rows[]=array_merge(json_decode($x['payload'],true,512,JSON_THROW_ON_ERROR),['id'=>$x['id'],'createdAt'=>(int)$x['created_at'],'sequence'=>(int)$x['seq'],'createdBy'=>$x['owner']]);}finally{$r->closeCursor();}
   $this->audit($uid,'medical_read',$id);return $rows;
  }
  public function appendEntry(string $uid,string $id,int $revision,array $data):?array {
