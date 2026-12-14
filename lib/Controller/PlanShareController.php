@@ -23,6 +23,12 @@ final class PlanShareController extends Controller {
  }
  /** @NoAdminRequired */
  #[NoAdminRequired]
+ public function incoming(int $offset=0):JSONResponse{
+  if($offset<0||$offset>100000)return $this->reply(['error'=>'Invalid offset'],400);
+  return $this->reply($this->store->incoming($this->uid(),$offset));
+ }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
  public function outgoing(string $planId):JSONResponse{return PlanShareData::validId($planId)?$this->reply($this->store->outgoing($this->uid(),$planId)):$this->reply(['error'=>'Invalid ID'],400);}
  /** @NoAdminRequired */
  #[NoAdminRequired]

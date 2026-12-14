@@ -18,6 +18,16 @@ final class PlanShareStore {
   $q->select('g.payload','g.revision','g.expires_at')->from('physio_plan_grants','g')->innerJoin('g','physio_plans','p',$q->expr()->andX($q->expr()->eq('p.id','g.plan_id'),$q->expr()->eq('p.owner','g.owner')))->where($q->expr()->eq('g.id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('g.recipient',$q->createNamedParameter($recipient)))->andWhere($q->expr()->gt('g.expires_at',$q->createNamedParameter(time(),IQueryBuilder::PARAM_INT)));
   $r=$q->executeQuery();try{$row=$r->fetchAssociative();return !$row?null:['plan'=>json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR),'revision'=>(int)$row['revision'],'expiresAt'=>(int)$row['expires_at']];}finally{$r->closeCursor();}
  }
+ public function incoming(string $uid,int $offset):array{
+  $q=$this->db->getQueryBuilder();
+  $q->select('g.id','g.payload','g.revision','g.expires_at')->from('physio_plan_grants','g')->innerJoin('g','physio_plans','p',$q->expr()->andX($q->expr()->eq('p.id','g.plan_id'),$q->expr()->eq('p.owner','g.owner')))->where($q->expr()->eq('g.recipient',$q->createNamedParameter($uid)))->andWhere($q->expr()->gt('g.expires_at',$q->createNamedParameter(time(),IQueryBuilder::PARAM_INT)))->orderBy('g.expires_at','ASC')->addOrderBy('g.id','ASC')->setFirstResult($offset)->setMaxResults(51);
+  $r=$q->executeQuery();$rows=[];
+  try{while($x=$r->fetchAssociative()){
+   $data=json_decode($x['payload'],true,512,JSON_THROW_ON_ERROR);
+   $rows[]=['id'=>$x['id'],'title'=>$data['title'],'revision'=>(int)$x['revision'],'expiresAt'=>(int)$x['expires_at'],'itemCount'=>count($data['items'])];
+  }}finally{$r->closeCursor();}
+  return ['items'=>array_slice($rows,0,50),'hasMore'=>count($rows)>50];
+ }
  public function outgoing(string $uid,string $planId):array {
   $q=$this->db->getQueryBuilder();$q->select('id','recipient','revision','expires_at')->from('physio_plan_grants')->where($q->expr()->eq('owner',$q->createNamedParameter($uid)))->andWhere($q->expr()->eq('plan_id',$q->createNamedParameter($planId)))->orderBy('expires_at','DESC')->setMaxResults(100);
   $r=$q->executeQuery();$rows=[];try{while($x=$r->fetchAssociative())$rows[]=['id'=>$x['id'],'recipient'=>$x['recipient'],'revision'=>(int)$x['revision'],'expiresAt'=>(int)$x['expires_at']];}finally{$r->closeCursor();}return $rows;

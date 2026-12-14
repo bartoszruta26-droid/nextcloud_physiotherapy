@@ -16,6 +16,7 @@ return ['routes' => [
  ['name'=>'plan#delete','url'=>'/api/v1/plans/{id}','verb'=>'DELETE'],
  ['name'=>'planShare#create','url'=>'/api/v1/plan-grants','verb'=>'POST'],
  ['name'=>'planShare#outgoing','url'=>'/api/v1/plan-grants/outgoing/{planId}','verb'=>'GET'],
+ ['name'=>'planShare#incoming','url'=>'/api/v1/plan-grants/incoming','verb'=>'GET'],
  ['name'=>'planShare#read','url'=>'/api/v1/plan-grants/{id}','verb'=>'GET'],
  ['name'=>'planShare#revoke','url'=>'/api/v1/plan-grants/{id}','verb'=>'DELETE'],
 ]];
