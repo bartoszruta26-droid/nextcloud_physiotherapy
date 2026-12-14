@@ -115,3 +115,5 @@ DICOM Plus — priorytet użytkownika: 1–4 niezależne okna z istniejącymi p�
 DICOM Plus: opcjonalny techniczny wolumen z regularnej serii CT/MR, trzy prostopadłe przekroje siatki bez interpolacji i wspólne linie odniesienia. Pełny MPR z walidacją i obsługą kodeków nadal otwarty.
 
 Physiotherapy 0.5.1: serwerowe rewizje konspektów i odmowa zapisu nieaktualnej wersji (HTTP 409), zachowanie dotychczasowych migawek przy edycji nawet po usunięciu ćwiczenia, duplikowanie konspektu po stronie serwera. PUT wymaga aktualnego pola revision. Dane publiczne i dokumentacja medyczna nadal oddzielone; migracja i testy dwóch kont na NC27 pozostają wymagane.
+
+Patients 0.2.0: osobny, prototypowy moduł chronologicznych wpisów medycznych i sprostowań z audytem, kontrolą rewizji, odczytem stron i ograniczeniem do właściciela kartoteki. Nie jest to jeszcze zwalidowana dokumentacja medyczna; nie udostępnia wpisów publicznie ani przez lokalny JSON.

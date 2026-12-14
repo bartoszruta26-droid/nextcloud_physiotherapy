@@ -18,6 +18,7 @@ jobs:
       - run: php tests/ExerciseDataTest.php
       - run: php tests/PlanDataTest.php
       - run: php tests/PatientDataTest.php
+      - run: php tests/MedicalEntryDataTest.php
   native:
     runs-on: ubuntu-latest
     steps:

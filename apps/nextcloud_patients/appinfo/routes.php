@@ -6,4 +6,6 @@ return ['routes'=>[
  ['name'=>'patient#create','url'=>'/api/v1/patients','verb'=>'POST'],
  ['name'=>'patient#update','url'=>'/api/v1/patients/{id}','verb'=>'PUT'],
  ['name'=>'patient#archive','url'=>'/api/v1/patients/{id}/archive','verb'=>'POST'],
+ ['name'=>'patient#medicalIndex','url'=>'/api/v1/patients/{id}/medical','verb'=>'GET'],
+ ['name'=>'patient#medicalAppend','url'=>'/api/v1/patients/{id}/medical','verb'=>'POST'],
 ]];
