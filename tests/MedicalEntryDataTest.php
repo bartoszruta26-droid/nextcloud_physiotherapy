@@ -28,4 +28,10 @@ foreach([
 ] as $bad){try{MedicalEntryData::validate(array_replace($base,$bad));}catch(InvalidArgumentException $e){continue;}throw new RuntimeException('Invalid details accepted');}
 $diagnosis=MedicalEntryData::validate(array_replace($base,['kind'=>'diagnosis','details'=>['codeSystem'=>'Example','code'=>'X1']]));
 if($diagnosis['details']['code']!=='X1')throw new RuntimeException('Missing manual code');
+$measurement=['kind'=>'measurement','details'=>['metric'=>'Zakres ruchu','value'=>'42,5','unit'=>'deg','side'=>'left','method'=>'Przykład syntetyczny']];
+$m=MedicalEntryData::validate(array_replace($base,$measurement));
+if($m['details']['value']!=='42.5'||$m['details']['side']!=='left')throw new RuntimeException('Invalid measurement normalization');
+foreach([['value'=>'NaN'],['value'=>'1e3'],['value'=>'9999999999'],['unit'=>''],['method'=>''],['side'=>'unknown'],['value'=>['1']]] as $bad){
+ try{MedicalEntryData::validate(array_replace($base,['kind'=>'measurement','details'=>array_replace($measurement['details'],$bad)]));}catch(InvalidArgumentException $e){continue;}throw new RuntimeException('Invalid measurement accepted');
+}
 echo "Medical entry validation OK\n";
