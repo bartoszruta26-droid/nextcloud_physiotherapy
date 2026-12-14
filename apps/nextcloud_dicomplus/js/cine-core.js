@@ -17,7 +17,9 @@
   start(fps){
    if(this.active)return false;
    this.delay=interval(fps);this.active=true;const token=++this.generation;this.onState(true);
-   this.enqueue(token);return true;
+   // A state callback may stop or replace playback synchronously.
+   if(this.active&&token===this.generation)this.enqueue(token);
+   return true;
   }
   enqueue(token){this.timer=this.schedule(()=>this.run(token),this.delay);}
   async run(token){
