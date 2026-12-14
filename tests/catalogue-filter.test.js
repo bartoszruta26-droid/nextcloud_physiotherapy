@@ -33,3 +33,12 @@ assert.equal(filterRows(extra,{search:'próba  dolny'}).length,1);
 assert.equal(filterRows(extra,{search:'próba nieobecny'}).length,0);
 assert.deepEqual(page(extra,-1,1),{rows:extra,current:0,pages:1,total:1});
 assert.throws(()=>page(extra,0,101));
+
+ // Exact, explicitly written labels; no inferred clinical classification.
+ for(const [label,area] of [['Głowa i szyja','head'],['stawy barkowe','shoulder'],['Kończyny górne','arm'],['Tułów','torso'],['Biodra i miednica','hip'],['Uda, kolana i podudzia','leg'],['Stopy i stawy skokowe','foot'],['upper limbs','arm'],['ankles','foot']])assert.equal(matchesArea(label,area),true,label);
+ assert.equal(matchesArea('głowa\nkolano','leg'),true);
+ assert.equal(matchesArea('głowa | stopa','foot'),true);
+ assert.equal(matchesArea('ból kolana','leg'),false);
+ assert.equal(matchesArea('nieznane','head'),false);
+ assert.equal(matchesArea('Głowa i szyja','leg'),false);
+ console.log('Atlas exact label regressions OK');
