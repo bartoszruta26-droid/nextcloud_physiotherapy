@@ -9,4 +9,20 @@ assert.throws(()=>manualWindow(NaN,1));assert.throws(()=>manualWindow(0,0));asse
 assert.equal(zoomFactor(8),4);assert.equal(zoomFactor(0.5),1);assert.throws(()=>zoomFactor(Infinity));
 assert.deepEqual(panBounds(400,200,200,200,500,-50),{x:100,y:0});
 assert.deepEqual(panBounds(400,400,200,200,-50,-500),{x:-50,y:-100});
-console.log('DICOM independent viewport settings tests OK');
+// Resizing can free pan on one axis while the other axis still fits.
+// These are CSS viewport dimensions only, not medical image coordinates.
+for(const [w,h,vw,vh] of [[320,120,160,240],[120,320,240,160],[100,100,150,150],[275,167,160,140]]) {
+ const maxX=Math.max(0,(w-vw)/2),maxY=Math.max(0,(h-vh)/2);
+ for(const x of [-500,-12.5,0,500]) for(const y of [-500,-7.25,0,500]) {
+  const {x:cx,y:cy}=panBounds(w,h,vw,vh,x,y);
+  assert.ok(Math.abs(cx)<=maxX&&Math.abs(cy)<=maxY);
+  if(!maxX)assert.equal(cx,0);
+  if(!maxY)assert.equal(cy,0);
+  if(Math.abs(x)<=maxX)assert.equal(cx,x);
+  if(Math.abs(y)<=maxY)assert.equal(cy,y);
+  assert.deepEqual(panBounds(w,h,vw,vh,cx,cy),{x:cx,y:cy});
+ }
+}
+assert.throws(()=>panBounds(200,100,0,100,0,0));
+assert.throws(()=>panBounds(200,100,100,100,NaN,0));
+console.log('DICOM independent viewport settings tests OK (64 resize and pan cases)');
