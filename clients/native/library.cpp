@@ -82,7 +82,22 @@ Library::Library(fs::path p):path_(fs::absolute(p)){
 }
 Library::~Library(){sqlite3_close(db_);}
 void Library::reload(){
-    if(fs::exists(path_)){if(fs::file_size(path_)>50*1024*1024)throw std::runtime_error("Library exceeds 50 MB");std::ifstream in(path_);if(!in)throw std::runtime_error("Cannot read JSON");doc_=Json::parse(in);}
+    constexpr std::size_t limit=50u*1024u*1024u;
+    if(fs::exists(path_)){
+        if(fs::file_size(path_)>limit)throw std::runtime_error("Library exceeds 50 MiB");
+        std::ifstream in(path_,std::ios::binary);
+        if(!in)throw std::runtime_error("Cannot read JSON");
+        std::string bytes;
+        std::array<char,8192> chunk{};
+        while(in){
+            in.read(chunk.data(),static_cast<std::streamsize>(chunk.size()));
+            const auto count=static_cast<std::size_t>(in.gcount());
+            if(count>limit-bytes.size())throw std::runtime_error("Library exceeds 50 MiB");
+            bytes.append(chunk.data(),count);
+        }
+        if(in.bad()||!in.eof())throw std::runtime_error("Cannot read complete JSON");
+        doc_=Json::parse(bytes);
+    }
     else doc_=blank();
     validate(doc_);reindex();
 }

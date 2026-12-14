@@ -124,6 +124,15 @@ int main(){
         const auto renamed=legacy_library.rename("exercises",legacy_id,"Shorter title");
         require(renamed["title"]=="Shorter title");
         std::ofstream(p)<<pre_legacy;
+        // Oversized sparse fixtures are rejected without rewriting the existing file.
+        const auto before_limit=read_file();
+        fs::resize_file(p,50u*1024u*1024u+1);
+        bool over_limit=false;try{physio::Library tooLarge(p);}catch(const std::exception&){over_limit=true;}
+        require(over_limit);require(fs::file_size(p)==50u*1024u*1024u+1);
+        std::ofstream(p)<<before_limit;
+        physio::Library restored(p);
+        require(restored.query().size()==parsed["exercises"].size());
+        require(read_file()==before_limit);
         std::ofstream(p)<<"invalid";rejected=false;try{c.query();}catch(const std::exception&){rejected=true;}require(rejected);
         fs::remove_all(path);std::cout<<"Native library OK\n";return 0;
     }catch(const std::exception& e){fs::remove_all(path);std::cerr<<e.what()<<'\n';return 1;}
