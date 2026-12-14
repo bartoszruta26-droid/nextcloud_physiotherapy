@@ -10,15 +10,18 @@
   function node(tag,parent,label){const n=document.createElement(tag);if(label!==undefined)n.textContent=label;parent.append(n);return n;}
   function option(select,value,label){const n=node('option',select,label);n.value=String(value);return n;}
   function clearImage(p){
-   p.displayed=null;p.canvas.width=1;p.canvas.height=1;p.layer.hidden=true;p.overlay.replaceChildren();p.note.textContent='';
+   p.displayed=null;p.renderedWindow=null;p.canvas.width=1;p.canvas.height=1;p.layer.hidden=true;p.overlay.replaceChildren();p.note.textContent='';
   }
   function fit(p){
    if(!p.displayed||p.element.hidden)return;
    const g=p.displayed.geometry;
    const w=p.canvas.width*(g?g.spacing[1]:1),h=p.canvas.height*(g?g.spacing[0]:1);
-   const ratio=Math.min(p.surface.clientWidth/w,p.surface.clientHeight/h);
+   const ratio=Math.min(p.surface.clientWidth/w,p.surface.clientHeight/h)*p.settings.zoom;
    if(!Number.isFinite(ratio)||ratio<=0)return;
-   p.layer.style.width=Math.max(1,Math.floor(w*ratio))+'px';p.layer.style.height=Math.max(1,Math.floor(h*ratio))+'px';
+   const width=Math.max(1,Math.floor(w*ratio)),height=Math.max(1,Math.floor(h*ratio));
+   p.layer.style.width=width+'px';p.layer.style.height=height+'px';
+   const pan=PhysioDicomViewportSettings.panBounds(width,height,p.surface.clientWidth,p.surface.clientHeight,p.settings.x,p.settings.y);
+   p.settings.x=pan.x;p.settings.y=pan.y;p.layer.style.transform='translate('+pan.x+'px,'+pan.y+'px)';
   }
   function overlays(){
    const source=panels[active]?.displayed;
@@ -40,6 +43,12 @@
    get('previous').disabled=!n||p.index===0;get('next').disabled=!n||p.index===n-1;
    get('first').disabled=get('previous').disabled;get('last').disabled=get('next').disabled;
    get('build').disabled=building||volume!==null||!p?.group||!!p.group.axis||n<3;
+   const ready=!!p?.displayed;
+   for(const name of ['wc','ww','window-apply','window-auto','invert','zoom','fit'])get(name).disabled=!ready;
+   get('wc').value=p?.renderedWindow?.center??'';get('ww').value=p?.renderedWindow?.width??'';
+   get('invert').checked=!!p?.settings.invert;get('zoom').value=String(p?.settings.zoom??1);
+   get('zoom-label').textContent=Math.round((p?.settings.zoom??1)*100)+'%';
+   get('window-mode').textContent=p?.settings.window?'Ręczne okno':'Domyślne okno obrazu';
   }
   function activate(i){
    if(i<0||i>=count)return;active=i;
@@ -79,21 +88,22 @@
        geometry=PhysioDicomSeries.geometry(ds);study=entry.study;
       }
       const context=p.canvas.getContext('2d');p.canvas.width=image.cols;p.canvas.height=image.rows;
+      const window=PhysioDicomViewportSettings.renderWindow(image,p.settings);
       const pixels=context.createImageData(image.cols,image.rows);
       for(let i=0;i<image.values.length;i++){
-       const gray=PhysioDicomPreview.gray(image.values[i],image.center,image.width,image.inverted),k=i*4;
+       const gray=PhysioDicomPreview.gray(image.values[i],window.center,window.width,window.inverted),k=i*4;
        pixels.data[k]=pixels.data[k+1]=pixels.data[k+2]=gray;pixels.data[k+3]=255;
       }
       context.putImageData(pixels,0,0);p.overlay.setAttribute('viewBox','0 0 '+image.cols+' '+image.rows);
-      p.displayed={study,geometry};p.layer.hidden=false;fit(p);
+      p.displayed={study,geometry};p.renderedWindow=window;p.layer.hidden=false;fit(p);
       p.status.textContent=(derived?'Przekrój techniczny · ':'')+PhysioDicomReference.planeName(geometry)+' · '+image.cols+' × '+image.rows+' px';
      }catch(e){if(token===p.token){clearImage(p);p.status.textContent='Nieobsługiwany lub błędny obraz';}}
-     overlays();
+     controls();overlays();
     }
    }finally{draining=false;}
   }
   function selectSeries(p,value,initial=0){
-   p.group=value===''?null:groups[Number(value)]??null;p.index=Math.min(initial,Math.max(0,(p.group?.items.length??0)-1));p.select.value=value;enqueue(p);
+   p.group=value===''?null:groups[Number(value)]??null;p.settings=PhysioDicomViewportSettings.defaults();p.index=Math.min(initial,Math.max(0,(p.group?.items.length??0)-1));p.select.value=value;enqueue(p);
   }
   function navigate(p,command){
    const n=PhysioDicomMultiState.navigate(p.index,p.group?.items.length??0,command);
@@ -131,10 +141,18 @@
    const bar=node('div',element);bar.className='dv-panel-header';
    const slider=node('input',bar);slider.type='range';slider.min='1';slider.max='1';slider.value='1';slider.disabled=true;slider.setAttribute('aria-label','Numer obrazu okna '+(i+1));
    const counter=node('output',bar,'0 / 0'),status=node('div',element,'Wybierz serię'),note=node('div',element);note.className='dv-reference-note';
-   const p={number:i,element,select,surface,layer,canvas,overlay,slider,counter,status,note,token:0,index:0,group:null,displayed:null,lastWheel:-Infinity};
+   const p={number:i,element,select,surface,layer,canvas,overlay,slider,counter,status,note,token:0,index:0,group:null,displayed:null,renderedWindow:null,settings:PhysioDicomViewportSettings.defaults(),drag:null,lastWheel:-Infinity};
    panels.push(p);
    element.addEventListener('focusin',()=>activate(i));
-   surface.addEventListener('pointerdown',e=>{if(e.button!==0)return;if(e.shiftKey&&i!==active){e.preventDefault();jumpFrom(p,e);return;}activate(i);surface.focus();});
+   surface.addEventListener('pointerdown',e=>{
+    if(e.button!==0&&e.button!==1)return;
+    if(e.button===0&&e.shiftKey&&i!==active){e.preventDefault();jumpFrom(p,e);return;}
+    activate(i);surface.focus();
+    if(e.button===1&&p.displayed){e.preventDefault();p.drag={id:e.pointerId,x:e.clientX,y:e.clientY,px:p.settings.x,py:p.settings.y};surface.setPointerCapture(e.pointerId);}
+   });
+   surface.addEventListener('pointermove',e=>{if(p.drag?.id!==e.pointerId||!p.displayed)return;p.settings.x=p.drag.px+e.clientX-p.drag.x;p.settings.y=p.drag.py+e.clientY-p.drag.y;fit(p);});
+   for(const event of ['pointerup','pointercancel','lostpointercapture'])surface.addEventListener(event,e=>{if(p.drag?.id===e.pointerId)p.drag=null;});
+   surface.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault();});
    surface.addEventListener('wheel',e=>{
     if(active!==i||!p.group||p.group.items.length<2||e.ctrlKey||e.shiftKey||e.metaKey||!e.deltaY||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
     e.preventDefault();const now=performance.now();if(now-p.lastWheel<100)return;p.lastWheel=now;navigate(p,e.deltaY>0?'next':'previous');
@@ -142,7 +160,7 @@
    surface.addEventListener('keydown',e=>{
     if(active!==i)return;
     const commands={ArrowRight:'next',ArrowDown:'next',PageDown:'next',ArrowLeft:'previous',ArrowUp:'previous',PageUp:'previous',Home:'first',End:'last'};
-    if(commands[e.key]){e.preventDefault();navigate(p,commands[e.key]);}
+    if(commands[e.key]){e.preventDefault();navigate(p,commands[e.key]);}else if(p.displayed&&(e.key==='+'||e.key==='-')){e.preventDefault();p.settings.zoom=PhysioDicomViewportSettings.zoomFactor(p.settings.zoom*(e.key==='+'?1.25:0.8));fit(p);controls();}
    });
    select.addEventListener('change',()=>{activate(i);selectSeries(p,select.value);});
    slider.addEventListener('input',()=>{activate(i);navigate(p,Number(slider.value)-1);});
@@ -160,7 +178,7 @@
   }
   function reset(){
    indexToken++;pending.clear();groups=[];files=[];entries.clear();volume=null;building=false;get('volume-status').textContent='';
-   for(const p of panels){invalidate(p);p.group=null;p.index=0;populate(p);enqueue(p);}
+   for(const p of panels){invalidate(p);p.group=null;p.index=0;p.settings=PhysioDicomViewportSettings.defaults();p.drag=null;populate(p);enqueue(p);}
    summary.textContent='';controls();overlays();
   }
   async function indexFiles(){
@@ -215,6 +233,16 @@
   input.addEventListener('change',indexFiles);get('clear').addEventListener('click',()=>{input.value='';reset();});
   layout.addEventListener('change',setLayout);
   get('references').addEventListener('change',overlays);
+  get('window-apply').addEventListener('click',()=>{
+   const p=panels[active];if(!p?.displayed)return;
+   try{if(!get('wc').value||!get('ww').value)throw Error('Wpisz obie wartości');
+    p.settings.window=PhysioDicomViewportSettings.manualWindow(Number(get('wc').value),Number(get('ww').value));enqueue(p);
+   }catch(e){summary.textContent=e.message;}
+  });
+  get('window-auto').addEventListener('click',()=>{const p=panels[active];if(p?.displayed){p.settings.window=null;enqueue(p);}});
+  get('invert').addEventListener('change',()=>{const p=panels[active];if(p?.displayed){p.settings.invert=get('invert').checked;enqueue(p);}});
+  get('zoom').addEventListener('input',()=>{const p=panels[active];if(p?.displayed){p.settings.zoom=PhysioDicomViewportSettings.zoomFactor(Number(get('zoom').value));fit(p);get('zoom-label').textContent=Math.round(p.settings.zoom*100)+'%';}});
+  get('fit').addEventListener('click',()=>{const p=panels[active];if(p?.displayed){p.settings.zoom=1;p.settings.x=0;p.settings.y=0;fit(p);controls();}});
   get('expand').addEventListener('click',()=>{if(count<2)return;expanded=!expanded;if(expanded)grid.dataset.expanded=String(active+1);else delete grid.dataset.expanded;panels.forEach(fit);controls();overlays();});
   grid.addEventListener('keydown',e=>{if(e.key==='Escape'&&expanded){expanded=false;delete grid.dataset.expanded;panels.forEach(fit);controls();overlays();}});
   for(const command of ['first','previous','next','last'])get(command).addEventListener('click',()=>navigate(panels[active],command));

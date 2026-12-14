@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const {defaults,manualWindow,renderWindow,zoomFactor,panBounds}=require('../apps/nextcloud_dicomplus/js/viewport-settings.js');
+const a=defaults(),b=defaults();a.window=manualWindow(40,80);a.invert=true;
+assert.equal(b.window,null);assert.equal(b.invert,false);
+assert.deepEqual(renderWindow({center:5,width:10,inverted:false},a),{center:40,width:80,inverted:true});
+assert.deepEqual(renderWindow({center:6,width:12,inverted:true},a),{center:40,width:80,inverted:false});
+assert.deepEqual(renderWindow({center:5,width:10,inverted:true},b),{center:5,width:10,inverted:true});
+assert.throws(()=>manualWindow(NaN,1));assert.throws(()=>manualWindow(0,0));assert.throws(()=>manualWindow('1',2));
+assert.equal(zoomFactor(8),4);assert.equal(zoomFactor(0.5),1);assert.throws(()=>zoomFactor(Infinity));
+assert.deepEqual(panBounds(400,200,200,200,500,-50),{x:100,y:0});
+assert.deepEqual(panBounds(400,400,200,200,-50,-500),{x:-50,y:-100});
+console.log('DICOM independent viewport settings tests OK');

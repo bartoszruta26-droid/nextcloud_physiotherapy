@@ -10,6 +10,7 @@ script('nextcloud_dicomplus','viewer');
 script('nextcloud_dicomplus','reference-lines');
 script('nextcloud_dicomplus','multiview-state');
 script('nextcloud_dicomplus','volume-grid');
+script('nextcloud_dicomplus','viewport-settings');
 script('nextcloud_dicomplus','multiview');
 ?>
 <main id="dicom-app">
@@ -23,8 +24,8 @@ script('nextcloud_dicomplus','multiview');
 <label>Liczba okien <select id="dicom-multi-layout"><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option></select></label>
 <button id="dicom-multi-clear" type="button">Wyczyść</button><button id="dicom-multi-build" type="button" disabled>Trzy przekroje z aktywnej serii (techniczne)</button><button id="dicom-multi-expand" type="button" aria-pressed="false">Powiększ aktywne okno</button><label><input id="dicom-multi-references" type="checkbox" checked> Linie odniesienia</label><strong id="dicom-multi-active">Aktywne okno: 1</strong>
 <button id="dicom-multi-first" type="button" disabled>Pierwszy</button><button id="dicom-multi-previous" type="button" disabled>Poprzedni</button><button id="dicom-multi-next" type="button" disabled>Następny</button><button id="dicom-multi-last" type="button" disabled>Ostatni</button></div>
-<p id="dicom-multi-summary" role="status"></p><p id="dicom-multi-volume-status" role="status"></p><div id="dicom-multi-grid" data-count="3"></div>
-<p>Shift + kliknięcie obrazu w nieaktywnym oknie wybiera najbliższą warstwę aktywnej serii, jeśli geometria i zakres są zgodne. Linie odnoszą się do nieskończonej płaszczyzny, nie do pełnego pokrycia pola obrazowania. Brak linii nie oznacza braku zmian anatomicznych. Opcjonalne przekroje z regularnej serii CT/MR są eksperymentalnym wycinaniem siatki bez interpolacji, nie klinicznym MPR.</p>
+<div class="dv-controls"><label>Poziom okna <input id="dicom-multi-wc" type="number" step="any" disabled></label><label>Szerokość <input id="dicom-multi-ww" type="number" step="any" min="1" disabled></label><button id="dicom-multi-window-apply" type="button" disabled>Zastosuj</button><button id="dicom-multi-window-auto" type="button" disabled>Okno domyślne</button><span id="dicom-multi-window-mode"></span><label><input id="dicom-multi-invert" type="checkbox" disabled> Negatyw</label><label>Powiększenie <input id="dicom-multi-zoom" type="range" min="1" max="4" step="0.05" value="1" disabled><output id="dicom-multi-zoom-label">100%</output></label><button id="dicom-multi-fit" type="button" disabled>Dopasuj</button></div><p id="dicom-multi-summary" role="status"></p><p id="dicom-multi-volume-status" role="status"></p><div id="dicom-multi-grid" data-count="3"></div>
+<p>Środkowy przycisk myszy i przeciągnięcie przesuwa powiększony obraz; +/− zmienia powiększenie. Shift + kliknięcie obrazu w nieaktywnym oknie wybiera najbliższą warstwę aktywnej serii, jeśli geometria i zakres są zgodne. Linie odnoszą się do nieskończonej płaszczyzny, nie do pełnego pokrycia pola obrazowania. Brak linii nie oznacza braku zmian anatomicznych. Opcjonalne przekroje z regularnej serii CT/MR są eksperymentalnym wycinaniem siatki bez interpolacji, nie klinicznym MPR.</p>
 </section>
 <details><summary>Widok pojedynczy — dodatkowe narzędzia obrazu</summary>
 <label>Otwórz pliki DICOM <input id="dicom-files" type="file" multiple></label>
