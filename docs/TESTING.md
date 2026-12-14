@@ -14,3 +14,5 @@ To nie jest test integracji z Nextcloud. Przed wydaniem sprawdzić w odizolowany
 - GTK3: niepoprawna nazwa lub pusty konspekt nie zamyka kreatora i nie usuwa wybranych pozycji; po korekcie zapis działa. Szczegóły zapisanej migawki pokazują kolejność, instrukcje, uwagi i dawki bez modyfikacji danych.
 
 - Edycja parametrów zapisanej pozycji: zmiana serii, powtórzeń, czasu i przerwy nie modyfikuje innych pozycji ani migawki nazwy; test wartości poza zakresem, brakującej pozycji i równoległej zmiany konspektu (odmowa nadpisania). Interaktywnie sprawdzić anulowanie obu okien.
+
+- Odtwarzanie techniczne DICOM: 0/1/wiele plików, koniec serii, powtarzanie, błąd dekodowania, przerwanie podczas odczytu, zmiana serii, ukrycie karty; potwierdzić brak dalszych odczytów po zatrzymaniu. Tempo nie stanowi odtworzenia czasu akwizycji.

@@ -5,6 +5,7 @@ script('nextcloud_dicomplus','preview-core');
 script('nextcloud_dicomplus','view-transform');
 script('nextcloud_dicomplus','series-index');
 script('nextcloud_dicomplus','stack-navigation');
+script('nextcloud_dicomplus','cine-core');
 script('nextcloud_dicomplus','viewer');
 ?>
 <main id="dicom-app">
@@ -17,6 +18,8 @@ script('nextcloud_dicomplus','viewer');
 <div id="dicom-toolbar">
 <button id="dicom-first" type="button" disabled>Pierwszy</button><button id="dicom-prev" type="button" disabled>Poprzedni</button><button id="dicom-next" type="button" disabled>Następny</button><button id="dicom-last" type="button" disabled>Ostatni</button>
 <label>Numer pliku <input id="dicom-slice" type="range" min="1" max="1" value="1" step="1" disabled><output id="dicom-slice-label">0 / 0</output></label>
+<button id="dicom-cine-start" type="button" disabled>Odtwórz serię</button><button id="dicom-cine-stop" type="button" disabled>Zatrzymaj</button>
+<label>Tempo maks. <select id="dicom-cine-fps"><option value="1">1 kl./s</option><option value="2">2 kl./s</option><option value="5" selected>5 kl./s</option><option value="10">10 kl./s</option></select></label><label><input id="dicom-cine-loop" type="checkbox"> Powtarzaj</label>
 <label>Poziom okna <input id="dicom-center" type="number" step="any"></label>
 <label>Szerokość okna <input id="dicom-width" type="number" min="1" step="any"></label>
 <label>Zoom <input id="dicom-zoom" type="range" min="0.1" max="4" step="0.1" value="1"> <output id="dicom-zoom-label">100%</output></label>
