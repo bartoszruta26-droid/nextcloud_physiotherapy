@@ -43,6 +43,7 @@ jobs:
       - run: node tests/catalogue-filter.test.js
       - run: node tests/grant-qr.test.js
       - run: node tests/plan-player.test.js
+      - run: node --test tests/plan-editor-keyboard.test.js tests/patient-list-empty.test.js tests/patient-revision-conflict.test.js
       - run: node tests/session-timer.test.js
       - run: node tests/dicom-preview.test.js
       - run: node tests/dicom-transform.test.js
