@@ -69,11 +69,13 @@ Zobacz [docs/UPSTREAM.md](docs/UPSTREAM.md). Kod własny MIT inspirowany funkcja
 ## 11. Pięć interfejsów, trzy warstwy danych (0.3.0)
 **Wymagany serwer: Nextcloud 27.1.x, w szczególności wcześniej wskazany 27.1.11.** Nie obniżać zgodności do 21. PHP 8.1+. Nowsze wersje testować osobno. Nie ma dokumentacji medycznej pacjentów.
 - Plugin Nextcloud: istniejący PHP/WWW, baza zarządzana przez Nextcloud, docelowo wersjonowany interfejs synchronizacji.
-- TUI: Python/curses, lokalna biblioteka i wyszukiwarka.
+- TUI: Python, menu terminalowe, lokalna biblioteka i wyszukiwarka.
 - WebUI lokalne: Python i HTML, nasłuch wyłącznie 127.0.0.1, odczyt danych.
 - Linux GUI: Python/Tkinter, także ARM64/Raspberry Pi.
-- Android: Kotlin, docelowo dwa warianty administrator/odbiorca, wspólny kontrakt.
+- Android: Kotlin, dwa warianty Gradle administrator/odbiorca, lokalny JSON i SQLite w RAM; docelowo Jetpack Compose.
 - Lokalnie trwały zapis JSON, roboczy SQLite :memory: (bez pliku bazy), online Nextcloud. Indeks jest odbudowywany z JSON. Nie przechowywać sekretów w danych; jeden proces zapisujący naraz. Nie synchronizować całego zbioru przez bezwarunkowe nadpisanie. Docelowo synchronizacja per rekord z rewizją, konfliktami, kolejką offline i tombstone.
 - Uruchomienia z katalogu repozytorium: `python -m clients.tui`, `python -m clients.linux_gui`, `python -m clients.webui`. Wymagany Python 3.10+; GUI wymaga python3-tk. Zmienna PHYSIO_DATA wskazuje plik lokalny (domyślnie ~/.local/share/nextcloud-physiotherapy/library.json). WebUI: http://127.0.0.1:8765.
 - [Architektura](docs/ARCHITECTURE.md), [trwały rejestr źródeł GitHub/GitLab](docs/UPSTREAM.md), [kontrakt JSON](shared/library.schema.json). Nie kopiować kodu bez sprawdzenia licencji i pochodzenia.
-- Status: rdzeń Python i lokalne interfejsy odczytu, TUI z podstawowym dodawaniem ćwiczeń; projekt Android i model Kotlin nie są gotowym APK. Synchronizacja, role i publiczne linki są dalszym etapem. Nie deklarować testu instalacji NC27 na podstawie lintingu.
+- Status: rdzeń Python i lokalne interfejsy odczytu, TUI z podstawowym dodawaniem ćwiczeń; prototyp Android z konfiguracją Gradle i dwiema odmianami, kompilacja w odrębnym CI. Synchronizacja, role i publiczne linki są dalszym etapem. Nie deklarować testu instalacji NC27 na podstawie lintingu.
+
+Android: zob. [clients/android/README.md](clients/android/README.md). Odbiorca na razie ma lokalny widok odczytu; synchronizacja i pobieranie konspektów są do wykonania. Nie deklarować gotowych APK przed ukończeniem CI.
