@@ -1,0 +1,22 @@
+name: Nextcloud installation harness checks
+on:
+  pull_request:
+    paths: ['scripts/smoke-nextcloud-install.sh','scripts/verify-nextcloud-package.sh','tests/smoke-nextcloud-install.test.sh','.github/workflows/install-harness.yml']
+  push:
+    branches: [main, feature/physiotherapy-mvp]
+    paths: ['scripts/smoke-nextcloud-install.sh','scripts/verify-nextcloud-package.sh','tests/smoke-nextcloud-install.test.sh','.github/workflows/install-harness.yml']
+permissions:
+  contents: read
+jobs:
+  mock-installation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+      - name: Check shell syntax
+        run: bash -n scripts/smoke-nextcloud-install.sh tests/smoke-nextcloud-install.test.sh scripts/verify-nextcloud-package.sh
+      - name: Run isolated mock lifecycle tests
+        run: bash tests/smoke-nextcloud-install.test.sh
