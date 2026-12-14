@@ -21,3 +21,5 @@ enable_testing()
 add_executable(physio-native-test tests/native_library_test.cpp)
 target_link_libraries(physio-native-test PRIVATE physio_core)
 add_test(NAME local-library COMMAND physio-native-test)
+
+add_test(NAME tui-record-details COMMAND ${CMAKE_COMMAND} -DTUI=$<TARGET_FILE:physio-tui> -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/tui-record-details.cmake)
