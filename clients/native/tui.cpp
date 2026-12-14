@@ -1,5 +1,6 @@
 #include "library.hpp"
 #include <iostream>
+#include <sstream>
 int main(int argc,char** argv){
     try{
         physio::Library lib;
@@ -7,16 +8,26 @@ int main(int argc,char** argv){
             std::string cmd=argv[1];
             if(cmd=="list"&&(argc==3||argc==4)){std::cout<<lib.query(argv[2],argc==4?argv[3]:"").dump()<<'\n';return 0;}
             if(cmd=="add"&&argc==4){std::cout<<lib.add(argv[2],argv[3]).dump()<<'\n';return 0;}
-            std::cerr<<"Usage: physio-tui [list exercises|plans [term] | add title category]\n";return 2;
+            if(cmd=="add-plan"&&argc>=4){std::vector<std::string> ids(argv+3,argv+argc);std::cout<<lib.add_plan(argv[2],ids).dump()<<'\n';return 0;}
+            if(cmd=="rename"&&argc==5){std::cout<<lib.rename(argv[2],argv[3],argv[4]).dump()<<'\n';return 0;}
+            if(cmd=="remove"&&argc==5&&std::string(argv[4])=="--confirm"){bool removed=lib.remove(argv[2],argv[3]);std::cout<<(removed?"true":"false")<<'\n';return removed?0:1;}
+            std::cerr<<"Usage: physio-tui [list exercises|plans [term] | add title category | add-plan title exercise-id ... | rename kind id title | remove kind id --confirm]\n";return 2;
         }
         for(std::string cmd;;){
-            std::cout<<"\n1. Ćwiczenia  2. Konspekty  3. Szukaj  4. Dodaj  0. Wyjście\n> ";
+            std::cout<<"\n1. Ćwiczenia  2. Konspekty  3. Szukaj  4. Dodaj  5. Utwórz konspekt  0. Wyjście\n> ";
             if(!std::getline(std::cin,cmd)||cmd=="0")break;
             try{
                 if(cmd=="4"){std::string title,cat;std::cout<<"Nazwa: ";if(!std::getline(std::cin,title))break;std::cout<<"Kategoria (gymnastics/fitness/rehabilitation): ";if(!std::getline(std::cin,cat))break;lib.add(title,cat);continue;}
+                if(cmd=="5"){
+                    for(const auto& row:lib.query())std::cout<<row["id"].get<std::string>()<<" | "<<row["title"].get<std::string>()<<'\n';
+                    std::string title,line;std::cout<<"Nazwa konspektu: ";if(!std::getline(std::cin,title))break;
+                    std::cout<<"Identyfikatory ćwiczeń w kolejności (oddziel spacjami): ";if(!std::getline(std::cin,line))break;
+                    std::istringstream input(line);std::vector<std::string> ids;std::string eid;while(input>>eid)ids.push_back(eid);
+                    std::cout<<lib.add_plan(title,ids).dump(2)<<'\n';continue;
+                }
                 if(cmd!="1"&&cmd!="2"&&cmd!="3")continue;
                 std::string term;if(cmd=="3"){std::cout<<"Szukaj: ";if(!std::getline(std::cin,term))break;}
-                for(auto& row:lib.query(cmd=="2"?"plans":"exercises",term))std::cout<<row["title"].get<std::string>()<<" | "<<row.value("category","")<<'\n';
+                for(auto& row:lib.query(cmd=="2"?"plans":"exercises",term))std::cout<<row["title"].get<std::string>()<<" | "<<row.value("category","")<<" | "<<row["id"].get<std::string>()<<'\n';
             }catch(const std::exception& e){std::cerr<<e.what()<<'\n';}
         }
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

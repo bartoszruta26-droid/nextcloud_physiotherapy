@@ -31,6 +31,8 @@ void exec(sqlite3* db,const char* sql){check(sqlite3_exec(db,sql,nullptr,nullptr
 void bind_text(sqlite3* db,sqlite3_stmt* s,int index,const std::string& v){check(sqlite3_bind_text(s,index,v.c_str(),static_cast<int>(v.size()),SQLITE_TRANSIENT),db);}
 bool category(const std::string& s){return s=="gymnastics"||s=="fitness"||s=="rehabilitation";}
 bool title_ok(const std::string& s){return !s.empty()&&s.size()<=640&&s.find_first_not_of(" \t\r\n")!=std::string::npos&&s.find('\0')==std::string::npos;}
+long long timestamp(){return std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();}
+void check_kind(const std::string& kind){if(kind!="exercises"&&kind!="plans")throw std::invalid_argument("Invalid kind");}
 std::string id(){
     std::random_device rnd; const char* hex="0123456789abcdef";std::string s;
     for(int i=0;i<32;++i)s+=hex[rnd()%16];
@@ -86,7 +88,7 @@ void Library::reindex(){
     }catch(...){sqlite3_exec(db_,"ROLLBACK",nullptr,nullptr,nullptr);throw;}
 }
 Json Library::query(const std::string& kind,const std::string& term){
-    if(kind!="exercises"&&kind!="plans")throw std::invalid_argument("Invalid kind");
+    check_kind(kind);
     reload();auto s=prepare(db_,"SELECT body FROM records WHERE kind=? AND instr(lower(title),lower(?))>0 ORDER BY title,id");bind_text(db_,s.get(),1,kind);bind_text(db_,s.get(),2,term);
     Json out=Json::array();int rc;
     while((rc=sqlite3_step(s.get()))==SQLITE_ROW)out.push_back(Json::parse(reinterpret_cast<const char*>(sqlite3_column_text(s.get(),0))));
@@ -106,15 +108,62 @@ void Library::persist(const Json& next){
     }catch(...){unlink(tmp.c_str());throw;}
     doc_=next;reindex();
 }
-Json Library::add(const std::string& title,const std::string& cat){
-    if(!title_ok(title)||!category(cat))throw std::invalid_argument("Invalid title or category");
+Json Library::mutate(const std::function<Json(Json&)>& operation){
     fs::create_directories(path_.parent_path());
     Fd lock(::open((path_.string()+".lock").c_str(),O_CREAT|O_RDWR|O_CLOEXEC|O_NOFOLLOW,0600));
     while(flock(lock.value,LOCK_EX)!=0){if(errno!=EINTR)throw std::system_error(errno,std::generic_category(),"lock");}
-    reload();
-    auto now=std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-    Json row={{"id",id()},{"title",title},{"category",cat},{"updatedAt",now}};
-    auto next=doc_;next["exercises"].push_back(row);persist(next);return row;
+    reload(); auto next=doc_;
+    auto result=operation(next);
+    if(next!=doc_)persist(next);
+    return result;
+}
+Json Library::add(const std::string& title,const std::string& cat){
+    if(!title_ok(title)||!category(cat))throw std::invalid_argument("Invalid title or category");
+    return mutate([&](Json& next){
+        Json row={{"id",id()},{"title",title},{"category",cat},{"updatedAt",timestamp()}};
+        next["exercises"].push_back(row);return row;
+    });
+}
+Json Library::add_plan(const std::string& title,const std::vector<std::string>& ids){
+    if(!title_ok(title)||ids.empty()||ids.size()>100)throw std::invalid_argument("Expected title and 1-100 exercises");
+    return mutate([&](Json& next){
+        Json items=Json::array();
+        for(const auto& eid:ids){
+            const auto& catalogue=next["exercises"];
+            auto found=std::find_if(catalogue.begin(),catalogue.end(),[&](const Json& row){return row["id"]==eid;});
+            if(found==catalogue.end())throw std::invalid_argument("Exercise unavailable");
+            Json item={{"exerciseId",eid},{"title",found->at("title")},{"section","Część główna"},{"notes",""}};
+            for(auto k:{"instructions","precautions","equipment"}){
+                auto v=found->value(k,std::string{});item[k]=v;
+            }
+            for(const auto& limit:std::array<std::pair<const char*,int>,4>{{{"sets",100},{"repetitions",1000},{"durationSeconds",86400},{"restSeconds",3600}}}){
+                const auto v=found->value(limit.first,Json(0));
+                if(!v.is_number_integer()||v<0||v>limit.second)throw std::invalid_argument("Invalid exercise dose");
+                item[limit.first]=v;
+            }
+            items.push_back(item);
+        }
+        Json row={{"id",id()},{"title",title},{"description",""},{"updatedAt",timestamp()},{"items",items}};
+        if(row.dump().size()>500000)throw std::invalid_argument("Plan exceeds size limit");
+        next["plans"].push_back(row);return row;
+    });
+}
+Json Library::rename(const std::string& kind,const std::string& record_id,const std::string& title){
+    check_kind(kind);if(!title_ok(title))throw std::invalid_argument("Invalid title");
+    return mutate([&](Json& next){
+        for(auto& row:next[kind]){
+            if(row["id"]==record_id){row["title"]=title;row["updatedAt"]=timestamp();return row;}
+        }
+        throw std::invalid_argument("Record unavailable");
+    });
+}
+bool Library::remove(const std::string& kind,const std::string& record_id){
+    check_kind(kind);
+    return mutate([&](Json& next)->Json{
+        auto& rows=next[kind];
+        for(auto it=rows.begin();it!=rows.end();++it){if((*it)["id"]==record_id){rows.erase(it);return true;}}
+        return false;
+    }).get<bool>();
 }
 bool Library::memory_only() const {const char* p=sqlite3_db_filename(db_,"main");return p==nullptr||!*p;}
 }

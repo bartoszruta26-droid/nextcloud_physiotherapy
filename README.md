@@ -98,3 +98,6 @@ Zobacz [szczegółowy backlog](docs/ROADMAP.md), [architekturę](docs/ARCHITECTU
 
 ### Rozwój odtwarzacza, DICOM i kartoteki
 Odtwarzacz konspektu: [docs/PLAYER.md](docs/PLAYER.md); kroki, serie, przerwy, pauza, ręczne potwierdzanie kolejnego kroku, opcjonalny lokalny polski TTS. DICOM Plus: techniczny podgląd z odbiciami, obrotem, dopasowaniem, przewijaniem powiększonego obrazu i klawiaturą; nie jest to walidowane obrazowanie diagnostyczne. Patients: dodatkowa walidacja UTF-8 i dat oraz filtrowanie aktywnych/archiwalnych rekordów na aktualnej stronie. Testy jednostkowe nie zastępują integracji NC27.1.11.
+
+### Lokalny katalog C++ — konspekty
+CLI: `physio-tui add-plan "Nazwa" ID_CWICZENIA ...`, `physio-tui rename plans ID "Nowa nazwa"`, `physio-tui remove plans ID --confirm`. TUI oferuje tworzenie konspektu w kolejności podanych identyfikatorów. Migawki zachowują nazwę i parametry ćwiczenia niezależnie od późniejszej zmiany lub usunięcia rekordu. Operacje odbywają się pod blokadą z ponownym odczytem JSON; synchronizacja online i edycja dawek pozostają do wdrożenia. Usunięcie lokalne nie jest jeszcze synchronizowane.
