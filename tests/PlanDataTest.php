@@ -21,4 +21,26 @@ if($imported['items'][0]['instructions']!=='Original')throw new RuntimeException
 foreach([['version'=>2],['owner'=>'other'],['plan'=>['title'=>'X','items'=>[]]],['plan'=>['title'=>'X','items'=>[array_replace($portable['plan']['items'][0],['sets'=>-1])]]],['plan'=>['title'=>'X','items'=>[array_replace($portable['plan']['items'][0],['patientId'=>'test'])]]]] as $bad){
  try{PlanData::importSnapshot(array_replace($portable,$bad));}catch(InvalidArgumentException $e){continue;}throw new RuntimeException('Invalid portable plan accepted');
 }
+// Synthetic independent snapshots; changing the catalogue cannot alter saved text.
+$catalogue2=[['id'=>'a','title'=>'A','instructions'=>'Old A'],['id'=>'b','title'=>'B','instructions'=>'Old B']];
+$initial=PlanData::validate(['title'=>'Synthetic','items'=>[['exerciseId'=>'a'],['exerciseId'=>'b'],['exerciseId'=>'a']]],$catalogue2);
+$reordered=PlanData::validate(['title'=>'Reordered','items'=>[
+ ['exerciseId'=>'b','sourceIndex'=>1],['exerciseId'=>'a','sourceIndex'=>2],['exerciseId'=>'a','sourceIndex'=>0]
+]], [['id'=>'a','title'=>'Changed A'],['id'=>'b','title'=>'Changed B']],$initial['items']);
+if(array_column($reordered['items'],'title')!==['B','A','A'])throw new RuntimeException('Unexpected reordered titles');
+if(array_column($reordered['items'],'instructions')!==['Old B','Old A','Old A'])throw new RuntimeException('Unexpected reordered instructions');
+$full=PlanData::validate(['title'=>'Limit','items'=>array_fill(0,100,['exerciseId'=>'a'])],$catalogue2);
+if(count($full['items'])!==100)throw new RuntimeException('Unexpected item count');
+foreach([
+ ['title'=>'Limit','items'=>array_fill(0,101,['exerciseId'=>'a'])],
+ ['title'=>'Not a list','items'=>[2=>['exerciseId'=>'a']]],
+ ['title'=>"\xC3\x28",'items'=>[['exerciseId'=>'a']]],
+ ['title'=>str_repeat('ą',161),'items'=>[['exerciseId'=>'a']]],
+ ['title'=>'Bad notes','items'=>[['exerciseId'=>'a','notes'=>str_repeat('a',2001)]]],
+ ['title'=>'Bad section','items'=>[['exerciseId'=>'a','section'=>str_repeat('a',101)]]],
+ ['title'=>'Bad snapshot','items'=>[['exerciseId'=>'b','sourceIndex'=>0]]],
+ ['title'=>'Bad source index','items'=>[['exerciseId'=>'a','sourceIndex'=>-1]]]
+] as $bad){
+ try{PlanData::validate($bad,$catalogue2,$initial['items']);}catch(InvalidArgumentException $e){continue;}throw new RuntimeException('Invalid regression fixture accepted');
+}
 echo "Plan validation OK\n";
