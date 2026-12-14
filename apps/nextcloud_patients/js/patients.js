@@ -14,11 +14,11 @@
  async function req(path='',method='GET',data){const r=await fetch(api+path,{method,headers:{Accept:'application/json','Content-Type':'application/json',requesttoken:OC.requestToken},credentials:'same-origin',cache:'no-store',body:data===undefined?undefined:JSON.stringify(data)});if(!r.ok)throw new Error('Błąd HTTP '+r.status);return r.json();}
  function el(p,t,v=''){const e=document.createElement(t);e.textContent=v;p.append(e);return e;}
  function button(p,v,action){const b=el(p,'button',v);b.type='button';b.addEventListener('click',async()=>{b.disabled=true;try{await action();}catch(e){status.textContent=e.message;}finally{b.disabled=false;}});}
- function render(){list.replaceChildren();const term=search.value.trim().toLocaleLowerCase();for(const r of rows){if(state.value==='active'&&r.archived||state.value==='archived'&&!r.archived)continue;const name=r.givenName+' '+r.familyName;if(!name.toLocaleLowerCase().includes(term))continue;const a=el(list,'article');el(a,'h3',name);el(a,'p',r.archived?'Archiwalny':'Aktywny');button(a,'Dokumentacja',()=>openMedical(r));if(!r.archived){button(a,'Edytuj',()=>{for(const k of [...fields,'id','revision'])form.elements[k].value=r[k]??'';form.elements.givenName.focus();});button(a,'Archiwizuj',async()=>{if(confirm('Archiwizować rekord?')){await req('/'+encodeURIComponent(r.id)+'/archive','POST',{revision:r.revision});form.reset();if(medicalPatient?.id===r.id)closeMedical();await load();}});}}}
+ function render(){list.replaceChildren();const term=search.value.trim().toLocaleLowerCase();for(const r of rows){if(state.value==='active'&&r.archived||state.value==='archived'&&!r.archived)continue;const name=r.givenName+' '+r.familyName;if(!name.toLocaleLowerCase().includes(term))continue;const a=el(list,'article');el(a,'h3',name);el(a,'p',r.archived?'Archiwalny':'Aktywny');button(a,'Dokumentacja',()=>openMedical(r));if(!r.archived){button(a,'Edytuj',()=>{for(const k of [...fields,'id','revision'])form.elements[k].value=r[k]??'';form.elements.givenName.focus();});button(a,'Archiwizuj',async()=>{if(confirm('Archiwizować rekord?')){await req('/'+encodeURIComponent(r.id)+'/archive','POST',{revision:r.revision});form.reset();if(medicalPatient?.id===r.id)closeMedical();await load();}});}else{button(a,'Przywróć',async()=>{if(confirm('Przywrócić kartotekę do aktywnych?')){await req('/'+encodeURIComponent(r.id)+'/restore','POST',{revision:r.revision});if(medicalPatient?.id===r.id)closeMedical();await load();}});}}}
  async function load(){const ticket=++loadTicket;const received=await req('?offset='+offset);if(ticket!==loadTicket)return;rows=received;prev.disabled=offset===0;next.disabled=rows.length<100;render();status.textContent='Załadowano rekordy na stronie: '+rows.length;}
  search.addEventListener('input',render);state.addEventListener('change',render);prev.addEventListener('click',()=>{offset=Math.max(0,offset-100);load().catch(e=>status.textContent=e.message);});next.addEventListener('click',()=>{offset+=100;load().catch(e=>status.textContent=e.message);});
  form.addEventListener('submit',async e=>{e.preventDefault();const submit=form.querySelector('button[type=submit]');submit.disabled=true;try{const id=form.elements.id.value,patient=Object.fromEntries(fields.map(k=>[k,form.elements[k].value]));await req(id?'/'+encodeURIComponent(id):'',id?'PUT':'POST',id?{patient,revision:Number(form.elements.revision.value)}:{patient});form.reset();await load();status.textContent='Zapisano.';}catch(e){status.textContent=e.message;}finally{submit.disabled=false;}});
- function closeMedical(){clearHistory();medicalTicket++;medicalPatient=null;medicalOffset=0;medicalRows=[];medicalFilter.value='';medical.hidden=true;mf.reset();detailBox.replaceChildren();ml.replaceChildren();mt.textContent='';ms.textContent='';}
+ function closeMedical(){clearHistory();clearAudit();medicalTicket++;medicalPatient=null;medicalOffset=0;medicalRows=[];medicalFilter.value='';medical.hidden=true;mf.reset();detailBox.replaceChildren();ml.replaceChildren();mt.textContent='';ms.textContent='';}
  function resetEntry(){mf.reset();mf.elements.corrects.value='';mf.elements.kind.value='visit';renderDetailInputs();const d=new Date();mf.elements.eventDate.value=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
  async function openMedical(r){closeMedical();medicalPatient={...r};medical.hidden=false;mt.textContent=r.givenName+' '+r.familyName;mf.hidden=r.archived;resetEntry();await loadMedical();}
  async function loadMedical(){
@@ -55,7 +55,7 @@
   try{
    const kind=mf.elements.kind.value,entry={kind,eventDate:mf.elements.eventDate.value,body:mf.elements.body.value,corrects:kind==='correction'?mf.elements.corrects.value:null,details:readDetails()};
    const result=await req('/'+encodeURIComponent(current.id)+'/medical','POST',{revision:current.revision,entry});
-   if(medicalPatient!==current)return;current.revision=result.revision;clearHistory();resetEntry();medicalOffset=0;await loadMedical();await load();if(medicalPatient===current)ms.textContent='Dodano nowy wpis.';
+   if(medicalPatient!==current)return;current.revision=result.revision;clearHistory();clearAudit();resetEntry();medicalOffset=0;await loadMedical();await load();if(medicalPatient===current)ms.textContent='Dodano nowy wpis.';
   }catch(e){if(medicalPatient===current)ms.textContent=e.message+' — przy konflikcie otwórz kartotekę ponownie.';}finally{submit.disabled=false;}
  });
  const historySelect=document.getElementById('medical-history-group'),historyStatus=document.getElementById('medical-history-status'),historyBody=document.getElementById('medical-history-body');
@@ -98,5 +98,22 @@
   }catch(e){if(ticket===historyTicket&&medicalPatient===current)historyStatus.textContent='Nie można pobrać historii.';}
  });
  historySelect.addEventListener('change',renderHistory);
+ const auditList=document.getElementById('medical-audit-list'),auditStatus=document.getElementById('medical-audit-status'),auditPrev=document.getElementById('medical-audit-prev'),auditNext=document.getElementById('medical-audit-next');
+ let auditTicket=0,auditOffset=0;
+ function clearAudit(){auditTicket++;auditOffset=0;auditList.replaceChildren();auditStatus.textContent='';auditPrev.disabled=auditNext.disabled=true;}
+ async function loadAudit(){
+  if(!medicalPatient)return;const current=medicalPatient,ticket=++auditTicket;
+  auditList.replaceChildren();auditPrev.disabled=auditNext.disabled=true;auditStatus.textContent='Wczytywanie…';
+  try{
+   const result=await req('/'+encodeURIComponent(current.id)+'/audit?offset='+auditOffset);
+   if(ticket!==auditTicket||medicalPatient!==current)return;
+   const labels={create:'Utworzenie',update:'Aktualizacja',archive:'Archiwizacja',restore:'Przywrócenie',medical_read:'Odczyt dokumentacji',medical_append:'Dodanie wpisu'};
+   for(const row of result.items){const a=el(auditList,'p');el(a,'strong',labels[row.action]??row.action);el(a,'span',' · '+row.actor+' · '+new Date(row.occurredAt*1000).toLocaleString());}
+   auditStatus.textContent='Operacje na stronie: '+result.items.length;auditPrev.disabled=auditOffset===0;auditNext.disabled=!result.hasMore;
+  }catch(e){if(ticket===auditTicket&&medicalPatient===current){auditStatus.textContent='Nie można odczytać audytu.';auditPrev.disabled=auditOffset===0;}}
+ }
+ document.getElementById('medical-audit-load').addEventListener('click',()=>{auditOffset=0;loadAudit();});
+ auditPrev.addEventListener('click',()=>{auditOffset=Math.max(0,auditOffset-50);loadAudit();});
+ auditNext.addEventListener('click',()=>{auditOffset+=50;loadAudit();});
  load().catch(e=>status.textContent=e.message);
 })();

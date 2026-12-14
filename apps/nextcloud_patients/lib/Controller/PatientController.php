@@ -40,6 +40,21 @@ final class PatientController extends Controller{
  }
  /** @NoAdminRequired */
  #[NoAdminRequired]
+ public function restore(string $id,int $revision):JSONResponse{
+  if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
+  if(!preg_match('/^[a-f0-9]{32}$/D',$id)||$revision<1||$revision>=2147483647)return $this->reply(['error'=>'Invalid revision or ID'],400);
+  return $this->store->restore($uid,$id,$revision)?$this->reply(['ok'=>true]):$this->reply(['error'=>'Record unavailable or revision conflict'],409);
+ }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
+ public function auditHistory(string $id,int $offset=0):JSONResponse{
+  if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
+  if(!preg_match('/^[a-f0-9]{32}$/D',$id)||$offset<0||$offset>100000)return $this->reply(['error'=>'Invalid parameters'],400);
+  $data=$this->store->auditHistory($uid,$id,$offset);
+  return $data===null?$this->reply(['error'=>'Not found'],404):$this->reply($data);
+ }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
  public function medicalIndex(string $id,int $offset=0):JSONResponse {
   if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
   if(!preg_match('/^[a-f0-9]{32}$/D',$id)||$offset<0||$offset>100000)return $this->reply(['error'=>'Invalid parameters'],400);

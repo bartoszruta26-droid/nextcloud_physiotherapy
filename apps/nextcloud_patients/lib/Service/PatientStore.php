@@ -31,6 +31,27 @@ final class PatientStore {
    $this->db->commit();return $ok;
   }catch(\Throwable $e){$this->db->rollBack();throw $e;}
  }
+ public function restore(string $uid,string $id,int $revision):bool{
+  $this->db->beginTransaction();
+  try{
+   $q=$this->db->getQueryBuilder();
+   $ok=$q->update('physio_patients')->set('archived',$q->createNamedParameter(false,IQueryBuilder::PARAM_BOOL))->set('revision',$q->createNamedParameter($revision+1,IQueryBuilder::PARAM_INT))->set('updated_at',$q->createNamedParameter(time(),IQueryBuilder::PARAM_INT))->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)))->andWhere($q->expr()->eq('revision',$q->createNamedParameter($revision,IQueryBuilder::PARAM_INT)))->andWhere($q->expr()->eq('archived',$q->createNamedParameter(true,IQueryBuilder::PARAM_BOOL)))->executeStatement()===1;
+   if($ok)$this->audit($uid,'restore',$id);
+   $this->db->commit();return $ok;
+  }catch(\Throwable $e){$this->db->rollBack();throw $e;}
+ }
+ public function auditHistory(string $uid,string $id,int $offset):?array {
+  $q=$this->db->getQueryBuilder();
+  $q->select('id')->from('physio_patients')->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)));
+  $r=$q->executeQuery();try{$allowed=$r->fetchAssociative()!==false;}finally{$r->closeCursor();}
+  if(!$allowed)return null;
+  $q=$this->db->getQueryBuilder();
+  $q->select('action','actor','occurred_at')->from('physio_patient_audit')->where($q->expr()->eq('record_id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('actor',$q->createNamedParameter($uid)))->andWhere($q->expr()->neq('action',$q->createNamedParameter('audit_read')))->orderBy('occurred_at','DESC')->addOrderBy('id','DESC')->setFirstResult($offset)->setMaxResults(51);
+  $r=$q->executeQuery();$rows=[];
+  try{while($x=$r->fetchAssociative())$rows[]=['action'=>$x['action'],'actor'=>$x['actor'],'occurredAt'=>(int)$x['occurred_at']];}finally{$r->closeCursor();}
+  $this->audit($uid,'audit_read',$id);
+  return ['items'=>array_slice($rows,0,50),'hasMore'=>count($rows)>50];
+ }
  public function entries(string $uid,string $id,int $offset):?array {
   $q=$this->db->getQueryBuilder();
   $q->select('id')->from('physio_patients')->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)));
