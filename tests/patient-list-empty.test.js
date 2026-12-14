@@ -1,0 +1,38 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const test=require('node:test');
+const src=fs.readFileSync(path.join(__dirname,'../apps/nextcloud_patients/js/patients.js'),'utf8');
+const start=src.indexOf(' function render(){'), end=src.indexOf('\n async function load()',start);
+assert.ok(start>=0&&end>start,'missing catalogue render implementation');
+function render(rows,term='',state='all',pageLoaded=true){
+ const list={children:[],replaceChildren(){this.children=[];}};
+ const el=(parent,tag,text='')=>{
+  const n={tag,text,children:[]};
+  parent.children.push(n);return n;
+ };
+ const context={list,rows,pageLoaded,search:{value:term},state:{value:state},button(){},el};
+ vm.runInNewContext(src.slice(start,end)+'\nrender();',context);
+ return list.children;
+}
+const fixtures=[
+ {givenName:'Testowy',familyName:'Alfa',archived:false},
+ {givenName:'Testowy',familyName:'Beta',archived:true},
+];
+test('an empty fetched page explicitly says it has no records',()=>{
+ const list=render([]);
+ assert.deepEqual(list.map(n=>[n.tag,n.text]),[['p','Na tej stronie nie ma kartotek.']]);
+});
+test('a loaded page with no matches does not look like an empty fetched page',()=>{
+ const list=render(fixtures,'Gamma');
+ assert.deepEqual(list.map(n=>[n.tag,n.text]),[['p','Na tej stronie nie ma kartotek pasujących do filtrów.']]);
+});
+test('a status filter still shows the matching fixture rows as before',()=>{
+ const list=render(fixtures,'TESTOWY','archived');
+ assert.deepEqual(list.map(n=>[n.tag,n.children[0].text]),[['article','Testowy Beta']]);
+});
+
+test('while no page has been confirmed, do not claim that it is empty',()=>{
+ assert.deepEqual(render([],'','all',false),[]);
+});
