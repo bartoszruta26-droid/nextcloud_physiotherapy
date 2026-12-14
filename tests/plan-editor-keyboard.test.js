@@ -6,7 +6,8 @@ const test=require('node:test');
 const source=fs.readFileSync(path.join(__dirname,'../js/plans.js'),'utf8');
 test('moving an exercise keeps keyboard focus on that same row',async()=>{
  const nodes=new Map();
- let active,searchLabel,searchCount;
+ let active,searchLabel,searchCount,allowExport=false;
+ const downloads=[],blobs=[],revoked=[],timeouts=[];
  function element(tag='') {
   return {tag,children:[],textContent:'',value:'',disabled:false,hidden:false,attrs:{},dataset:{},
    before(label,count){searchLabel=label;searchCount=count;},
@@ -14,6 +15,7 @@ test('moving an exercise keeps keyboard focus on that same row',async()=>{
    setAttribute(k,v){this.attrs[k]=v;},
    addEventListener(type,cb){this[type]=cb;},
    focus(){active=this;},
+   clickAnchor(){downloads.push({href:this.href,name:this.download});},
   };
  }
  const get=id=>{if(!nodes.has(id))nodes.set(id,Object.assign(element(),{id}));return nodes.get(id);};
@@ -21,8 +23,9 @@ test('moving an exercise keeps keyboard focus on that same row',async()=>{
  get('physio-plan-form').elements={id:element(),title:element(),description:element()};
  const groups=['A','B','C'].map(title=>({title,section:'Rozgrzewka',notes:'',sets:0,repetitions:0,durationSeconds:0,restSeconds:0}));
  const plan={id:'synthetic',title:'Konspekt próbny',description:'',revision:1,items:groups};
- const document={getElementById:get,createElement:tag=>element(tag)};
- vm.runInNewContext(source,{document,window:{},OC:{requestToken:'offline-fixture'},
+ const document={getElementById:get,createElement:tag=>{const e=element(tag);if(tag==='a')e.click=()=>e.clickAnchor();return e;}};
+ vm.runInNewContext(source,{document,window:{},confirm:()=>allowExport,PhysioPlanText:require('../js/plan-text.js'),Blob,
+   URL:{createObjectURL(blob){blobs.push(blob);return 'blob:fixture';},revokeObjectURL(url){revoked.push(url);}},setTimeout(fn){timeouts.push(fn);},OC:{requestToken:'offline-fixture'},
    fetch:async url=>({ok:true,json:async()=>url==='/fake-plans'?[plan]:[]})});
  await new Promise(resolve=>setImmediate(resolve));
  const rendered=get('physio-plan-list').children[0];
@@ -31,7 +34,12 @@ test('moving an exercise keeps keyboard focus on that same row',async()=>{
  for(const term of ['  KONSPEKT  ','B','Ｋｏｎｓｐｅｋｔ']){search.value=term;search.input();assert.equal(rendered.hidden,false);}
  search.value='nieobecny';search.input();assert.equal(rendered.hidden,true);assert.equal(searchCount.textContent,'Konspekty: 0 / 1');
  search.value='';search.input();assert.equal(rendered.hidden,false);
- await rendered.children.find(x=>x.className==='physio-plan-controls').children.find(x=>x.textContent==='Edytuj').click();
+ const controls=rendered.children.find(x=>x.className==='physio-plan-controls');
+ const txt=controls.children.find(x=>x.textContent==='TXT');assert.ok(txt);
+ await txt.click();assert.equal(downloads.length,0);assert.equal(blobs.length,0);
+ allowExport=true;await txt.click();assert.deepEqual(downloads,[{href:'blob:fixture',name:'konspekt.txt'}]);
+ assert.equal(blobs[0].type,'text/plain;charset=utf-8');assert.match(await blobs[0].text(),/1\. A/);assert.equal(timeouts.length,1);timeouts[0]();assert.deepEqual(revoked,['blob:fixture']);
+ await controls.children.find(x=>x.textContent==='Edytuj').click();
  const list=get('physio-plan-items');
  const actions=row=>row.children.filter(x=>x.tag==='button');
  const [up,down]=actions(list.children[1]);
