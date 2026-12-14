@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {map,key,prepare}=require('../js/exercise-import.js');
+const {map,key,prepare,describeRejections}=require('../js/exercise-import.js');
 const x=map({name:'Sample',category:'stretching',level:'beginner',instructions:['A','B'],primaryMuscles:['shoulders'],images:['unlicensed.jpg'],owner:'other'});
 assert.equal(x.category,'gymnastics');assert.equal(x.instructions,'A\nB');assert.equal(x.mediaReference,'');assert.equal(x.bodyRegion,'shoulders');assert.equal(x.owner,undefined);assert.equal(x.sets,0);
 assert.throws(()=>map({name:''}));
@@ -51,3 +51,9 @@ assert.equal(Object.values(diagnostics.rejectionReasons).reduce((a,b)=>a+b,0),di
 assert.deepEqual(prepare([]).rejectionReasons,{missingName:0,nameTooLong:0,invalidUnicode:0,other:0});
 assert.equal(JSON.stringify(diagnostics.rejectionReasons).includes('Valid'),false);
 console.log('Rejection diagnostics OK');
+
+assert.equal(describeRejections(diagnostics.rejectionReasons),'brak nazwy: 2; za długa nazwa: 1; niepoprawny Unicode: 3');
+assert.equal(describeRejections(prepare([]).rejectionReasons),'');
+assert.equal(describeRejections({other:1}),'inne błędy: 1');
+assert.equal(describeRejections({other:-1,unknown:50,missingName:'3'}),'');
+assert.equal(describeRejections(null),'');

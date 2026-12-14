@@ -29,6 +29,10 @@
   }
   return {items,rejected,duplicates,rejectionReasons};
  }
- const api={map,key,prepare};
+ function describeRejections(reasons){
+  const labels={missingName:'brak nazwy',nameTooLong:'za długa nazwa',invalidUnicode:'niepoprawny Unicode',other:'inne błędy'};
+  return Object.keys(labels).filter(k=>Number.isSafeInteger(reasons?.[k])&&reasons[k]>0).map(k=>labels[k]+': '+reasons[k]).join('; ');
+ }
+ const api={map,key,prepare,describeRejections};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioImport=api;
 })(globalThis);

@@ -28,6 +28,7 @@
    if(current!==ticket)return;
    const result=PhysioImport.prepare(data,existing);rows=result.items.map(exercise=>({exercise,selected:false,done:false}));
    status.textContent='Nowe: '+rows.length+'; odrzucone: '+result.rejected+'; prawdopodobne duplikaty pominięte: '+result.duplicates+'.';
+   const diagnostic=PhysioImport.describeRejections(result.rejectionReasons);if(diagnostic)status.textContent+=' Przyczyny: '+diagnostic+'.';
    render();
   }catch(e){if(current===ticket){rows=[];render();status.textContent=e.message;}}
  });
