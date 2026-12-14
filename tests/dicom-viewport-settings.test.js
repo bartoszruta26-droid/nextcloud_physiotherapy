@@ -26,3 +26,16 @@ for(const [w,h,vw,vh] of [[320,120,160,240],[120,320,240,160],[100,100,150,150],
 assert.throws(()=>panBounds(200,100,0,100,0,0));
 assert.throws(()=>panBounds(200,100,100,100,NaN,0));
 console.log('DICOM independent viewport settings tests OK (64 resize and pan cases)');
+
+ // Technical parameter and state tests, not validation of medical images.
+ assert.notEqual(defaults(),defaults());
+ assert.deepEqual(defaults(),{window:null,invert:false,zoom:1,x:0,y:0});
+ assert.deepEqual(manualWindow(-1e14,1),{center:-1e14,width:1});
+ assert.deepEqual(manualWindow(1e14,1e14),{center:1e14,width:1e14});
+ assert.throws(()=>manualWindow(1e14+1,1));
+ assert.throws(()=>manualWindow(0,1e14+1));
+ assert.throws(()=>manualWindow(0,0.999));
+ assert.throws(()=>manualWindow(0,Infinity));
+ assert.throws(()=>manualWindow(0,'2'));
+ assert.deepEqual([zoomFactor(1),zoomFactor(2.5),zoomFactor(4)],[1,2.5,4]);
+ console.log('Additional technical viewport regressions OK');
