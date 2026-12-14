@@ -24,6 +24,7 @@ public:
     Json query(const std::string& kind="exercises", const std::string& term="");
     Json add(const std::string& title,const std::string& category);
     Json add_plan(const std::string& title,const std::vector<std::string>& exercise_ids);
+    Json update_plan_dose(const Json& expected,std::size_t item_index,const Json& dose);
     Json rename(const std::string& kind,const std::string& record_id,const std::string& title);
     bool remove(const std::string& kind,const std::string& record_id);
     bool memory_only() const;

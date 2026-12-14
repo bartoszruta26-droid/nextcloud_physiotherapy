@@ -12,3 +12,5 @@ To nie jest test integracji z Nextcloud. Przed wydaniem sprawdzić w odizolowany
 - Nawigacja: 0/1/wiele plików, pierwszy/ostatni, suwak, szybkie zmiany serii, kółko, Shift+kółko, wyczyszczenie w trakcie odczytu. Nie wyświetlać poprzedniego obrazu jako nowego po błędzie odczytu.
 
 - GTK3: niepoprawna nazwa lub pusty konspekt nie zamyka kreatora i nie usuwa wybranych pozycji; po korekcie zapis działa. Szczegóły zapisanej migawki pokazują kolejność, instrukcje, uwagi i dawki bez modyfikacji danych.
+
+- Edycja parametrów zapisanej pozycji: zmiana serii, powtórzeń, czasu i przerwy nie modyfikuje innych pozycji ani migawki nazwy; test wartości poza zakresem, brakującej pozycji i równoległej zmiany konspektu (odmowa nadpisania). Interaktywnie sprawdzić anulowanie obu okien.

@@ -148,6 +148,27 @@ Json Library::add_plan(const std::string& title,const std::vector<std::string>& 
         next["plans"].push_back(row);return row;
     });
 }
+Json Library::update_plan_dose(const Json& expected,std::size_t item_index,const Json& dose){
+    if(!expected.is_object()||!expected.contains("id")||!expected["id"].is_string()||!dose.is_object()||dose.size()!=4)
+        throw std::invalid_argument("Invalid plan update");
+    for(const auto& limit:std::array<std::pair<const char*,int>,4>{{{"sets",100},{"repetitions",1000},{"durationSeconds",86400},{"restSeconds",3600}}}){
+        if(!dose.contains(limit.first)||!dose[limit.first].is_number_integer()||dose[limit.first]<0||dose[limit.first]>limit.second)
+            throw std::invalid_argument("Invalid dose");
+    }
+    return mutate([&](Json& next){
+        for(auto& row:next["plans"]){
+            if(row["id"]!=expected["id"])continue;
+            if(row!=expected)throw std::runtime_error("Plan changed; reload before editing");
+            if(!row.contains("items")||!row["items"].is_array()||item_index>=row["items"].size())
+                throw std::invalid_argument("Invalid item index");
+            for(auto it=dose.begin();it!=dose.end();++it)row["items"][item_index][it.key()]=it.value();
+            row["updatedAt"]=timestamp();
+            if(row.dump().size()>500000)throw std::invalid_argument("Plan exceeds size limit");
+            return row;
+        }
+        throw std::invalid_argument("Plan unavailable");
+    });
+}
 Json Library::rename(const std::string& kind,const std::string& record_id,const std::string& title){
     check_kind(kind);if(!title_ok(title))throw std::invalid_argument("Invalid title");
     return mutate([&](Json& next){
