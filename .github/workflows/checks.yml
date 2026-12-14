@@ -38,3 +38,4 @@ jobs:
       - run: node tests/exercise-import.test.js
       - run: node tests/dicom-preview.test.js
       - run: bash apps/nextcloud_dicomplus/build-assets.sh
+      - run: bash -n scripts/package-nextcloud.sh

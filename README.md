@@ -92,3 +92,6 @@ ctest --test-dir build --output-on-failure
 ./build/physio-gui
 ```
 Zobacz [szczegółowy backlog](docs/ROADMAP.md), [architekturę](docs/ARCHITECTURE.md), [rejestr źródeł](docs/UPSTREAM.md) i [testy](docs/TESTING.md). 
+
+### Pakowanie i instalacja testowa
+`bash scripts/package-nextcloud.sh` (Node/npm, Bash i tar) tworzy trzy niezależne archiwa. Każde rozpakować do właściwego katalogu custom_apps; włączyć oddzielnie przez occ app:enable APP_ID. Dla Patients utworzyć grupę physio-clinicians, dla DICOM Plus physio-imaging. Udzielać dostępu świadomie. DICOM Plus ma techniczny podgląd lokalnych plików; nie zastępuje istniejącej wtyczki dicomviewer. Wskazane repo https://github.com/harsh1d/Radiant-Dicom-viewer ma licencję MIT, lecz jest napisane w Pythonie, dlatego stanowi źródło odniesienia do portowania, nie zależność. Oficjalny RadiAnt: https://www.radiantviewer.com/. Lista 66 zadań z kryteriami odbioru: [ROADMAP.md](docs/ROADMAP.md) i [ROADMAP.json](docs/ROADMAP.json).
