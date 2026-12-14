@@ -4,6 +4,24 @@ namespace OCA\NextcloudPatients\Service;
 use InvalidArgumentException;
 final class MedicalEntryData {
  public const KINDS=['visit','assessment','treatment','history','examination','diagnosis','recommendation','result','correction'];
+ public const DETAIL_FIELDS=[
+  'history'=>['chiefComplaint'=>1000,'onset'=>1000,'medicalHistory'=>2000,'medications'=>2000,'allergies'=>1000,'functionalLimitations'=>2000],
+  'examination'=>['observation'=>2000,'palpation'=>2000,'rangeOfMotion'=>2000,'strength'=>2000,'functionalTests'=>2000],
+  'diagnosis'=>['codeSystem'=>80,'code'=>80,'clinicalReasoning'=>2000],
+  'recommendation'=>['activity'=>2000,'homeExercises'=>2000,'followUp'=>1000,'precautions'=>2000],
+  'result'=>['testName'=>160,'resultSummary'=>2000,'unit'=>80,'referenceRange'=>160],
+  'treatment'=>['procedure'=>2000,'bodyRegion'=>160,'response'=>2000],
+ ];
+ private static function details(string $kind,mixed $raw):array {
+  if(!is_array($raw))throw new InvalidArgumentException('Invalid details');
+  $allowed=self::DETAIL_FIELDS[$kind]??[];$out=[];
+  foreach($raw as $key=>$value){
+   if(!is_string($key)||!isset($allowed[$key])||!is_string($value)||!mb_check_encoding($value,'UTF-8')||mb_strlen($value)>$allowed[$key]||preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/',$value))throw new InvalidArgumentException('Invalid detail');
+   if(trim($value)!=='')$out[$key]=trim($value);
+  }
+  if($kind==='diagnosis'&&(isset($out['code'])!==isset($out['codeSystem'])))throw new InvalidArgumentException('Code and code system must be provided together');
+  return $out;
+ }
  public static function validate(array $input):array {
   $kind=$input['kind']??null;$date=$input['eventDate']??null;$body=$input['body']??null;$corrects=$input['corrects']??null;
   if(!in_array($kind,self::KINDS,true))throw new InvalidArgumentException('Invalid entry type');
@@ -14,6 +32,6 @@ final class MedicalEntryData {
   if($kind==='correction'){
    if(!is_string($corrects)||!preg_match('/^[a-f0-9]{32}$/D',$corrects))throw new InvalidArgumentException('Missing correction target');
   }elseif($corrects!==null&&$corrects!=='')throw new InvalidArgumentException('Unexpected correction target');
-  return ['kind'=>$kind,'eventDate'=>$date,'body'=>trim($body),'corrects'=>$kind==='correction'?$corrects:null];
+  return ['kind'=>$kind,'eventDate'=>$date,'body'=>trim($body),'corrects'=>$kind==='correction'?$corrects:null,'details'=>self::details($kind,$input['details']??[])];
  }
 }

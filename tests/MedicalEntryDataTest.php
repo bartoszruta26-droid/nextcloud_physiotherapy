@@ -15,4 +15,17 @@ foreach(['history','examination','diagnosis','recommendation','result'] as $kind
  $r=MedicalEntryData::validate(array_replace($base,['kind'=>$kind,'createdBy'=>'forged']));
  if($r['kind']!==$kind||isset($r['createdBy']))throw new RuntimeException('Invalid clinical entry type or injected author');
 }
+$structured=MedicalEntryData::validate(array_replace($base,['kind'=>'history','details'=>['chiefComplaint'=>' Test ','allergies'=>'','medications'=>'Synthetic']]));
+if($structured['details']!==['chiefComplaint'=>'Test','medications'=>'Synthetic'])throw new RuntimeException('Invalid structured history');
+foreach([
+ ['kind'=>'history','details'=>['unknown'=>'x']],
+ ['kind'=>'history','details'=>['chiefComplaint'=>str_repeat('a',1001)]],
+ ['kind'=>'history','details'=>['allergies'=>['invalid']]],
+ ['kind'=>'history','details'=>['allergies'=>"\x00"]],
+ ['kind'=>'diagnosis','details'=>['code'=>'X']],
+ ['kind'=>'visit','details'=>['medications'=>'x']],
+ ['details'=>'x']
+] as $bad){try{MedicalEntryData::validate(array_replace($base,$bad));}catch(InvalidArgumentException $e){continue;}throw new RuntimeException('Invalid details accepted');}
+$diagnosis=MedicalEntryData::validate(array_replace($base,['kind'=>'diagnosis','details'=>['codeSystem'=>'Example','code'=>'X1']]));
+if($diagnosis['details']['code']!=='X1')throw new RuntimeException('Missing manual code');
 echo "Medical entry validation OK\n";
