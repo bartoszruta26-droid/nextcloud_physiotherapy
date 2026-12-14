@@ -3,6 +3,8 @@ script('nextcloud_physiotherapy','catalogue');
 style('nextcloud_physiotherapy','catalogue');
 script('nextcloud_physiotherapy','exercise-import');
 script('nextcloud_physiotherapy','import-ui');
+script('nextcloud_physiotherapy','plan-player-core');
+script('nextcloud_physiotherapy','plan-player');
 script('nextcloud_physiotherapy','plans');
 script('nextcloud_physiotherapy','session-timer');
 ?>
@@ -38,6 +40,11 @@ script('nextcloud_physiotherapy','session-timer');
  <form id="physio-plan-form"><input type="hidden" name="id"><label>Nazwa <input name="title" maxlength="160" required></label><label>Opis <textarea name="description" maxlength="6000"></textarea></label>
  <label>Ćwiczenie <select id="physio-plan-exercise"></select></label><div id="physio-plan-actions"></div><div id="physio-plan-items"></div><button type="submit" class="primary">Zapisz konspekt</button></form>
  <div id="physio-plan-list"></div></section>
+ <section id="physio-plan-player" hidden aria-label="Odtwarzacz konspektu">
+ <h2>Odtwarzacz konspektu</h2><p>Przejścia między ćwiczeniami wymagają potwierdzenia. Wykonuj tylko wcześniej dobrany konspekt; w razie potrzeby przerwij.</p>
+ <h3 id="physio-player-title" tabindex="-1"></h3><p id="physio-player-detail"></p><output id="physio-player-clock" role="timer"></output>
+ <p id="physio-player-status" role="status"></p><label><input id="physio-player-voice" type="checkbox"> Czytaj nazwy lokalnym głosem (opcjonalnie)</label>
+ <div><button type="button" id="physio-player-start">Start / Wznów</button><button type="button" id="physio-player-pause">Pauza</button><button type="button" id="physio-player-next">Dalej</button><button type="button" id="physio-player-reset">Od początku</button><button type="button" id="physio-player-close">Zamknij</button></div></section>
  <section id="physio-session-timer"><h2>Minutnik lokalny</h2><label>Czas (sekundy) <input type="number" min="1" max="86400" value="30"></label><output role="timer"></output>
  <button type="button" data-start>Start</button><button type="button" data-pause>Pauza</button><button type="button" data-reset>Reset</button></section>
 </div>
