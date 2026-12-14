@@ -41,6 +41,7 @@ jobs:
       - run: node tests/exercise-import.test.js
       - run: node tests/catalogue-filter.test.js
       - run: node --test tests/plan-editor-keyboard.test.js
+      - run: node tests/plan-text.test.js
       - run: node tests/plan-player.test.js
       - run: node tests/dicom-preview.test.js
       - run: node tests/dicom-transform.test.js
