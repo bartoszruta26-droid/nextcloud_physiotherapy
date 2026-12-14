@@ -76,6 +76,42 @@ test('refresh retains an equivalent region spelling rather than widening the cat
   assert.deepEqual(titles(), ['Ćwiczenie A']);
 });
 
+// Exercise the real refresh function with deterministic request completion order.
+function refreshHarness(){
+ const start=catalogue.indexOf(' async function refresh(){');
+ const end=catalogue.indexOf('\n form.addEventListener',start);
+ assert.ok(start>=0&&end>start,'missing refresh function');
+ const pending=[],messages=[],region=fakeElement();
+ let renders=0;
+ const request=()=>new Promise((resolve,reject)=>pending.push({resolve,reject}));
+ const api=vm.runInNewContext(`
+  let rows=[],refreshTicket=0;
+  ${catalogue.slice(start,end)}
+  ({refresh,seen:()=>rows})
+ `,{request,region,PhysioCatalogueFilter:filterApi,
+  add(parent){const el=fakeElement();parent.append(el);return el;},
+  render(){renders++;},notify(message){messages.push(message);}});
+ return {...api,pending,messages,renders:()=>renders};
+}
+test('superseded catalogue error cannot replace current results',async()=>{
+ const h=refreshHarness();
+ const first=h.refresh(),second=h.refresh();
+ const latest=[{title:'Synthetic latest',bodyRegion:'Łokieć'}];
+ h.pending[1].resolve(latest);await second;
+ h.pending[0].reject(Error('obsolete failure'));await first;
+ assert.equal(h.seen(),latest);assert.equal(h.renders(),1);
+ assert.deepEqual(h.messages,['Liczba ćwiczeń: 1']);
+});
+test('current catalogue error still reaches the caller',async()=>{
+ const h=refreshHarness();
+ const first=h.refresh(),second=h.refresh();
+ h.pending[1].reject(Error('current failure'));
+ await assert.rejects(second,/current failure/);
+ h.pending[0].resolve([{title:'Old',bodyRegion:'Kolano'}]);await first;
+ assert.equal(h.seen().length,0);assert.equal(h.renders(),0);
+ assert.deepEqual(h.messages,[]);
+});
+
 // Synthetic catalogue: consistent whitespace and case normalization.
 assert.equal(normalize('  DOLNY\t  ODCINEK  '),'dolny odcinek');
 assert.equal(matchesArea('odcinek   lędźwiowy','torso'),true);
