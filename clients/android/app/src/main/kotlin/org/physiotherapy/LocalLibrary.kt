@@ -34,6 +34,15 @@ class LocalLibrary(directory: File) : AutoCloseable {
         // AtomicFile.openRead handles recovery; never overwrite a failed read with a blank library.
         return file.openRead().use { JSONObject(LibraryTextReader.read(it)) }
     }
+    private fun searchKey(kind: String, record: JSONObject): String {
+        val related = if (kind == "plans") {
+            val items = record.optJSONArray("items")
+            if (items == null) emptyList() else (0 until minOf(items.length(), 100)).mapNotNull { i ->
+                items.optJSONObject(i)?.opt("title") as? String
+            }
+        } else listOf("bodyRegion", "equipment").mapNotNull { record.opt(it) as? String }
+        return LibrarySearch.indexText(record.getString("title"), related)
+    }
     private fun reindex() {
         db.beginTransaction()
         try {
@@ -42,7 +51,7 @@ class LocalLibrary(directory: File) : AutoCloseable {
                 val rows = doc.getJSONArray(kind)
                 for (i in 0 until rows.length()) {
                     val r = rows.getJSONObject(i)
-                    db.execSQL("INSERT INTO records VALUES (?,?,?,?,?)", arrayOf(kind, r.getString("id"), r.getString("title"), LibrarySearch.normalize(r.getString("title")), r.toString()))
+                    db.execSQL("INSERT INTO records VALUES (?,?,?,?,?)", arrayOf(kind, r.getString("id"), r.getString("title"), searchKey(kind, r), r.toString()))
                 }
             }
             db.setTransactionSuccessful()

@@ -21,4 +21,10 @@ class LibrarySearchTest {
     @Test fun exactly32Terms() { assertEquals(32, LibrarySearch.terms((1..32).joinToString(" ")).size) }
     @Test fun longerQueryIsLiteralPhrase() { val phrase = (1..33).joinToString(" "); assertEquals(listOf(phrase), LibrarySearch.terms(phrase)) }
 
+    @Test fun relatedFieldsIndexed() { assertEquals("plan lokiec pilka", LibrarySearch.indexText("Plan", listOf("Łokieć","Piłka"))) }
+    @Test fun duplicateFieldsRemoved() { assertEquals("lokiec", LibrarySearch.indexText("Łokieć", listOf("lokiec", ""))) }
+    @Test fun orderOfOriginalFieldsPreserved() { assertEquals("b a", LibrarySearch.indexText("B", listOf("A"))) }
+    @Test fun relatedFieldLimit() { val key = LibrarySearch.indexText("plan", (1..101).map { "x$it" }); assertTrue(key.endsWith("x100")); assertFalse(key.contains("x101")) }
+    @Test fun emptyRelatedFields() { assertEquals("plan", LibrarySearch.indexText("Plan", emptyList())) }
+
 }

@@ -14,6 +14,11 @@ internal object LibrarySearch {
         .replace(spaces, " ")
         .trim()
 
+    /** Build the transient search index; do not modify any original library fields. */
+    fun indexText(title: String, related: List<String>): String =
+        (listOf(title) + related.take(100)).map(::normalize)
+            .filter { it.isNotEmpty() }.distinct().joinToString(" ")
+
     /** Bound the number of SQL parameters. Very long queries remain a literal phrase. */
     fun terms(value: String): List<String> {
         val normalized = normalize(value)
