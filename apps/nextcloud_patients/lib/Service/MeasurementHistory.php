@@ -8,18 +8,27 @@ final class MeasurementHistory {
   foreach($entries as $e){
    if(++$count>self::LIMIT)return ['complete'=>false,'groups'=>[],'excluded'=>0];
    if(($e['kind']??null)==='correction'&&is_string($e['corrects']??null))$corrected[$e['corrects']]=true;
-   elseif(($e['kind']??null)==='measurement')$measurements[]=$e;
+   elseif(in_array($e['kind']??null,['measurement','functional_scale'],true))$measurements[]=$e;
   }
   $groups=[];$excluded=0;
   foreach($measurements as $e){
    if(isset($corrected[$e['id']])){++$excluded;continue;}
    $d=$e['details']??[];
+   if(($e['kind']??null)==='functional_scale'){
+    foreach(['instrument','instrumentVersion','method','score','minimum','maximum'] as $k)if(!is_string($d[$k]??null)||$d[$k]===''){++$excluded;continue 2;}
+    foreach(['score','minimum','maximum'] as $k)if(!preg_match('/^-?(?:0|[1-9][0-9]{0,5})(?:\.[0-9]{1,6})?$/D',$d[$k])){++$excluded;continue 2;}
+    if((float)$d['minimum']>=(float)$d['maximum']||(float)$d['score']<(float)$d['minimum']||(float)$d['score']>(float)$d['maximum']){++$excluded;continue;}
+    $labels=['kind'=>'functional_scale','metric'=>$d['instrument'],'version'=>$d['instrumentVersion'],'unit'=>'pkt','method'=>$d['method'],'minimum'=>$d['minimum'],'maximum'=>$d['maximum'],'context'=>$d['context']??''];
+    $value=$d['score'];
+   }else{
    foreach(['metric','unit','method','value'] as $k)if(!is_string($d[$k]??null)||$d[$k]===''){++$excluded;continue 2;}
    if(!preg_match('/^-?(?:0|[1-9][0-9]{0,8})(?:\.[0-9]{1,6})?$/D',$d['value'])){++$excluded;continue;}
    $labels=['metric'=>$d['metric'],'unit'=>$d['unit'],'method'=>$d['method'],'bodyRegion'=>$d['bodyRegion']??'','side'=>$d['side']??''];
+   $value=$d['value'];
+   }
    $key=json_encode($labels,JSON_THROW_ON_ERROR);
    if(!isset($groups[$key]))$groups[$key]=$labels+['points'=>[]];
-   $groups[$key]['points'][]=['date'=>$e['eventDate'],'value'=>$d['value'],'sequence'=>$e['sequence']];
+   $groups[$key]['points'][]=['date'=>$e['eventDate'],'value'=>$value,'sequence'=>$e['sequence']];
   }
   foreach($groups as &$g)usort($g['points'],fn($a,$b)=>strcmp($a['date'],$b['date'])?:($a['sequence']<=>$b['sequence']));
   unset($g);

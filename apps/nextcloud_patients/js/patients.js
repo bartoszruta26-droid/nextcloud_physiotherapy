@@ -63,12 +63,12 @@
  function clearHistory(){historyTicket++;historyGroups=[];historySelect.replaceChildren();historySelect.disabled=true;historyBody.replaceChildren();historyStatus.textContent='';}
  function renderHistory(){
   historyBody.replaceChildren();const group=historyGroups[Number(historySelect.value)];if(!group)return;
-  const points=group.points;el(historyBody,'p','Metoda: '+group.method+'; jednostka: '+group.unit);
+  const points=group.points;el(historyBody,'p','Metoda: '+group.method+'; jednostka: '+group.unit);if(group.kind==='functional_scale'){el(historyBody,'p','Wersja: '+group.version+' · deklarowany zakres: '+group.minimum+'–'+group.maximum);if(group.context)el(historyBody,'p','Kontekst: '+group.context);}
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
   svg.setAttribute('viewBox','0 0 640 200');svg.setAttribute('role','img');svg.setAttribute('aria-label','Wykres zapisanych wartości pomiaru; dane szczegółowe w tabeli');
   const times=points.map(p=>Date.parse(p.date+'T00:00:00Z')),values=points.map(p=>Number(p.value));
   if(times.every(Number.isFinite)&&values.every(Number.isFinite)&&points.length){
-   const lo=Math.min(...values),hi=Math.max(...values),start=Math.min(...times),end=Math.max(...times);
+   const lo=group.kind==='functional_scale'?Number(group.minimum):Math.min(...values),hi=group.kind==='functional_scale'?Number(group.maximum):Math.max(...values),start=Math.min(...times),end=Math.max(...times);
    const coords=points.map((p,i)=>[start===end?320:40+560*(times[i]-start)/(end-start),hi===lo?95:170-150*(values[i]-lo)/(hi-lo)]);
    function shape(tag,attrs){const n=document.createElementNS(svg.namespaceURI,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));svg.append(n);return n;}
    shape('path',{d:'M40 20 V170 H600',fill:'none',stroke:'currentColor'});
@@ -92,8 +92,8 @@
    if(ticket!==historyTicket||medicalPatient!==current)return;
    if(!result.complete){historyStatus.textContent='Ponad 1000 wpisów — nie pokazujemy niepełnej historii.';return;}
    historyGroups=result.groups;
-   for(const [i,g] of historyGroups.entries()){const o=el(historySelect,'option',[g.metric,g.bodyRegion,g.side,g.unit,g.method].filter(Boolean).join(' · '));o.value=String(i);}
-   historySelect.disabled=!historyGroups.length;historyStatus.textContent='Porównywalne grupy: '+historyGroups.length+'; wyłączone pomiary: '+result.excluded+'. Bez interpretacji klinicznej.';
+   for(const [i,g] of historyGroups.entries()){const o=el(historySelect,'option',[g.metric,g.version,g.kind==='functional_scale'?g.minimum+'–'+g.maximum:'',g.bodyRegion,g.side,g.unit,g.method,g.context].filter(Boolean).join(' · '));o.value=String(i);}
+   historySelect.disabled=!historyGroups.length;historyStatus.textContent='Porównywalne grupy: '+historyGroups.length+'; wyłączone wpisy: '+result.excluded+'. Bez interpretacji klinicznej.';
    renderHistory();
   }catch(e){if(ticket===historyTicket&&medicalPatient===current)historyStatus.textContent='Nie można pobrać historii.';}
  });
