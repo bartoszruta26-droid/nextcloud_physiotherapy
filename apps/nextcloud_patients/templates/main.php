@@ -16,7 +16,10 @@
 </form>
 <label>Szukaj na tej stronie <input id="patient-search" type="search"></label>
 <label>Stan rekordu <select id="patient-state"><option value="all">Wszystkie</option><option value="active">Aktywne</option><option value="archived">Archiwalne</option></select></label>
-<button id="patient-prev" type="button">Poprzednia</button><button id="patient-next" type="button">Następna</button>
+<nav aria-label="Strony kartoteki pacjentów">
+ <button id="patient-prev" type="button" aria-controls="patient-list" disabled>Poprzednia</button>
+ <button id="patient-next" type="button" aria-controls="patient-list" disabled>Następna</button>
+</nav>
 <div id="patient-list"></div>
 <section id="medical-panel" hidden>
 <h2>Dokumentacja medyczna — <span id="medical-title"></span></h2>
