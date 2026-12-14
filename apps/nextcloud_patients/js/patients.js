@@ -64,6 +64,15 @@
  function renderHistory(){
   historyBody.replaceChildren();const group=historyGroups[Number(historySelect.value)];if(!group)return;
   const points=group.points;el(historyBody,'p','Metoda: '+group.method+'; jednostka: '+group.unit);if(group.kind==='functional_scale'){el(historyBody,'p','Wersja: '+group.version+' · deklarowany zakres: '+group.minimum+'–'+group.maximum);if(group.context)el(historyBody,'p','Kontekst: '+group.context);}
+  if(group.summary){
+   const s=group.summary,format=v=>typeof v==='number'&&Number.isFinite(v)?v.toLocaleString('pl-PL',{maximumFractionDigits:6}):'—';
+   const table=el(historyBody,'table'),header=el(el(table,'thead'),'tr');for(const t of ['Statystyka opisowa','Wartość'])el(header,'th',t);
+   const rows=el(table,'tbody');
+   for(const [name,value] of [['Liczba wpisów',s.count],['Pierwszy wynik',s.first],['Ostatni wynik',s.last],['Różnica ostatni − pierwszy',format(s.difference)],['Minimum',format(s.minimum)],['Maksimum',format(s.maximum)],['Średnia',format(s.mean)],['Mediana',format(s.median)],['Odchylenie standardowe próbki (N−1)',format(s.sampleSd)]]){
+    const row=el(rows,'tr');el(row,'th',name);el(row,'td',String(value??'—'));
+   }
+   el(historyBody,'p','Statystyki opisują zapisane obserwacje. Znak różnicy nie oznacza poprawy ani pogorszenia; nie uwzględnia niepewności pomiaru.');
+  }
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
   svg.setAttribute('viewBox','0 0 640 200');svg.setAttribute('role','img');svg.setAttribute('aria-label','Wykres zapisanych wartości pomiaru; dane szczegółowe w tabeli');
   const times=points.map(p=>Date.parse(p.date+'T00:00:00Z')),values=points.map(p=>Number(p.value));

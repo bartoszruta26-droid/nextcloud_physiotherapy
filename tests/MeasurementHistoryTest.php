@@ -14,4 +14,10 @@ $s=H::summarize([$scale('a',2,'4.5'),$scale('b',1,'3'),$scale('c',3,'9'),['kind'
 if(!$s['complete']||$s['excluded']!==2||count($s['groups'])!==5)throw new RuntimeException('Unexpected scale history');
 $first=array_values(array_filter($s['groups'],fn($g)=>($g['kind']??null)==='functional_scale'&&$g['version']==='1'&&$g['maximum']==='10'&&$g['context']===''))[0];
 if(array_column($first['points'],'value')!==['3','4.5'])throw new RuntimeException('Invalid scale chronology');
+$stats=H::summarize([$make('a','2024-01-01',1,'10'),$make('b','2024-01-02',2,'20'),$make('c','2024-01-03',3,'30')])['groups'][0]['summary'];
+if($stats['count']!==3||$stats['first']!=='10'||$stats['last']!=='30'||abs($stats['difference']-20)>1e-10||abs($stats['sampleSd']-10)>1e-10||abs($stats['mean']-20)>1e-10||abs($stats['median']-20)>1e-10)throw new RuntimeException('Invalid descriptive statistics');
+$single=H::summarize([$make('a','2024-01-01',1,'-5')])['groups'][0]['summary'];
+if($single['difference']!==null||$single['sampleSd']!==null||abs($single['mean']+5)>1e-10)throw new RuntimeException('Invalid singleton statistics');
+$even=H::summarize([$make('a','2024-01-01',1,'10'),$make('b','2024-01-02',2,'15')])['groups'][0]['summary'];
+if(abs($even['median']-12.5)>1e-10)throw new RuntimeException('Invalid even median');
 echo "Measurement history tests OK\n";

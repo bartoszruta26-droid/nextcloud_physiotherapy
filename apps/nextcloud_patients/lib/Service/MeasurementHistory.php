@@ -3,6 +3,13 @@ declare(strict_types=1);
 namespace OCA\NextcloudPatients\Service;
 final class MeasurementHistory {
  public const LIMIT=1000;
+ private static function describe(array $points):array {
+  $values=array_map(fn($p)=>(float)$p['value'],$points);$n=count($values);
+  $mean=0.0;$m2=0.0;
+  foreach($values as $i=>$v){$delta=$v-$mean;$mean+=$delta/($i+1);$m2+=$delta*($v-$mean);}
+  $sorted=$values;sort($sorted,SORT_NUMERIC);$middle=intdiv($n,2);
+  return ['count'=>$n,'first'=>$points[0]['value'],'last'=>$points[$n-1]['value'],'difference'=>$n>1?$values[$n-1]-$values[0]:null,'minimum'=>$sorted[0],'maximum'=>$sorted[$n-1],'mean'=>$mean,'median'=>$n%2?$sorted[$middle]:($sorted[$middle-1]+$sorted[$middle])/2,'sampleSd'=>$n>1?sqrt(max(0.0,$m2/($n-1))):null];
+ }
  public static function summarize(iterable $entries):array {
   $measurements=[];$corrected=[];$count=0;
   foreach($entries as $e){
@@ -30,7 +37,10 @@ final class MeasurementHistory {
    if(!isset($groups[$key]))$groups[$key]=$labels+['points'=>[]];
    $groups[$key]['points'][]=['date'=>$e['eventDate'],'value'=>$value,'sequence'=>$e['sequence']];
   }
-  foreach($groups as &$g)usort($g['points'],fn($a,$b)=>strcmp($a['date'],$b['date'])?:($a['sequence']<=>$b['sequence']));
+  foreach($groups as &$g){
+   usort($g['points'],fn($a,$b)=>strcmp($a['date'],$b['date'])?:($a['sequence']<=>$b['sequence']));
+   $g['summary']=self::describe($g['points']);
+  }
   unset($g);
   ksort($groups,SORT_STRING);
   return ['complete'=>true,'groups'=>array_values($groups),'excluded'=>$excluded];
