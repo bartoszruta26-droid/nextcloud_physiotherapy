@@ -59,10 +59,10 @@ class LocalLibrary(directory: File) : AutoCloseable {
     }
     fun add(title: String, category: String) {
         check(BuildConfig.CAN_EDIT)
-        require(title.isNotBlank() && title.length <= 160)
+        val validatedTitle = LibraryTitle.validate(title)
         require(category in listOf("gymnastics","fitness","rehabilitation"))
         val next = JSONObject(doc.toString())
-        next.getJSONArray("exercises").put(JSONObject().put("id",UUID.randomUUID().toString().replace("-","")).put("title",title.trim()).put("category",category).put("updatedAt",System.currentTimeMillis()/1000))
+        next.getJSONArray("exercises").put(JSONObject().put("id",UUID.randomUUID().toString().replace("-","")).put("title",validatedTitle).put("category",category).put("updatedAt",System.currentTimeMillis()/1000))
         val bytes = next.toString(2).toByteArray(Charsets.UTF_8)
         require(bytes.size <= LibraryTextReader.MAX_BYTES)
         val out = file.startWrite()
