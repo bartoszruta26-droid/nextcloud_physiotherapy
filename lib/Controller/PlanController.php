@@ -33,6 +33,12 @@ final class PlanController extends Controller {
   try{$data=$this->data($plan,$saved['data']['items']);}catch(InvalidArgumentException $e){return new JSONResponse(['error'=>$e->getMessage()],400);}
   return $this->plans->update($this->uid(),$id,$data,$revision)?new JSONResponse(['ok'=>true]):new JSONResponse(['error'=>'Revision conflict'],409);
  }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
+ public function importSnapshot(array $document): JSONResponse {
+  try{$data=PlanData::importSnapshot($document);}catch(InvalidArgumentException $e){return new JSONResponse(['error'=>$e->getMessage()],400);}
+  return new JSONResponse(['id'=>$this->plans->create($this->uid(),$data)],201);
+ }
  #[NoAdminRequired]
  public function duplicate(string $id): JSONResponse {
   $saved=$this->plans->find($this->uid(),$id);if($saved===null)return $this->missing();

@@ -15,4 +15,10 @@ if($edit['items'][0]['title']!=='Test'||$edit['items'][0]['instructions']!=='Ori
 foreach([['exerciseId'=>'a','sourceIndex'=>1],['exerciseId'=>'foreign','sourceIndex'=>0],['exerciseId'=>'a','sourceIndex'=>'0']] as $bad){
  try{PlanData::validate(['title'=>'X','items'=>[$bad]],$catalogue,$saved);}catch(InvalidArgumentException $e){continue;}throw new RuntimeException('Invalid snapshot reference');
 }
+$portable=['format'=>'nextcloud-physiotherapy-plan','version'=>1,'plan'=>['title'=>'Imported','items'=>[array_replace($r['items'][0],['exerciseId'=>str_repeat('a',32)])]]];
+$imported=PlanData::importSnapshot($portable);
+if($imported['items'][0]['instructions']!=='Original')throw new RuntimeException('Lost import snapshot');
+foreach([['version'=>2],['owner'=>'other'],['plan'=>['title'=>'X','items'=>[]]],['plan'=>['title'=>'X','items'=>[array_replace($portable['plan']['items'][0],['sets'=>-1])]]],['plan'=>['title'=>'X','items'=>[array_replace($portable['plan']['items'][0],['patientId'=>'test'])]]]] as $bad){
+ try{PlanData::importSnapshot(array_replace($portable,$bad));}catch(InvalidArgumentException $e){continue;}throw new RuntimeException('Invalid portable plan accepted');
+}
 echo "Plan validation OK\n";
