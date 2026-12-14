@@ -20,3 +20,16 @@ assert.equal(matchesArea('',''),true);
 assert.equal(matchesArea('Łokieć','toString'),false);
 assert.deepEqual(filterRows(rows,{area:'arm',scope:'own'}).map(x=>x.id),['a']);
 assert.deepEqual(filterRows(rows,{area:'leg'}),[]);
+
+// Synthetic catalogue: consistent whitespace and case normalization.
+assert.equal(normalize('  DOLNY\t  ODCINEK  '),'dolny odcinek');
+assert.equal(matchesArea('odcinek   lędźwiowy','torso'),true);
+assert.equal(matchesArea('staw\u00a0skokowy','foot'),true);
+assert.equal(matchesArea('nieznany;  staw  kolanowy','leg'),true);
+const extra=[{id:'c',title:'Próba',bodyRegion:'Dolny   odcinek',equipment:'',editable:true}];
+assert.equal(filterRows(extra,{region:'dolny odcinek'}).length,1);
+assert.deepEqual(regions([...extra,{...extra[0],id:'d',bodyRegion:'dolny odcinek'}]),['Dolny   odcinek']);
+assert.equal(filterRows(extra,{search:'próba  dolny'}).length,1);
+assert.equal(filterRows(extra,{search:'próba nieobecny'}).length,0);
+assert.deepEqual(page(extra,-1,1),{rows:extra,current:0,pages:1,total:1});
+assert.throws(()=>page(extra,0,101));
