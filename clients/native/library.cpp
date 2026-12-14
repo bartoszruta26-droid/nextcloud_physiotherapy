@@ -103,7 +103,7 @@ void Library::persist(const Json& next){
     try{
         size_t pos=0;while(pos<bytes.size()){auto n=::write(fd.value,bytes.data()+pos,bytes.size()-pos);if(n<0&&errno==EINTR)continue;if(n<=0)throw std::system_error(errno,std::generic_category(),"write");pos+=static_cast<size_t>(n);}
         if(fsync(fd.value)!=0)throw std::system_error(errno,std::generic_category(),"fsync");
-        if(rename(tmp.c_str(),path_.c_str())!=0)throw std::system_error(errno,std::generic_category(),"rename");
+        if(::rename(tmp.c_str(),path_.c_str())!=0)throw std::system_error(errno,std::generic_category(),"rename");
         Fd dir(::open(path_.parent_path().c_str(),O_RDONLY|O_DIRECTORY));if(fsync(dir.value)!=0)throw std::system_error(errno,std::generic_category(),"directory fsync");
     }catch(...){unlink(tmp.c_str());throw;}
     doc_=next;reindex();
