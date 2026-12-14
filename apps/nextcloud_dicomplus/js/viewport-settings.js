@@ -17,7 +17,7 @@
  function panBounds(width,height,viewWidth,viewHeight,x,y){
   if([width,height,viewWidth,viewHeight,x,y].some(n=>!Number.isFinite(n))||Math.min(width,height,viewWidth,viewHeight)<=0)throw Error('Nieprawidłowy obszar');
   const dx=Math.max(0,(width-viewWidth)/2),dy=Math.max(0,(height-viewHeight)/2);
-  return {x:Math.max(-dx,Math.min(dx,x)),y:Math.max(-dy,Math.min(dy,y))};
+  return {x:Math.max(-dx,Math.min(dx,x))||0,y:Math.max(-dy,Math.min(dy,y))||0};
  }
  const api={defaults,manualWindow,renderWindow,zoomFactor,panBounds};if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioDicomViewportSettings=api;
 })(globalThis);
