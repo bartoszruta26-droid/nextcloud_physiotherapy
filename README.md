@@ -1,6 +1,6 @@
 # Nextcloud Physiotherapy – katalog ćwiczeń i konspektów
 
-**Wersja szkieletu: 0.3.0.** Natywna aplikacja Nextcloud, której celem jest tworzenie, porządkowanie, edytowanie i udostępnianie materiałów z gimnastyki, fitnessu, rehabilitacji ruchowej i edukacji zdrowotnej.
+**Wersja szkieletu: 0.4.0.** Natywna aplikacja Nextcloud, której celem jest tworzenie, porządkowanie, edytowanie i udostępnianie materiałów z gimnastyki, fitnessu, rehabilitacji ruchowej i edukacji zdrowotnej.
 
 ## 1. Zakres i granice
 - Biblioteka ćwiczeń, materiałów instruktażowych i konspektów zajęć.
@@ -66,16 +66,31 @@ W 0.2.0: katalog WWW, CRUD, walidacja, podstawowe udostępnianie ćwiczeń użyt
 ## 10. Analiza GitHub i GitLab
 Zobacz [docs/UPSTREAM.md](docs/UPSTREAM.md). Kod własny MIT inspirowany funkcjami projektów, import na podstawie udokumentowanego formatu danych. Dane treningowe nie są automatycznym zaleceniem rehabilitacyjnym. Nie importujemy multimediów o niezweryfikowanych prawach. Pobrać wybraną wersję exercises.json ze strony wydań Free Exercise DB i wskazać lokalny plik w panelu importu. Do 100 zaznaczonych rekordów na operację; import nie deduplikuje jeszcze biblioteki globalnie.
 
-## 11. Pięć interfejsów, trzy warstwy danych (0.3.0)
-**Wymagany serwer: Nextcloud 27.1.x, w szczególności wcześniej wskazany 27.1.11.** Nie obniżać zgodności do 21. PHP 8.1+. Nowsze wersje testować osobno. Nie ma dokumentacji medycznej pacjentów.
-- Plugin Nextcloud: istniejący PHP/WWW, baza zarządzana przez Nextcloud, docelowo wersjonowany interfejs synchronizacji.
-- TUI: Python, menu terminalowe, lokalna biblioteka i wyszukiwarka.
-- WebUI lokalne: Python i HTML, nasłuch wyłącznie 127.0.0.1, odczyt danych.
-- Linux GUI: Python/Tkinter, także ARM64/Raspberry Pi.
-- Android: Kotlin, dwa warianty Gradle administrator/odbiorca, lokalny JSON i SQLite w RAM; docelowo Jetpack Compose.
-- Lokalnie trwały zapis JSON, roboczy SQLite :memory: (bez pliku bazy), online Nextcloud. Indeks jest odbudowywany z JSON. Nie przechowywać sekretów w danych; jeden proces zapisujący naraz. Nie synchronizować całego zbioru przez bezwarunkowe nadpisanie. Docelowo synchronizacja per rekord z rewizją, konfliktami, kolejką offline i tombstone.
-- Uruchomienia z katalogu repozytorium: `python -m clients.tui`, `python -m clients.linux_gui`, `python -m clients.webui`. Wymagany Python 3.10+; GUI wymaga python3-tk. Zmienna PHYSIO_DATA wskazuje plik lokalny (domyślnie ~/.local/share/nextcloud-physiotherapy/library.json). WebUI: http://127.0.0.1:8765.
-- [Architektura](docs/ARCHITECTURE.md), [trwały rejestr źródeł GitHub/GitLab](docs/UPSTREAM.md), [kontrakt JSON](shared/library.schema.json). Nie kopiować kodu bez sprawdzenia licencji i pochodzenia.
-- Status: rdzeń Python i lokalne interfejsy odczytu, TUI z podstawowym dodawaniem ćwiczeń; prototyp Android z konfiguracją Gradle i dwiema odmianami, kompilacja w odrębnym CI. Synchronizacja, role i publiczne linki są dalszym etapem. Nie deklarować testu instalacji NC27 na podstawie lintingu.
 
-Android: zob. [clients/android/README.md](clients/android/README.md). Odbiorca na razie ma lokalny widok odczytu; synchronizacja i pobieranie konspektów są do wykonania. Nie deklarować gotowych APK przed ukończeniem CI.
+## 11. Pięć interfejsów, trzy warstwy danych (0.4.0)
+**Nextcloud 27.1.x (27.1.11), PHP 8.1+, kompatybilność nowszych wersji sprawdzana osobno.**
+Projekt nie używa Pythona: brak skryptów, zależności wykonawczych, testów i narzędzi budowania w tym języku. Stos: C++17/C, Kotlin, PHP, HTML/CSS/JavaScript, SQL, Bash, CMake/Gradle.
+- Plugin Nextcloud: PHP, OCP, istniejący katalog i prywatne konspekty.
+- Rdzeń Linux: C++17, nlohmann/json (MIT), SQLite C API (public domain); wspólny dla TUI, GUI i lokalnego WebUI przez CLI.
+- TUI: menu terminalowe i CLI, przeglądanie, wyszukiwanie i dodawanie ćwiczeń.
+- Linux GUI: GTK3 z C++, lista ćwiczeń i konspektów, wyszukiwanie, dodawanie.
+- Lokalne WebUI: PHP/HTML/CSS, odczyt przez lokalny CLI C++, tylko 127.0.0.1. Nie udostępniać serwera deweloperskiego w sieci.
+- Android: Kotlin, dwa warianty Gradle administrator/odbiorca, JSON i SQLite w RAM; docelowo Jetpack Compose.
+- Trwały JSON v1, pamięciowy SQLite :memory:, online Nextcloud. Zapis atomowy z blokadą między procesami; indeks odtwarzany. PHYSIO_DATA wskazuje plik (domyślnie ~/.local/share/nextcloud-physiotherapy/library.json; obsługuje XDG_DATA_HOME). Nie przechowywać sekretów w JSON. Synchronizacja per rekord z rewizją, konfliktami, kolejką offline i tombstone pozostaje do wdrożenia.
+- Nie tworzyć dokumentacji medycznej pacjenta.
+
+### Linux / Raspberry Pi (Debian, Ubuntu)
+```bash
+sudo apt install build-essential cmake pkg-config libsqlite3-dev nlohmann-json3-dev libgtk-3-dev php-cli
+cmake -S . -B build
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+./build/physio-tui
+./build/physio-gui
+bash scripts/webui.sh
+```
+WebUI: http://127.0.0.1:8765. CLI: `./build/physio-tui list exercises`, `./build/physio-tui add "Nazwa" gymnastics`. GUI opcjonalne: `-DPHYSIO_GUI=OFF` dla instalacji bez grafiki.
+ 
+### Status
+Rdzeń, lokalne TUI/CLI, GUI i WebUI mają własne implementacje. Android ma dwa warianty Gradle. Publiczne linki, pełna synchronizacja, role serwerowe oraz rzeczywista integracja NC27 nadal wymagają pracy i testów. 
+[Architektura](docs/ARCHITECTURE.md) · [Źródła](docs/UPSTREAM.md) · [Kontrakt JSON](shared/library.schema.json) · [Android](clients/android/README.md).

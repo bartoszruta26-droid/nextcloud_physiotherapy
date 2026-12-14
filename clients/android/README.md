@@ -1,3 +1,3 @@
-# Android 0.3.0
+# Android 0.4.0
 Dwa warianty Gradle: admin i recipient. Kotlin i natywne widoki Android w pierwszym prototypie; docelowo Jetpack Compose. Lokalna biblioteka JSON w filesDir, AtomicFile i SQLiteDatabase.create(null) w RAM. Administrator dodaje ćwiczenia, oba warianty wyszukują i przeglądają katalog. Odbiorca na razie nie ma importu ani pobierania konspektów; logowanie Nextcloud, synchronizacja, odtwarzacz i autoryzacja serwerowa pozostają do implementacji. Brak dokumentacji medycznej. 
 Budowanie: JDK17, Android SDK 35, Gradle 8.9, w tym katalogu `gradle :app:assembleAdminDebug :app:assembleRecipientDebug`. Debug APK nie jest wydaniem produkcyjnym.

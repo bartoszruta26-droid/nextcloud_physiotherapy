@@ -17,15 +17,25 @@ jobs:
       - run: find appinfo lib templates tests -name '*.php' -print0 | xargs -0 -n1 php -l
       - run: php tests/ExerciseDataTest.php
       - run: php tests/PlanDataTest.php
-  python:
+  native:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.10'
-      - run: python -m unittest discover -s tests -p 'test_*.py'
-      - run: python -m compileall -q clients
+      - run: sudo apt-get update && sudo apt-get install -y cmake pkg-config libsqlite3-dev nlohmann-json3-dev libgtk-3-dev
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel
+      - run: ctest --test-dir build --output-on-failure
+      - run: php -l clients/webui/index.php && bash -n scripts/webui.sh
+      - run: |
+          if git ls-files | grep -E '\.(py|pyw|pyc)  js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: find js -name '*.js' -print0 | xargs -0 -n1 node --check
+      - run: node tests/exercise-import.test.js
+; then
+            echo 'Disallowed project files'; exit 1
+          fi
   js:
     runs-on: ubuntu-latest
     steps:

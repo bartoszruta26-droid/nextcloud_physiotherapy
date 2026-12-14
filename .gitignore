@@ -1,0 +1,4 @@
+/build/
+/clients/android/.gradle/
+/clients/android/app/build/
+/clients/android/local.properties

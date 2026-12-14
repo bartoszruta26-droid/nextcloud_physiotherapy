@@ -1,0 +1,119 @@
+#include "library.hpp"
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cstdlib>
+#include <fstream>
+#include <memory>
+#include <random>
+#include <regex>
+#include <set>
+#include <stdexcept>
+#include <system_error>
+#include <cerrno>
+#include <fcntl.h>
+#include <sys/file.h>
+#include <sys/stat.h>
+#include <unistd.h>
+namespace fs=std::filesystem;
+namespace physio {
+namespace {
+struct Fd {
+    int value;
+    explicit Fd(int fd):value(fd){if(fd<0)throw std::system_error(errno,std::generic_category(),"open");}
+    ~Fd(){if(value>=0)::close(value);}
+    Fd(const Fd&)=delete;
+};
+using Statement=std::unique_ptr<sqlite3_stmt,decltype(&sqlite3_finalize)>;
+void check(int rc,sqlite3* db){if(rc!=SQLITE_OK)throw std::runtime_error(sqlite3_errmsg(db));}
+Statement prepare(sqlite3* db,const char* sql){sqlite3_stmt* s=nullptr;check(sqlite3_prepare_v2(db,sql,-1,&s,nullptr),db);return Statement(s,sqlite3_finalize);}
+void exec(sqlite3* db,const char* sql){check(sqlite3_exec(db,sql,nullptr,nullptr,nullptr),db);}
+void bind(sqlite3* db,sqlite3_stmt* s,int index,const std::string& v){check(sqlite3_bind_text(s,index,v.c_str(),static_cast<int>(v.size()),SQLITE_TRANSIENT),db);}
+bool category(const std::string& s){return s=="gymnastics"||s=="fitness"||s=="rehabilitation";}
+bool title_ok(const std::string& s){return !s.empty()&&s.size()<=640&&s.find_first_not_of(" \t\r\n")!=std::string::npos&&s.find('\0')==std::string::npos;}
+std::string id(){
+    std::random_device rnd; const char* hex="0123456789abcdef";std::string s;
+    for(int i=0;i<32;++i)s+=hex[rnd()%16];
+    return s;
+}
+Json blank(){return {{"schemaVersion",1},{"exercises",Json::array()},{"plans",Json::array()}};}
+void validate(const Json& d){
+    if(!d.is_object()||d.size()!=3||!d.contains("schemaVersion")||!d["schemaVersion"].is_number_integer()||d["schemaVersion"]!=1)throw std::invalid_argument("Invalid library version");
+    const std::set<std::string> fields={"id","title","updatedAt","category","description","instructions","precautions","equipment","bodyRegion","difficulty","sets","repetitions","durationSeconds","restSeconds","mediaReference","items"};
+    const std::set<std::string> itemFields={"exerciseId","section","notes","title","instructions","precautions","equipment","sets","repetitions","durationSeconds","restSeconds"};
+    for(auto kind:{"exercises","plans"}){
+        if(!d.contains(kind)||!d[kind].is_array())throw std::invalid_argument("Invalid record list");
+        std::set<std::string> seen;
+        for(const auto& r:d[kind]){
+            if(!r.is_object()||!r.contains("id")||!r["id"].is_string()||!std::regex_match(r["id"].get<std::string>(),std::regex("[a-f0-9]{32}"))||!seen.insert(r["id"].get<std::string>()).second||!r.contains("title")||!r["title"].is_string()||!title_ok(r["title"].get<std::string>())||!r.contains("updatedAt")||!r["updatedAt"].is_number_integer()||r["updatedAt"]<0)throw std::invalid_argument("Invalid record");
+            for(auto it=r.begin();it!=r.end();++it)if(!fields.count(it.key()))throw std::invalid_argument("Unexpected record field");
+            if(std::string(kind)=="exercises"&&(!r.contains("category")||!r["category"].is_string()||!category(r["category"].get<std::string>())))throw std::invalid_argument("Invalid category");
+            if(r.contains("items")){
+                if(!r["items"].is_array()||r["items"].size()>100)throw std::invalid_argument("Invalid plan items");
+                for(const auto& item:r["items"]){if(!item.is_object())throw std::invalid_argument("Invalid item");for(auto it=item.begin();it!=item.end();++it)if(!itemFields.count(it.key()))throw std::invalid_argument("Unexpected item field");}
+            }
+        }
+    }
+}
+}
+fs::path data_path(){
+    if(auto p=std::getenv("PHYSIO_DATA");p&&*p)return p;
+    if(auto p=std::getenv("XDG_DATA_HOME");p&&*p)return fs::path(p)/"nextcloud-physiotherapy/library.json";
+    if(auto p=std::getenv("HOME");p&&*p)return fs::path(p)/".local/share/nextcloud-physiotherapy/library.json";
+    throw std::runtime_error("No data directory configured");
+}
+Library::Library(fs::path p):path_(fs::absolute(p)){
+    if(sqlite3_open(":memory:",&db_)!=SQLITE_OK){if(db_)sqlite3_close(db_);throw std::runtime_error("SQLite initialization failed");}
+    try{exec(db_,"CREATE TABLE records(kind TEXT,id TEXT,title TEXT,body TEXT,PRIMARY KEY(kind,id))");reload();}catch(...){sqlite3_close(db_);throw;}
+}
+Library::~Library(){sqlite3_close(db_);}
+void Library::reload(){
+    if(fs::exists(path_)){if(fs::file_size(path_)>50*1024*1024)throw std::runtime_error("Library exceeds 50 MB");std::ifstream in(path_);if(!in)throw std::runtime_error("Cannot read JSON");in>>doc_;}
+    else doc_=blank();
+    validate(doc_);reindex();
+}
+void Library::reindex(){
+    exec(db_,"BEGIN");
+    try{
+        exec(db_,"DELETE FROM records");
+        auto s=prepare(db_,"INSERT INTO records VALUES (?,?,?,?)");
+        for(auto kind:{"exercises","plans"})for(auto& r:doc_[kind]){
+            bind(db_,s.get(),1,kind);bind(db_,s.get(),2,r["id"].get<std::string>());bind(db_,s.get(),3,r["title"].get<std::string>());bind(db_,s.get(),4,r.dump());
+            if(sqlite3_step(s.get())!=SQLITE_DONE)throw std::runtime_error(sqlite3_errmsg(db_));
+            check(sqlite3_reset(s.get()),db_);check(sqlite3_clear_bindings(s.get()),db_);
+        }
+        exec(db_,"COMMIT");
+    }catch(...){sqlite3_exec(db_,"ROLLBACK",nullptr,nullptr,nullptr);throw;}
+}
+Json Library::query(const std::string& kind,const std::string& term){
+    if(kind!="exercises"&&kind!="plans")throw std::invalid_argument("Invalid kind");
+    reload();auto s=prepare(db_,"SELECT body FROM records WHERE kind=? AND instr(lower(title),lower(?))>0 ORDER BY title,id");bind(db_,s.get(),1,kind);bind(db_,s.get(),2,term);
+    Json out=Json::array();int rc;
+    while((rc=sqlite3_step(s.get()))==SQLITE_ROW)out.push_back(Json::parse(reinterpret_cast<const char*>(sqlite3_column_text(s.get(),0))));
+    if(rc!=SQLITE_DONE)throw std::runtime_error(sqlite3_errmsg(db_));return out;
+}
+void Library::persist(const Json& next){
+    validate(next);std::string bytes=next.dump(2)+"\n";
+    if(bytes.size()>50*1024*1024)throw std::runtime_error("Library exceeds 50 MB");
+    std::string tmp=(path_.parent_path()/".library-XXXXXX").string();
+    Fd fd(mkstemp(tmp.data()));
+    try{
+        size_t pos=0;while(pos<bytes.size()){auto n=::write(fd.value,bytes.data()+pos,bytes.size()-pos);if(n<0&&errno==EINTR)continue;if(n<=0)throw std::system_error(errno,std::generic_category(),"write");pos+=static_cast<size_t>(n);}
+        if(fsync(fd.value)!=0)throw std::system_error(errno,std::generic_category(),"fsync");
+        if(rename(tmp.c_str(),path_.c_str())!=0)throw std::system_error(errno,std::generic_category(),"rename");
+        Fd dir(::open(path_.parent_path().c_str(),O_RDONLY|O_DIRECTORY));if(fsync(dir.value)!=0)throw std::system_error(errno,std::generic_category(),"directory fsync");
+    }catch(...){unlink(tmp.c_str());throw;}
+    doc_=next;reindex();
+}
+Json Library::add(const std::string& title,const std::string& cat){
+    if(!title_ok(title)||!category(cat))throw std::invalid_argument("Invalid title or category");
+    fs::create_directories(path_.parent_path());
+    Fd lock(::open((path_.string()+".lock").c_str(),O_CREAT|O_RDWR|O_CLOEXEC|O_NOFOLLOW,0600));
+    while(flock(lock.value,LOCK_EX)!=0){if(errno!=EINTR)throw std::system_error(errno,std::generic_category(),"lock");}
+    reload();
+    auto now=std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+    Json row={{"id",id()},{"title",title},{"category",cat},{"updatedAt",now}};
+    auto next=doc_;next["exercises"].push_back(row);persist(next);return row;
+}
+bool Library::memory_only() const {const char* p=sqlite3_db_filename(db_,"main");return p&&!*p;}
+}
