@@ -103,3 +103,5 @@ Odtwarzacz konspektu: [docs/PLAYER.md](docs/PLAYER.md); kroki, serie, przerwy, p
 CLI: `physio-tui add-plan "Nazwa" ID_CWICZENIA ...`, `physio-tui rename plans ID "Nowa nazwa"`, `physio-tui remove plans ID --confirm`. TUI oferuje tworzenie konspektu w kolejności podanych identyfikatorów. Migawki zachowują nazwę i parametry ćwiczenia niezależnie od późniejszej zmiany lub usunięcia rekordu. Operacje odbywają się pod blokadą z ponownym odczytem JSON; synchronizacja online i edycja dawek pozostają do wdrożenia. Usunięcie lokalne nie jest jeszcze synchronizowane.
 
 DICOM Plus: indeksowanie lokalnych badań/serii wg UID, raport duplikatów i odrzuconych plików, wybór serii oraz porządkowanie techniczne wg InstanceNumber (bez gwarancji kolejności geometrycznej). Nie jest to jeszcze MPR ani pełne renderowanie diagnostyczne.
+
+Linux GUI (GTK3): tworzenie konspektów przez wybór ćwiczeń, powtórne dodawanie pozycji, usuwanie i zmiana kolejności przed zapisem. Zmiana nazwy i usuwanie zaznaczonych rekordów z potwierdzeniem. Dane wyłącznie w lokalnej bibliotece JSON; edycja zapisanych pozycji i dawkowania nadal planowana.
