@@ -91,5 +91,12 @@
   }
   return {line:[lo,hi].map(k=>a.map((v,i)=>v+(b[i]-v)*k))};
  }
- const api={intersection,footprintIntersection,orientationLabels,planeName,imagePoint,nearestPlane};if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioDicomReference=api;
+ // Hit-test a line in screen pixels, independent of pixel aspect and zoom.
+ function segmentDistance(point,a,b){
+  if(![point,a,b].every(v=>vec(v,2)))return Infinity;
+  const dx=b[0]-a[0],dy=b[1]-a[1],len=dx*dx+dy*dy;
+  const t=len?Math.max(0,Math.min(1,((point[0]-a[0])*dx+(point[1]-a[1])*dy)/len)):0;
+  return Math.hypot(point[0]-a[0]-t*dx,point[1]-a[1]-t*dy);
+ }
+ const api={intersection,footprintIntersection,orientationLabels,planeName,imagePoint,nearestPlane,segmentDistance};if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioDicomReference=api;
 })(globalThis);

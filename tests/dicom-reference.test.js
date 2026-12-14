@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {intersection,footprintIntersection,orientationLabels,planeName,imagePoint,nearestPlane}=require('../apps/nextcloud_dicomplus/js/reference-lines.js');
+const {intersection,footprintIntersection,orientationLabels,planeName,imagePoint,nearestPlane,segmentDistance}=require('../apps/nextcloud_dicomplus/js/reference-lines.js');
 const make=(orientation,position,spacing=[1,1],frame='1.2',study='1.3')=>({study,geometry:{orientation,position,spacing,frame,rows:100,cols:100}});
 const axial=make([1,0,0,0,1,0],[0,0,20]);
 const coronal=make([1,0,0,0,0,1],[0,10,0],[2,1]);
@@ -42,3 +42,8 @@ assert.equal(footprintIntersection(remote,coronal).reason,'footprint');
 assert.equal(footprintIntersection(axial,moved).reason,'parallel');
 assert.equal(footprintIntersection(axial,{...coronal,study:'9.9'}).reason,'frame');
 console.log('DICOM reference geometry, orientation, footprint and navigation tests OK');
+
+assert.equal(segmentDistance([5,4],[0,0],[10,0]),4);
+assert.equal(segmentDistance([15,0],[0,0],[10,0]),5);
+assert.equal(segmentDistance([3,4],[0,0],[0,0]),5);
+assert.equal(segmentDistance([NaN,0],[0,0],[10,0]),Infinity);
