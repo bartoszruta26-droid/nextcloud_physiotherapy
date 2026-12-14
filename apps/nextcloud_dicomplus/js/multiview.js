@@ -5,12 +5,12 @@
   const root=document.getElementById('dicom-multi');if(!root)return;
   const get=id=>document.getElementById('dicom-multi-'+id),grid=get('grid'),input=get('files'),layout=get('layout'),summary=get('summary'),activeLabel=get('active');
   const NS='http://www.w3.org/2000/svg',panels=[],pending=new Map();
-  let active=0,count=3,groups=[],files=[],entries=new Map(),indexToken=0,draining=false,volume=null,building=false,expanded=false,referenceDrag=null;
+  let active=0,count=3,groups=[],files=[],entries=new Map(),indexToken=0,draining=false,volume=null,building=false,expanded=false,referenceDrag=null,pointAnchor=null;
   const reasons={geometry:'Brak prawidłowej geometrii',frame:'Inne badanie lub układ odniesienia',parallel:'Płaszczyzny równoległe',outside:'Poza zakresem obrazu',footprint:'Poza polem obrazu aktywnego'};
   function node(tag,parent,label){const n=document.createElement(tag);if(label!==undefined)n.textContent=label;parent.append(n);return n;}
   function option(select,value,label){const n=node('option',select,label);n.value=String(value);return n;}
   function clearImage(p){
-   p.displayed=null;p.renderedWindow=null;p.canvas.width=1;p.canvas.height=1;p.layer.hidden=true;p.overlay.replaceChildren();p.note.textContent='';for(const marker of Object.values(p.markers))marker.textContent='';
+   p.displayed=null;p.renderedWindow=null;p.canvas.width=1;p.canvas.height=1;p.layer.hidden=true;p.overlay.replaceChildren();p.note.textContent='';p.pointNote.textContent='';for(const marker of Object.values(p.markers))marker.textContent='';
   }
   function fit(p){
    if(!p.displayed||p.element.hidden)return;
@@ -26,9 +26,19 @@
   function overlays(){
    const source=panels[active]?.displayed;
    for(const p of panels){
-    p.overlay.replaceChildren();p.referenceLine=null;p.note.textContent='';
+    p.overlay.replaceChildren();p.referenceLine=null;p.note.textContent='';p.pointNote.textContent='';
     const labels=get('orientation').checked?PhysioDicomReference.orientationLabels(p.displayed?.geometry):null;
     for(const [side,marker] of Object.entries(p.markers))marker.textContent=labels?.[side]??'';
+    if(pointAnchor&&get('point-sync').checked&&!p.element.hidden&&p.displayed){
+     const projected=PhysioDicomReference.projectPoint(pointAnchor,p.displayed);
+     if(projected){
+      const {x,y,distance}=projected,g=p.displayed.geometry;
+      const cross=document.createElementNS(NS,'path');
+      cross.setAttribute('d','M '+Math.max(0,x-g.cols*0.018)+' '+y+' H '+Math.min(g.cols,x+g.cols*0.018)+' M '+x+' '+Math.max(0,y-g.rows*0.018)+' V '+Math.min(g.rows,y+g.rows*0.018));
+      cross.setAttribute('stroke','#39e8ff');cross.setAttribute('stroke-width','2');cross.setAttribute('vector-effect','non-scaling-stroke');cross.setAttribute('fill','none');p.overlay.append(cross);
+      p.pointNote.textContent='Niebieski krzyż: rzut punktu; odległość od płaszczyzny '+Math.abs(distance).toFixed(2)+' mm (technicznie).';
+     }else p.pointNote.textContent='Punkt poza polem lub niezgodna geometria.';
+    }
     if(!get('references').checked||p.element.hidden||p.number===active||!p.displayed||!source)continue;
     const finite=get('footprint').checked;
     const result=finite?PhysioDicomReference.footprintIntersection(source,p.displayed):PhysioDicomReference.intersection(source,p.displayed);
@@ -127,6 +137,26 @@
    summary.textContent='Wybrano najbliższą warstwę aktywnego okna: '+(result.index+1)+' (technicznie).';
    source.surface.focus({preventScroll:true});return true;
   }
+  function syncPoint(p,e){
+   if(p.number!==active||!p.displayed?.geometry||!get('point-sync').checked)return false;
+   const rect=p.layer.getBoundingClientRect();
+   if(!rect.width||!rect.height)return false;
+   const point=PhysioDicomReference.imagePoint(p.displayed,(e.clientX-rect.left)/rect.width,(e.clientY-rect.top)/rect.height);
+   if(!point)return false;
+   pointAnchor={point,study:p.displayed.study,frame:p.displayed.geometry.frame};referenceDrag=null;
+   let selected=0,skipped=0;
+   for(const target of panels){
+    if(target===p||target.element.hidden)continue;
+    const g=target.group,view=target.displayed;
+    if(!g||!view?.geometry||view.study!==pointAnchor.study||view.geometry.frame!==pointAnchor.frame){skipped++;continue;}
+    const candidates=g.axis?g.items.map(i=>({study:volume.spec.study,geometry:PhysioDicomVolume.geometry(volume.spec,g.axis,i)})):g.items.map(i=>entries.get(i));
+    const result=PhysioDicomReference.nearestPlane(view,point,candidates);
+    if(!result||!PhysioDicomReference.projectPoint(pointAnchor,candidates[result.index])){skipped++;continue;}
+    navigate(target,result.index);selected++;
+   }
+   summary.textContent='Wskazano punkt przestrzenny; dopasowane widoki: '+selected+', pominięte: '+skipped+'. Krzyż oznacza rzut, nie potwierdzenie zgodności klinicznej.';
+   overlays();return true;
+  }
   function beginReferenceDrag(p,e){
    const source=panels[active],group=source?.group;
    if(p.number===active||!source?.displayed?.geometry||!p.displayed?.geometry||!group||!p.referenceLine||!get('references').checked)return false;
@@ -166,12 +196,13 @@
    const overlay=document.createElementNS(NS,'svg');overlay.setAttribute('preserveAspectRatio','none');overlay.setAttribute('aria-hidden','true');layer.append(overlay);
    const bar=node('div',element);bar.className='dv-panel-header';
    const slider=node('input',bar);slider.type='range';slider.min='1';slider.max='1';slider.value='1';slider.disabled=true;slider.setAttribute('aria-label','Numer obrazu okna '+(i+1));
-   const counter=node('output',bar,'0 / 0'),status=node('div',element,'Wybierz serię'),note=node('div',element);note.className='dv-reference-note';
-   const p={number:i,element,select,surface,layer,canvas,overlay,markers,slider,counter,status,note,token:0,index:0,group:null,displayed:null,referenceLine:null,renderedWindow:null,settings:PhysioDicomViewportSettings.defaults(),drag:null,lastWheel:-Infinity};
+   const counter=node('output',bar,'0 / 0'),status=node('div',element,'Wybierz serię'),note=node('div',element);note.className='dv-reference-note';const pointNote=node('div',element);pointNote.className='dv-reference-note';
+   const p={number:i,element,select,surface,layer,canvas,overlay,markers,slider,counter,status,note,pointNote,token:0,index:0,group:null,displayed:null,referenceLine:null,renderedWindow:null,settings:PhysioDicomViewportSettings.defaults(),drag:null,lastWheel:-Infinity};
    panels.push(p);
    element.addEventListener('focusin',()=>activate(i));
    surface.addEventListener('pointerdown',e=>{
     if(e.button!==0&&e.button!==1)return;
+    if(e.button===0&&e.ctrlKey&&get('point-sync').checked){e.preventDefault();if(i===active)syncPoint(p,e);return;}
     if(e.button===0&&e.shiftKey&&i!==active){e.preventDefault();jumpFrom(p,e);return;}
     if(e.button===0&&beginReferenceDrag(p,e))return;
     activate(i);surface.focus();
@@ -204,7 +235,7 @@
    activate(next.active);
   }
   function reset(){
-   referenceDrag=null;indexToken++;pending.clear();groups=[];files=[];entries.clear();volume=null;building=false;get('volume-status').textContent='';
+   referenceDrag=null;pointAnchor=null;indexToken++;pending.clear();groups=[];files=[];entries.clear();volume=null;building=false;get('volume-status').textContent='';
    for(const p of panels){invalidate(p);p.group=null;p.index=0;p.settings=PhysioDicomViewportSettings.defaults();p.drag=null;populate(p);enqueue(p);}
    summary.textContent='';controls();overlays();
   }
@@ -259,6 +290,7 @@
   get('build').addEventListener('click',buildVolume);
   input.addEventListener('change',indexFiles);get('clear').addEventListener('click',()=>{input.value='';reset();});
   layout.addEventListener('change',setLayout);
+  get('point-sync').addEventListener('change',()=>{pointAnchor=null;overlays();});get('point-clear').addEventListener('click',()=>{pointAnchor=null;overlays();});
   get('references').addEventListener('change',()=>{referenceDrag=null;overlays();});get('footprint').addEventListener('change',overlays);get('orientation').addEventListener('change',overlays);
   get('window-apply').addEventListener('click',()=>{
    const p=panels[active];if(!p?.displayed)return;

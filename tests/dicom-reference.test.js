@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {intersection,footprintIntersection,orientationLabels,planeName,imagePoint,nearestPlane,segmentDistance}=require('../apps/nextcloud_dicomplus/js/reference-lines.js');
+const {intersection,footprintIntersection,orientationLabels,planeName,imagePoint,nearestPlane,segmentDistance,projectPoint}=require('../apps/nextcloud_dicomplus/js/reference-lines.js');
 const make=(orientation,position,spacing=[1,1],frame='1.2',study='1.3')=>({study,geometry:{orientation,position,spacing,frame,rows:100,cols:100}});
 const axial=make([1,0,0,0,1,0],[0,0,20]);
 const coronal=make([1,0,0,0,0,1],[0,10,0],[2,1]);
@@ -47,3 +47,10 @@ assert.equal(segmentDistance([5,4],[0,0],[10,0]),4);
 assert.equal(segmentDistance([15,0],[0,0],[10,0]),5);
 assert.equal(segmentDistance([3,4],[0,0],[0,0]),5);
 assert.equal(segmentDistance([NaN,0],[0,0],[10,0]),Infinity);
+
+const anchor={point:[50,10,20],study:axial.study,frame:axial.geometry.frame};
+assert.deepEqual(projectPoint(anchor,coronal),{x:50.5,y:10.5,distance:0});
+assert.deepEqual(projectPoint(anchor,moved),{x:50.5,y:10.5,distance:-20});
+assert.equal(projectPoint({...anchor,frame:'9.9'},coronal),null);
+assert.equal(projectPoint({...anchor,point:[10000,10,20]},coronal),null);
+assert.equal(projectPoint(anchor,{...coronal,study:'9.9'}),null);

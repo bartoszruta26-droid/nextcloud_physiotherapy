@@ -98,5 +98,16 @@
   const t=len?Math.max(0,Math.min(1,((point[0]-a[0])*dx+(point[1]-a[1])*dy)/len)):0;
   return Math.hypot(point[0]-a[0]-t*dx,point[1]-a[1]-t*dy);
  }
- const api={intersection,footprintIntersection,orientationLabels,planeName,imagePoint,nearestPlane,segmentDistance};if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioDicomReference=api;
+ // Orthogonal projection of a patient-space point onto a compatible displayed plane.
+ function projectPoint(anchor,target){
+  const b=basis(target?.geometry);
+  if(!b||!anchor||!vec(anchor.point,3)||!anchor.study||anchor.study!==target.study||anchor.frame!==b.g.frame)return null;
+  const delta=sub(anchor.point,b.g.position),distance=dot(delta,b.n);
+  const xx=dot(b.x,b.x),yy=dot(b.y,b.y),xy=dot(b.x,b.y),det=xx*yy-xy*xy;
+  const a=dot(delta,b.x),c=dot(delta,b.y);
+  const x=(a*yy-c*xy)/det/b.g.spacing[1]+0.5,y=(c*xx-a*xy)/det/b.g.spacing[0]+0.5;
+  if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(distance)||x<0||y<0||x>b.g.cols||y>b.g.rows)return null;
+  return {x,y,distance};
+ }
+ const api={intersection,footprintIntersection,orientationLabels,planeName,imagePoint,nearestPlane,segmentDistance,projectPoint};if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioDicomReference=api;
 })(globalThis);
