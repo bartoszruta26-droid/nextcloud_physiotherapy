@@ -41,3 +41,13 @@ const boundary=prepare(Array(5000).fill(source));
 assert.deepEqual([boundary.items.length,boundary.duplicates,boundary.rejected],[1,4999,0]);
 assert.throws(()=>prepare([source],null));
 console.log('Synthetic batch regressions OK');
+
+const diagnostics=prepare([null,{name:''},{name:'x'.repeat(161)},{name:'\ud800'},{name:'X',equipment:'\ud800'},{name:'X',instructions:['\ud800']},{name:'Valid'},{name:' VALID '}]);
+assert.deepEqual(diagnostics.rejectionReasons,{missingName:2,nameTooLong:1,invalidUnicode:3,other:0});
+assert.equal(diagnostics.rejected,6);
+assert.equal(diagnostics.duplicates,1);
+assert.equal(diagnostics.items.length,1);
+assert.equal(Object.values(diagnostics.rejectionReasons).reduce((a,b)=>a+b,0),diagnostics.rejected);
+assert.deepEqual(prepare([]).rejectionReasons,{missingName:0,nameTooLong:0,invalidUnicode:0,other:0});
+assert.equal(JSON.stringify(diagnostics.rejectionReasons).includes('Valid'),false);
+console.log('Rejection diagnostics OK');
