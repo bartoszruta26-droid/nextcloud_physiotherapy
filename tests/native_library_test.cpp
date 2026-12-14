@@ -1,6 +1,7 @@
 #include "library.hpp"
 #include <filesystem>
 #include <array>
+#include <algorithm>
 #include <fstream>
 #include <iterator>
 #include <iostream>
@@ -133,6 +134,30 @@ int main(){
         physio::Library restored(p);
         require(restored.query().size()==parsed["exercises"].size());
         require(read_file()==before_limit);
+        // Exact size boundary with trailing legal JSON whitespace.
+        {
+            std::ofstream padded(p,std::ios::binary|std::ios::trunc);
+            padded<<before_limit;
+            const std::string space(8192,' ');
+            std::size_t remaining=50u*1024u*1024u-before_limit.size();
+            while(remaining){
+                const auto n=std::min(remaining,space.size());
+                padded.write(space.data(),static_cast<std::streamsize>(n));
+                remaining-=n;
+            }
+            require(static_cast<bool>(padded));
+        }
+        require(fs::file_size(p)==50u*1024u*1024u);
+        physio::Library atLimit(p);
+        require(atLimit.query().size()==parsed["exercises"].size());
+        for(const auto& malformed:std::array<std::string,2>{{""," \t\r\n"}}){
+            std::ofstream(p)<<malformed;
+            bool failed=false;try{physio::Library noDocument(p);}catch(const std::exception&){failed=true;}
+            require(failed);require(read_file()==malformed);
+        }
+        std::ofstream(p)<<before_limit;
+        physio::Library finalRestored(p);
+        require(finalRestored.query().size()==parsed["exercises"].size());
         std::ofstream(p)<<"invalid";rejected=false;try{c.query();}catch(const std::exception&){rejected=true;}require(rejected);
         fs::remove_all(path);std::cout<<"Native library OK\n";return 0;
     }catch(const std::exception& e){fs::remove_all(path);std::cerr<<e.what()<<'\n';return 1;}
