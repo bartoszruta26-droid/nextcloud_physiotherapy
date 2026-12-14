@@ -1,8 +1,12 @@
 <?php
 script('nextcloud_physiotherapy','catalogue');
 style('nextcloud_physiotherapy','catalogue');
+script('nextcloud_physiotherapy','exercise-import');
+script('nextcloud_physiotherapy','import-ui');
+script('nextcloud_physiotherapy','plans');
+script('nextcloud_physiotherapy','session-timer');
 ?>
-<div id="physio-app" data-api="<?php p($_['api']); ?>">
+<div id="physio-app" data-api="<?php p($_['api']); ?>" data-plans-api="<?php p($_['plansApi']); ?>">
  <h1>Fizjoterapia – katalog ćwiczeń</h1>
  <p id="physio-status" role="status" aria-live="polite"></p>
  <div class="physio-toolbar">
@@ -28,4 +32,12 @@ style('nextcloud_physiotherapy','catalogue');
  <div><button type="submit" class="primary">Zapisz</button><button type="reset">Wyczyść</button></div>
  </form></details>
  <section id="physio-list" aria-label="Ćwiczenia"></section>
+ <details><summary>Import z Free Exercise DB (JSON)</summary><p>Wybierz lokalny plik JSON z danymi ćwiczeń. Zdjęcia nie są importowane; zweryfikuj instrukcje przed użyciem.</p>
+ <input id="physio-import-file" type="file" accept=".json,application/json"><p id="physio-import-status" role="status"></p><div id="physio-import-preview"></div><button id="physio-import-save" type="button" disabled>Importuj zaznaczone</button></details>
+ <section id="physio-plans"><h2>Konspekty prywatne</h2><p id="physio-plan-status" role="status"></p>
+ <form id="physio-plan-form"><input type="hidden" name="id"><label>Nazwa <input name="title" maxlength="160" required></label><label>Opis <textarea name="description" maxlength="6000"></textarea></label>
+ <label>Ćwiczenie <select id="physio-plan-exercise"></select></label><div id="physio-plan-actions"></div><div id="physio-plan-items"></div><button type="submit" class="primary">Zapisz konspekt</button></form>
+ <div id="physio-plan-list"></div></section>
+ <section id="physio-session-timer"><h2>Minutnik lokalny</h2><label>Czas (sekundy) <input type="number" min="1" max="86400" value="30"></label><output role="timer"></output>
+ <button type="button" data-start>Start</button><button type="button" data-pause>Pauza</button><button type="button" data-reset>Reset</button></section>
 </div>

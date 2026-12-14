@@ -1,6 +1,6 @@
 # Nextcloud Physiotherapy – katalog ćwiczeń i konspektów
 
-**Wersja szkieletu: 0.1.0.** Natywna aplikacja Nextcloud, której celem jest tworzenie, porządkowanie, edytowanie i udostępnianie materiałów z gimnastyki, fitnessu, rehabilitacji ruchowej i edukacji zdrowotnej.
+**Wersja szkieletu: 0.2.0.** Natywna aplikacja Nextcloud, której celem jest tworzenie, porządkowanie, edytowanie i udostępnianie materiałów z gimnastyki, fitnessu, rehabilitacji ruchowej i edukacji zdrowotnej.
 
 ## 1. Zakres i granice
 - Biblioteka ćwiczeń, materiałów instruktażowych i konspektów zajęć.
@@ -61,4 +61,7 @@ API webowe: /apps/nextcloud_physiotherapy/api/v1/exercises (GET/POST/PUT/DELETE)
 | 10 | Pakowanie i instalacja, wydanie | Testy Android, APK i dostępność |
 
 ## 9. Stan implementacji
-W tym szkielecie: metadane, migracja ćwiczeń, API CRUD, walidacja, podstawowe udostępnianie użytkownikom, katalog WWW, formularz, filtry i testy statyczne. Konspekty, publiczne linki, integracje plików, OCS, APK i rozdzielenie trybów są wymaganiami rozwojowymi, a nie funkcjami działającymi w 0.1.0. Szczegóły testów w [docs/TESTING.md](docs/TESTING.md). Nie używać produkcyjnie przed testem integracyjnym i przeglądem bezpieczeństwa.
+W 0.2.0: katalog WWW, CRUD, walidacja, podstawowe udostępnianie ćwiczeń użytkownikom, prywatne konspekty zapisane na serwerze (migawki własnych ćwiczeń), kolejność, sekcje, dawki, kopiowanie do edytora, JSON, wydruk przez przeglądarkę oraz lokalny minutnik start/pauza/reset. Import z lokalnego JSON Free Exercise DB z podglądem i zaznaczaniem rekordów, bez zdjęć. Nie pobiera danych automatycznie. Konspekty są prywatne; publiczne linki, pełne wersjonowanie publikacji, OCS, integracja plików i APK pozostają do implementacji. Testy integracyjne nadal wymagane.
+
+## 10. Analiza GitHub i GitLab
+Zobacz [docs/UPSTREAM.md](docs/UPSTREAM.md). Kod własny MIT inspirowany funkcjami projektów, import na podstawie udokumentowanego formatu danych. Dane treningowe nie są automatycznym zaleceniem rehabilitacyjnym. Nie importujemy multimediów o niezweryfikowanych prawach. Pobrać wybraną wersję exercises.json ze strony wydań Free Exercise DB i wskazać lokalny plik w panelu importu. Do 100 zaznaczonych rekordów na operację; import nie deduplikuje jeszcze biblioteki globalnie.
