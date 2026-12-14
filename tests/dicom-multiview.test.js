@@ -10,3 +10,23 @@ assert.equal(navigate(0,3,2),2);assert.equal(navigate(0,3,3),null);
 const stackIndices=[0,2,1,0];stackIndices[1]=navigate(stackIndices[1],5,'next');
 assert.deepEqual(stackIndices,[0,3,1,0]);
 console.log('DICOM multiview state tests OK');
+
+ // Pure interface-state tests, not validation of DICOM image rendering.
+ for(const count of [1,2,3,4])for(let active=0;active<8;active++){
+  assert.deepEqual(layout(count,active),{count,active:Math.min(active,count-1),columns:count===1?1:2});
+ }
+ for(const invalid of [-1,0,1.5,5,NaN,'2'])assert.throws(()=>layout(invalid,0));
+ for(const invalid of [-1,0.5,NaN,'0'])assert.throws(()=>layout(2,invalid));
+ for(let length=1;length<=8;length++)for(let index=0;index<length;index++){
+  assert.equal(navigate(index,length,'previous'),index>0?index-1:null);
+  assert.equal(navigate(index,length,'next'),index+1<length?index+1:null);
+  assert.equal(navigate(index,length,'first'),index===0?null:0);
+  assert.equal(navigate(index,length,'last'),index===length-1?null:length-1);
+  assert.equal(navigate(index,length,index),null);
+  for(let target=0;target<length;target++)assert.equal(navigate(index,length,target),target===index?null:target);
+ }
+ for(const command of ['unknown','1',NaN,Infinity,-1,1.5])assert.equal(navigate(0,3,command),null);
+ for(const length of [-1,0,1.5,NaN,'3'])assert.equal(navigate(0,length,'next'),null);
+ for(const index of [-1,3,0.5,NaN,'0'])assert.equal(navigate(index,3,'next'),null);
+ const original=layout(4,3);assert.deepEqual(layout(2,original.active),{count:2,active:1,columns:2});assert.equal(original.active,3);
+ console.log('Additional layout and navigation state regressions OK');
