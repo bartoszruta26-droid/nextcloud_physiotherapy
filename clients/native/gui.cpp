@@ -131,6 +131,36 @@ static void details(GtkWidget*,gpointer p){
         gtk_widget_show_all(scroll);gtk_dialog_run(GTK_DIALOG(dlg));gtk_widget_destroy(dlg);
     }catch(const std::exception& e){status(u,e.what());}
 }
+static void edit_order(GtkWidget*,gpointer p){
+    auto u=static_cast<Ui*>(p);
+    try{
+        if(kind(u)!="plans")throw std::runtime_error("Wybierz zapisany konspekt");
+        const auto id=selected(u);const auto rows=u->lib.query("plans");
+        const auto it=std::find_if(rows.begin(),rows.end(),[&](const physio::Json& row){return row["id"]==id;});
+        if(it==rows.end()||!it->contains("items")||!(*it)["items"].is_array()||(*it)["items"].empty())throw std::runtime_error("Brak pozycji konspektu");
+        const auto expected=*it;
+        auto dlg=gtk_dialog_new_with_buttons("Kolejność zapisanych pozycji",GTK_WINDOW(u->win),GTK_DIALOG_MODAL,"Anuluj",GTK_RESPONSE_CANCEL,"Zapisz",GTK_RESPONSE_ACCEPT,nullptr);
+        gtk_window_set_default_size(GTK_WINDOW(dlg),520,420);
+        auto box=gtk_dialog_get_content_area(GTK_DIALOG(dlg));
+        Draft d{nullptr,gtk_list_box_new(),{}};
+        for(size_t i=0;i<expected["items"].size();++i)d.items.emplace_back(std::to_string(i),expected["items"][i].value("title",std::string("Ćwiczenie")));
+        auto toolbar=gtk_box_new(GTK_ORIENTATION_HORIZONTAL,4);gtk_box_pack_start(GTK_BOX(box),toolbar,FALSE,FALSE,4);
+        auto up=gtk_button_new_with_label("W górę"),down=gtk_button_new_with_label("W dół"),remove=gtk_button_new_with_label("Usuń pozycję");
+        for(auto b:{up,down,remove})gtk_box_pack_start(GTK_BOX(toolbar),b,FALSE,FALSE,0);
+        g_object_set_data(G_OBJECT(up),"delta",GINT_TO_POINTER(-1));g_object_set_data(G_OBJECT(down),"delta",GINT_TO_POINTER(1));
+        g_signal_connect(up,"clicked",G_CALLBACK(draft_move),&d);g_signal_connect(down,"clicked",G_CALLBACK(draft_move),&d);g_signal_connect(remove,"clicked",G_CALLBACK(draft_remove),&d);
+        auto scroll=gtk_scrolled_window_new(nullptr,nullptr);gtk_container_add(GTK_CONTAINER(scroll),d.list);gtk_box_pack_start(GTK_BOX(box),scroll,TRUE,TRUE,0);
+        auto error=gtk_label_new("");gtk_label_set_line_wrap(GTK_LABEL(error),TRUE);gtk_box_pack_start(GTK_BOX(box),error,FALSE,FALSE,4);
+        render_draft(&d);gtk_widget_show_all(box);bool saved=false;
+        while(gtk_dialog_run(GTK_DIALOG(dlg))==GTK_RESPONSE_ACCEPT){
+            try{
+                std::vector<std::size_t> positions;for(const auto& item:d.items)positions.push_back(static_cast<std::size_t>(std::stoul(item.first)));
+                u->lib.reorder_plan(expected,positions);saved=true;break;
+            }catch(const std::exception& e){gtk_label_set_text(GTK_LABEL(error),e.what());}
+        }
+        gtk_widget_destroy(dlg);if(saved){refresh(u);status(u,"Zapisano kolejność pozycji");}
+    }catch(const std::exception& e){status(u,e.what());}
+}
 static void edit_dose(GtkWidget*,gpointer p){
     auto u=static_cast<Ui*>(p);
     try{
@@ -201,11 +231,11 @@ int main(int argc,char** argv){
         u.title=gtk_entry_new();gtk_entry_set_placeholder_text(GTK_ENTRY(u.title),"Nazwa nowego ćwiczenia");gtk_box_pack_start(GTK_BOX(box),u.title,FALSE,FALSE,0);
         u.category=gtk_combo_box_text_new();for(auto s:{"Gimnastyka","Fitness","Rehabilitacja"})gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(u.category),s);gtk_combo_box_set_active(GTK_COMBO_BOX(u.category),0);gtk_box_pack_start(GTK_BOX(box),u.category,FALSE,FALSE,0);
         auto actions=gtk_box_new(GTK_ORIENTATION_HORIZONTAL,6);gtk_box_pack_start(GTK_BOX(box),actions,FALSE,FALSE,0);
-        auto button=gtk_button_new_with_label("Dodaj ćwiczenie"),plan=gtk_button_new_with_label("Nowy konspekt"),rename=gtk_button_new_with_label("Zmień nazwę"),remove=gtk_button_new_with_label("Usuń"),preview=gtk_button_new_with_label("Szczegóły"),dose=gtk_button_new_with_label("Parametry");
-        for(auto b:{button,plan,rename,remove,preview,dose})gtk_box_pack_start(GTK_BOX(actions),b,FALSE,FALSE,0);
+        auto button=gtk_button_new_with_label("Dodaj ćwiczenie"),plan=gtk_button_new_with_label("Nowy konspekt"),rename=gtk_button_new_with_label("Zmień nazwę"),remove=gtk_button_new_with_label("Usuń"),preview=gtk_button_new_with_label("Szczegóły"),dose=gtk_button_new_with_label("Parametry"),order=gtk_button_new_with_label("Kolejność");
+        for(auto b:{button,plan,rename,remove,preview,dose,order})gtk_box_pack_start(GTK_BOX(actions),b,FALSE,FALSE,0);
         u.status=gtk_label_new("");gtk_box_pack_start(GTK_BOX(box),u.status,FALSE,FALSE,0);
         g_signal_connect(win,"destroy",G_CALLBACK(gtk_main_quit),nullptr);g_signal_connect(u.kind,"changed",G_CALLBACK(changed),&u);g_signal_connect(u.search,"changed",G_CALLBACK(changed),&u);
-        g_signal_connect(button,"clicked",G_CALLBACK(add),&u);g_signal_connect(plan,"clicked",G_CALLBACK(new_plan),&u);g_signal_connect(rename,"clicked",G_CALLBACK(rename_record),&u);g_signal_connect(remove,"clicked",G_CALLBACK(delete_record),&u);g_signal_connect(preview,"clicked",G_CALLBACK(details),&u);g_signal_connect(dose,"clicked",G_CALLBACK(edit_dose),&u);
+        g_signal_connect(button,"clicked",G_CALLBACK(add),&u);g_signal_connect(plan,"clicked",G_CALLBACK(new_plan),&u);g_signal_connect(rename,"clicked",G_CALLBACK(rename_record),&u);g_signal_connect(remove,"clicked",G_CALLBACK(delete_record),&u);g_signal_connect(preview,"clicked",G_CALLBACK(details),&u);g_signal_connect(dose,"clicked",G_CALLBACK(edit_dose),&u);g_signal_connect(order,"clicked",G_CALLBACK(edit_order),&u);
         refresh(&u);gtk_widget_show_all(win);gtk_main();
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }

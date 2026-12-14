@@ -148,6 +148,25 @@ Json Library::add_plan(const std::string& title,const std::vector<std::string>& 
         next["plans"].push_back(row);return row;
     });
 }
+Json Library::reorder_plan(const Json& expected,const std::vector<std::size_t>& positions){
+    if(!expected.is_object()||!expected.contains("id")||!expected["id"].is_string()||positions.empty()||positions.size()>100)
+        throw std::invalid_argument("Invalid plan order");
+    return mutate([&](Json& next){
+        for(auto& row:next["plans"]){
+            if(row["id"]!=expected["id"])continue;
+            if(row!=expected)throw std::runtime_error("Plan changed; reload before editing");
+            if(!row.contains("items")||!row["items"].is_array())throw std::invalid_argument("Invalid plan items");
+            Json items=Json::array();std::set<std::size_t> seen;
+            for(auto index:positions){
+                if(index>=row["items"].size()||!seen.insert(index).second)throw std::invalid_argument("Invalid or repeated item index");
+                items.push_back(row["items"][index]);
+            }
+            row["items"]=items;row["updatedAt"]=timestamp();
+            return row;
+        }
+        throw std::invalid_argument("Plan unavailable");
+    });
+}
 Json Library::update_plan_dose(const Json& expected,std::size_t item_index,const Json& dose){
     if(!expected.is_object()||!expected.contains("id")||!expected["id"].is_string()||!dose.is_object()||dose.size()!=4)
         throw std::invalid_argument("Invalid plan update");

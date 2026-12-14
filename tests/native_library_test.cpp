@@ -45,6 +45,15 @@ int main(){
         rejected=false;try{d.update_plan_dose(updated,0,bad);}catch(const std::invalid_argument&){rejected=true;}require(rejected);
         rejected=false;try{d.update_plan_dose(updated,2,dose);}catch(const std::invalid_argument&){rejected=true;}require(rejected);
         require(d.query("plans").at(0)==updated);
+        const auto reordered=d.reorder_plan(updated,{1,0});
+        require(reordered["items"][0]==updated["items"][1]);
+        require(reordered["items"][1]==updated["items"][0]);
+        rejected=false;try{c.reorder_plan(updated,{0});}catch(const std::runtime_error&){rejected=true;}require(rejected);
+        rejected=false;try{d.reorder_plan(reordered,{0,0});}catch(const std::invalid_argument&){rejected=true;}require(rejected);
+        rejected=false;try{d.reorder_plan(reordered,{});}catch(const std::invalid_argument&){rejected=true;}require(rejected);
+        const auto shortened=d.reorder_plan(reordered,{0});
+        require(shortened["items"].size()==1);
+        require(shortened["items"][0]==updated["items"][1]);
         require(d.remove("plans",pid));
         require(c.query("plans").empty());
         for(auto& entry:fs::directory_iterator(path))require(entry.path().filename()=="library.json"||entry.path().filename()=="library.json.lock");

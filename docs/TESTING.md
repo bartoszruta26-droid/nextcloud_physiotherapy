@@ -16,3 +16,5 @@ To nie jest test integracji z Nextcloud. Przed wydaniem sprawdzić w odizolowany
 - Edycja parametrów zapisanej pozycji: zmiana serii, powtórzeń, czasu i przerwy nie modyfikuje innych pozycji ani migawki nazwy; test wartości poza zakresem, brakującej pozycji i równoległej zmiany konspektu (odmowa nadpisania). Interaktywnie sprawdzić anulowanie obu okien.
 
 - Odtwarzanie techniczne DICOM: 0/1/wiele plików, koniec serii, powtarzanie, błąd dekodowania, przerwanie podczas odczytu, zmiana serii, ukrycie karty; potwierdzić brak dalszych odczytów po zatrzymaniu. Tempo nie stanowi odtworzenia czasu akwizycji.
+
+- Edycja kolejności zapisanych pozycji: zmiana A/B na B/A, usunięcie jednej pozycji bez zmiany migawki, odmowa pustego konspektu i powtórzonego indeksu, odmowa nadpisania nowszego rekordu. Interaktywnie sprawdzić anulowanie.
