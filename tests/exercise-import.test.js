@@ -1,6 +1,10 @@
 const assert=require('node:assert/strict');
-const {map}=require('../js/exercise-import.js');
+const {map,key,prepare}=require('../js/exercise-import.js');
 const x=map({name:'Sample',category:'stretching',level:'beginner',instructions:['A','B'],primaryMuscles:['shoulders'],images:['unlicensed.jpg'],owner:'other'});
 assert.equal(x.category,'gymnastics');assert.equal(x.instructions,'A\nB');assert.equal(x.mediaReference,'');assert.equal(x.bodyRegion,'shoulders');assert.equal(x.owner,undefined);assert.equal(x.sets,0);
 assert.throws(()=>map({name:''}));
 console.log('Import mapping OK');
+const src={name:'Sample',category:'stretching',level:'beginner',primaryMuscles:['shoulders']};
+assert.equal(key(map(src)),key(map({...src,name:' SAMPLE '})));
+const batch=prepare([src,{...src,name:' SAMPLE '},{name:''},{...src,name:'Other'}]);assert.equal(batch.items.length,2);assert.equal(batch.duplicates,1);assert.equal(batch.rejected,1);
+assert.equal(prepare([src],[map(src)]).duplicates,1);assert.throws(()=>prepare({}));assert.throws(()=>prepare(Array(5001).fill(src)));

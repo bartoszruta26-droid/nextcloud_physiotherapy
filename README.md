@@ -129,3 +129,5 @@ Katalog ćwiczeń: wyszukiwanie wielowyrazowe bez rozróżnienia polskich znakó
 Schemat SVG obszarów ciała: siedem grup i dostępne przyciski klawiaturowe, połączone z filtrami katalogu. Dopasowanie opiera się wyłącznie na jawnej liście polskich/angielskich nazw pola bodyRegion (nie na diagnozie lub analizie instrukcji). Nieznane nazwy można nadal wyszukiwać bez filtra schematu. Schemat autorski, nie atlas kliniczny.
 
 Kody QR linków do konspektów generowane lokalnie przez qrcode-generator (MIT). Kod zawiera tylko adres przydziału, nie treść konspektu; ważność i konto odbiorcy są nadal sprawdzane przez serwer. Test skanowania aparatem i logowania odbiorcy pozostaje otwarty.
+
+Importer Free Exercise DB: stronicowany podgląd po 25 pozycji, wyszukiwanie i wybór do 100 pozycji, wykrywanie prawdopodobnych duplikatów według nazwy/kategorii/obszaru/sprzętu i ponowne sprawdzenie katalogu przed zapisem. Blokada równoległego zapisu w interfejsie i zachowanie potwierdzonych wyników. Jest to heurystyka klienta, nie unikalny klucz bazy; równoległe sesje mogą nadal utworzyć duplikat. Nie importuje zdjęć ani automatycznych zaleceń.

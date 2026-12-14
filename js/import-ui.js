@@ -2,8 +2,49 @@
 (() => {
  'use strict';
  const root=document.getElementById('physio-app');if(!root)return;
- const file=document.getElementById('physio-import-file'), list=document.getElementById('physio-import-preview'), status=document.getElementById('physio-import-status'), save=document.getElementById('physio-import-save');
- let mapped=[];
- file.addEventListener('change',async()=>{save.disabled=true;list.replaceChildren();mapped=[];try{const f=file.files[0];if(!f)return;if(f.size>10000000)throw new Error('Limit 10 MB');const data=JSON.parse(await f.text());if(!Array.isArray(data)||data.length>5000)throw new Error('Oczekiwano tablicy do 5000 rekordów');let rejected=0;for(const record of data){try{mapped.push(PhysioImport.map(record));}catch(e){rejected++;}}for(const item of mapped){const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';label.append(check,document.createTextNode(' '+item.title+' – '+item.bodyRegion));list.append(label);item.selected=check;}status.textContent='Poprawnych: '+mapped.length+'; odrzuconych: '+rejected+'. Wybierz maksymalnie 100 ćwiczeń do importu.';save.disabled=!mapped.length;}catch(e){status.textContent=e.message;}});
- save.addEventListener('click',async()=>{const chosen=mapped.filter(x=>x.selected.checked);if(!chosen.length||chosen.length>100){status.textContent='Wybierz 1–100 ćwiczeń';return;}save.disabled=true;let done=0;try{for(const entry of chosen){const {selected,...exercise}=entry;const response=await fetch(root.dataset.api,{method:'POST',credentials:'same-origin',headers:{Accept:'application/json','Content-Type':'application/json',requesttoken:OC.requestToken},body:JSON.stringify({exercise})});if(!response.ok)throw new Error('HTTP '+response.status);selected.checked=false;selected.disabled=true;done++;}status.textContent='Zaimportowano '+done+' ćwiczeń. Odśwież stronę, aby zobaczyć katalog.';}catch(e){status.textContent='Zapisano '+done+'; przerwano: '+e.message;}finally{save.disabled=false;}});
+ const get=id=>document.getElementById('physio-import-'+id),file=get('file'),list=get('preview'),status=get('status'),save=get('save'),search=get('search'),prev=get('prev'),next=get('next'),count=get('count'),clear=get('clear'),selectPage=get('select-page');
+ let rows=[],ticket=0,busy=false,page=0;
+ const pageSize=25;
+ async function req(method='GET',exercise){
+  const r=await fetch(root.dataset.api,{method,credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json','Content-Type':'application/json',requesttoken:OC.requestToken},body:exercise===undefined?undefined:JSON.stringify({exercise})});
+  if(!r.ok)throw Error('HTTP '+r.status);return r.json();
+ }
+ function filtered(){const q=search.value.trim().toLowerCase();return rows.filter(r=>[r.exercise.title,r.exercise.bodyRegion,r.exercise.equipment].join(' ').toLowerCase().includes(q));}
+ function render(){
+  const matching=filtered(),pages=Math.max(1,Math.ceil(matching.length/pageSize));page=Math.max(0,Math.min(pages-1,page));
+  list.replaceChildren();const selected=rows.filter(r=>r.selected&&!r.done).length;
+  for(const row of matching.slice(page*pageSize,(page+1)*pageSize)){
+   const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=row.selected;check.disabled=busy||row.done;
+   check.addEventListener('change',()=>{if(check.checked&&rows.filter(r=>r.selected&&!r.done).length>=100){check.checked=false;status.textContent='Limit wyboru: 100 ćwiczeń.';return;}row.selected=check.checked;render();});
+   label.append(check,document.createTextNode(' '+row.exercise.title+' – '+row.exercise.bodyRegion+(row.done?' (zapisano)':'')));list.append(label);
+  }
+  count.textContent='Zaznaczono: '+selected+' / 100 · wyniki: '+matching.length+' · strona '+(page+1)+' / '+pages;
+  prev.disabled=busy||page===0;next.disabled=busy||page+1>=pages;save.disabled=busy||!selected;clear.disabled=busy||!selected;selectPage.disabled=busy||!matching.length;search.disabled=busy;
+ }
+ file.addEventListener('change',async()=>{
+  const current=++ticket;rows=[];page=0;search.value='';render();status.textContent='Wczytywanie…';
+  try{const f=file.files[0];if(!f){status.textContent='';return;}if(f.size>10000000)throw Error('Limit 10 MB');
+   const [data,existing]=await Promise.all([f.text().then(JSON.parse),req()]);
+   if(current!==ticket)return;
+   const result=PhysioImport.prepare(data,existing);rows=result.items.map(exercise=>({exercise,selected:false,done:false}));
+   status.textContent='Nowe: '+rows.length+'; odrzucone: '+result.rejected+'; prawdopodobne duplikaty pominięte: '+result.duplicates+'.';
+   render();
+  }catch(e){if(current===ticket){rows=[];render();status.textContent=e.message;}}
+ });
+ search.addEventListener('input',()=>{page=0;render();});
+ prev.addEventListener('click',()=>{page--;render();});next.addEventListener('click',()=>{page++;render();});
+ clear.addEventListener('click',()=>{for(const r of rows)r.selected=false;render();});
+ selectPage.addEventListener('click',()=>{let n=rows.filter(r=>r.selected&&!r.done).length;for(const r of filtered().slice(page*pageSize,(page+1)*pageSize)){if(n>=100)break;if(!r.selected&&!r.done){r.selected=true;n++;}}render();});
+ save.addEventListener('click',async()=>{
+  if(busy)return;const chosen=rows.filter(r=>r.selected&&!r.done);if(!chosen.length||chosen.length>100)return;
+  if(!confirm('Zaimportować '+chosen.length+' ćwiczeń do prywatnego katalogu? Zweryfikuj instrukcje przed użyciem.'))return;
+  busy=true;file.disabled=true;render();let done=0,skipped=0;
+  try{
+   const existing=await req(),seen=new Set(existing.map(PhysioImport.key));
+   for(const row of chosen){const key=PhysioImport.key(row.exercise);if(seen.has(key)){row.selected=false;row.done=true;skipped++;continue;}await req('POST',row.exercise);seen.add(key);row.selected=false;row.done=true;done++;}
+   status.textContent='Zapisano '+done+'; pominięto '+skipped+'. Odśwież katalog.';
+  }catch(e){status.textContent='Potwierdzone zapisy: '+done+'; pominięte: '+skipped+'; przerwano. Przed ponowieniem sprawdź katalog. '+e.message;}
+  finally{busy=false;file.disabled=false;render();}
+ });
+ render();
 })();

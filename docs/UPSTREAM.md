@@ -44,3 +44,6 @@ Bezpośrednio włączony plik `js/qrcode-vendor.js`: https://github.com/kazuhiko
 
 ### Biofeedback — statystyki ROI
 Źródło: https://github.com/bartoszruta26-droid/biofeedback/blob/3af2bc9b1893cfc99618b2a9071700add1985e3a/src/formulas.cpp (blob 80e2a88db39a8094aca34c1a68a5ebc46d43d070), metoda calculateStdDev. Adaptacja C++ → JS w `apps/nextcloud_dicomplus/js/roi-statistics.js`, nie bezpośrednia kopia całego modułu. Wersja źródłowa Apache-2.0; zachowano tekst licencji z tego commitu (blob 261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64) obok adaptacji. Zmieniono odchylenie próbki N-1 na populacji N i dodano selekcję środków pikseli, kontrolę zakresu i kompensowane sumowanie. Brak przypisania jednostki HU.
+
+### Free Exercise DB — weryfikacja formatu
+Odczytano README (blob b91d40e841161a73e9afd3031cf71d805e04ddb0), LICENSE Unlicense (blob fdddb29aa445bf3d6a5d843d6dd77e10a9f99657) i przykładowy `exercises/Pushups.json` (blob abfb08c00bc3a3135b46e008eebe3128e29da628) z https://github.com/yuhonas/free-exercise-db . Ulepszono własny adapter importu; nie kopiowano zdjęć ani przykładowej instrukcji do repozytorium. README wyraźnie rozdziela prawa do JSON i obrazów.
