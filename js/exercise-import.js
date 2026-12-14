@@ -82,10 +82,22 @@
   }
   return {items,rejected,duplicates,rejectionReasons};
  }
+ function decodeImportText(bytes){
+  if(typeof bytes?.byteLength!=='number'||bytes.byteLength>10000000)throw Error('Limit pliku: 10 MB');
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(bytes);}
+  catch(e){throw Error('Plik nie jest poprawnym tekstem UTF-8');}
+ }
+ function prepareFile(text,name,existing=[]){
+  if(typeof text!=='string'||text.length>10000000)throw Error('Limit pliku: 10 MB');
+  const filename=String(name??'').toLowerCase();
+  if(filename.endsWith('.csv'))return prepareCsv(text,existing);
+  if(filename.endsWith('.json'))return prepare(JSON.parse(text.replace(/^\uFEFF/,'')),existing);
+  throw Error('Wybierz plik .json lub .csv');
+ }
  function describeRejections(reasons){
   const labels={missingName:'brak nazwy',nameTooLong:'za długa nazwa',invalidUnicode:'niepoprawny Unicode',other:'inne błędy'};
   return Object.keys(labels).filter(k=>Number.isSafeInteger(reasons?.[k])&&reasons[k]>0).map(k=>labels[k]+': '+reasons[k]).join('; ');
  }
- const api={map,key,prepare,prepareCsv,describeRejections};
+ const api={map,key,prepare,prepareCsv,prepareFile,decodeImportText,describeRejections};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioImport=api;
 })(globalThis);

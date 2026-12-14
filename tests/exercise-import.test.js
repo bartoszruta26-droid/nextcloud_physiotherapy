@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {map,key,prepare,prepareCsv,describeRejections}=require('../js/exercise-import.js');
+const {map,key,prepare,prepareCsv,prepareFile,decodeImportText,describeRejections}=require('../js/exercise-import.js');
 const x=map({name:'Sample',category:'stretching',level:'beginner',instructions:['A','B'],primaryMuscles:['shoulders'],images:['unlicensed.jpg'],owner:'other'});
 assert.equal(x.category,'gymnastics');assert.equal(x.instructions,'A\nB');assert.equal(x.mediaReference,'');assert.equal(x.bodyRegion,'shoulders');assert.equal(x.owner,undefined);assert.equal(x.sets,0);
 assert.throws(()=>map({name:''}));
@@ -73,3 +73,13 @@ assert.equal(prepareCsv('title,category\n').items.length,0);
 for(const invalid of ['title,title,category\nX,X,fitness','title,category,owner\nX,fitness,owner','title,category\n"X,fitness','title,category\nX','title,category\n"X"x,fitness'])assert.throws(()=>prepareCsv(invalid));
 assert.throws(()=>prepareCsv('title,category\n'+'X,fitness\n'.repeat(5001)));
 console.log('Local CSV regressions OK');
+
+const encoded=new TextEncoder().encode('title,category\nŁokieć,fitness');
+assert.equal(prepareFile(decodeImportText(encoded),'LOCAL.CSV').items[0].title,'Łokieć');
+assert.equal(prepareFile('\uFEFF[{"name":"Sample"}]','source.JSON').items.length,1);
+assert.throws(()=>decodeImportText(Uint8Array.from([0xc3,0x28])),/UTF-8/);
+assert.throws(()=>decodeImportText(new Uint8Array(10000001)),/Limit/);
+assert.throws(()=>prepareFile('title,category\nX,fitness','file.txt'));
+assert.throws(()=>prepareFile('{}','file.json'));
+assert.equal(prepareFile('title,category\nX,fitness','file.csv',[{title:'X',category:'fitness'}]).duplicates,1);
+console.log('Local file routing tests OK');
