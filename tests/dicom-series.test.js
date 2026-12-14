@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');
+const {entry,group}=require('../apps/nextcloud_dicomplus/js/series-index.js');
+const make=(study,series,sop,number,index)=>entry({string:k=>({x0020000d:study,x0020000e:series,x00080018:sop,x00200013:number,x00080060:'CT'})[k]},index);
+const a=make('1.2','1.2.1','1.2.1.1','2',0),b=make('1.2','1.2.1','1.2.1.2','1',1),c=make('1.3','1.3.1','1.3.1.1',undefined,2);
+const result=group([a,b,c,a]);
+assert.equal(result.groups.length,2);assert.equal(result.duplicates,1);
+assert.deepEqual(result.groups[0].items,[1,0]);assert.equal(result.groups[0].ordered,true);
+assert.equal(result.groups[1].studyNumber,2);assert.equal(result.groups[1].ordered,false);
+assert.deepEqual(group([a,{...b,instance:2}]).groups[0].items,[0,1]);
+assert.throws(()=>make('bad','1.2','1.2.1','1',0));
+assert.throws(()=>make('1.2','1.3',undefined,'1',0));
+assert.equal(make('1.2','1.3','1.4','not numeric',0).instance,null);
+console.log('DICOM series index tests OK');

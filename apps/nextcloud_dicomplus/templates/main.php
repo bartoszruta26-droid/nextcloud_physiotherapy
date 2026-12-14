@@ -3,6 +3,7 @@ style('nextcloud_dicomplus','viewer');
 if(is_file(__DIR__.'/../js/vendor/dicomParser.min.js'))script('nextcloud_dicomplus','vendor/dicomParser.min');
 script('nextcloud_dicomplus','preview-core');
 script('nextcloud_dicomplus','view-transform');
+script('nextcloud_dicomplus','series-index');
 script('nextcloud_dicomplus','viewer');
 ?>
 <main id="dicom-app">
@@ -11,6 +12,7 @@ script('nextcloud_dicomplus','viewer');
 <p>Pliki są przetwarzane w pamięci przeglądarki, bez wysyłania na serwer. Obsługiwany podzbiór: pojedyncze nieskompresowane monochromatyczne obrazy 8/16-bit Little Endian. Pozostałe pliki są odrzucane.</p>
 <label>Otwórz pliki DICOM <input id="dicom-files" type="file" multiple></label>
 <button id="dicom-clear" type="button">Wyczyść</button><p id="dicom-status" role="status"></p>
+<label>Badanie i seria <select id="dicom-series" disabled></select></label><p id="dicom-index-summary" role="status"></p><p id="dicom-series-note"></p>
 <div id="dicom-toolbar">
 <button id="dicom-prev" type="button">Poprzedni</button><button id="dicom-next" type="button">Następny</button>
 <label>Poziom okna <input id="dicom-center" type="number" step="any"></label>

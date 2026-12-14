@@ -3,7 +3,7 @@
  'use strict';
  const root=document.getElementById('dicom-app');if(!root)return;
  const get=id=>document.getElementById('dicom-'+id),status=get('status'),input=get('files'),canvas=get('canvas'),meta=get('meta'),center=get('center'),width=get('width'),zoom=get('zoom'),viewport=get('viewport'),stage=get('stage');
- let files=[],index=0,image=null,invert=false,rotation=0,flipX=false,flipY=false,scale=1,request=0,drag=null;
+ let files=[],allFiles=[],groups=[],indexTicket=0,index=0,image=null,invert=false,rotation=0,flipX=false,flipY=false,scale=1,request=0,drag=null;
  const setStatus=s=>status.textContent=s;
  function layout(){
   if(!image)return;
@@ -43,9 +43,36 @@
   }catch(e){if(ticket===request){clearImage();setStatus('Plik '+(index+1)+': nie można wyświetlić obsługiwanego obrazu');}}
  }
  function move(delta){const n=index+delta;if(n>=0&&n<files.length){index=n;open();}}
- input.addEventListener('change',()=>{files=Array.from(input.files).slice(0,100);index=0;open();});
+ const selector=get('series');
+ function selectGroup(){
+  const g=groups[Number(selector.value)];files=g?g.items.map(i=>allFiles[i]):[];index=0;open();
+  get('series-note').textContent=g?(g.ordered?'Kolejność wg InstanceNumber, nie wg geometrii.':'Kolejność wyboru plików — niezweryfikowana geometria.'):'';
+ }
+ async function indexFiles(){
+  const ticket=++indexTicket;request++;clearImage();files=[];groups=[];selector.replaceChildren();get('series-note').textContent='';selector.disabled=true;
+  const chosen=Array.from(input.files);
+  if(chosen.length>100||chosen.some(f=>f.size>32*1024*1024)||chosen.reduce((n,f)=>n+f.size,0)>256*1024*1024){allFiles=[];setStatus('Limit: 100 plików, 32 MiB na plik i 256 MiB łącznie');return;}
+  if(typeof dicomParser==='undefined'){allFiles=[];setStatus('Brak lokalnego parsera DICOM');return;}
+  allFiles=chosen;const entries=[];let rejected=0;
+  for(let i=0;i<chosen.length;i++){
+   try{
+    const bytes=new Uint8Array(await chosen[i].arrayBuffer());if(ticket!==indexTicket)return;
+    if(bytes.length<132||String.fromCharCode(...bytes.slice(128,132))!=='DICM')throw Error('Part 10 required');
+    const ds=dicomParser.parseDicom(bytes,{untilTag:'x7fe00010'});
+    entries.push(PhysioDicomSeries.entry(ds,i));
+   }catch(e){if(ticket!==indexTicket)return;rejected++;}
+   setStatus('Indeksowanie '+(i+1)+' z '+chosen.length);
+  }
+  if(ticket!==indexTicket)return;
+  const result=PhysioDicomSeries.group(entries);groups=result.groups;
+  groups.forEach((g,i)=>{const option=document.createElement('option');option.value=String(i);option.textContent='Badanie '+g.studyNumber+' / seria '+(i+1)+' ('+g.modality+', '+g.items.length+' plików)';selector.append(option);});
+  get('index-summary').textContent='Serie: '+groups.length+'; odrzucone: '+rejected+'; duplikaty UID: '+result.duplicates;
+  selector.disabled=!groups.length;if(groups.length)selectGroup();else setStatus('Brak plików z wymaganymi identyfikatorami DICOM');
+ }
+ selector.addEventListener('change',selectGroup);
+ input.addEventListener('change',indexFiles);
  get('prev').addEventListener('click',()=>move(-1));get('next').addEventListener('click',()=>move(1));
- get('clear').addEventListener('click',()=>{request++;files=[];index=0;input.value='';clearImage();setStatus('Wyczyszczono');});
+ get('clear').addEventListener('click',()=>{request++;indexTicket++;files=[];allFiles=[];groups=[];index=0;input.value='';selector.replaceChildren();selector.disabled=true;get('index-summary').textContent='';get('series-note').textContent='';clearImage();setStatus('Wyczyszczono');});
  get('negative').addEventListener('click',()=>{invert=!invert;draw();});
  get('rotate').addEventListener('click',()=>{if(image){rotation=(rotation+90)%360;layout();}});
  get('flip-x').addEventListener('click',()=>{if(image){flipX=!flipX;layout();}});
