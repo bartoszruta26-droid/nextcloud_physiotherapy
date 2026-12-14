@@ -2,3 +2,19 @@
 #medical-panel{margin-top:24px;padding:12px;border:1px solid var(--color-border);border-radius:8px}#medical-panel[hidden],#medical-form[hidden]{display:none}#medical-form{display:grid;gap:8px;max-width:680px}#medical-form label{display:flex;flex-direction:column}.medical-body{white-space:pre-wrap;overflow-wrap:anywhere}#medical-list article{margin:8px 0;padding:12px;border:1px solid var(--color-border)}
 
 #medical-history-body svg{display:block;width:100%;max-width:680px;height:auto}#medical-history-body table{width:100%;border-collapse:collapse}#medical-history-body td,#medical-history-body th{padding:6px;border-bottom:1px solid var(--color-border);text-align:left}
+
+/* Keep controls and tables usable at narrow viewport widths and high zoom. */
+#patient-app,#patient-app *{box-sizing:border-box}
+#patient-app input,#patient-app select,#patient-app textarea{max-width:100%;min-width:0}
+#patient-app label,#patient-app article{min-width:0;overflow-wrap:anywhere}
+#patient-app button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#patient-app button:focus-visible,#patient-app input:focus-visible,#patient-app select:focus-visible,#patient-app textarea:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#medical-history-body{max-width:100%;overflow-x:auto}
+#medical-history-body td,#medical-history-body th{overflow-wrap:anywhere}
+#medical-audit-list{overflow-wrap:anywhere}
+@media (max-width:480px){
+ #patient-app{padding:12px}
+ #patient-form{grid-template-columns:minmax(0,1fr)}
+ #medical-panel{padding:8px}
+ #patient-app button{min-height:44px}
+}
