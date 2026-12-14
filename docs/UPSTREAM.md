@@ -33,3 +33,8 @@ Nazwy repozytoriów potwierdzone na liście właściciela. Konkretne pliki i lic
 - https://github.com/bartoszruta26-droid/biofeedback/blob/main/README.md (blob 76317cdf4100840eecaa5b79d108c173443643c2) — C++17/Qt5/Raspberry Pi, licencja nieokreślona wg README.
 - https://github.com/bartoszruta26-droid/mObywatel-2.0/blob/main/README.md (blob 622bf7ecd7308a5bd7f6c93388a565ae528c8bc9) — EUPL-1.2; nie przenosić bez oceny zgodności.
 Nowy kod własny MIT; brak bezpośrednio skopiowanego kodu GPL/AGPL/EUPL. Odrębne moduły i dokumentacja licencji przed ewentualnym forkiem.
+
+### Dodatkowe źródło wskazane przez właściciela
+- https://github.com/harsh1d/Radiant-Dicom-viewer — niezależny projekt o nazwie RadiAnt DICOM Viewer, README blob 69c2b06cb274198d4aed7464952a3959d48acc4a, LICENSE MIT blob 40971c566a73f59ff182ba4bfcf944d3e7c353b3. Wymaga Pythona 3.8+ według README. Zakres deklarowany: okna, ROI, kąty, synchronizacja, rekonstrukcje, fuzja i eksport. Nie potwierdzono tożsamości z oficjalnym produktem Medixant ani kompletności implementacji. Referencja funkcji; kod może być analizowany i portowany do dozwolonych języków po audycie plików i licencji; nie przenosić Pythona, znaków towarowych ani danych.
+- https://www.radiantviewer.com/products/dicom-viewer-manual/radiant_dicom_viewer_features.html — oficjalny opis funkcji RadiAnt, punkt odniesienia do macierzy akceptacji; nie źródło kodu.
+- https://www.npmjs.com/package/dicom-parser — lokalna zależność 1.8.21, zachować LICENSE przy pakowaniu.

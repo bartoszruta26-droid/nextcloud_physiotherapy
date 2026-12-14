@@ -1,0 +1,1 @@
+<main><h1>DICOM Viewer Plus</h1><p>Brak uprawnień do modułu obrazowania.</p></main>

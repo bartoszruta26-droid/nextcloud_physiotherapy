@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const {gray,decode}=require('../apps/nextcloud_dicomplus/js/preview-core.js');
+assert.equal(gray(0,128,256),0);assert.equal(gray(255,128,256),255);
+assert.equal(gray(255,128,256,true),0);assert.equal(gray(0,1,1),0);assert.equal(gray(1,1,1),255);
+assert.throws(()=>gray(0,0,0));
+const tags={x00280010:1,x00280011:2,x00280100:16,x00280101:12,x00280102:11,x00280103:1,x00280002:1};
+const strs={x00020010:'1.2.840.10008.1.2.1',x00280004:'MONOCHROME2'};
+const ds={uint16:k=>tags[k],string:k=>strs[k],floatString:()=>undefined,byteArray:new Uint8Array([0xff,0x0f,0x02,0]),elements:{x7fe00010:{dataOffset:0,length:4}}};
+assert.deepEqual(Array.from(decode(ds).values),[-1,2]);
+assert.throws(()=>decode({...ds,elements:{x7fe00010:{dataOffset:3,length:4}}}));
+assert.throws(()=>decode({...ds,string:k=>k==='x00020010'?'1.2.840.10008.1.2.4.90':strs[k]}));
+console.log('DICOM technical preview tests OK');
