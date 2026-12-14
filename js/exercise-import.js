@@ -27,7 +27,7 @@
   text=text.replace(/^\uFEFF/,'');
   const rows=[];let row=[],field='',quoted=false,closed=false;
   const endField=()=>{row.push(field);field='';closed=false;if(row.length>8)throw Error('Za dużo kolumn CSV');};
-  const endRow=()=>{endField();if(row.some(v=>v!=='')){rows.push(row);if(rows.length>5001)throw Error('Limit CSV: 5000 rekordów');}row=[];};
+  const endRow=()=>{const hasRecord=row.length>0||field!==''||closed;endField();if(hasRecord){rows.push(row);if(rows.length>5001)throw Error('Limit CSV: 5000 rekordów');}row=[];};
   for(let i=0;i<text.length;i++){
    const ch=text[i];
    if(quoted){

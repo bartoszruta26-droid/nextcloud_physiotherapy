@@ -83,3 +83,15 @@ assert.throws(()=>prepareFile('title,category\nX,fitness','file.txt'));
 assert.throws(()=>prepareFile('{}','file.json'));
 assert.equal(prepareFile('title,category\nX,fitness','file.csv',[{title:'X',category:'fitness'}]).duplicates,1);
 console.log('Local file routing tests OK');
+
+const emptyRecords=prepareCsv('title,category\n,\n"",""\n\nX,fitness\n');
+assert.equal(emptyRecords.rejected,2);
+assert.equal(emptyRecords.rejectionReasons.missingName,2);
+assert.equal(emptyRecords.items.length,1);
+assert.equal(prepareCsv('title,category\n\n\r\nX,fitness\n\n').rejected,0);
+assert.equal(prepareCsv('title,category\n,').rejected,1);
+assert.equal(prepareCsv('title,category\n"",""').rejected,1);
+assert.equal(prepareCsv('title,category\n'+',\n'.repeat(5000)).rejected,5000);
+assert.throws(()=>prepareCsv('title,category\n'+',\n'.repeat(5001)));
+assert.throws(()=>prepareCsv('title,category\n""\n'));
+console.log('Explicit empty CSV record regressions OK');
