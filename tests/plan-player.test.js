@@ -46,3 +46,15 @@ test('closing the player restores the opening control only while it is still att
  close.click();
  assert.equal(opener.focusCalls,calls);
 });
+
+// Technical playback state only; no change to exercise prescriptions.
+const original=[{kind:'exercise',title:'Synthetic',seconds:5}];
+let clock=0;const isolated=new Player(original,()=>clock);
+original[0].seconds=99;original.push({seconds:10});
+assert.equal(isolated.steps.length,1);assert.equal(isolated.current().seconds,5);
+isolated.start();clock=5000;isolated.tick();assert.equal(isolated.state,'elapsed');
+isolated.next();assert.equal(isolated.state,'finished');assert.equal(isolated.current(),null);
+isolated.reset();assert.equal(isolated.state,'ready');assert.equal(isolated.remaining,5000);
+for(const value of [-1,0.5,NaN,Infinity,'5',86401])assert.throws(()=>new Player([{seconds:value}],()=>0));
+assert.throws(()=>new Player([null],()=>0));
+const zero=new Player([{seconds:0}],()=>0);zero.start();assert.equal(zero.state,'manual');zero.next();assert.equal(zero.state,'finished');
