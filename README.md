@@ -127,3 +127,5 @@ Odbiorca może otworzyć otrzymane konspekty bez kopiowania linku: prywatna skrz
 Katalog ćwiczeń: wyszukiwanie wielowyrazowe bez rozróżnienia polskich znaków diakrytycznych, filtry kategorii, obszaru, poziomu i źródła, filtr pustego pola sprzętu, sortowanie i 25 wyników na stronę. Filtr sprzętu nie oznacza potwierdzenia, że ćwiczenie nie wymaga sprzętu. Stronicowanie dotyczy pobranej listy, nie serwera.
 
 Schemat SVG obszarów ciała: siedem grup i dostępne przyciski klawiaturowe, połączone z filtrami katalogu. Dopasowanie opiera się wyłącznie na jawnej liście polskich/angielskich nazw pola bodyRegion (nie na diagnozie lub analizie instrukcji). Nieznane nazwy można nadal wyszukiwać bez filtra schematu. Schemat autorski, nie atlas kliniczny.
+
+Kody QR linków do konspektów generowane lokalnie przez qrcode-generator (MIT). Kod zawiera tylko adres przydziału, nie treść konspektu; ważność i konto odbiorcy są nadal sprawdzane przez serwer. Test skanowania aparatem i logowania odbiorcy pozostaje otwarty.
