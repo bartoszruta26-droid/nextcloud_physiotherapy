@@ -21,10 +21,10 @@ script('nextcloud_dicomplus','multiview');
 <p>Wczytaj istniejące serie z różnymi płaszczyznami. Kliknij okno, aby je aktywować. Kółko myszy lub strzałki w aktywnym oknie zmieniają tylko jego obraz; żółta linia w pozostałych oknach oznacza przecięcie z aktywną płaszczyzną, o ile geometria jest zgodna.</p>
 <div class="dv-controls"><label>Wybierz pliki <input id="dicom-multi-files" type="file" multiple></label>
 <label>Liczba okien <select id="dicom-multi-layout"><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option></select></label>
-<button id="dicom-multi-clear" type="button">Wyczyść</button><button id="dicom-multi-build" type="button" disabled>Trzy przekroje z aktywnej serii (techniczne)</button><strong id="dicom-multi-active">Aktywne okno: 1</strong>
+<button id="dicom-multi-clear" type="button">Wyczyść</button><button id="dicom-multi-build" type="button" disabled>Trzy przekroje z aktywnej serii (techniczne)</button><button id="dicom-multi-expand" type="button" aria-pressed="false">Powiększ aktywne okno</button><label><input id="dicom-multi-references" type="checkbox" checked> Linie odniesienia</label><strong id="dicom-multi-active">Aktywne okno: 1</strong>
 <button id="dicom-multi-first" type="button" disabled>Pierwszy</button><button id="dicom-multi-previous" type="button" disabled>Poprzedni</button><button id="dicom-multi-next" type="button" disabled>Następny</button><button id="dicom-multi-last" type="button" disabled>Ostatni</button></div>
 <p id="dicom-multi-summary" role="status"></p><p id="dicom-multi-volume-status" role="status"></p><div id="dicom-multi-grid" data-count="3"></div>
-<p>Linie odnoszą się do nieskończonej płaszczyzny, nie do pełnego pokrycia pola obrazowania. Brak linii nie oznacza braku zmian anatomicznych. Opcjonalne przekroje z regularnej serii CT/MR są eksperymentalnym wycinaniem siatki bez interpolacji, nie klinicznym MPR.</p>
+<p>Shift + kliknięcie obrazu w nieaktywnym oknie wybiera najbliższą warstwę aktywnej serii, jeśli geometria i zakres są zgodne. Linie odnoszą się do nieskończonej płaszczyzny, nie do pełnego pokrycia pola obrazowania. Brak linii nie oznacza braku zmian anatomicznych. Opcjonalne przekroje z regularnej serii CT/MR są eksperymentalnym wycinaniem siatki bez interpolacji, nie klinicznym MPR.</p>
 </section>
 <details><summary>Widok pojedynczy — dodatkowe narzędzia obrazu</summary>
 <label>Otwórz pliki DICOM <input id="dicom-files" type="file" multiple></label>

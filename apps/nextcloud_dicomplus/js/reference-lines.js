@@ -39,5 +39,28 @@
   for(const p of points)for(const q of points){const d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d>dist){dist=d;best=[p,q];}}
   return {line:best.map(p=>p.map(v=>v+0.5))};
  }
- const api={intersection,planeName};if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioDicomReference=api;
+ // Convert a position on the displayed image (normalized edge coordinates) to patient space.
+ function imagePoint(view,u,v){
+  const b=basis(view?.geometry);
+  if(!b||!Number.isFinite(u)||!Number.isFinite(v)||u<0||u>1||v<0||v>1)return null;
+  const x=(u*b.g.cols-0.5)*b.g.spacing[1],y=(v*b.g.rows-0.5)*b.g.spacing[0];
+  return b.g.position.map((p,i)=>p+x*b.x[i]+y*b.y[i]);
+ }
+ // Only compare parallel slices in one study/frame, with an explicit range check.
+ function nearestPlane(source,point,candidates){
+  const s=basis(source?.geometry);
+  if(!s||!vec(point,3)||!Array.isArray(candidates)||!candidates.length||!source.study)return null;
+  const offsets=[];
+  for(const candidate of candidates){
+   const b=basis(candidate?.geometry);
+   if(!b||candidate.study!==source.study||b.g.frame!==s.g.frame||Math.abs(dot(s.n,b.n))<0.99999)return null;
+   offsets.push(dot(s.n,sub(b.g.position,s.g.position)));
+  }
+  const p=dot(s.n,sub(point,s.g.position)),lo=Math.min(...offsets),hi=Math.max(...offsets);
+  if(p<lo-0.001||p>hi+0.001)return null;
+  let index=0,distance=Infinity;
+  for(let i=0;i<offsets.length;i++){const d=Math.abs(p-offsets[i]);if(d<distance){index=i;distance=d;}}
+  return {index,distance};
+ }
+ const api={intersection,planeName,imagePoint,nearestPlane};if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioDicomReference=api;
 })(globalThis);

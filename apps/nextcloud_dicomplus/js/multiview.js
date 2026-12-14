@@ -5,7 +5,7 @@
   const root=document.getElementById('dicom-multi');if(!root)return;
   const get=id=>document.getElementById('dicom-multi-'+id),grid=get('grid'),input=get('files'),layout=get('layout'),summary=get('summary'),activeLabel=get('active');
   const NS='http://www.w3.org/2000/svg',panels=[],pending=new Map();
-  let active=0,count=3,groups=[],files=[],entries=new Map(),indexToken=0,draining=false,volume=null,building=false;
+  let active=0,count=3,groups=[],files=[],entries=new Map(),indexToken=0,draining=false,volume=null,building=false,expanded=false;
   const reasons={geometry:'Brak prawidłowej geometrii',frame:'Inne badanie lub układ odniesienia',parallel:'Płaszczyzny równoległe',outside:'Poza zakresem obrazu'};
   function node(tag,parent,label){const n=document.createElement(tag);if(label!==undefined)n.textContent=label;parent.append(n);return n;}
   function option(select,value,label){const n=node('option',select,label);n.value=String(value);return n;}
@@ -18,13 +18,13 @@
    const w=p.canvas.width*(g?g.spacing[1]:1),h=p.canvas.height*(g?g.spacing[0]:1);
    const ratio=Math.min(p.surface.clientWidth/w,p.surface.clientHeight/h);
    if(!Number.isFinite(ratio)||ratio<=0)return;
-   p.layer.style.width=Math.floor(w*ratio)+'px';p.layer.style.height=Math.floor(h*ratio)+'px';
+   p.layer.style.width=Math.max(1,Math.floor(w*ratio))+'px';p.layer.style.height=Math.max(1,Math.floor(h*ratio))+'px';
   }
   function overlays(){
    const source=panels[active]?.displayed;
    for(const p of panels){
     p.overlay.replaceChildren();p.note.textContent='';
-    if(p.element.hidden||p.number===active||!p.displayed||!source)continue;
+    if(!get('references').checked||p.element.hidden||p.number===active||!p.displayed||!source)continue;
     const result=PhysioDicomReference.intersection(source,p.displayed);
     if(!result.line){p.note.textContent=reasons[result.reason]??'Brak linii odniesienia';continue;}
     const line=document.createElementNS(NS,'line'),[a,b]=result.line;
@@ -36,6 +36,7 @@
   function controls(){
    const p=panels[active],n=p?.group?.items.length??0;
    activeLabel.textContent='Aktywne okno: '+(active+1);
+   get('expand').disabled=count<2;get('expand').textContent=expanded?'Przywróć układ':'Powiększ aktywne okno';get('expand').setAttribute('aria-pressed',String(expanded));
    get('previous').disabled=!n||p.index===0;get('next').disabled=!n||p.index===n-1;
    get('first').disabled=get('previous').disabled;get('last').disabled=get('next').disabled;
    get('build').disabled=building||volume!==null||!p?.group||!!p.group.axis||n<3;
@@ -43,6 +44,7 @@
   function activate(i){
    if(i<0||i>=count)return;active=i;
    for(const p of panels){p.element.classList.toggle('is-active',p.number===i);p.surface.setAttribute('aria-label','Okno '+(p.number+1)+(p.number===i?', aktywne':'')+'; strzałki zmieniają obraz');}
+   if(expanded){grid.dataset.expanded=String(active+1);panels.forEach(fit);}
    controls();overlays();
   }
   function invalidate(p){
@@ -97,6 +99,21 @@
    const n=PhysioDicomMultiState.navigate(p.index,p.group?.items.length??0,command);
    if(n!==null){p.index=n;enqueue(p);}
   }
+  function jumpFrom(target,event){
+   const source=panels[active],g=source?.group;
+   if(!source?.displayed||!target.displayed||!g||target.number===active)return false;
+   if(target.displayed.study!==source.displayed.study||target.displayed.geometry?.frame!==source.displayed.geometry?.frame)return false;
+   const rect=target.layer.getBoundingClientRect();
+   if(!rect.width||!rect.height)return false;
+   const point=PhysioDicomReference.imagePoint(target.displayed,(event.clientX-rect.left)/rect.width,(event.clientY-rect.top)/rect.height);
+   if(!point)return false;
+   const candidates=g.axis?g.items.map(i=>({study:volume.spec.study,geometry:PhysioDicomVolume.geometry(volume.spec,g.axis,i)})):g.items.map(i=>entries.get(i));
+   const result=PhysioDicomReference.nearestPlane(source.displayed,point,candidates);
+   if(!result){summary.textContent='Nie można wskazać warstwy: niezgodna geometria lub punkt poza zakresem serii.';return false;}
+   navigate(source,result.index);
+   summary.textContent='Wybrano najbliższą warstwę aktywnego okna: '+(result.index+1)+' (technicznie).';
+   source.surface.focus({preventScroll:true});return true;
+  }
   function populate(p){
    p.select.replaceChildren();option(p.select,'','Wybierz serię');
    groups.forEach((g,i)=>option(p.select,i,g.axis?'Wolumen techniczny · '+PhysioDicomReference.planeName(PhysioDicomVolume.geometry(volume.spec,g.axis,0))+' · '+g.items.length+' warstw':'Badanie '+g.studyNumber+' / seria '+(i+1)+' · '+PhysioDicomReference.planeName(entries.get(g.items[0])?.geometry)+' · '+g.items.length+' pl.'));
@@ -117,7 +134,7 @@
    const p={number:i,element,select,surface,layer,canvas,overlay,slider,counter,status,note,token:0,index:0,group:null,displayed:null,lastWheel:-Infinity};
    panels.push(p);
    element.addEventListener('focusin',()=>activate(i));
-   surface.addEventListener('pointerdown',()=>{activate(i);surface.focus();});
+   surface.addEventListener('pointerdown',e=>{if(e.button!==0)return;if(e.shiftKey&&i!==active){e.preventDefault();jumpFrom(p,e);return;}activate(i);surface.focus();});
    surface.addEventListener('wheel',e=>{
     if(active!==i||!p.group||p.group.items.length<2||e.ctrlKey||e.shiftKey||e.metaKey||!e.deltaY||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
     e.preventDefault();const now=performance.now();if(now-p.lastWheel<100)return;p.lastWheel=now;navigate(p,e.deltaY>0?'next':'previous');
@@ -132,7 +149,7 @@
    populate(p);
   }
   function setLayout(){
-   const next=PhysioDicomMultiState.layout(Number(layout.value),active);count=next.count;grid.dataset.count=String(count);
+   const next=PhysioDicomMultiState.layout(Number(layout.value),active);count=next.count;grid.dataset.count=String(count);expanded=false;delete grid.dataset.expanded;
    for(const p of panels){
     const wasHidden=p.element.hidden;p.element.hidden=p.number>=count;
     if(p.element.hidden)invalidate(p);
@@ -197,6 +214,9 @@
   get('build').addEventListener('click',buildVolume);
   input.addEventListener('change',indexFiles);get('clear').addEventListener('click',()=>{input.value='';reset();});
   layout.addEventListener('change',setLayout);
+  get('references').addEventListener('change',overlays);
+  get('expand').addEventListener('click',()=>{if(count<2)return;expanded=!expanded;if(expanded)grid.dataset.expanded=String(active+1);else delete grid.dataset.expanded;panels.forEach(fit);controls();overlays();});
+  grid.addEventListener('keydown',e=>{if(e.key==='Escape'&&expanded){expanded=false;delete grid.dataset.expanded;panels.forEach(fit);controls();overlays();}});
   for(const command of ['first','previous','next','last'])get(command).addEventListener('click',()=>navigate(panels[active],command));
   window.addEventListener('resize',()=>panels.forEach(fit));
   if(typeof ResizeObserver!=='undefined'){const observer=new ResizeObserver(()=>panels.forEach(fit));observer.observe(grid);}
