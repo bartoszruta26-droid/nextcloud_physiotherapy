@@ -4,19 +4,20 @@
  const collator=new Intl.Collator('pl',{sensitivity:'base',numeric:true});
  const normalize=v=>String(v??'').normalize('NFD').toLocaleLowerCase('pl').replace(/\p{M}/gu,'').replace(/ł/g,'l').replace(/\s+/gu,' ').trim();
  const areas={
-  head:['glowa','szyja','kark','head','neck','odcinek szyjny'],
-  shoulder:['bark','barki','staw barkowy','obrecz barkowa','shoulders','shoulder'],
-  arm:['ramie','lokiec','przedramie','nadgarstek','dlon','rece','arms','forearms','elbow','wrist','hand'],
-  torso:['klatka piersiowa','brzuch','plecy','kregoslup','odcinek piersiowy','odcinek ledzwiowy','chest','abdominals','lower back','middle back','back'],
-  hip:['biodro','biodra','miednica','posladki','hip','hips','glutes'],
-  leg:['udo','uda','kolano','kolana','staw kolanowy','podudzie','lydka','lydki','quadriceps','hamstrings','calves','knee','leg'],
-  foot:['stopa','stopy','staw skokowy','kostka','foot','ankle']
+  head:['glowa','szyja','kark','head','neck','odcinek szyjny','glowa i szyja','head and neck'],
+  shoulder:['bark','barki','staw barkowy','obrecz barkowa','shoulders','shoulder','stawy barkowe','shoulder girdle'],
+  arm:['ramie','lokiec','przedramie','nadgarstek','dlon','rece','arms','forearms','elbow','wrist','hand','konczyna gorna','konczyny gorne','upper limb','upper limbs'],
+  torso:['klatka piersiowa','brzuch','plecy','kregoslup','odcinek piersiowy','odcinek ledzwiowy','chest','abdominals','lower back','middle back','back','tulow','trunk','torso'],
+  hip:['biodro','biodra','miednica','posladki','hip','hips','glutes','biodra i miednica','pelvis'],
+  leg:['udo','uda','kolano','kolana','staw kolanowy','podudzie','lydka','lydki','quadriceps','hamstrings','calves','knee','leg','uda, kolana i podudzia','thigh','thighs','knees','lower leg'],
+  foot:['stopa','stopy','staw skokowy','kostka','foot','ankle','stopy i stawy skokowe','feet','ankles']
  };
  function matchesArea(region,area){
   if(!area)return true;
   if(!Object.hasOwn(areas,area))return false;
-  const tokens=normalize(region).split(/[,;\/]+/).map(x=>x.trim());
-  return tokens.some(t=>areas[area].includes(t));
+  const whole=normalize(region);
+  const tokens=String(region??'').split(/[,;\/\n\r|]+/).map(normalize).filter(Boolean);
+  return areas[area].includes(whole)||tokens.some(t=>areas[area].includes(t));
  }
  function filterRows(rows,options={}){
   const words=normalize(options.search).split(/\s+/).filter(Boolean);
