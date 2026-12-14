@@ -5,6 +5,13 @@ out="$root/dist"
 if [ "$#" -gt 0 ]; then out="$1"; fi
 mkdir -p "$out"
 out="$(cd -- "$out" && pwd)"
+# A directory with a package filename is not a valid publication target.
+for app in nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus; do
+ if [[ -d "$out/$app.tar.gz" ]]; then
+  printf 'Package output is a directory: %s\n' "$out/$app.tar.gz" >&2
+  exit 1
+ fi
+done
 stage="$(mktemp -d)"
 trap 'rm -rf -- "$stage"' EXIT
 cd "$root"
@@ -26,6 +33,6 @@ for app in nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus; do
  bash "$root/scripts/verify-nextcloud-package.sh" "$stage/packages/$app.tar.gz" "$app"
 done
 for app in nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus; do
- mv -- "$stage/packages/$app.tar.gz" "$out/$app.tar.gz"
+ mv -T -- "$stage/packages/$app.tar.gz" "$out/$app.tar.gz"
 done
 printf 'Packages in %s\n' "$out"
