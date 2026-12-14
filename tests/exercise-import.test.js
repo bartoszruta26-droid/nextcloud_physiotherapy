@@ -32,7 +32,7 @@ function previewFixture(){
  function element(){return {children:[],value:'',files:[],textContent:'',disabled:false,append(...n){this.children.push(...n);},replaceChildren(){this.children=[];},addEventListener(type,fn){this[type]=fn;}};}
  const get=id=>{if(!nodes.has(id))nodes.set(id,element());return nodes.get(id);};
  get('physio-app').dataset={api:'/synthetic'};
- vm.runInNewContext(ui,{document:{getElementById:get,createElement:element,createTextNode:v=>v},PhysioImport:{map,key,prepare},OC:{requestToken:'fixture'},fetch:async()=>({ok:true,json:async()=>[]})});
+ vm.runInNewContext(ui,{document:{getElementById:get,createElement:element,createTextNode:v=>v},PhysioImport:require('../js/exercise-import.js'),OC:{requestToken:'fixture'},fetch:async()=>({ok:true,json:async()=>[]})});
  const file=get('physio-import-file'),list=get('physio-import-preview'),status=get('physio-import-status');
  return {choose(...files){file.files=files;return file.change();},labels:()=>list.children.map(n=>n.children[1]),status:()=>status.textContent,save:()=>get('physio-import-save').disabled};
 }
