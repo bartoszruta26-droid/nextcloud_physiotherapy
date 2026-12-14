@@ -33,3 +33,58 @@ assert.equal(filterRows(extra,{search:'próba  dolny'}).length,1);
 assert.equal(filterRows(extra,{search:'próba nieobecny'}).length,0);
 assert.deepEqual(page(extra,-1,1),{rows:extra,current:0,pages:1,total:1});
 assert.throws(()=>page(extra,0,101));
+
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const test = require('node:test');
+const filterApi = require('../js/catalogue-filter.js');
+const catalogue = fs.readFileSync(path.join(__dirname, '../js/catalogue.js'), 'utf8');
+
+function fakeElement() {
+  const handlers = {};
+  return {
+    children: [], value: '', checked: false,
+    get options() { return this.children; },
+    addEventListener(type, cb) { handlers[type] = cb; },
+    invoke(type, ...args) { return handlers[type]?.(...args); },
+    replaceChildren() { this.children = []; this.value = ''; },
+    append(node) { this.children.push(node); },
+  };
+}
+
+test('refresh retains an equivalent region spelling rather than widening the catalogue', async () => {
+  const elements = new Map();
+  const get = id => {
+    if (!elements.has(id)) elements.set(id, fakeElement());
+    return elements.get(id);
+  };
+  get('physio-app').dataset = {api: '/synthetic-exercises'};
+  const mockForm = get('physio-form');
+  mockForm.elements = {id: {value: 'fake-edit'}};
+  mockForm.reset = () => {};
+  mockForm.querySelector = () => ({disabled: false});
+  const first = [
+    {id: 'arm', bodyRegion: 'Łokieć', title: 'Ćwiczenie A', editable: false},
+    {id: 'leg', bodyRegion: 'Kolano', title: 'Ćwiczenie B', editable: false},
+  ];
+  const refreshed = [{...first[0], bodyRegion: 'łokieć'}, first[1]];
+  let reads = 0;
+  vm.runInNewContext(catalogue, {
+    PhysioCatalogueFilter: filterApi,
+    OC: {requestToken: 'offline-fixture'},
+    FormData: class { *[Symbol.iterator]() { yield ['id', 'fake-edit']; } },
+    document: {getElementById: get, createElement: fakeElement},
+    fetch: async (_url, init) => ({
+      ok: true, json: async () => init.method === 'GET' ? (++reads === 1 ? first : refreshed) : {},
+    }),
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  get('physio-region').value = 'Łokieć';
+  get('physio-region').invoke('change');
+  const titles = () => get('physio-list').children.map(card => card.children[0].textContent);
+  assert.deepEqual(titles(), ['Ćwiczenie A']);
+  await mockForm.invoke('submit', {preventDefault() {}});
+  assert.equal(get('physio-region').value, 'łokieć');
+  assert.deepEqual(titles(), ['Ćwiczenie A']);
+});
