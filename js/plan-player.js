@@ -3,7 +3,7 @@
  'use strict';
  const root=document.getElementById('physio-plan-player');if(!root)return;
  const get=id=>document.getElementById('physio-player-'+id),status=get('status'),title=get('title'),detail=get('detail'),clock=get('clock'),voice=get('voice');
- let player=null,timer=null,lastStatus='',lastStep=null;
+ let player=null,timer=null,lastStatus='',lastStep=null,opener=null;
  const voiceStatus=get('voice-status'),progress=get('progress'),remaining=get('remaining');
  const cancelVoice=()=>{if('speechSynthesis' in window)window.speechSynthesis.cancel();};
  function speak(){
@@ -29,14 +29,18 @@
   const labels={ready:'Gotowe do rozpoczęcia',running:'Odliczanie',paused:'Pauza',manual:'Krok bez czasu — zakończ ręcznie',elapsed:'Czas minął — przejdź dalej ręcznie',finished:'Zakończono'};
   const message=(s?'Krok '+(player.index+1)+' z '+player.steps.length+' — ':'')+(labels[player?.state]??'');if(message!==lastStatus){status.textContent=message;lastStatus=message;}
  }
- window.PhysioPlayerUI={open(plan){const next=new PhysioPlanPlayer.Player(PhysioPlanPlayer.queue(plan),()=>performance.now());stop();cancelVoice();player=next;lastStep=null;lastStatus='';voiceStatus.textContent='';root.hidden=false;render();title.focus();}};
+ window.PhysioPlayerUI={open(plan){const next=new PhysioPlanPlayer.Player(PhysioPlanPlayer.queue(plan),()=>performance.now());const active=document.activeElement;if(active&&!root.contains(active))opener=active;stop();cancelVoice();player=next;lastStep=null;lastStatus='';voiceStatus.textContent='';root.hidden=false;render();title.focus();}};
  get('start').addEventListener('click',()=>{if(!player)return;const ready=player.state==='ready';player.start();render();if(ready)speak();if(player.state==='running'&&timer===null)timer=setInterval(render,200);});
  get('pause').addEventListener('click',()=>{player?.pause();cancelVoice();render();});
  get('next').addEventListener('click',()=>{stop();cancelVoice();player?.next();render();});
  get('previous').addEventListener('click',()=>{stop();cancelVoice();player?.previous();render();});
  get('restart').addEventListener('click',()=>{stop();cancelVoice();player?.restart();render();});
  get('reset').addEventListener('click',()=>{stop();cancelVoice();player?.reset();render();});
- get('close').addEventListener('click',()=>{stop();cancelVoice();player=null;root.hidden=true;});
+ get('close').addEventListener('click',()=>{
+  stop();cancelVoice();player=null;root.hidden=true;
+  const target=opener;opener=null;
+  if(target?.isConnected&&typeof target.focus==='function')target.focus();
+ });
  voice.addEventListener('change',()=>{if(!voice.checked){cancelVoice();voiceStatus.textContent='';}});
  function pauseOnHide(){if(player?.state==='running'){player.pause();stop();render();}cancelVoice();}
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseOnHide();});window.addEventListener('pagehide',pauseOnHide);
