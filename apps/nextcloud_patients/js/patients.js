@@ -18,7 +18,7 @@
  async function load(){const ticket=++loadTicket;const received=await req('?offset='+offset);if(ticket!==loadTicket)return;rows=received;prev.disabled=offset===0;next.disabled=rows.length<100;render();status.textContent='Załadowano rekordy na stronie: '+rows.length;}
  search.addEventListener('input',render);state.addEventListener('change',render);prev.addEventListener('click',()=>{offset=Math.max(0,offset-100);load().catch(e=>status.textContent=e.message);});next.addEventListener('click',()=>{offset+=100;load().catch(e=>status.textContent=e.message);});
  form.addEventListener('submit',async e=>{e.preventDefault();const submit=form.querySelector('button[type=submit]');submit.disabled=true;try{const id=form.elements.id.value,patient=Object.fromEntries(fields.map(k=>[k,form.elements[k].value]));await req(id?'/'+encodeURIComponent(id):'',id?'PUT':'POST',id?{patient,revision:Number(form.elements.revision.value)}:{patient});form.reset();await load();status.textContent='Zapisano.';}catch(e){status.textContent=e.message;}finally{submit.disabled=false;}});
- function closeMedical(){medicalTicket++;medicalPatient=null;medicalOffset=0;medicalRows=[];medicalFilter.value='';medical.hidden=true;mf.reset();detailBox.replaceChildren();ml.replaceChildren();mt.textContent='';ms.textContent='';}
+ function closeMedical(){clearHistory();medicalTicket++;medicalPatient=null;medicalOffset=0;medicalRows=[];medicalFilter.value='';medical.hidden=true;mf.reset();detailBox.replaceChildren();ml.replaceChildren();mt.textContent='';ms.textContent='';}
  function resetEntry(){mf.reset();mf.elements.corrects.value='';mf.elements.kind.value='visit';renderDetailInputs();const d=new Date();mf.elements.eventDate.value=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
  async function openMedical(r){closeMedical();medicalPatient={...r};medical.hidden=false;mt.textContent=r.givenName+' '+r.familyName;mf.hidden=r.archived;resetEntry();await loadMedical();}
  async function loadMedical(){
@@ -55,8 +55,48 @@
   try{
    const kind=mf.elements.kind.value,entry={kind,eventDate:mf.elements.eventDate.value,body:mf.elements.body.value,corrects:kind==='correction'?mf.elements.corrects.value:null,details:readDetails()};
    const result=await req('/'+encodeURIComponent(current.id)+'/medical','POST',{revision:current.revision,entry});
-   if(medicalPatient!==current)return;current.revision=result.revision;resetEntry();medicalOffset=0;await loadMedical();await load();if(medicalPatient===current)ms.textContent='Dodano nowy wpis.';
+   if(medicalPatient!==current)return;current.revision=result.revision;clearHistory();resetEntry();medicalOffset=0;await loadMedical();await load();if(medicalPatient===current)ms.textContent='Dodano nowy wpis.';
   }catch(e){if(medicalPatient===current)ms.textContent=e.message+' — przy konflikcie otwórz kartotekę ponownie.';}finally{submit.disabled=false;}
  });
+ const historySelect=document.getElementById('medical-history-group'),historyStatus=document.getElementById('medical-history-status'),historyBody=document.getElementById('medical-history-body');
+ let historyTicket=0,historyGroups=[];
+ function clearHistory(){historyTicket++;historyGroups=[];historySelect.replaceChildren();historySelect.disabled=true;historyBody.replaceChildren();historyStatus.textContent='';}
+ function renderHistory(){
+  historyBody.replaceChildren();const group=historyGroups[Number(historySelect.value)];if(!group)return;
+  const points=group.points;el(historyBody,'p','Metoda: '+group.method+'; jednostka: '+group.unit);
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 640 200');svg.setAttribute('role','img');svg.setAttribute('aria-label','Wykres zapisanych wartości pomiaru; dane szczegółowe w tabeli');
+  const times=points.map(p=>Date.parse(p.date+'T00:00:00Z')),values=points.map(p=>Number(p.value));
+  if(times.every(Number.isFinite)&&values.every(Number.isFinite)&&points.length){
+   const lo=Math.min(...values),hi=Math.max(...values),start=Math.min(...times),end=Math.max(...times);
+   const coords=points.map((p,i)=>[start===end?320:40+560*(times[i]-start)/(end-start),hi===lo?95:170-150*(values[i]-lo)/(hi-lo)]);
+   function shape(tag,attrs){const n=document.createElementNS(svg.namespaceURI,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));svg.append(n);return n;}
+   shape('path',{d:'M40 20 V170 H600',fill:'none',stroke:'currentColor'});
+   shape('polyline',{points:coords.map(x=>x.join(',')).join(' '),fill:'none',stroke:'currentColor','stroke-width':1.5});
+   for(const [x,y] of coords)shape('circle',{cx:x,cy:y,r:3,fill:'currentColor'});
+   shape('text',{x:40,y:193,'font-size':11,fill:'currentColor'}).textContent=points[0].date;
+   shape('text',{x:600,y:193,'text-anchor':'end','font-size':11,fill:'currentColor'}).textContent=points[points.length-1].date;
+   shape('text',{x:35,y:20,'text-anchor':'end','font-size':10,fill:'currentColor'}).textContent=String(hi);
+   shape('text',{x:35,y:170,'text-anchor':'end','font-size':10,fill:'currentColor'}).textContent=String(lo);
+   historyBody.append(svg);
+  }
+  const table=el(historyBody,'table'),head=el(table,'thead'),header=el(head,'tr');
+  for(const name of ['Data','Wartość','Nr wpisu'])el(header,'th',name);
+  const rows=el(table,'tbody');
+  for(const point of points){const tr=el(rows,'tr');el(tr,'td',point.date);el(tr,'td',point.value+' '+group.unit);el(tr,'td',point.sequence);}
+ }
+ document.getElementById('medical-history-load').addEventListener('click',async()=>{
+  if(!medicalPatient)return;clearHistory();const current=medicalPatient,ticket=historyTicket;historyStatus.textContent='Wczytywanie…';
+  try{
+   const result=await req('/'+encodeURIComponent(current.id)+'/measurements');
+   if(ticket!==historyTicket||medicalPatient!==current)return;
+   if(!result.complete){historyStatus.textContent='Ponad 1000 wpisów — nie pokazujemy niepełnej historii.';return;}
+   historyGroups=result.groups;
+   for(const [i,g] of historyGroups.entries()){const o=el(historySelect,'option',[g.metric,g.bodyRegion,g.side,g.unit,g.method].filter(Boolean).join(' · '));o.value=String(i);}
+   historySelect.disabled=!historyGroups.length;historyStatus.textContent='Porównywalne grupy: '+historyGroups.length+'; wyłączone pomiary: '+result.excluded+'. Bez interpretacji klinicznej.';
+   renderHistory();
+  }catch(e){if(ticket===historyTicket&&medicalPatient===current)historyStatus.textContent='Nie można pobrać historii.';}
+ });
+ historySelect.addEventListener('change',renderHistory);
  load().catch(e=>status.textContent=e.message);
 })();

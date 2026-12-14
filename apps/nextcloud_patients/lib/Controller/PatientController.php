@@ -48,6 +48,14 @@ final class PatientController extends Controller{
  }
  /** @NoAdminRequired */
  #[NoAdminRequired]
+ public function measurementHistory(string $id):JSONResponse {
+  if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
+  if(!preg_match('/^[a-f0-9]{32}$/D',$id))return $this->reply(['error'=>'Invalid ID'],400);
+  $data=$this->store->measurementHistory($uid,$id);
+  return $data===null?$this->reply(['error'=>'Not found'],404):$this->reply($data);
+ }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
  public function medicalAppend(string $id,int $revision,array $entry):JSONResponse {
   if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
   if(!preg_match('/^[a-f0-9]{32}$/D',$id)||$revision<1||$revision>=2147483647)return $this->reply(['error'=>'Invalid revision or ID'],400);
