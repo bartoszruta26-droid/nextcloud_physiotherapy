@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<info>
+ <id>nextcloud_patients</id><name>Patients</name><summary>Basic private patient registry</summary>
+ <description>Prototype of an access-controlled demographic registry; not a full medical record.</description>
+ <version>0.1.0</version><licence>mit</licence><author>bartoszruta26-droid</author><namespace>NextcloudPatients</namespace><category>organization</category>
+ <repository type="git">https://github.com/bartoszruta26-droid/nextcloud_physiotherapy</repository>
+ <dependencies><php min-version="8.1"/><nextcloud min-version="27" max-version="35"/></dependencies>
+ <navigations><navigation><name>Patients</name><route>nextcloud_patients.page.index</route><icon>app.svg</icon><order>46</order></navigation></navigations>
+</info>

@@ -1,0 +1,9 @@
+<?php
+declare(strict_types=1);
+return ['routes'=>[
+ ['name'=>'page#index','url'=>'/','verb'=>'GET'],
+ ['name'=>'patient#index','url'=>'/api/v1/patients','verb'=>'GET'],
+ ['name'=>'patient#create','url'=>'/api/v1/patients','verb'=>'POST'],
+ ['name'=>'patient#update','url'=>'/api/v1/patients/{id}','verb'=>'PUT'],
+ ['name'=>'patient#archive','url'=>'/api/v1/patients/{id}/archive','verb'=>'POST'],
+]];

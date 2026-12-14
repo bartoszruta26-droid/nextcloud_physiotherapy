@@ -1,0 +1,34 @@
+<?php
+declare(strict_types=1);
+namespace OCA\NextcloudPatients\Service;
+use OCP\IDBConnection;
+use OCP\DB\QueryBuilder\IQueryBuilder;
+final class PatientStore {
+ public function __construct(private IDBConnection $db){}
+ private function audit(string $uid,string $action,?string $id=null):void{
+  $q=$this->db->getQueryBuilder();
+  $q->insert('physio_patient_audit')->values(['id'=>$q->createNamedParameter(bin2hex(random_bytes(16))),'actor'=>$q->createNamedParameter($uid),'record_id'=>$q->createNamedParameter($id),'action'=>$q->createNamedParameter($action),'occurred_at'=>$q->createNamedParameter(time(),IQueryBuilder::PARAM_INT)])->executeStatement();
+ }
+ public function list(string $uid,int $offset):array{
+  $q=$this->db->getQueryBuilder();
+  $q->select('id','payload','revision','archived','updated_at')->from('physio_patients')->where($q->expr()->eq('owner',$q->createNamedParameter($uid)))->orderBy('updated_at','DESC')->addOrderBy('id','ASC')->setFirstResult($offset)->setMaxResults(100);
+  $r=$q->executeQuery();$rows=[];
+  try{while($x=$r->fetchAssociative())$rows[]=array_merge(json_decode($x['payload'],true,512,JSON_THROW_ON_ERROR),['id'=>$x['id'],'revision'=>(int)$x['revision'],'archived'=>in_array($x['archived'],[true,1,'1','t'],true),'updatedAt'=>(int)$x['updated_at']]);}finally{$r->closeCursor();}
+  $this->audit($uid,'list');return $rows;
+ }
+ public function create(string $uid,array $data):string{
+  $id=bin2hex(random_bytes(16));$this->db->beginTransaction();
+  try{$q=$this->db->getQueryBuilder();$q->insert('physio_patients')->values(['id'=>$q->createNamedParameter($id),'owner'=>$q->createNamedParameter($uid),'payload'=>$q->createNamedParameter(json_encode($data,JSON_THROW_ON_ERROR)),'revision'=>$q->createNamedParameter(1,IQueryBuilder::PARAM_INT),'archived'=>$q->createNamedParameter(false,IQueryBuilder::PARAM_BOOL),'updated_at'=>$q->createNamedParameter(time(),IQueryBuilder::PARAM_INT)])->executeStatement();$this->audit($uid,'create',$id);$this->db->commit();return $id;}catch(\Throwable $e){$this->db->rollBack();throw $e;}
+ }
+ public function change(string $uid,string $id,int $revision,?array $data,bool $archive):bool{
+  $this->db->beginTransaction();
+  try{
+   $q=$this->db->getQueryBuilder();$q->update('physio_patients')->set('revision',$q->createNamedParameter($revision+1,IQueryBuilder::PARAM_INT))->set('updated_at',$q->createNamedParameter(time(),IQueryBuilder::PARAM_INT))->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)))->andWhere($q->expr()->eq('revision',$q->createNamedParameter($revision,IQueryBuilder::PARAM_INT)))->andWhere($q->expr()->eq('archived',$q->createNamedParameter(false,IQueryBuilder::PARAM_BOOL)));
+   if($archive)$q->set('archived',$q->createNamedParameter(true,IQueryBuilder::PARAM_BOOL));
+   else $q->set('payload',$q->createNamedParameter(json_encode($data,JSON_THROW_ON_ERROR)));
+   $ok=$q->executeStatement()===1;
+   if($ok)$this->audit($uid,$archive?'archive':'update',$id);
+   $this->db->commit();return $ok;
+  }catch(\Throwable $e){$this->db->rollBack();throw $e;}
+ }
+}

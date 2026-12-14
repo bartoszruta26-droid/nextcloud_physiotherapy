@@ -21,3 +21,15 @@ Projekt pozostaje MIT. Implementacje w tym repozytorium są własne; nie skopiow
 - https://github.com/bartoszruta26-droid/book-parserX — dokumenty i formaty.
 - https://github.com/bartoszruta26-droid/Magic_moodle_course_maker — struktury materiałów edukacyjnych.
 Nazwy repozytoriów potwierdzone na liście właściciela. Konkretne pliki i licencje jeszcze do audytu. Rejestr jest trwałą pamięcią projektową: dla każdej integracji dopisać URL, commit/tag, plik, licencję, funkcję i modyfikacje. Nie przenosić sekretów ani danych pacjentów.
+
+## Moduły Patients i DICOM Plus — źródła 0.5
+- https://github.com/nextcloud/health — prywatny dziennik zdrowia; model izolacji konta i wersjonowane API (README main, blob a1fea11c027a0fc38acce093c4da91799db8f3e0); nie przenosić kodu bez audytu, wersja v3 nie jest założeniem zgodności NC27.
+- https://docs.gnuhealth.org/his/features.html — model demografii i kartoteki; GPLv3+; tylko wzorzec, bez zależności wykonawczej.
+- https://github.com/ayselafsar/dicomviewer/tree/v1.2.5 — AGPLv3+, wydanie dla NC27, appinfo/info.xml blob 8cf15299741cea03626687e2ef358fb702217682; przyszły fork lub adapter, zachować prawa i odpowiadające źródła.
+- https://github.com/cornerstonejs/cornerstone3D — MIT, docelowy silnik 2D/3D; dobrać wersję i sprawdzić kodeki.
+- https://github.com/OHIF/Viewers — referencja funkcji DICOMweb, MPR, układów; audyt wersji i zależności.
+- https://github.com/cornerstonejs/dicomParser — parser DICOM Part 10; pin wersji i zachowanie LICENSE.
+- https://www.radiantviewer.com/dicom-viewer-manual/radiant_dicom_viewer_features.html — wyłącznie wymagania funkcjonalne, produkt zamknięty.
+- https://github.com/bartoszruta26-droid/biofeedback/blob/main/README.md (blob 76317cdf4100840eecaa5b79d108c173443643c2) — C++17/Qt5/Raspberry Pi, licencja nieokreślona wg README.
+- https://github.com/bartoszruta26-droid/mObywatel-2.0/blob/main/README.md (blob 622bf7ecd7308a5bd7f6c93388a565ae528c8bc9) — EUPL-1.2; nie przenosić bez oceny zgodności.
+Nowy kod własny MIT; brak bezpośrednio skopiowanego kodu GPL/AGPL/EUPL. Odrębne moduły i dokumentacja licencji przed ewentualnym forkiem.

@@ -1,0 +1,1 @@
+<main><h1>Patients</h1><p>Brak uprawnień do kartoteki. Skontaktuj się z administratorem.</p></main>

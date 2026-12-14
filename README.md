@@ -1,11 +1,11 @@
-# Nextcloud Physiotherapy – katalog ćwiczeń i konspektów
+# Nextcloud Physiotherapy Suite – trzy aplikacje Nextcloud
 
-**Wersja szkieletu: 0.4.0.** Natywna aplikacja Nextcloud, której celem jest tworzenie, porządkowanie, edytowanie i udostępnianie materiałów z gimnastyki, fitnessu, rehabilitacji ruchowej i edukacji zdrowotnej.
+**Wersja szkieletu: 0.5.0.** Natywna aplikacja Nextcloud, której celem jest tworzenie, porządkowanie, edytowanie i udostępnianie materiałów z gimnastyki, fitnessu, rehabilitacji ruchowej i edukacji zdrowotnej.
 
 ## 1. Zakres i granice
 - Biblioteka ćwiczeń, materiałów instruktażowych i konspektów zajęć.
 - Konspekt to uporządkowany zestaw ćwiczeń wraz z dawkowaniem, przerwami, kolejnością, instrukcją i czasem trwania; może być ogólny lub przekazany konkretnemu odbiorcy bez wpisywania jego danych do treści.
-- **Nie tworzymy dokumentacji medycznej pacjentów:** bez kartotek, rozpoznań, historii chorób, wyników badań, opisów wizyt, PESEL, recept, ocen stanu zdrowia ani dzienników wykonywania ćwiczeń powiązanych z pacjentem. Nazwa „pacjent” oznacza tryb odbiorcy materiałów, nie encję w bazie.
+- **W aplikacji Physiotherapy nie tworzymy dokumentacji medycznej pacjentów:** bez kartotek, rozpoznań, historii chorób, wyników badań, opisów wizyt, PESEL, recept, ocen stanu zdrowia ani dzienników wykonywania ćwiczeń powiązanych z pacjentem. Nazwa „pacjent” oznacza tryb odbiorcy materiałów, nie encję w bazie.
 - Brak automatycznej diagnozy, doboru terapii lub zastępowania konsultacji specjalisty. Materiały tworzy i zatwierdza człowiek.
 
 ## 2. Zgodność i instalacja
@@ -36,7 +36,7 @@ Jedna aplikacja Android, dwa tryby interfejsu oraz możliwość utworzenia dwóc
 - APK administratora i pacjenta mogą mieć wspólne komponenty, ale **uprawnienia są zawsze egzekwowane na serwerze**, a nie poprzez ukrycie przycisków.
 
 ## 6. Architektura danych
-Aktualnie: physio_exercises (id, właściciel, treść, czas aktualizacji) i physio_shares (ćwiczenie, odbiorca). Projektowane: physio_plans (właściciel, metadane), physio_plan_items (sekcja, kolejność, parametry), physio_plan_versions (migawki), physio_plan_links (hash tokenu, wersja, ważność, unieważnienie), physio_plan_shares (odbiorca i rola), physio_media (odnośniki do plików, uprawnienia). **Nie ma tabeli patients ani dokumentacji medycznej.** Dane logowania zarządza Nextcloud. Minimalizować logi i dane odbiorców; nie logować tokenów ani adresów linków; uwzględnić, że serwer/proxy może zapisywać adresy URL i wymaga konfiguracji.
+Aktualnie: physio_exercises (id, właściciel, treść, czas aktualizacji) i physio_shares (ćwiczenie, odbiorca). Projektowane: physio_plans (właściciel, metadane), physio_plan_items (sekcja, kolejność, parametry), physio_plan_versions (migawki), physio_plan_links (hash tokenu, wersja, ważność, unieważnienie), physio_plan_shares (odbiorca i rola), physio_media (odnośniki do plików, uprawnienia). **W aplikacji Physiotherapy nie ma tabeli patients ani dokumentacji medycznej.** Oddzielny moduł Patients ma własne tabele i uprawnienia. Dane logowania zarządza Nextcloud. Minimalizować logi i dane odbiorców; nie logować tokenów ani adresów linków; uwzględnić, że serwer/proxy może zapisywać adresy URL i wymaga konfiguracji.
 API webowe: /apps/nextcloud_physiotherapy/api/v1/exercises (GET/POST/PUT/DELETE), /shares (nadanie/cofnięcie). Planowane: /plans, /plans/{id}/versions, /plans/{id}/links, publiczny podgląd migawki, OCS API dla Androida i funkcja capabilities. Uprawnienia i walidacja w serwisach współdzielonych przez kontrolery; testy z co najmniej dwoma użytkownikami. Publiczne endpointy wyłącznie do odczytu.
 
 ## 7. Inspiracje i integracje
@@ -67,30 +67,28 @@ W 0.2.0: katalog WWW, CRUD, walidacja, podstawowe udostępnianie ćwiczeń użyt
 Zobacz [docs/UPSTREAM.md](docs/UPSTREAM.md). Kod własny MIT inspirowany funkcjami projektów, import na podstawie udokumentowanego formatu danych. Dane treningowe nie są automatycznym zaleceniem rehabilitacyjnym. Nie importujemy multimediów o niezweryfikowanych prawach. Pobrać wybraną wersję exercises.json ze strony wydań Free Exercise DB i wskazać lokalny plik w panelu importu. Do 100 zaznaczonych rekordów na operację; import nie deduplikuje jeszcze biblioteki globalnie.
 
 
-## 11. Pięć interfejsów, trzy warstwy danych (0.4.0)
-**Nextcloud 27.1.x (27.1.11), PHP 8.1+, kompatybilność nowszych wersji sprawdzana osobno.**
-Projekt nie używa Pythona: brak skryptów, zależności wykonawczych, testów i narzędzi budowania w tym języku. Stos: C++17/C, Kotlin, PHP, HTML/CSS/JavaScript, SQL, Bash, CMake/Gradle.
-- Plugin Nextcloud: PHP, OCP, istniejący katalog i prywatne konspekty.
-- Rdzeń Linux: C++17, nlohmann/json (MIT), SQLite C API (public domain); wspólny dla TUI, GUI i lokalnego WebUI przez CLI.
-- TUI: menu terminalowe i CLI, przeglądanie, wyszukiwanie i dodawanie ćwiczeń.
-- Linux GUI: GTK3 z C++, lista ćwiczeń i konspektów, wyszukiwanie, dodawanie.
-- Lokalne WebUI: PHP/HTML/CSS, odczyt przez lokalny CLI C++, tylko 127.0.0.1. Nie udostępniać serwera deweloperskiego w sieci.
-- Android: Kotlin, dwa warianty Gradle administrator/odbiorca, JSON i SQLite w RAM; docelowo Jetpack Compose.
-- Trwały JSON v1, pamięciowy SQLite :memory:, online Nextcloud. Zapis atomowy z blokadą między procesami; indeks odtwarzany. PHYSIO_DATA wskazuje plik (domyślnie ~/.local/share/nextcloud-physiotherapy/library.json; obsługuje XDG_DATA_HOME). Nie przechowywać sekretów w JSON. Synchronizacja per rekord z rewizją, konfliktami, kolejką offline i tombstone pozostaje do wdrożenia.
-- Nie tworzyć dokumentacji medycznej pacjenta.
 
-### Linux / Raspberry Pi (Debian, Ubuntu)
+## 11. Monorepo: trzy niezależne aplikacje (0.5.0)
+**Nextcloud 27.1.11 jest podstawowym celem testów; PHP 8.1+.** WebUI jest wyłącznie w Nextcloud; nie ma oddzielnego lokalnego serwera WWW. Bez Pythona.
+| App ID | Lokalizacja źródeł | Zakres |
+|---|---|---|
+| nextcloud_physiotherapy | appinfo, lib, templates, js, css, img w katalogu głównym | Biblioteka ćwiczeń i konspektów, publikacja tylko materiałów bez danych osobowych |
+| nextcloud_patients | apps/nextcloud_patients | Podstawowa kartoteka, kontakty, archiwizacja, audyt, niezależne uprawnienia |
+| nextcloud_dicomplus | apps/nextcloud_dicomplus | Rozszerzenie funkcjonalne DICOM Viewer, odczyt i narzędzia obrazowania |
+Każda aplikacja ma własny appinfo, namespace, routing i menu. Nie zastępuje ani nie modyfikuje zainstalowanych Health i dicomviewer. DICOM Viewer v1.2.5 dla NC27 pozostaje referencją AGPL; plan właściwej integracji/forka wymaga audytu licencji. RadiAnt jest wyłącznie wzorcem funkcjonalnym. GNU Health (GPLv3+) jest wzorcem organizacji danych, a nie zależnością.
+ 
+### Patients
+Podstawowa kartoteka: identyfikator wewnętrzny, imię i nazwisko, opcjonalna data urodzenia, telefon, e-mail, stan aktywny/archiwalny, rewizja, czas zmian. Domyślnie brak dostępu. Wyłącznie konta w grupie physio-clinicians oraz właściciel rekordu; administrator techniczny nie uzyskuje automatycznie dostępu przez aplikację. Nie jest to kompletna dokumentacja medyczna. Brak PESEL, rozpoznań, terapii, recept, zgód na leczenie czy integracji z publicznymi linkami. Wymaga oceny ochrony danych i testów bezpieczeństwa przed wprowadzeniem rzeczywistych danych. Dane online w bazie Nextcloud, brak eksportu/synchronizacji do klientów w MVP. Audyt operacji bez nazwisk i danych kontaktowych, także odczyt listy. 
+### DICOM Plus
+Osobne WebUI w Nextcloud, lokalne przetwarzanie pliku, bez wysyłania do zewnętrznych usług. Docelowo integracja Nextcloud Files, DICOMweb, serie, pomiary, okna, CINE, MPR, MIP, 3D i eksport. Nie zastępuje zwalidowanego stanowiska diagnostycznego. Nie implementować własnych kodeków obrazowych bez walidacji.
+### Klienci
+C++17/C, SQLite :memory:, JSON, GTK3, Bash, CMake; Kotlin Android admin/recipient. Lokalny JSON dotyczy katalogu ćwiczeń i konspektów, nie danych pacjentów i DICOM. WebUI nie jest osobnym klientem. 
 ```bash
-sudo apt install build-essential cmake pkg-config libsqlite3-dev nlohmann-json3-dev libgtk-3-dev php-cli
+sudo apt install build-essential cmake pkg-config libsqlite3-dev nlohmann-json3-dev libgtk-3-dev
 cmake -S . -B build
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ./build/physio-tui
 ./build/physio-gui
-bash scripts/webui.sh
 ```
-WebUI: http://127.0.0.1:8765. CLI: `./build/physio-tui list exercises`, `./build/physio-tui add "Nazwa" gymnastics`. GUI opcjonalne: `-DPHYSIO_GUI=OFF` dla instalacji bez grafiki.
- 
-### Status
-Rdzeń, lokalne TUI/CLI, GUI i WebUI mają własne implementacje. Android ma dwa warianty Gradle. Publiczne linki, pełna synchronizacja, role serwerowe oraz rzeczywista integracja NC27 nadal wymagają pracy i testów. 
-[Architektura](docs/ARCHITECTURE.md) · [Źródła](docs/UPSTREAM.md) · [Kontrakt JSON](shared/library.schema.json) · [Android](clients/android/README.md).
+Zobacz [szczegółowy backlog](docs/ROADMAP.md), [architekturę](docs/ARCHITECTURE.md), [rejestr źródeł](docs/UPSTREAM.md) i [testy](docs/TESTING.md). 
