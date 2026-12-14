@@ -20,7 +20,7 @@ static void add(GtkWidget*,gpointer p){
 int main(int argc,char** argv){
     if(!gtk_init_check(&argc,&argv)){std::cerr<<"No graphical display\n";return 1;}
     try{
-        Ui u{};auto win=gtk_window_new(GTK_WINDOW_TOPLEVEL);gtk_window_set_title(GTK_WINDOW(win),"Physiotherapy");gtk_window_set_default_size(GTK_WINDOW(win),760,500);
+        Ui u;auto win=gtk_window_new(GTK_WINDOW_TOPLEVEL);gtk_window_set_title(GTK_WINDOW(win),"Physiotherapy");gtk_window_set_default_size(GTK_WINDOW(win),760,500);
         auto box=gtk_box_new(GTK_ORIENTATION_VERTICAL,8);gtk_container_set_border_width(GTK_CONTAINER(box),12);gtk_container_add(GTK_CONTAINER(win),box);
         u.kind=gtk_combo_box_text_new();gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(u.kind),"Ćwiczenia");gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(u.kind),"Konspekty");gtk_combo_box_set_active(GTK_COMBO_BOX(u.kind),0);gtk_box_pack_start(GTK_BOX(box),u.kind,FALSE,FALSE,0);
         u.search=gtk_entry_new();gtk_entry_set_placeholder_text(GTK_ENTRY(u.search),"Szukaj");gtk_box_pack_start(GTK_BOX(box),u.search,FALSE,FALSE,0);
