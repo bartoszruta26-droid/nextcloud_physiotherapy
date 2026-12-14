@@ -8,6 +8,20 @@ assert.equal(nextFrame(2,3,true),0);
 assert.equal(interval(5),200);
 assert.throws(()=>interval(0));
 assert.throws(()=>interval(11));
+{
+ const states=[];
+ let scheduled=0,steps=0;
+ const cine=new Cine({
+  schedule(){scheduled++;return scheduled;},cancel(){},step(){steps++;return true;},
+  onState(active){states.push(active);if(active)cine.stop();},
+ });
+ cine.start(5);
+ assert.equal(cine.active,false);
+ assert.equal(cine.timer,null);
+ assert.equal(scheduled,0);
+ assert.equal(steps,0);
+ assert.deepEqual(states,[true,false]);
+}
 (async()=>{
  let pending=null,states=[],steps=0;
  const cine=new Cine({schedule:(fn,delay)=>{assert.equal(delay,200);pending=fn;return 1;},cancel:()=>{pending=null;},step:async()=>++steps<2,onState:v=>states.push(v)});
