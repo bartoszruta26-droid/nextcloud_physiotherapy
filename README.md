@@ -105,3 +105,5 @@ CLI: `physio-tui add-plan "Nazwa" ID_CWICZENIA ...`, `physio-tui rename plans ID
 DICOM Plus: indeksowanie lokalnych badań/serii wg UID, raport duplikatów i odrzuconych plików, wybór serii oraz porządkowanie techniczne wg InstanceNumber (bez gwarancji kolejności geometrycznej). Nie jest to jeszcze MPR ani pełne renderowanie diagnostyczne.
 
 Linux GUI (GTK3): tworzenie konspektów przez wybór ćwiczeń, powtórne dodawanie pozycji, usuwanie i zmiana kolejności przed zapisem. Zmiana nazwy i usuwanie zaznaczonych rekordów z potwierdzeniem. Dane wyłącznie w lokalnej bibliotece JSON; edycja zapisanych pozycji i dawkowania nadal planowana.
+
+DICOM Plus: techniczna kolejność przestrzenna zgodnych pojedynczych warstw na podstawie IOP/IPP, wspólnego układu odniesienia i zgodnej macierzy; sprawdzanie odstępów, przesunięcia w płaszczyźnie i powtórzonych położeń. Nie oznacza walidacji MPR ani gotowości diagnostycznej.

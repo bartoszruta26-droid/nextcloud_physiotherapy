@@ -46,10 +46,10 @@
  const selector=get('series');
  function selectGroup(){
   const g=groups[Number(selector.value)];files=g?g.items.map(i=>allFiles[i]):[];index=0;open();
-  get('series-note').textContent=g?(g.ordered?'Kolejność wg InstanceNumber, nie wg geometrii.':'Kolejność wyboru plików — niezweryfikowana geometria.'):'';
+  get('series-note').textContent=!g?'':g.sortMethod==='position'?'Porządek wg położenia warstw; odstępy '+(g.geometry.uniform?'zbliżone':'nieregularne')+', przesunięcie w płaszczyźnie '+(g.geometry.aligned?'małe':'wykryte')+'. Test techniczny — nie kwalifikuje do MPR.':g.sortMethod==='instance'?'Kolejność wg InstanceNumber — brak potwierdzenia geometrii.':'Kolejność wyboru plików — brak potwierdzenia geometrii.';
  }
  async function indexFiles(){
-  const ticket=++indexTicket;request++;clearImage();files=[];groups=[];selector.replaceChildren();get('series-note').textContent='';selector.disabled=true;
+  const ticket=++indexTicket;request++;clearImage();files=[];groups=[];selector.replaceChildren();get('series-note').textContent='';get('index-summary').textContent='';selector.disabled=true;
   const chosen=Array.from(input.files);
   if(chosen.length>100||chosen.some(f=>f.size>32*1024*1024)||chosen.reduce((n,f)=>n+f.size,0)>256*1024*1024){allFiles=[];setStatus('Limit: 100 plików, 32 MiB na plik i 256 MiB łącznie');return;}
   if(typeof dicomParser==='undefined'){allFiles=[];setStatus('Brak lokalnego parsera DICOM');return;}
