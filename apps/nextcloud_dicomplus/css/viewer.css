@@ -8,3 +8,16 @@
 .dv-controls input[type=number]{width:100px}.dv-layer{max-width:none;transform-origin:center}.dv-surface{touch-action:pan-y}
 
 .dv-surface{position:relative}.dv-orientation{position:absolute;z-index:2;color:#fff;background:rgba(0,0,0,.7);font-weight:bold;font-size:12px;padding:2px 4px;pointer-events:none}.dv-orientation:empty{display:none}.dv-orientation-left{left:4px;top:50%;transform:translateY(-50%)}.dv-orientation-right{right:4px;top:50%;transform:translateY(-50%)}.dv-orientation-top{top:4px;left:50%;transform:translateX(-50%)}.dv-orientation-bottom{bottom:4px;left:50%;transform:translateX(-50%)}
+
+/* Control layout only: keep canvas, layer transforms and surface sizes unchanged. */
+#dicom-app{box-sizing:border-box}
+#dicom-app .dv-controls label,#dicom-app .dv-panel-header label,#dicom-toolbar label{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#dicom-app .dv-controls input,#dicom-app .dv-controls select,#dicom-app .dv-panel-header select,#dicom-toolbar input,#dicom-toolbar select{max-width:100%;min-width:0;box-sizing:border-box}
+#dicom-app button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#dicom-app button:focus-visible,#dicom-app input:focus-visible,#dicom-app select:focus-visible,#dicom-app summary:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#dicom-app .dv-reference-note,#dicom-multi-summary,#dicom-multi-volume-status,#dicom-index-summary,#dicom-series-note{overflow-wrap:anywhere}
+@media(max-width:480px){
+ #dicom-app{padding:10px}
+ #dicom-app .dv-controls label,#dicom-toolbar label{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+ #dicom-app button{min-height:44px}
+}
