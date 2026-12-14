@@ -38,3 +38,5 @@ To nie jest test integracji z Nextcloud. Przed wydaniem sprawdzić w odizolowany
 - Patients: archiwizować syntetyczny rekord, odmówić zapisu wpisu, przywrócić bieżącą rewizją, potwierdzić zachowanie historii i możliwość dodania wpisu. Powtórzyć przywracanie ze starą rewizją (409), jako inne konto i poza grupą. Audyt: tylko własny rekord, 50 operacji na stronę, brak treści medycznej, odczyt audytu rejestrowany. Sprawdzić zamknięcie kartoteki w trakcie odczytu. To scenariusze odbioru integracyjnego, nie wykonane testy instancji.
 
 - Pomiary DICOM: syntetyczny obraz CT/MR o różnym rozstawie wierszy i kolumn, odległość 3-4-5, kąt prosty, punkt poza obrazem, zdegenerowany kąt, brak geometrii i inna modalność. Przeglądarkowo sprawdzić aktywację, zoom/pan, usuwanie i brak przeniesienia pomiaru na kolejną klatkę. Walidacja fantomu i kliniczna pozostaje otwarta.
+
+- ROI: prostokąt 30 × 40 mm (1200 mm²) i elipsa o tej samej obwiedni (300π mm²), odwrócone narożniki, zerowa szerokość, punkt poza obrazem, inna modalność. Interaktywnie potwierdzić nakładkę, zoom, zmianę warstwy i niezależność okien. Brak pomiaru intensywności i walidacji klinicznej.

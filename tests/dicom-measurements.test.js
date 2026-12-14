@@ -11,3 +11,11 @@ assert.equal(calculate({...view,geometry:{...view.geometry,spacing:[0,1]}},'dist
 let m=addPoint(null,'distance',[0,0]);m=addPoint(m,'distance',[1,1]);assert.equal(m.points.length,2);m=addPoint(m,'distance',[0.5,0.5]);assert.deepEqual(m.points,[[0.5,0.5]]);
 assert.equal(addPoint(m,'angle',[NaN,0]),null);
 console.log('DICOM technical measurement geometry tests OK');
+
+const roi=calculate(view,'rectangle',[[0.1,0.1],[0.4,0.3]]);near(roi.width,30);near(roi.height,40);near(roi.value,1200);assert.equal(roi.unit,'mm²');
+near(calculate(view,'ellipse',[[0.4,0.3],[0.1,0.1]]).value,300*Math.PI);
+assert.equal(calculate(view,'rectangle',[[0.1,0.1],[0.1,0.3]]),null);
+assert.equal(calculate(view,'ellipse',[[0,0],[1.1,1]]),null);
+assert.equal(calculate({...view,modality:'CR'},'rectangle',[[0,0],[1,1]]),null);
+let rect=addPoint(null,'rectangle',[0.1,0.1]);rect=addPoint(rect,'rectangle',[0.4,0.3]);assert.equal(rect.points.length,2);assert.equal(addPoint(rect,'rectangle',[0.5,0.5]).points.length,1);
+assert.equal(addPoint(rect,'ellipse',[0.5,0.5]).points.length,1);

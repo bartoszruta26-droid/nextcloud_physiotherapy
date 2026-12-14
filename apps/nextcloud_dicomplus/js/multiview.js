@@ -54,14 +54,20 @@
    p.measureNote.textContent='';
    if(!p.measurement||!p.displayed?.geometry||p.element.hidden)return;
    const g=p.displayed.geometry,m=p.measurement,points=m.points.map(([u,v])=>[u*g.cols,v*g.rows]);
-   if(points.length>1){
+   if(points.length===2&&['rectangle','ellipse'].includes(m.mode)){
+    const [a,b]=points,x=Math.min(a[0],b[0]),y=Math.min(a[1],b[1]),w=Math.abs(a[0]-b[0]),h=Math.abs(a[1]-b[1]);
+    const shape=document.createElementNS(NS,m.mode==='rectangle'?'rect':'ellipse');
+    const attrs=m.mode==='rectangle'?{x,y,width:w,height:h}:{cx:x+w/2,cy:y+h/2,rx:w/2,ry:h/2};
+    for(const [key,value] of Object.entries(attrs))shape.setAttribute(key,String(value));
+    shape.setAttribute('stroke','#ff91e0');shape.setAttribute('stroke-width','2');shape.setAttribute('vector-effect','non-scaling-stroke');shape.setAttribute('fill','none');p.overlay.append(shape);
+   }else if(points.length>1){
     const line=document.createElementNS(NS,'polyline');line.setAttribute('points',points.map(v=>v.join(',')).join(' '));line.setAttribute('stroke','#ff91e0');line.setAttribute('stroke-width','2');line.setAttribute('vector-effect','non-scaling-stroke');line.setAttribute('fill','none');p.overlay.append(line);
    }
    for(const [x,y] of points){
     const mark=document.createElementNS(NS,'path');mark.setAttribute('d','M '+(x-g.cols*0.008)+' '+y+' H '+(x+g.cols*0.008)+' M '+x+' '+(y-g.rows*0.008)+' V '+(y+g.rows*0.008));mark.setAttribute('stroke','#ff91e0');mark.setAttribute('stroke-width','2');mark.setAttribute('vector-effect','non-scaling-stroke');p.overlay.append(mark);
    }
-   const result=PhysioDicomMeasurements.calculate(p.displayed,m.mode,m.points),required=m.mode==='distance'?2:3;
-   p.measureNote.textContent=result?(m.mode==='distance'?'Odległość':'Kąt')+' wg geometrii: '+result.value.toFixed(2)+' '+result.unit+' (technicznie, nie klinicznie).':m.points.length<required?'Wskaż punkt '+(m.points.length+1)+' z '+required:'Nie można obliczyć pomiaru.';
+   const result=PhysioDicomMeasurements.calculate(p.displayed,m.mode,m.points),required=m.mode==='angle'?3:2;
+   p.measureNote.textContent=result?({distance:'Odległość',angle:'Kąt',rectangle:'Pole prostokąta ROI',ellipse:'Pole elipsy ROI'}[m.mode])+' wg geometrii: '+result.value.toFixed(2)+' '+result.unit+(result.width!==undefined?' · wymiary '+result.width.toFixed(2)+' × '+result.height.toFixed(2)+' mm':'')+' (technicznie, nie klinicznie).':m.points.length<required?'Wskaż punkt '+(m.points.length+1)+' z '+required:'Nie można obliczyć pomiaru.';
   }
   function measurePoint(p,event){
    const mode=get('measure-mode').value;
