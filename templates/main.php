@@ -50,7 +50,10 @@ script('nextcloud_physiotherapy','session-timer');
  <label>Odnośnik do materiału (tekst)<input name="mediaReference" maxlength="1000"></label>
  <div><button type="submit" class="primary">Zapisz</button><button type="reset">Wyczyść</button></div>
  </form></details>
- <p id="physio-catalogue-count" role="status"></p><button id="physio-catalogue-prev" type="button" disabled>Poprzednia</button><button id="physio-catalogue-next" type="button" disabled>Następna</button><section id="physio-list" aria-label="Ćwiczenia"></section>
+ <p id="physio-catalogue-count" role="status"></p><nav aria-label="Strony katalogu ćwiczeń">
+  <button id="physio-catalogue-prev" type="button" aria-controls="physio-list physio-catalogue-count" disabled>Poprzednia</button>
+  <button id="physio-catalogue-next" type="button" aria-controls="physio-list physio-catalogue-count" disabled>Następna</button>
+ </nav><section id="physio-list" aria-label="Ćwiczenia"></section>
  <details><summary>Import z Free Exercise DB (JSON)</summary><p>Wybierz lokalny plik JSON z danymi ćwiczeń. Zdjęcia nie są importowane; zweryfikuj instrukcje przed użyciem.</p>
  <input id="physio-import-file" type="file" accept=".json,application/json"><p id="physio-import-status" role="status"></p><label>Szukaj w imporcie <input id="physio-import-search" type="search"></label><p id="physio-import-count"></p><button id="physio-import-prev" type="button" disabled>Poprzednia</button><button id="physio-import-next" type="button" disabled>Następna</button><button id="physio-import-select-page" type="button">Zaznacz stronę</button><button id="physio-import-clear" type="button">Odznacz wszystko</button><div id="physio-import-preview"></div><button id="physio-import-save" type="button" disabled>Importuj zaznaczone</button></details>
  <section id="physio-plans"><h2>Konspekty prywatne</h2><p id="physio-plan-status" role="status"></p>
