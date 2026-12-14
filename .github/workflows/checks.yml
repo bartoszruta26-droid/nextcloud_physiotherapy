@@ -39,10 +39,11 @@ jobs:
       - uses: actions/checkout@v4
       - run: find js apps -name '*.js' -print0 | xargs -0 -n1 node --check
       - run: node tests/exercise-import.test.js
+      - run: node --test tests/grants-inbox.test.js
       - run: node tests/catalogue-filter.test.js
       - run: node tests/grant-qr.test.js
-      - run: node tests/plan-text.test.js
       - run: node tests/plan-player.test.js
+      - run: node tests/plan-text.test.js
       - run: node --test tests/plan-editor-keyboard.test.js tests/patient-list-empty.test.js tests/patient-revision-conflict.test.js
       - run: node tests/session-timer.test.js
       - run: node tests/dicom-preview.test.js
