@@ -45,7 +45,13 @@
    }
   });
  }
- async function refreshCatalogue(){catalogue=(await req(exercises)).filter(x=>x.editable);chooser.replaceChildren();for(const x of catalogue){const o=el(chooser,'option',x.title);o.value=x.id;}}
+ async function refreshCatalogue(){
+  catalogue=(await req(exercises)).filter(x=>x.editable);
+  const selected=chooser.value;
+  chooser.replaceChildren();
+  for(const x of catalogue){const o=el(chooser,'option',x.title);o.value=x.id;}
+  if(catalogue.some(x=>x.id===selected))chooser.value=selected;
+ }
  function reset(){form.reset();form.elements.id.value='';draft=[];revision=0;renderDraft();}
  button(document.getElementById('physio-plan-actions'),'Odśwież katalog',refreshCatalogue);
  button(document.getElementById('physio-plan-actions'),'Dodaj ćwiczenie',()=>{const x=catalogue.find(x=>x.id===chooser.value);if(!x)return;if(draft.length>=100)throw new Error('Limit 100 ćwiczeń');draft.push({exerciseId:x.id,title:x.title,section:'Część główna',notes:'',...Object.fromEntries(Object.keys(fields).map(k=>[k,x[k]??0]))});renderDraft();});
