@@ -6,6 +6,23 @@
 - Trzy archiwa z tego samego SHA kodu, wytworzone przez `scripts/package-nextcloud.sh` albo pobrane jako zweryfikowane artefakty CI. Nie przyjmować obcych archiwów.
 - Do testów sterowania skryptem wystarczą Bash, tar i PHP CLI; nie potrzeba działającego Dockera.
 
+## Odbiór artefaktu CI przed próbą instalacji
+
+Wybierz udany przebieg „Nextcloud package candidates” dla interesującego Cię pełnego SHA. Pobierz z niego jeden zestaw `nextcloud-candidates-<SHA>`, nie składaj go z różnych przebiegów. Rozpakuj zewnętrzny artefakt CI do osobnego katalogu (poniżej `./dist`); nie rozpakowuj składowych archiwów aplikacji. Uruchom z katalogu repozytorium i wpisz pełny SHA odczytany niezależnie ze strony przebiegu:
+
+```bash
+expected_sha='WPISZ_PELNY_SHA_PRZEBIEGU'
+(
+  set -e
+  [[ "$expected_sha" =~ ^[0-9a-f]{40}$ ]]
+  cd ./dist
+  test "$(cat SOURCE_SHA)" = "$expected_sha"
+  sha256sum --strict -c SHA256SUMS
+)
+```
+
+Dopiero po sukcesie wszystkich kontroli porównaj listę `SHA256SUMS` z oczekiwanym kompletem: `nextcloud_physiotherapy.tar.gz`, `nextcloud_patients.tar.gz` i `nextcloud_dicomplus.tar.gz`. Potem sprawdź każdy plik przez `scripts/verify-nextcloud-package.sh ARCHIVE APP_ID` i odczytaj `BUILD_INFO.txt` dla wersji aplikacji. Błąd SHA lub sumy oznacza zatrzymanie odbioru i ponowne pobranie z właściwego przebiegu. Zgodne sumy sprawdzają integralność względem załączonej listy, nie zastępują zaufania do źródła i nie potwierdzają instalacji.
+
 ## Procedura
 ```bash
 bash tests/smoke-nextcloud-install.test.sh
