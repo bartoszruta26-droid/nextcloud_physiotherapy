@@ -91,3 +91,36 @@ test('a fresh attempt for the same offset owns the result even if it fails',asyn
  assert.equal(p.prev.disabled,true);
  assert.equal(p.next.disabled,true);
 });
+
+{
+const historyStart=source.indexOf(" document.getElementById('medical-history-load').addEventListener");
+const historyEnd=source.indexOf("\n historySelect.addEventListener",historyStart);
+assert.ok(historyStart>=0&&historyEnd>historyStart,'missing history loader');
+function historyFixture(response){
+ let click,renders=0,requests=0;
+ const historyStatus={textContent:''},historySelect={disabled:true,children:[]};
+ const context={document:{getElementById(){return {addEventListener(_,fn){click=fn;}};}},historyStatus,historySelect,
+  clearHistory(){historySelect.children=[];historySelect.disabled=true;},
+  req:async()=>{requests++;return response;},
+  renderHistory(){renders++;},
+  el(parent){const o={};parent.children.push(o);return o;}};
+ vm.runInNewContext('let medicalPatient={id:"synthetic"},historyTicket=0,historyGroups=[];\n'+source.slice(historyStart,historyEnd),context);
+ return {click:()=>click(),historyStatus,historySelect,renders:()=>renders,requests:()=>requests};
+}
+const incompleteMessage='Historia niekompletna — nie pokazujemy częściowych wyników.';
+const failureMessage='Nie można pobrać historii.';
+for(const [name,response,message] of [
+ ['limit reached',{complete:false,groups:[],excluded:0},incompleteMessage],
+ ['incomplete with partial groups',{complete:false,groups:[{metric:'Synthetic'}],excluded:0},incompleteMessage],
+ ['missing completion flag',{groups:[],excluded:0},failureMessage],
+ ['nonboolean completion',{complete:1,groups:[],excluded:0},failureMessage],
+ ['invalid group collection',{complete:true,groups:{},excluded:0},failureMessage],
+ ['string excluded count',{complete:true,groups:[],excluded:'0'},failureMessage],
+ ['negative excluded count',{complete:true,groups:[],excluded:-1},failureMessage],
+ ['null response',null,failureMessage],
+])test('history response: '+name,async()=>{
+ const h=historyFixture(response);await h.click();assert.equal(h.historyStatus.textContent,message);assert.equal(h.historySelect.disabled,true);assert.equal(h.historySelect.children.length,0);assert.equal(h.renders(),0);assert.equal(h.requests(),1);
+});
+test('history response: valid empty result',async()=>{const h=historyFixture({complete:true,groups:[],excluded:0});await h.click();assert.equal(h.renders(),1);assert.equal(h.historySelect.disabled,true);assert.equal(h.historyStatus.textContent,'Porównywalne grupy: 0; wyłączone wpisy: 0. Bez interpretacji klinicznej.');});
+test('history response: valid synthetic group',async()=>{const h=historyFixture({complete:true,groups:[{metric:'Synthetic',unit:'deg',method:'Fixture'}],excluded:1});await h.click();assert.equal(h.renders(),1);assert.equal(h.historySelect.disabled,false);assert.equal(h.historySelect.children.length,1);assert.equal(h.historyStatus.textContent,'Porównywalne grupy: 1; wyłączone wpisy: 1. Bez interpretacji klinicznej.');});
+}
