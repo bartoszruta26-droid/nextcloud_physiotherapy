@@ -91,3 +91,18 @@ nodeTest('last dense step seekable',()=>{const p=new Player([{seconds:1},{second
 nodeTest('input snapshot independent',()=>{const steps=[{seconds:1},{seconds:2}];const p=new Player(steps,()=>0);delete steps[1];assert.equal(p.seek(1),true);assert.equal(p.remaining,2000);});
 nodeTest('queue rejects sparse plan',()=>assert.throws(()=>queue({items:[{title:'A'},, {title:'B'}]}),/Brak nazwy ćwiczenia/));
 }
+
+{
+const textTest=require('node:test');
+const fields=['section','instructions','precautions','notes'];
+for(const field of fields)textTest('omit non-string '+field,()=>{
+ const item={title:'Synthetic',[field]:{description:'not text'}};
+ assert.equal(queue({items:[item]})[0][field],'');
+});
+textTest('omit numeric notes',()=>assert.equal(queue({items:[{title:'Synthetic',notes:42}]})[0].notes,''));
+textTest('omit array precautions',()=>assert.equal(queue({items:[{title:'Synthetic',precautions:['one','two']}]})[0].precautions,''));
+textTest('omit boolean instructions',()=>assert.equal(queue({items:[{title:'Synthetic',instructions:true}]})[0].instructions,''));
+textTest('missing descriptions remain empty',()=>{const q=queue({items:[{title:'Synthetic'}]})[0];assert.deepEqual(fields.map(k=>q[k]),['','','','']);});
+textTest('preserve valid multilingual text',()=>{const q=queue({items:[{title:'Synthetic',section:'Rozgrzewka',instructions:'A\nB',precautions:'Uwaga',notes:'Zażółć'}]})[0];assert.deepEqual(fields.map(k=>q[k]),['Rozgrzewka','A\nB','Uwaga','Zażółć']);});
+textTest('preserve dose and input snapshot',()=>{const item=Object.freeze({title:'Synthetic',sets:2,repetitions:5,durationSeconds:7,restSeconds:3,notes:'Fixture'});const q=queue({items:[item]});assert.deepEqual(q.map(x=>[x.kind,x.seconds]),[['exercise',7],['rest',3],['exercise',7]]);assert.equal(q[2].notes,'Fixture');assert.equal(q[0].repetitions,5);assert.equal(item.notes,'Fixture');});
+}

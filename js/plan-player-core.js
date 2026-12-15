@@ -8,7 +8,8 @@
   for(const [itemIndex,item] of plan.items.entries()){
    if(!item||typeof item.title!=='string'||!item.title.trim())throw Error('Brak nazwy ćwiczenia');
    const sets=number(item.sets??0,100)||1,reps=number(item.repetitions??0,1000),seconds=number(item.durationSeconds??0,86400),rest=number(item.restSeconds??0,3600);
-   const detail={title:item.title,section:String(item.section??''),instructions:String(item.instructions??''),precautions:String(item.precautions??''),notes:String(item.notes??''),repetitions:reps,sets};
+   const text=value=>typeof value==='string'?value:'';
+   const detail={title:item.title,section:text(item.section),instructions:text(item.instructions),precautions:text(item.precautions),notes:text(item.notes),repetitions:reps,sets};
    for(let s=1;s<=sets;s++){
     result.push({...detail,kind:'exercise',set:s,seconds});
     if(rest&&(s<sets||itemIndex<plan.items.length-1))result.push({kind:'rest',title:'Odpoczynek',seconds:rest,set:s,sets});
