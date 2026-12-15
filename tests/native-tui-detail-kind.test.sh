@@ -92,3 +92,17 @@ if grep -Fq 'ID rekordu (bez cudzysłowów)' "$tmp/empty-menu"; then
     exit 1
 fi
 echo 'An invalid kind and empty collection return cleanly to the interactive menu.'
+
+# A missing ID in a nonempty collection fails only that request. A second
+# choice can open a different kind with the same fixture ID.
+printf '7\nplans\nfixture-missing\n7\nexercises\nfixture-shared\n0\n' |
+    "$tmp/tui" > "$tmp/retry-menu" 2> "$tmp/retry-calls"
+printf 'QUERY plans\nQUERY plans\nNie znaleziono rekordu\nQUERY exercises\nQUERY exercises\n' |
+    cmp - "$tmp/retry-calls"
+grep -Fq 'fixture-shared | Fikcyjny konspekt' "$tmp/retry-menu"
+grep -Fq 'ID rekordu (bez cudzysłowów): Fikcyjne ćwiczenie' "$tmp/retry-menu"
+if grep -Fq 'ID rekordu (bez cudzysłowów): Fikcyjny konspekt' "$tmp/retry-menu"; then
+    echo 'The missing ID opened a different record' >&2
+    exit 1
+fi
+echo 'The interactive menu recovers from an unknown record ID.'
