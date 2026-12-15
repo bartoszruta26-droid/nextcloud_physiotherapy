@@ -2,11 +2,12 @@
 (function(root){
  'use strict';
  const geometry=typeof module==='object'&&module.exports?require('./reference-lines.js'):root.PhysioDicomReference;
+ const validPoint=p=>Array.isArray(p)&&p.length===2&&Array.from(p).every(v=>Number.isFinite(v)&&v>=0&&v<=1);
  function calculate(view,mode,points){
   if(!view||!['CT','MR'].includes(view.modality)||!Array.isArray(points)||!['distance','angle','rectangle','ellipse'].includes(mode))return null;
   const count=mode==='angle'?3:2;
-  if(points.length!==count)return null;
-  const world=points.map(p=>Array.isArray(p)&&p.length===2?geometry.imagePoint(view,p[0],p[1]):null);
+  if(points.length!==count||!Array.from(points).every(validPoint))return null;
+  const world=points.map(p=>geometry.imagePoint(view,p[0],p[1]));
   if(world.some(p=>!p))return null;
   const diff=(a,b)=>a.map((v,i)=>v-b[i]);
   if(mode==='distance'){const value=Math.hypot(...diff(world[1],world[0]));return Number.isFinite(value)?{value,unit:'mm'}:null;}
@@ -26,9 +27,9 @@
   return Number.isFinite(value)?{value,unit:'°'}:null;
  }
  function addPoint(previous,mode,p){
-  if(!['distance','angle','rectangle','ellipse'].includes(mode)||!Array.isArray(p)||p.length!==2||p.some(v=>!Number.isFinite(v)||v<0||v>1))return null;
+  if(!['distance','angle','rectangle','ellipse'].includes(mode)||!validPoint(p))return null;
   const count=mode==='angle'?3:2;
-  const points=previous?.mode===mode&&previous.points.length<count?previous.points:[];
+  const points=previous?.mode===mode&&Array.isArray(previous.points)&&previous.points.length<count&&Array.from(previous.points).every(validPoint)?previous.points:[];
   return {mode,points:[...points,p.slice()]};
  }
  const api={calculate,addPoint};if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioDicomMeasurements=api;
