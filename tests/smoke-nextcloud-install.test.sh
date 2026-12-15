@@ -41,7 +41,13 @@ case "$1" in
    shift 7
    case "$1" in
     status) if [[ "${MOCK_MODE:-}" == wrong-version ]]; then echo '{"installed":true,"versionstring":"27.1.10"}'; else echo '{"installed":true,"versionstring":"27.1.11"}'; fi;;
-    app:list) echo '{"enabled":{"nextcloud_physiotherapy":"0.6.0","nextcloud_patients":"0.3.0","nextcloud_dicomplus":"0.1.0"}}';;
+    app:list)
+     checks=$(grep -c ' app:list ' "$MOCK_LOG")
+     if [[ "${MOCK_MODE:-}" == missing-enabled ]] || [[ "${MOCK_MODE:-}" == missing-reenabled && "$checks" == 2 ]]; then
+      echo '{"enabled":{"nextcloud_physiotherapy":"0.6.0","nextcloud_patients":"0.3.0"},"disabled":{"nextcloud_dicomplus":"0.1.0"}}'
+     else
+      echo '{"enabled":{"nextcloud_physiotherapy":"0.6.0","nextcloud_patients":"0.3.0","nextcloud_dicomplus":"0.1.0"}}'
+     fi;;
     app:enable) [[ "${MOCK_MODE:-}" != fail-enable ]];;
     maintenance:install|config:system:set|app:disable) :;;
     *) exit 91;;
@@ -68,6 +74,19 @@ for mode in wrong-version fail-enable; do
  grep -Fxq 'rm -fv synthetic-container' "$MOCK_LOG"
  if grep -Fq 'PASS:' "$tmp/output"; then exit 1; fi
 done
+for mode in missing-enabled missing-reenabled; do
+ if run "$mode"; then echo "Inactive app accepted: $mode" >&2; exit 1; fi
+ grep -Fq 'Not enabled: nextcloud_dicomplus' "$tmp/output"
+ grep -Fxq 'rm -fv synthetic-container' "$MOCK_LOG"
+ if grep -Fq 'PASS:' "$tmp/output"; then exit 1; fi
+ if [[ "$mode" == missing-enabled ]]; then
+  [[ $(grep -c ' app:list ' "$MOCK_LOG") == 1 ]]
+  if grep -q ' app:disable ' "$MOCK_LOG"; then exit 1; fi
+ else
+  [[ $(grep -c ' app:list ' "$MOCK_LOG") == 2 ]]
+  [[ $(grep -c ' app:disable ' "$MOCK_LOG") == 3 ]]
+ fi
+done
 if run missing; then echo 'Missing image accepted' >&2; exit 1; fi
 if grep -q '^run ' "$MOCK_LOG"; then echo 'Container started with missing image' >&2; exit 1; fi
-echo 'Smoke script control flow: success, wrong version, failed enable, missing image OK (mock only)'
+echo 'Smoke script control flow: success, wrong version, failed enable, inactive app before/after re-enable, missing image OK (mock only)'
