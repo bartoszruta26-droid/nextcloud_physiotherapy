@@ -35,3 +35,25 @@ echo "Measurement history tests OK\n";
  $check(H::summarize([$make('a','2024-01-01',1,'1e2')])['excluded']===1,'reject exponent notation');
  $check(H::summarize([$make('a','2024-01-01',1,'0'),$make('b','2024-01-02',2,'0')])['groups'][0]['summary']['sampleSd']===0.0,'constant synthetic values');
  echo "Additional synthetic history regressions OK\n";
+
+$fixture=['id'=>'fixture','kind'=>'measurement','eventDate'=>'2024-02-29','sequence'=>1,'details'=>['metric'=>'Example','unit'=>'deg','method'=>'Synthetic','value'=>'2']];
+$badCases=[
+ ['missing id',array_diff_key($fixture,['id'=>true])],
+ ['array id',array_replace($fixture,['id'=>[]])],
+ ['missing date',array_diff_key($fixture,['eventDate'=>true])],
+ ['invalid calendar date',array_replace($fixture,['eventDate'=>'2023-02-29'])],
+ ['noninteger sequence',array_replace($fixture,['sequence'=>'2'])],
+ ['negative sequence',array_replace($fixture,['sequence'=>-1])],
+ ['invalid optional field',array_replace($fixture,['details'=>$fixture['details']+['side'=>[]]])],
+ ['malformed UTF-8 label',array_replace($fixture,['details'=>array_replace($fixture['details'],['metric'=>"\xFF"])])],
+];
+$passed=0;
+foreach($badCases as [$name,$bad]){
+ try{$r=H::summarize([$bad]);$ok=$r['complete']&&$r['excluded']===1&&$r['groups']===[];}catch(Throwable $error){$ok=false;}
+ echo ($ok?'PASS ':'FAIL ').$name."\n";if($ok)$passed++;
+}
+foreach(['valid leap date'=>[$fixture], 'valid record amid invalid'=>[$badCases[3][1],$fixture]] as $name=>$rows){
+ $r=H::summarize($rows);$ok=$r['complete']&&count($r['groups'])===1&&$r['groups'][0]['points'][0]['date']==='2024-02-29'&&$r['excluded']===count($rows)-1;
+ echo ($ok?'PASS ':'FAIL ').$name."\n";if($ok)$passed++;
+}
+echo "$passed/10 history regressions\n";if($passed!==10)exit(1);
