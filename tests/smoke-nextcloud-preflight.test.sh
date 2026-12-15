@@ -38,3 +38,11 @@ if bash "$script" "$packages" > "$tmp/failure" 2>&1; then exit 1; fi
 grep -Fq 'Mismatched application ID' "$tmp/failure"
 if grep -Fq 'PASS:' "$tmp/failure"; then exit 1; fi
 echo 'Preflight handles a package directory with spaces and Polish text; invalid third package still stops before creation (mock only).'
+
+: > "$MOCK_LOG"
+status=0
+bash "$script" "" > "$tmp/empty" 2>&1 || status=$?
+[[ "$status" == 2 ]]
+[[ ! -s "$MOCK_LOG" ]]
+grep -Fxq 'Usage: bash scripts/smoke-nextcloud-install.sh PACKAGE_DIR [LOCAL_IMAGE [EXPECTED_VERSION]]' "$tmp/empty"
+echo 'Empty package directory rejected before Docker calls.'
