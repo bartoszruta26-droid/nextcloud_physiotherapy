@@ -18,10 +18,16 @@ int main(int argc,char** argv){
     if(argc==2&&(std::string(argv[1])=="--help"||std::string(argv[1])=="-h")){
         std::cout<<"Usage: physio-tui [list exercises|plans [term] | show exercises|plans id | add title category | add-plan title exercise-id ... | rename kind id title | remove kind id --confirm]\n";return 0;
     }
+    const std::string cmd=argc>1?argv[1]:"";
+    // Reject malformed invocations before opening the local library.
+    if(argc>1&&!((cmd=="show"&&argc==4)||(cmd=="list"&&(argc==3||argc==4))||
+        (cmd=="add"&&argc==4)||(cmd=="add-plan"&&argc>=4)||(cmd=="rename"&&argc==5)||
+        (cmd=="remove"&&argc==5&&std::string(argv[4])=="--confirm"))){
+        std::cerr<<"Usage: physio-tui [list exercises|plans [term] | show exercises|plans id | add title category | add-plan title exercise-id ... | rename kind id title | remove kind id --confirm]\n";return 2;
+    }
     try{
         physio::Library lib;
         if(argc>1){
-            std::string cmd=argv[1];
             if(cmd=="show"&&argc==4){std::cout<<record_details(lib,argv[2],argv[3]).dump(2)<<'\n';return 0;}
             if(cmd=="list"&&(argc==3||argc==4)){std::cout<<lib.query(argv[2],argc==4?argv[3]:"").dump()<<'\n';return 0;}
             if(cmd=="add"&&argc==4){std::cout<<lib.add(argv[2],argv[3]).dump()<<'\n';return 0;}

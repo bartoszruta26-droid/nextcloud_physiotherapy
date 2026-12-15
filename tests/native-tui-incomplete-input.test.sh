@@ -107,3 +107,22 @@ if PHYSIO_TEST_FAIL_OPEN=1 "$tmp/tui" list exercises > "$tmp/open-failure" 2>&1;
 fi
 grep -Fq 'unexpected library open' "$tmp/open-failure"
 echo 'Help remains available without opening the local library.'
+
+# Syntax errors must be reported before a recording library could be opened.
+check_usage(){
+    local rc=0
+    PHYSIO_TEST_FAIL_OPEN=1 "$tmp/tui" "$@" > "$tmp/invalid-cli" 2>&1 || rc=$?
+    [[ "$rc" == 2 ]]
+    grep -Fq 'Usage: physio-tui' "$tmp/invalid-cli"
+    if grep -Fq 'unexpected library open' "$tmp/invalid-cli"; then exit 1; fi
+}
+check_usage unknown
+check_usage list
+check_usage show exercises
+check_usage add title
+check_usage add-plan title
+check_usage rename plans fixture
+check_usage remove plans fixture
+check_usage remove plans fixture --confirm-extra
+check_usage --help extra
+echo 'Nine malformed CLI invocations do not open local data.'
