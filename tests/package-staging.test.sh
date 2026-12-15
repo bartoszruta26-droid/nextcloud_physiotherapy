@@ -84,3 +84,16 @@ for mode in extra empty; do
  (cd -- "$out" && sha256sum -c "$tmp/original.sha256")
 done
 echo 'Invalid output arguments leave all candidates unchanged.'
+
+# A successful rebuild must publish all three updated archive contents.
+bash "$repo/scripts/package-nextcloud.sh" "$out"
+for app in nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus; do
+ bash "$repo/scripts/verify-nextcloud-package.sh" "$out/$app.tar.gz" "$app"
+ [[ "$(tar -xOzf "$out/$app.tar.gz" "$app/LICENSE")" == 'changed root fixture' ]]
+done
+(cd -- "$out" && sha256sum ./*.tar.gz > "$tmp/rebuilt.sha256" && sha256sum -c "$tmp/rebuilt.sha256")
+if cmp -s "$tmp/original.sha256" "$tmp/rebuilt.sha256"; then
+ echo 'Rebuilt candidate hashes unexpectedly unchanged' >&2
+ exit 1
+fi
+echo 'Successful rebuild publishes all three verified updated archives.'
