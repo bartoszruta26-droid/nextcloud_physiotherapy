@@ -1,6 +1,6 @@
 # Nextcloud Physiotherapy Suite – trzy aplikacje Nextcloud
 
-**Wersja szkieletu: 0.5.0.** Natywna aplikacja Nextcloud, której celem jest tworzenie, porządkowanie, edytowanie i udostępnianie materiałów z gimnastyki, fitnessu, rehabilitacji ruchowej i edukacji zdrowotnej.
+**Wersja aplikacji Physiotherapy:** zobacz pole `version` w [manifeście aplikacji](appinfo/info.xml). Natywna aplikacja Nextcloud, której celem jest tworzenie, porządkowanie, edytowanie i udostępnianie materiałów z gimnastyki, fitnessu, rehabilitacji ruchowej i edukacji zdrowotnej.
 
 ## 1. Zakres i granice
 - Biblioteka ćwiczeń, materiałów instruktażowych i konspektów zajęć.
@@ -11,6 +11,8 @@
 ## 2. Zgodność i instalacja
 - Wymagany cel podstawowy: **Nextcloud Server 27.1.11**. Następne wersje główne 28–35 są celem macierzy kompatybilności, nie deklaracją zaliczonych testów. Każda kolejna wersja wymaga ponownego testu i aktualizacji metadanych.
 - PHP od 8.1, publiczne interfejsy OCP, migracje AppFramework, brak zależności od prywatnych klas OC na serwerze.
+- Wersje pozostałych aplikacji mają własne numery w manifestach: [Patients](apps/nextcloud_patients/appinfo/info.xml) i [DICOM Plus](apps/nextcloud_dicomplus/appinfo/info.xml). Nie stosuj numeru jednej aplikacji do wszystkich trzech.
+- Zakres `min-version`–`max-version` w sekcji `dependencies` manifestu to deklaracja zgodności na użytek Nextcloud, a nie wynik testów. Skrócona próba na atrapach sprawdza przebieg aktywacji; nie potwierdza działania na żadnej rzeczywistej wersji serwera. Dla każdej testowanej wersji osobno zapisz wersję serwera i PHP, pełny SHA kodu oraz wynik [izolowanej próby instalacji](docs/NEXTCLOUD-INSTALL-SMOKE.md). Zobacz także [dokumentację metadanych Nextcloud](https://docs.nextcloud.com/server/stable/developer_manual/app_development/info.html).
 - Bazy danych: SQLite, MariaDB/MySQL, PostgreSQL – do testów integracyjnych.
 - Instalacja: katalog aplikacji musi nazywać się nextcloud_physiotherapy; umieścić w dozwolonym katalogu apps lub custom_apps, następnie z katalogu Nextcloud uruchomić `sudo -u www-data php occ app:enable nextcloud_physiotherapy`.
 - Nextcloud 27 utracił standardowe wsparcie bezpieczeństwa. Testy można wykonywać lokalnie; przed publicznym udostępnianiem należy przejść na wspierany serwer.
