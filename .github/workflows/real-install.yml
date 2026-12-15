@@ -1,0 +1,61 @@
+name: Nextcloud real installation smoke
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main, feature/physiotherapy-mvp]
+    paths:
+      - '.github/workflows/real-install.yml'
+      - 'scripts/smoke-nextcloud-install.sh'
+      - 'scripts/package-nextcloud.sh'
+      - 'scripts/verify-nextcloud-package.sh'
+      - 'appinfo/**'
+      - 'apps/**/appinfo/**'
+      - 'lib/Migration/**'
+      - 'apps/**/lib/Migration/**'
+permissions:
+  contents: read
+jobs:
+  nc27:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXTCLOUD_IMAGE: docker.io/library/nextcloud:27.1.11-apache
+      NEXTCLOUD_VERSION: '27.1.11'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build candidates from the checked-out commit
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/nc-install-packages"
+          bash scripts/package-nextcloud.sh "$out"
+          git rev-parse HEAD > "$out/SOURCE_SHA"
+          cd "$out"
+          sha256sum ./*.tar.gz > SHA256SUMS
+          sha256sum --strict -c SHA256SUMS
+      - name: Obtain official exact-version image for this disposable runner
+        run: |
+          set -euo pipefail
+          docker pull "$NEXTCLOUD_IMAGE"
+          docker image inspect --format '{{.Id}} {{json .RepoDigests}}' "$NEXTCLOUD_IMAGE"
+          docker run --rm --pull=never --network none --entrypoint php "$NEXTCLOUD_IMAGE" -v
+      - name: Install and activate all three apps without network or host mounts
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/nc-install-packages"
+          test "$(cat "$out/SOURCE_SHA")" = "$(git rev-parse HEAD)"
+          (cd "$out" && sha256sum --strict -c SHA256SUMS)
+          bash scripts/smoke-nextcloud-install.sh "$out" "$NEXTCLOUD_IMAGE" "$NEXTCLOUD_VERSION"
+      - name: Record installation scope
+        run: |
+          {
+            echo 'Real disposable Nextcloud SQLite CLI installation and activation passed.'
+            echo 'Not a production deployment, HTTP/API test, or clinical validation.'
+            git rev-parse HEAD
+            docker image inspect --format '{{.Id}} {{json .RepoDigests}}' "$NEXTCLOUD_IMAGE"
+            cat "$RUNNER_TEMP/nc-install-packages/SHA256SUMS"
+          } >> "$GITHUB_STEP_SUMMARY"
