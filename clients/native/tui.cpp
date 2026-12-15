@@ -3,6 +3,11 @@
 #include <sstream>
 #include <algorithm>
 #include <stdexcept>
+static bool read_input_line(std::string& line){
+    if (!std::getline(std::cin,line)) return false;
+    if (!line.empty() && line.back()=='\r') line.pop_back();
+    return true;
+}
 static physio::Json record_details(physio::Library& lib,const std::string& kind,const std::string& id){
     const auto rows=lib.query(kind);
     const auto it=std::find_if(rows.begin(),rows.end(),[&](const auto& row){return row.at("id")==id;});
@@ -24,24 +29,23 @@ int main(int argc,char** argv){
         }
         for(std::string cmd;;){
             std::cout<<"\n1. Ćwiczenia  2. Konspekty  3. Szukaj ćwiczeń  4. Dodaj  5. Utwórz konspekt  6. Szukaj konspektów  7. Szczegóły rekordu  0. Wyjście\n> ";
-            if(!std::getline(std::cin,cmd))break;
-            if(!cmd.empty()&&cmd.back()=='\r')cmd.pop_back();
+            if(!read_input_line(cmd))break;
             if(cmd=="0")break;
             try{
                 if(cmd=="7"){
-                    std::string kind,id;std::cout<<"Rodzaj (exercises/plans): ";if(!std::getline(std::cin,kind))break;
+                    std::string kind,id;std::cout<<"Rodzaj (exercises/plans): ";if(!read_input_line(kind))break;
                     if(kind!="exercises"&&kind!="plans")throw std::invalid_argument("Nieznany rodzaj rekordu");
                     const auto candidates=lib.query(kind);
                     if(candidates.empty()){std::cout<<"Brak rekordów tego rodzaju.\n";continue;}
                     for(const auto& row:candidates)std::cout<<row.at("id").get<std::string>()<<" | "<<row.at("title").get<std::string>()<<'\n';
-                    std::cout<<"ID rekordu (bez cudzysłowów): ";if(!std::getline(std::cin,id))break;
+                    std::cout<<"ID rekordu (bez cudzysłowów): ";if(!read_input_line(id))break;
                     std::cout<<record_details(lib,kind,id).dump(2)<<'\n';continue;
                 }
-                if(cmd=="4"){std::string title,cat;std::cout<<"Nazwa: ";if(!std::getline(std::cin,title))break;std::cout<<"Kategoria (gymnastics/fitness/rehabilitation): ";if(!std::getline(std::cin,cat))break;lib.add(title,cat);continue;}
+                if(cmd=="4"){std::string title,cat;std::cout<<"Nazwa: ";if(!read_input_line(title))break;std::cout<<"Kategoria (gymnastics/fitness/rehabilitation): ";if(!read_input_line(cat))break;lib.add(title,cat);continue;}
                 if(cmd=="5"){
                     for(const auto& row:lib.query())std::cout<<row["id"].get<std::string>()<<" | "<<row["title"].get<std::string>()<<'\n';
-                    std::string title,line;std::cout<<"Nazwa konspektu: ";if(!std::getline(std::cin,title))break;
-                    std::cout<<"Identyfikatory ćwiczeń w kolejności (oddziel spacjami): ";if(!std::getline(std::cin,line))break;
+                    std::string title,line;std::cout<<"Nazwa konspektu: ";if(!read_input_line(title))break;
+                    std::cout<<"Identyfikatory ćwiczeń w kolejności (oddziel spacjami): ";if(!read_input_line(line))break;
                     std::istringstream input(line);std::vector<std::string> ids;std::string eid;while(input>>eid)ids.push_back(eid);
                     std::cout<<lib.add_plan(title,ids).dump(2)<<'\n';continue;
                 }
@@ -49,7 +53,7 @@ int main(int argc,char** argv){
                     std::cerr<<"Nieznana opcja. Wybierz numer z menu.\n";
                     continue;
                 }
-                std::string term;if(cmd=="3"||cmd=="6"){std::cout<<(cmd=="6"?"Szukaj konspektów: ":"Szukaj ćwiczeń: ");if(!std::getline(std::cin,term))break;}
+                std::string term;if(cmd=="3"||cmd=="6"){std::cout<<(cmd=="6"?"Szukaj konspektów: ":"Szukaj ćwiczeń: ");if(!read_input_line(term))break;}
                 const auto rows=lib.query(cmd=="2"||cmd=="6"?"plans":"exercises",term);
                 if(rows.empty())std::cout<<"Brak wyników.\n";
                 for(const auto& row:rows)std::cout<<row["title"].get<std::string>()<<" | "<<row.value("category","")<<" | "<<row["id"].get<std::string>()<<'\n';
