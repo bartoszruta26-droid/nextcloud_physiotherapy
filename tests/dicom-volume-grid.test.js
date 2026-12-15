@@ -43,3 +43,18 @@ test('inversion mismatch leaves state unchanged',()=>{const b=new Builder(spec);
 test('incomplete volume remains rejected',()=>{const b=new Builder(spec);b.append(0,image([1,2]));assert.throws(()=>b.finish());});
 test('ordinary accepted layers retain extrema',()=>{const b=new Builder(spec);b.append(0,image([-1,1]));b.append(1,image([2,4]));b.append(2,image([0,5]));const v=b.finish();assert.equal(v.center,2);assert.equal(v.width,7);});
 }
+
+{
+const test=require('node:test');
+const validEntries=()=>[e(0,30),e(1,32),e(2,34)];
+for(const [field,broken] of [['position',[10,,32]],['spacing',[,1]],['orientation',[1,0,,0,1,0]]]){
+ test('reject incomplete '+field,()=>assert.throws(()=>specification([e(0,30),e(1,32,{[field]:broken}),e(2,34)]),/prawidłowej geometrii/));
+}
+test('reject sparse first entry',()=>assert.throws(()=>specification([,e(1,32),e(2,34)]),/prawidłowej geometrii/));
+test('reject sparse middle entry',()=>assert.throws(()=>specification([e(0,30),,e(2,34)]),/prawidłowej geometrii/));
+test('reject sparse last entry',()=>assert.throws(()=>specification([e(0,30),e(1,32),,]),/prawidłowej geometrii/));
+test('reject explicit undefined',()=>assert.throws(()=>specification([e(0,30),undefined,e(2,34)]),/prawidłowej geometrii/));
+test('reject null entry',()=>assert.throws(()=>specification([e(0,30),null,e(2,34)]),/prawidłowej geometrii/));
+test('dense geometry keeps original indices',()=>assert.deepEqual(specification(validEntries()).indices,[0,1,2]));
+test('dense geometry keeps spacing',()=>assert.equal(specification(validEntries()).dz,2));
+}
