@@ -26,7 +26,9 @@ struct Json {
 struct Library {
     Library() { if (std::getenv("PHYSIO_TEST_FAIL_OPEN")) throw std::runtime_error("unexpected library open"); }
     Json query(const std::string& kind = "exercises", const std::string& term = "") {
-        std::cerr << "QUERY " << kind << " | " << term << "\n"; return {};
+        std::cerr << "QUERY " << kind << " | " << term << "\n";
+        if (term == "fixture-read-failure") throw std::runtime_error("Fikcyjny błąd odczytu");
+        return {};
     }
     Json add(const std::string& title, const std::string& category) {
         std::cout<<"WRITE "<<title<<" "<<category<<"\n"; return {};
@@ -130,3 +132,19 @@ check_usage show unknown fixture
 check_usage rename unknown fixture "Fikcyjny tytuł"
 check_usage remove unknown fixture --confirm
 echo 'Thirteen malformed CLI invocations do not open local data.'
+
+# Runtime failure is distinct from an empty result and does not strand menu mode.
+printf '6\nfixture-read-failure\n3\nDruga fikcyjna fraza\n0\n' |
+    "$tmp/tui" > "$tmp/runtime-recovery" 2> "$tmp/runtime-recovery-errors"
+grep -Fxq 'Fikcyjny błąd odczytu' "$tmp/runtime-recovery-errors"
+grep -Fxq 'QUERY plans | fixture-read-failure' "$tmp/runtime-recovery-errors"
+grep -Fxq 'QUERY exercises | Druga fikcyjna fraza' "$tmp/runtime-recovery-errors"
+test "$(grep -c '^QUERY ' "$tmp/runtime-recovery-errors")" = 2
+test "$(grep -Fc 'Brak wyników.' "$tmp/runtime-recovery")" = 1
+
+rc=0
+"$tmp/tui" list plans fixture-read-failure > "$tmp/runtime-cli" 2> "$tmp/runtime-cli-errors" || rc=$?
+test "$rc" = 1
+test ! -s "$tmp/runtime-cli"
+grep -Fxq 'Fikcyjny błąd odczytu' "$tmp/runtime-cli-errors"
+echo 'Menu recovers after a simulated query failure; CLI reports failure without an empty result.'
