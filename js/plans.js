@@ -46,7 +46,9 @@
   });
  }
  async function refreshCatalogue(){
-  catalogue=(await req(exercises)).filter(x=>x.editable);
+  const received=await req(exercises);
+  if(!Array.isArray(received)||Array.from(received).some(x=>!x||typeof x!=='object'||Array.isArray(x)||typeof x.id!=='string'||typeof x.title!=='string'||typeof x.editable!=='boolean'))throw Error('Nieprawidłowa odpowiedź katalogu ćwiczeń');
+  catalogue=received.filter(x=>x.editable);
   const selected=chooser.value;
   chooser.replaceChildren();
   for(const x of catalogue){const o=el(chooser,'option',x.title);o.value=x.id;}
