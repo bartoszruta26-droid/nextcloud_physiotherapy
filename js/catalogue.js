@@ -50,9 +50,9 @@
  }
  async function refresh(){const ticket=++refreshTicket;let received;try{received=await request();}catch(e){if(ticket===refreshTicket)throw e;return;}if(ticket!==refreshTicket)return;rows=received;const old=region.value;region.replaceChildren();const all=add(region,'option','Wszystkie');all.value='';for(const value of PhysioCatalogueFilter.regions(rows)){const o=add(region,'option',value);o.value=value;}const oldKey=PhysioCatalogueFilter.normalize(old);const retained=[...region.options].find(o=>PhysioCatalogueFilter.normalize(o.value)===oldKey);if(retained)region.value=retained.value;render();notify('Liczba ćwiczeń: '+rows.length);}
  form.addEventListener('submit',async e=>{
-  e.preventDefault();const submit=form.querySelector('button[type=submit]');submit.disabled=true;
+  e.preventDefault();const submit=form.querySelector('button[type=submit]');if(submit.disabled)return;submit.disabled=true;
   try{const exercise=Object.fromEntries(new FormData(form));const id=exercise.id;delete exercise.id;for(const key of numeric) exercise[key]=Number(exercise[key]);
-  await request(id?'/'+encodeURIComponent(id):'',id?'PUT':'POST',{exercise});form.reset();form.elements.id.value='';await refresh();}
+  await request(id?'/'+encodeURIComponent(id):'',id?'PUT':'POST',{exercise});form.reset();form.elements.id.value='';try{await refresh();}catch{notify('Zapisano ćwiczenie, ale nie udało się odświeżyć katalogu.');}}
   catch(e){notify(e.message);}finally{submit.disabled=false;}
  });
  form.addEventListener('reset',()=>{form.elements.id.value='';});
