@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# Exercise shell control flow only. Never invoke a real Docker daemon.
+set -euo pipefail
+root="$(cd -- "$(dirname -- "$0")/.." && pwd)"
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+mkdir -p "$tmp/bin" "$tmp/packages" "$tmp/tree"
+apps=(nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus)
+for app in "${apps[@]}"; do
+ d="$tmp/tree/$app"
+ mkdir -p "$d/appinfo" "$d/lib/AppInfo" "$d/templates"
+ printf '<info><id>%s</id></info>\n' "$app" > "$d/appinfo/info.xml"
+ touch "$d/appinfo/routes.php" "$d/lib/AppInfo/Application.php" "$d/templates/main.php" "$d/LICENSE"
+ if [[ "$app" == nextcloud_dicomplus ]]; then
+  mkdir -p "$d/js/vendor"
+  touch "$d/js/vendor/dicomParser.min.js" "$d/js/vendor/dicom-parser.LICENSE"
+ fi
+ tar -C "$tmp/tree" -czf "$tmp/packages/$app.tar.gz" "$app"
+done
+cat > "$tmp/bin/docker" <<'MOCK'
+#!/usr/bin/env bash
+set -euo pipefail
+printf '%s\n' "$*" >> "$MOCK_LOG"
+case "$1" in
+ image) [[ "${MOCK_MODE:-}" != missing ]];;
+ run)
+  [[ " $* " == *' --network none '* && " $* " == *' --pull=never '* ]]
+  [[ " $* " != *' --privileged '* && " $* " != *' --volume '* && " $* " != *' --publish '* ]]
+  echo synthetic-container;;
+ rm) [[ "$*" == 'rm -fv synthetic-container' ]];;
+ cp) [[ "$3" == synthetic-container:/tmp/* ]];;
+ exec)
+  shift
+  if [[ "$1" == -i ]]; then
+   shift; [[ "$1" == synthetic-container ]]; shift
+   # Only execute the JSON verification PHP expression, never shell commands.
+   [[ "$1" == php && "$2" == -r ]]; exec "$@"
+  elif [[ "$1" == -u ]]; then
+   [[ "$2" == www-data && "$3" == -w && "$4" == /var/www/html && "$5" == synthetic-container && "$6" == php && "$7" == occ ]]
+   shift 7
+   case "$1" in
+    status) if [[ "${MOCK_MODE:-}" == wrong-version ]]; then echo '{"installed":true,"versionstring":"27.1.10"}'; else echo '{"installed":true,"versionstring":"27.1.11"}'; fi;;
+    app:list) echo '{"enabled":{"nextcloud_physiotherapy":"0.6.0","nextcloud_patients":"0.3.0","nextcloud_dicomplus":"0.1.0"}}';;
+    app:enable) [[ "${MOCK_MODE:-}" != fail-enable ]];;
+    maintenance:install|config:system:set|app:disable) :;;
+    *) exit 91;;
+   esac
+  else
+   [[ "$1" == synthetic-container ]]; shift
+   case "$1" in php) echo fixture-password;; sh) :;; *) exit 92;; esac
+  fi;;
+ *) exit 93;;
+esac
+MOCK
+chmod +x "$tmp/bin/docker"
+export PATH="$tmp/bin:$PATH" MOCK_LOG="$tmp/commands"
+script="$root/scripts/smoke-nextcloud-install.sh"
+bash -n "$script"
+run(){ : > "$MOCK_LOG"; MOCK_MODE="$1" bash "$script" "$tmp/packages" > "$tmp/output" 2>&1; }
+run success
+grep -Fq 'PASS: fresh SQLite installation' "$tmp/output"
+[[ $(grep -c ' app:enable ' "$MOCK_LOG") == 6 ]]
+[[ $(grep -c ' app:disable ' "$MOCK_LOG") == 3 ]]
+grep -Fxq 'rm -fv synthetic-container' "$MOCK_LOG"
+for mode in wrong-version fail-enable; do
+ if run "$mode"; then echo "Unexpected success: $mode" >&2; exit 1; fi
+ grep -Fxq 'rm -fv synthetic-container' "$MOCK_LOG"
+ if grep -Fq 'PASS:' "$tmp/output"; then exit 1; fi
+done
+if run missing; then echo 'Missing image accepted' >&2; exit 1; fi
+if grep -q '^run ' "$MOCK_LOG"; then echo 'Container started with missing image' >&2; exit 1; fi
+echo 'Smoke script control flow: success, wrong version, failed enable, missing image OK (mock only)'
