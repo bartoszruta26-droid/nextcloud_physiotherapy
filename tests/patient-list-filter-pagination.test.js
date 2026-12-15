@@ -92,3 +92,16 @@ test('late error after switching patient ignored',async()=>{const h=fixture();h.
 test('reopened same patient still ignores stale error',async()=>{const h=fixture();h.open('a');const p=h.loadMedical();h.close();h.open('a');const q=h.loadMedical();h.pending[1].resolve([]);await q;h.pending[0].reject(Error('obsolete'));await p;assert.equal(h.renders(),1);});
 test('current error remains visible to caller',async()=>{const h=fixture();h.open('a');const p=h.loadMedical();h.pending[0].reject(Error('current failure'));await assert.rejects(p,/current failure/);assert.equal(h.renders(),0);});
 }
+
+{
+const patientSource=readFileSync(path.join(__dirname,'../apps/nextcloud_patients/js/patients.js'),'utf8');
+const helper=patientSource.match(/^ function searchKey\(value\)\{[^\n]+\}$/m)?.[0];
+assert.ok(helper,'missing name search helper');
+const searchKey=vm.runInNewContext(helper+'\nsearchKey');
+const cases=[
+ ['Łukasz','lukasz'],['Żółć','zolc'],['ŚWIĘTOŃ','swieton'],['  Anna\tKowalska  ','anna kowalska'],
+ ['Dąbrowski','dabrowski'],['Jo\u0301zef','jozef'],['Ćwik','cwik'],['Agnieszka','agnieszka'],
+ ['Nowak\u00a0Kowalski','nowak kowalski'],['','']
+];
+for(const [name,expected] of cases)test('name search normalization '+JSON.stringify(name),()=>assert.equal(searchKey(name),expected));
+}
