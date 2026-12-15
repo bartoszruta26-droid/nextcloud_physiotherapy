@@ -28,7 +28,9 @@
   if(!medicalPatient)return;
   const id=medicalPatient.id,ticket=++medicalTicket;medicalRows=[];ml.replaceChildren();ms.textContent='Wczytywanie…';
   mp.disabled=mn.disabled=true;
-  const entries=await req('/'+encodeURIComponent(id)+'/medical?offset='+medicalOffset);
+  let entries;
+  try{entries=await req('/'+encodeURIComponent(id)+'/medical?offset='+medicalOffset);}
+  catch(e){if(ticket===medicalTicket&&medicalPatient?.id===id)throw e;return;}
   if(ticket!==medicalTicket||medicalPatient?.id!==id)return;
   medicalRows=entries;renderMedical();
   mp.disabled=medicalOffset===0;mn.disabled=entries.length<50;
