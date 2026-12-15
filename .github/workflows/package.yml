@@ -6,6 +6,9 @@ on:
   push:
     branches: [feature/physiotherapy-mvp, main]
     paths: ['appinfo/**','lib/**','templates/**','js/**','css/**','img/**','apps/**','scripts/**','.github/workflows/package.yml','LICENSE']
+concurrency:
+  group: package-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
