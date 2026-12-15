@@ -8,7 +8,7 @@
 (function(root){
  'use strict';
  function statistics(image,mode,points){
-  if(!['rectangle','ellipse'].includes(mode)||!Array.isArray(points)||points.length!==2||points.some(p=>!Array.isArray(p)||p.length!==2||p.some(v=>!Number.isFinite(v)||v<0||v>1)))return null;
+  if(!['rectangle','ellipse'].includes(mode)||!Array.isArray(points)||points.length!==2||Array.from(points).some(p=>!Array.isArray(p)||p.length!==2||Array.from(p).some(v=>!Number.isFinite(v)||v<0||v>1)))return null;
   const {rows,cols,values}=image??{};
   if(!Number.isInteger(rows)||!Number.isInteger(cols)||rows<1||cols<1||rows*cols>4194304||!(values instanceof Float64Array)||values.length!==rows*cols)return null;
   const [a,b]=points;
