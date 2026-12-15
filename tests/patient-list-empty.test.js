@@ -43,3 +43,22 @@ test('normalization matches canonically equivalent Polish names and repeated spa
  assert.deepEqual(render(rows,query).map(n=>n.children[0].text),['Łukasz Żółć']);
  assert.deepEqual(render(rows,'Lukasz').map(n=>n.tag),['p']);
 });
+
+{
+// Synthetic fixtures, UI filtering only; no real records.
+const rows=Object.freeze([{givenName:'Próba',familyName:'Gamma',archived:false},{givenName:'Demo',familyName:'Alfa',archived:true},{givenName:'Próba',familyName:'Beta',archived:false}].map(Object.freeze));
+const names=list=>list.filter(n=>n.tag==='article').map(n=>n.children[0].text);
+const cases=[
+ ['active filter excludes archived',()=>assert.deepEqual(names(render(rows,'','active')),['Próba Gamma','Próba Beta'])],
+ ['all filter preserves server order',()=>assert.deepEqual(names(render(rows)),['Próba Gamma','Demo Alfa','Próba Beta'])],
+ ['search by family-name substring',()=>assert.deepEqual(names(render(rows,'amm')),['Próba Gamma'])],
+ ['search spanning both name fields',()=>assert.deepEqual(names(render(rows,'ba Be')),['Próba Beta'])],
+ ['blank whitespace does not narrow results',()=>assert.deepEqual(names(render(rows,' \t\n ')),names(render(rows)))],
+ ['status and text filters intersect',()=>assert.deepEqual(names(render(rows,'Alfa','active')),[])],
+ ['archived status text is accurate',()=>assert.equal(render(rows,'Alfa','archived')[0].children[1].text,'Archiwalny')],
+ ['active status text is accurate',()=>assert.equal(render(rows,'Gamma','active')[0].children[1].text,'Aktywny')],
+ ['duplicate display names are not collapsed',()=>assert.deepEqual(names(render([rows[0],{...rows[0],id:'fixture-2'}])),['Próba Gamma','Próba Gamma'])],
+ ['name punctuation is not treated as a regular expression',()=>assert.deepEqual(names(render([{givenName:'Test',familyName:'A.B',archived:false}],'A.B')),['Test A.B'])],
+];
+for(const [name,check] of cases)test(name,check);
+}
