@@ -71,3 +71,15 @@ PHYSIO_REAL_DB_TEST=1 bash scripts/smoke-nextcloud-install.sh ./dist nextcloud:2
 ```
 
 Wymagany jest dokładny znacznik `PASS disposable full database lifecycle`, końcowe `PASS: fresh SQLite installation` i kod wyjścia 0. Sam status zielonego CI bez potwierdzenia wykonania operacji nie wystarcza. Przed odbiorem produkcyjnym oddzielnie zweryfikować HTTP/API, uprawnienia kont, aktualizację istniejących instancji, działanie UI i dostępność. Starsze wydania serwera testujemy wyłącznie w izolacji; pozytywny wynik nie oznacza wsparcia bezpieczeństwa przez producenta.
+
+## Potwierdzona macierz 27–29
+
+Przebieg [49532613690](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49532613690) zakończył się sukcesem we wszystkich trzech zadaniach. Każde wykonało 28 asercji oraz końcowy znacznik pełnego cyklu bazy.
+
+| Nextcloud | PHP CLI | Asercje |
+|---|---|---|
+| 27.1.11 | 8.2.22 | 28/28 |
+| 28.0.14 | 8.2.27 | 28/28 |
+| 29.0.16 | 8.2.29 | 28/28 |
+
+Niezależny przebieg [49532621356](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49532621356) potwierdził 38/38 asercji na 27.1.11, w tym odrzucanie nieaktualnych rewizji, niedopuszczalnych zmian archiwum oraz ponownego cofnięcia nieistniejącego udostępnienia. Wyniki dotyczą konkretnych commitów przebiegów, nie wszystkich przyszłych zmian. Zgodność wersji 30–35 wymaga odrębnego potwierdzenia. Nadal nie potwierdzono HTTP/API, aktualizacji istniejących wdrożeń ani przydatności klinicznej.
