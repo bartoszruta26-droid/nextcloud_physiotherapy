@@ -4,7 +4,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 const test=require('node:test');
 const src=fs.readFileSync(path.join(__dirname,'../apps/nextcloud_patients/js/patients.js'),'utf8');
-const start=src.indexOf(' function render(){'), end=src.indexOf('\n async function load()',start);
+const start=src.indexOf(' function searchKey('), end=src.indexOf('\n async function load()',start);
 assert.ok(start>=0&&end>start,'missing catalogue render implementation');
 function render(rows,term='',state='all',pageLoaded=true){
  const list={children:[],replaceChildren(){this.children=[];}};
@@ -35,4 +35,11 @@ test('a status filter still shows the matching fixture rows as before',()=>{
 
 test('while no page has been confirmed, do not claim that it is empty',()=>{
  assert.deepEqual(render([],'','all',false),[]);
+});
+
+test('normalization matches canonically equivalent Polish names and repeated spaces',()=>{
+ const rows=[{givenName:'Łukasz',familyName:'Żółć',archived:false}];
+ const query='  ŁUKASZ   ŻÓŁĆ  '.normalize('NFD');
+ assert.deepEqual(render(rows,query).map(n=>n.children[0].text),['Łukasz Żółć']);
+ assert.deepEqual(render(rows,'Lukasz').map(n=>n.tag),['p']);
 });
