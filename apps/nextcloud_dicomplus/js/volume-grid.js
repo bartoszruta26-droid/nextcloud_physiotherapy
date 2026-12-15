@@ -10,12 +10,12 @@
  const unit=a=>a.map(v=>v/norm(a));
  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
  const near=(a,b,t)=>a.length===b.length&&a.every((v,i)=>Math.abs(v-b[i])<=t);
- const vector=(v,n)=>Array.isArray(v)&&v.length===n&&v.every(x=>Number.isFinite(x)&&Math.abs(x)<=1e7);
+ const vector=(v,n)=>Array.isArray(v)&&v.length===n&&Array.from(v).every(x=>Number.isFinite(x)&&Math.abs(x)<=1e7);
  function valid(g){
   return g&&vector(g.orientation,6)&&vector(g.position,3)&&vector(g.spacing,2)&&g.spacing.every(v=>v>0)&&Number.isInteger(g.rows)&&g.rows>0&&Number.isInteger(g.cols)&&g.cols>0&&typeof g.frame==='string'&&g.frame&&Math.abs(norm(g.orientation.slice(0,3))-1)<1e-5&&Math.abs(norm(g.orientation.slice(3))-1)<1e-5&&Math.abs(dot(g.orientation.slice(0,3),g.orientation.slice(3)))<1e-5;
  }
  function specification(entries){
-  if(!Array.isArray(entries)||entries.length<3||entries.length>100||entries.some(e=>!valid(e.geometry)))throw Error('Wymagane 3–100 warstw o prawidłowej geometrii');
+  if(!Array.isArray(entries)||entries.length<3||entries.length>100||Array.from(entries).some(e=>!e||!valid(e.geometry)))throw Error('Wymagane 3–100 warstw o prawidłowej geometrii');
   const first=entries[0],g=first.geometry;
   if(!['CT','MR'].includes(first.modality)||!first.study||!first.series)throw Error('Wymagana pojedyncza seria CT lub MR');
   if(new Set(entries.map(e=>e.fileIndex)).size!==entries.length||new Set(entries.map(e=>e.sop)).size!==entries.length)throw Error('Powtórzone obrazy');
