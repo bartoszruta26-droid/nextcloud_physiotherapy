@@ -175,3 +175,17 @@ for(const [name,opts,expected] of [
  ['natural order unaffected',{search:'cwiczenie'},['b','a']],
 ])test(name,()=>assert.deepEqual(ids(opts),expected));
 }
+
+{
+const sortIds=(a,b)=>filterRows([{id:'a',title:'A',updatedAt:a},{id:'b',title:'B',updatedAt:b}],{sort:'recent'}).map(x=>x.id);
+test('infinite timestamp ranks as unknown',()=>assert.deepEqual(sortIds(Infinity,2),['b','a']));
+test('string infinity ranks as unknown',()=>assert.deepEqual(sortIds('Infinity',2),['b','a']));
+test('negative timestamp ranks as unknown',()=>assert.deepEqual(sortIds(0,-1),['a','b']));
+test('boolean timestamp ranks as unknown',()=>assert.deepEqual(sortIds(0,true),['a','b']));
+test('array timestamp ranks as unknown',()=>assert.deepEqual(sortIds(0,[100]),['a','b']));
+test('invalid string ranks as unknown',()=>assert.deepEqual(sortIds('bad',2),['b','a']));
+test('numeric timestamp string preserved',()=>assert.deepEqual(sortIds(1,'3'),['b','a']));
+test('equal timestamps retain natural order',()=>assert.deepEqual(sortIds(2,2),['a','b']));
+test('missing timestamp ranks after known',()=>assert.deepEqual(sortIds(undefined,2),['b','a']));
+test('title sort independent from timestamp',()=>assert.deepEqual(filterRows([{id:'a',title:'A',updatedAt:1},{id:'b',title:'B',updatedAt:100}],{sort:'title'}).map(x=>x.id),['a','b']));
+}
