@@ -29,7 +29,7 @@ final class PlanShareStore {
   return ['items'=>array_slice($rows,0,50),'hasMore'=>count($rows)>50];
  }
  public function outgoing(string $uid,string $planId):array {
-  $q=$this->db->getQueryBuilder();$q->select('id','recipient','revision','expires_at')->from('physio_plan_grants')->where($q->expr()->eq('owner',$q->createNamedParameter($uid)))->andWhere($q->expr()->eq('plan_id',$q->createNamedParameter($planId)))->orderBy('expires_at','DESC')->setMaxResults(100);
+  $q=$this->db->getQueryBuilder();$q->select('id','recipient','revision','expires_at')->from('physio_plan_grants')->where($q->expr()->eq('owner',$q->createNamedParameter($uid)))->andWhere($q->expr()->eq('plan_id',$q->createNamedParameter($planId)))->orderBy('expires_at','DESC')->addOrderBy('id','ASC')->setMaxResults(100);
   $r=$q->executeQuery();$rows=[];try{while($x=$r->fetch(\PDO::FETCH_ASSOC))$rows[]=['id'=>$x['id'],'recipient'=>$x['recipient'],'revision'=>(int)$x['revision'],'expiresAt'=>(int)$x['expires_at']];}finally{$r->closeCursor();}return $rows;
  }
  public function revoke(string $uid,string $id):bool{
