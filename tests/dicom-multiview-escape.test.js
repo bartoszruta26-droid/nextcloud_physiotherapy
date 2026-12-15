@@ -49,3 +49,24 @@ test('single panel does not enter or leave the expanded comparison state', () =>
   assert.deepEqual(app.fitCalls,[]);
   assert.deepEqual(app.calls(),[0,0]);
 });
+
+{
+const keyStart=source.indexOf("   surface.addEventListener('keydown',");
+const keyEnd=source.indexOf("\n   select.addEventListener",keyStart);
+assert.ok(keyStart>=0&&keyEnd>keyStart);
+function keyFixture(active=0,displayed=true){
+ let keydown,prevented=0,fitCalls=0,controlCalls=0;const nav=[],p={displayed,settings:{zoom:2}};
+ vm.runInNewContext(source.slice(keyStart,keyEnd),{surface:{addEventListener(_,fn){keydown=fn;}},active,i:0,p,navigate:(_,cmd)=>nav.push(cmd),PhysioDicomViewportSettings:{zoomFactor:n=>Math.max(1,Math.min(4,n))},fit:()=>fitCalls++,controls:()=>controlCalls++});
+ return {p,nav,send(key,options={}){keydown({key,...options,preventDefault(){prevented++;}});},counts:()=>[prevented,fitCalls,controlCalls]};
+}
+test('unmodified arrows navigate',()=>{let h=keyFixture();h.send('ArrowDown');h.send('ArrowUp');assert.deepEqual(h.nav,['next','previous']);assert.deepEqual(h.counts(),[2,0,0]);});
+test('Control shortcut stays untouched',()=>{let h=keyFixture();h.send('ArrowLeft',{ctrlKey:true});assert.deepEqual(h.nav,[]);assert.deepEqual(h.counts(),[0,0,0]);});
+test('Alt shortcut stays untouched',()=>{let h=keyFixture();h.send('ArrowRight',{altKey:true});assert.deepEqual(h.nav,[]);assert.deepEqual(h.counts(),[0,0,0]);});
+test('Meta shortcut stays untouched',()=>{let h=keyFixture();h.send('Home',{metaKey:true});assert.deepEqual(h.nav,[]);assert.deepEqual(h.counts(),[0,0,0]);});
+test('Shift navigation stays untouched',()=>{let h=keyFixture();h.send('End',{shiftKey:true});assert.deepEqual(h.nav,[]);assert.deepEqual(h.counts(),[0,0,0]);});
+test('composition input stays untouched',()=>{let h=keyFixture();h.send('ArrowDown',{isComposing:true});assert.deepEqual(h.nav,[]);assert.deepEqual(h.counts(),[0,0,0]);});
+test('prototype names are not commands',()=>{let h=keyFixture();for(const key of ['constructor','toString','__proto__'])h.send(key);assert.deepEqual(h.nav,[]);assert.deepEqual(h.counts(),[0,0,0]);});
+test('inactive panel ignores keys',()=>{let h=keyFixture(1);h.send('ArrowDown');assert.deepEqual(h.nav,[]);assert.deepEqual(h.counts(),[0,0,0]);});
+test('Shift plus remains a zoom shortcut',()=>{let h=keyFixture();h.send('+',{shiftKey:true});assert.equal(h.p.settings.zoom,2.5);assert.deepEqual(h.counts(),[1,1,1]);});
+test('modified zoom shortcut remains with browser',()=>{let h=keyFixture();h.send('+',{ctrlKey:true});assert.equal(h.p.settings.zoom,2);assert.deepEqual(h.counts(),[0,0,0]);});
+}
