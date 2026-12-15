@@ -49,7 +49,7 @@
   if(!player)return;
   const wasFocused=document.activeElement===get('start'),ready=player.state==='ready';
   player.start();render();
-  if(ready)speak();
+  if(ready&&['running','manual'].includes(player.state))speak();
   if(player.state==='running'&&timer===null)timer=setInterval(render,200);
   moveFocusAfterAction(wasFocused,'start',player.state==='running'?'pause':'next');
  });
