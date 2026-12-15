@@ -16,7 +16,8 @@
   }
   start(fps){
    if(this.active)return false;
-   this.delay=interval(fps);this.active=true;const token=++this.generation;this.onState(true);
+   this.delay=interval(fps);this.active=true;const token=++this.generation;
+   try{this.onState(true);}catch(e){if(token===this.generation){try{this.stop();}catch{} }return false;}
    // A state callback may stop or replace playback synchronously.
    if(this.active&&token===this.generation)return this.enqueue(token);
    return true;
