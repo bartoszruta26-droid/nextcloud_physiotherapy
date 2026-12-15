@@ -38,8 +38,9 @@
   append(fileIndex,image){
    const s=this.spec;
    if(this.cursor>=s.nz||s.indices[this.cursor]!==fileIndex||image.cols!==s.nx||image.rows!==s.ny||image.modality!==s.modality||!(image.values instanceof Float64Array)||image.values.length!==s.nx*s.ny||typeof image.inverted!=='boolean'||(this.inverted!==null&&this.inverted!==image.inverted))throw Error('Niezgodne dane pikseli');
-   for(const v of image.values){if(!Number.isFinite(v))throw Error('Nieprawidłowy piksel');this.min=Math.min(this.min,v);this.max=Math.max(this.max,v);}
-   this.inverted=image.inverted;this.values.set(image.values,this.cursor*s.nx*s.ny);this.cursor++;
+   let min=this.min,max=this.max;
+   for(const v of image.values){if(!Number.isFinite(v))throw Error('Nieprawidłowy piksel');min=Math.min(min,v);max=Math.max(max,v);}
+   this.values.set(image.values,this.cursor*s.nx*s.ny);this.min=min;this.max=max;this.inverted=image.inverted;this.cursor++;
   }
   finish(){
    if(this.cursor!==this.spec.nz)throw Error('Niekompletny wolumen');
