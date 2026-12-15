@@ -110,3 +110,20 @@ $oversize=false;
 try{PlanData::importSnapshot($portable);}catch(InvalidArgumentException $e){$oversize=true;}
 if(!$oversize)throw new RuntimeException('Oversized portable aggregate accepted');
 echo "Aggregate plan size regressions OK\n";
+
+// Validate the same dosage bounds in authoring and portable snapshots.
+foreach(['sets'=>100,'repetitions'=>1000,'durationSeconds'=>86400,'restSeconds'=>3600] as $field=>$limit){
+ foreach([0,$limit] as $value){
+  $r=PlanData::validate(['title'=>'Fixture','items'=>[['exerciseId'=>'a',$field=>$value]]],$fixtureCatalogue);
+  if($r['items'][0][$field]!==$value)throw new RuntimeException('Valid authoring dose altered');
+  $p=$fixturePortable;$p['plan']['items'][0][$field]=$value;
+  if(PlanData::importSnapshot($p)['items'][0][$field]!==$value)throw new RuntimeException('Valid imported dose altered');
+ }
+ foreach([-1,$limit+1,(string)$limit,1.0,true,[]] as $value){
+  $p=$fixturePortable;$p['plan']['items'][0][$field]=$value;
+  foreach([fn()=>PlanData::validate(['title'=>'Fixture','items'=>[['exerciseId'=>'a',$field=>$value]]],$fixtureCatalogue),fn()=>PlanData::importSnapshot($p)] as $attempt){
+   try{$attempt();}catch(InvalidArgumentException $e){continue;}throw new RuntimeException('Invalid dose accepted');
+  }
+ }
+}
+echo "Plan authoring and portable dosage boundary checks OK\n";
