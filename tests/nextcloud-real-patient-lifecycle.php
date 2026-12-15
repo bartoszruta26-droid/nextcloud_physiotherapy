@@ -90,6 +90,18 @@ check($measurements['complete']&&$measurements['excluded']===1,'exclude correcte
 check(array_column($measurements['groups'][0]['points'],'value')===['20'],'retain uncorrected measurement');
 check($measurements['groups'][0]['summary']['sampleSd']===null,'singleton sample deviation unavailable');
 echo "PASS disposable patient database lifecycle\n";
+$stage='correction rollback';
+$invalidCorrection=$correction;
+$invalidCorrection['corrects']=str_repeat('f',32);
+$rejected=false;
+try{$patients->appendEntry($uid,$id,9,$invalidCorrection);}catch(\InvalidArgumentException $e){$rejected=true;}
+check($rejected,'missing correction reference rejected');
+$rows=$patients->list($uid,0);
+check($rows[0]['revision']===9,'failed correction preserves revision');
+check(count($patients->entries($uid,$id,0))===5,'failed correction adds no entry');
+$next=$patients->appendEntry($uid,$id,9,$entry);
+check($next!==null&&$next['revision']===10,'valid append succeeds after rollback');
+check(count($patients->entries($uid,$id,0))===6,'valid append persists exactly once');
 $stage='patient pagination';
 $pageOwner='smoke_fixture_pagination';
 $expectedIds=[];
