@@ -4,10 +4,10 @@ const path=require('node:path');
 const vm=require('node:vm');
 const test=require('node:test');
 const source=fs.readFileSync(path.join(__dirname,'../js/plans.js'),'utf8');
-test('moving an exercise keeps keyboard focus on that same row',async()=>{
+test('moving or removing exercises leaves keyboard focus in the editor',async()=>{
  const nodes=new Map();
  let active,searchLabel,searchCount,allowExport=false;
- const downloads=[],blobs=[],revoked=[],timeouts=[];
+ const downloads=[],blobs=[],revoked=[],timeouts=[],requests=[];
  function element(tag='') {
   return {tag,children:[],textContent:'',value:'',disabled:false,hidden:false,attrs:{},dataset:{},
    before(label,count){searchLabel=label;searchCount=count;},
@@ -26,7 +26,7 @@ test('moving an exercise keeps keyboard focus on that same row',async()=>{
  const document={getElementById:get,createElement:tag=>{const e=element(tag);if(tag==='a')e.click=()=>e.clickAnchor();return e;}};
  vm.runInNewContext(source,{document,window:{},confirm:()=>allowExport,PhysioPlanText:require('../js/plan-text.js'),Blob,
    URL:{createObjectURL(blob){blobs.push(blob);return 'blob:fixture';},revokeObjectURL(url){revoked.push(url);}},setTimeout(fn){timeouts.push(fn);},OC:{requestToken:'offline-fixture'},
-   fetch:async url=>({ok:true,json:async()=>url==='/fake-plans'?[plan]:[]})});
+   fetch:async (url,req)=>{requests.push(req.method);return {ok:true,json:async()=>url==='/fake-plans'?[plan]:[]};}});
  await new Promise(resolve=>setImmediate(resolve));
  const rendered=get('physio-plan-list').children[0];
  const search=searchLabel.children[0];assert.equal(search.attrs['aria-controls'],'physio-plan-list');
@@ -52,4 +52,22 @@ test('moving an exercise keeps keyboard focus on that same row',async()=>{
  await active.click();
  assert.deepEqual(list.children.map(x=>x.children[0].textContent),['A','B','C']);
  assert.equal(active,actions(list.children[1])[1]);
+
+ const titleOf=row=>row.children[0].textContent;
+ const sectionOf=row=>row.children.find(x=>x.tag==='label').children[0];
+ async function removeAt(index){
+  const button=actions(list.children[index]).find(x=>x.textContent==='Usuń z konspektu');
+  button.focus();
+  await button.click();
+ }
+ await removeAt(1);
+ assert.deepEqual(list.children.map(titleOf),['A','C']);
+ assert.equal(active,sectionOf(list.children[1]));
+ await removeAt(1);
+ assert.deepEqual(list.children.map(titleOf),['A']);
+ assert.equal(active,sectionOf(list.children[0]));
+ await removeAt(0);
+ assert.equal(list.children.length,0);
+ assert.equal(active,get('physio-plan-form').elements.title);
+ assert.deepEqual(requests,['GET','GET']);
 });

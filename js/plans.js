@@ -26,15 +26,20 @@
   items.replaceChildren();
   draft.forEach((v,i)=>{
    const a=el(items,'article');a.className='physio-item';el(a,'h3',v.title);
-   editInput(a,'Sekcja',v.section,x=>v.section=x);
+   const section=editInput(a,'Sekcja',v.section,x=>v.section=x);
    editInput(a,'Uwagi',v.notes,x=>v.notes=x,'text',2000);
    for(const [k,[label,max]] of Object.entries(fields))editInput(a,label,v[k],x=>v[k]=x,'number',max);
    const up=button(a,'↑',()=>moveDraft(i,-1)),down=button(a,'↓',()=>moveDraft(i,1));
    up.setAttribute('aria-label','Przenieś wyżej: '+v.title);
    down.setAttribute('aria-label','Przenieś niżej: '+v.title);
    up.disabled=i===0;down.disabled=i===draft.length-1;
-   button(a,'Usuń z konspektu',()=>{draft.splice(i,1);renderDraft();});
+   button(a,'Usuń z konspektu',()=>{
+    draft.splice(i,1);
+    renderDraft(Math.min(i,draft.length-1));
+    if(!draft.length)form.elements.title.focus();
+   });
    if(i===focusIndex){
+    if(direction===0){section.focus();return;}
     const preferred=direction<0?up:down;
     (preferred.disabled?(direction<0?down:up):preferred).focus();
    }
