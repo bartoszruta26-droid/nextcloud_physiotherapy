@@ -66,3 +66,16 @@ foreach($cases as [$name,$patch,$expected]){
  echo ($ok?'PASS ':'FAIL ').$name."\n";if($ok)$passed++;
 }
 echo "$passed/10 optional field regressions\n";if($passed!==10)exit(1);
+
+ // The host PHP configuration may set a different mbstring internal encoding.
+ $previousEncoding=mb_internal_encoding();
+ try{
+  mb_internal_encoding('ISO-8859-1');
+  $name=str_repeat('ą',50).str_repeat('🟢',50);
+  $r=PatientData::validate(array_replace($base,['givenName'=>$name]));
+  if($r['givenName']!==$name)throw new RuntimeException('UTF-8 boundary altered');
+  try{PatientData::validate(array_replace($base,['givenName'=>$name.'x']));}
+  catch(InvalidArgumentException $e){$rejected=true;}
+  if(empty($rejected))throw new RuntimeException('UTF-8 overflow accepted');
+ }finally{mb_internal_encoding($previousEncoding);}
+ echo "Explicit UTF-8 length regression OK\n";
