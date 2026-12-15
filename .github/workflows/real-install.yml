@@ -12,6 +12,10 @@ on:
       - 'apps/**/appinfo/**'
       - 'lib/Migration/**'
       - 'apps/**/lib/Migration/**'
+      - 'lib/Service/**'
+      - 'apps/**/lib/Service/**'
+      - 'lib/AppInfo/**'
+      - 'apps/**/lib/AppInfo/**'
 permissions:
   contents: read
 jobs:
