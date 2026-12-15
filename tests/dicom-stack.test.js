@@ -39,3 +39,20 @@ test('single slice unchanged',()=>assert.equal(target(0,1,keyboardCommand('Arrow
 test('modified vertical keys untouched',()=>{for(const key of ['ArrowDown','ArrowUp'])for(const modifier of ['altKey','ctrlKey','metaKey','shiftKey','isComposing'])assert.equal(keyboardCommand(key,{[modifier]:true}),null);});
 test('existing horizontal and unrelated keys unchanged',()=>{assert.equal(keyboardCommand('ArrowRight'),'next');assert.equal(keyboardCommand('ArrowLeft'),'previous');assert.equal(keyboardCommand('Tab'),null);});
 }
+
+{
+const test=require('node:test');
+test('Home and End change a multi-slice stack only when needed',()=>{
+ const first=keyboardCommand('Home'),last=keyboardCommand('End');
+ for(const [index,homeTarget,endTarget] of [[0,null,2],[1,0,2],[2,0,null]]){
+  assert.equal(target(index,3,first),homeTarget);
+  assert.equal(target(index,3,last),endTarget);
+ }
+});
+test('Home and End leave empty or single-slice stacks unchanged',()=>{
+ for(const count of [0,1]){
+  assert.equal(target(0,count,keyboardCommand('Home')),null);
+  assert.equal(target(0,count,keyboardCommand('End')),null);
+ }
+});
+}
