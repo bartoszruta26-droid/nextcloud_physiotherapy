@@ -20,6 +20,9 @@ on:
       - 'apps/**/lib/Controller/**'
       - 'lib/AppInfo/**'
       - 'apps/**/lib/AppInfo/**'
+concurrency:
+  group: real-install-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

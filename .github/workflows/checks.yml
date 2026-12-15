@@ -1,5 +1,8 @@
 name: Static checks
 on: [push, pull_request]
+concurrency:
+  group: static-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
