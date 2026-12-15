@@ -24,10 +24,11 @@
  file.addEventListener('change',async()=>{
   const current=++ticket;rows=[];page=0;search.value='';render();status.textContent='Wczytywanie…';
   try{const f=file.files[0];if(!f){status.textContent='';return;}if(f.size>10000000)throw Error('Limit 10 MB');
-   const [data,existing]=await Promise.all([f.text().then(JSON.parse),req()]);
+   const [data,existing]=await Promise.all([f.arrayBuffer().then(PhysioImport.decodeImportText),req()]);
    if(current!==ticket)return;
-   const result=PhysioImport.prepare(data,existing);rows=result.items.map(exercise=>({exercise,selected:false,done:false}));
+   const result=PhysioImport.prepareFile(data,f.name,existing);rows=result.items.map(exercise=>({exercise,selected:false,done:false}));
    status.textContent='Nowe: '+rows.length+'; odrzucone: '+result.rejected+'; prawdopodobne duplikaty pominięte: '+result.duplicates+'.';
+   const diagnostic=PhysioImport.describeRejections(result.rejectionReasons);if(diagnostic)status.textContent+=' Przyczyny: '+diagnostic+'.';
    render();
   }catch(e){if(current===ticket){rows=[];render();status.textContent=e.message;}}
  });
