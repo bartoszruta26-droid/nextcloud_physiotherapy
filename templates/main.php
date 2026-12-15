@@ -22,7 +22,7 @@ script('nextcloud_physiotherapy','session-timer');
  <label>Obszar <select id="physio-region"><option value="">Wszystkie</option></select></label><label>Poziom <select id="physio-difficulty-filter"><option value="">Wszystkie</option><option value="beginner">Początkujący</option><option value="intermediate">Średni</option><option value="advanced">Zaawansowany</option></select></label><label>Źródło <select id="physio-scope"><option value="">Wszystkie</option><option value="own">Własne</option><option value="shared">Udostępnione</option></select></label><label><input id="physio-no-equipment" type="checkbox"> Brak wpisanego sprzętu</label><label>Sortowanie <select id="physio-sort"><option value="title">Nazwa</option><option value="recent">Najnowsza zmiana</option></select></label><button id="physio-catalogue-reset" type="button">Wyczyść filtry</button>
  </div>
  <details id="physio-atlas"><summary>Schemat obszarów ciała</summary>
- <p>Wybierz obszar, aby ograniczyć katalog według wpisanych nazw. Schemat nie identyfikuje mięśni ani schorzeń; ćwiczenia bez rozpoznanego pola pozostają widoczne po wyłączeniu filtra.</p>
+ <p id="physio-atlas-help">Wybierz obszar, aby ograniczyć katalog według wpisanych nazw. Schemat nie identyfikuje mięśni ani schorzeń; ćwiczenia bez rozpoznanego pola pozostają widoczne po wyłączeniu filtra.</p>
  <div class="physio-atlas-layout"><svg viewBox="0 0 160 270" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
  <g data-area="head"><circle cx="80" cy="27" r="20"/><rect x="69" y="46" width="22" height="13" rx="4"/></g>
  <g data-area="shoulder"><circle cx="45" cy="67" r="16"/><circle cx="115" cy="67" r="16"/></g>
@@ -31,7 +31,7 @@ script('nextcloud_physiotherapy','session-timer');
  <g data-area="hip"><path d="M52 121 H108 L105 151 H55 Z"/></g>
  <g data-area="leg"><path d="M56 153 H78 L74 238 H49 Z"/><path d="M82 153 H104 L111 238 H86 Z"/></g>
  <g data-area="foot"><path d="M49 240 H74 V256 H35 Q34 249 49 240 Z"/><path d="M86 240 H111 Q126 249 125 256 H86 Z"/></g>
- </svg><div class="physio-atlas-buttons">
+ </svg><div class="physio-atlas-buttons" role="group" aria-label="Filtr obszaru ciała" aria-describedby="physio-atlas-help">
  <button type="button" data-area="" aria-pressed="true">Całe ciało / bez filtra</button><button type="button" data-area="head" aria-pressed="false">Głowa i szyja</button><button type="button" data-area="shoulder" aria-pressed="false">Barki</button><button type="button" data-area="arm" aria-pressed="false">Kończyny górne</button><button type="button" data-area="torso" aria-pressed="false">Tułów</button><button type="button" data-area="hip" aria-pressed="false">Biodra i miednica</button><button type="button" data-area="leg" aria-pressed="false">Uda, kolana i podudzia</button><button type="button" data-area="foot" aria-pressed="false">Stopy i stawy skokowe</button>
  </div></div></details><details id="physio-editor"><summary>Dodaj lub edytuj ćwiczenie</summary>
  <form id="physio-form">
