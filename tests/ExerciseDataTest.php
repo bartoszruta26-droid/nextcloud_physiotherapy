@@ -20,3 +20,8 @@ check(ExerciseData::validate(array_replace($base,['title'=>str_repeat('ą',160)]
 rejected(array_replace($base,['title'=>str_repeat('ą',161)]));
 check(ExerciseData::validate(array_replace($base,['description'=>'  Ćwiczenie  ']))['description']==='Ćwiczenie');
 echo "ExerciseData validation OK\n";
+
+foreach(["\u{00A0}","\u{2003}","\u{202F}"," \t\u{00A0} "] as $blank)rejected(array_replace($base,['title'=>$blank]));
+check(ExerciseData::validate(array_replace($base,['title'=>"\u{2003}Próba\u{00A0}"]))['title']==='Próba');
+check(ExerciseData::validate(array_replace($base,['description'=>"A\u{00A0}B"]))['description']==="A\u{00A0}B");
+echo "Exercise Unicode whitespace regressions OK\n";
