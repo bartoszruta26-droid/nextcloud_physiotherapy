@@ -43,3 +43,19 @@ for(const [key,label,max] of limitCases){
 test('keep other valid values when one exceeds limit',()=>assert.equal(format({title:'Plan',items:[{title:'A',sets:101,repetitions:0,restSeconds:3}]}),'Plan\n\n1. A\nPowtórzenia: 0\nPrzerwa (s): 3\n'));
 test('source record unchanged',()=>{const record=Object.freeze({title:'A',sets:101});format({title:'Plan',items:[record]});assert.equal(record.sets,101);});
 }
+
+{
+const lineTest=require('node:test');
+const fields=['description','section','instructions','precautions','equipment','notes'];
+for(const field of fields)lineTest('canonical line endings '+field,()=>{
+ const plan={title:'Plan',items:[{title:'A'}]};
+ (field==='description'?plan:plan.items[0])[field]='First\r\nSecond\rThird';
+ const out=format(plan);
+ assert.ok(out.includes('First\nSecond\nThird'));
+ assert.ok(!out.includes('\r'));
+});
+lineTest('title line endings canonical',()=>assert.ok(format({title:'Plan\r\nA',items:[{title:'B'}]}).startsWith('Plan\nA\n')));
+lineTest('item title line endings canonical',()=>assert.ok(format({title:'Plan',items:[{title:'A\rB'}]}).includes('1. A\nB\n')));
+lineTest('existing LF preserved',()=>assert.equal(format({title:'Plan',items:[{title:'A',notes:'One\nTwo'}]}),'Plan\n\n1. A\nUwagi: One\nTwo\n'));
+lineTest('input snapshot unchanged',()=>{const p={title:'Plan',items:[{title:'A',notes:'One\r\nTwo'}]};const before=JSON.stringify(p);format(p);assert.equal(JSON.stringify(p),before);});
+}
