@@ -81,3 +81,17 @@ try{
  }
 }finally{mb_internal_encoding($encodingBefore);}
 echo "Medical UTF-8 encoding regression OK\n";
+
+// Synthetic decimal syntax and declared scale bounds; not clinical scoring.
+foreach(['0','-0','999999999.999999','-999999999,999999','0.000001'] as $value){
+ $r=MedicalEntryData::validate(array_replace($base,['kind'=>'measurement','details'=>array_replace($measurement,['value'=>$value])]));
+ if($r['details']['value']!==str_replace(',','.',$value))throw new RuntimeException('Valid measurement decimal altered');
+}
+foreach(['01','+1','1.','0.0000001','1000000000','1,2.3','1e-6'] as $value){
+ try{MedicalEntryData::validate(array_replace($base,['kind'=>'measurement','details'=>array_replace($measurement,['value'=>$value])]));}catch(InvalidArgumentException $e){continue;}throw new RuntimeException('Invalid measurement decimal accepted');
+}
+foreach(['0','4'] as $score){
+ $r=MedicalEntryData::validate(array_replace($base,['kind'=>'functional_scale','details'=>array_replace($scale,['score'=>$score])]));
+ if($r['details']['score']!==$score)throw new RuntimeException('Inclusive scale endpoint altered');
+}
+echo "Synthetic decimal syntax and scale endpoint regressions OK\n";
