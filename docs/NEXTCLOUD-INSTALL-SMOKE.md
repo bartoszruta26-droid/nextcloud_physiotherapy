@@ -104,3 +104,7 @@ Przebiegi [49536687116](https://github.com/bartoszruta26-droid/nextcloud_physiot
 ## Pełna macierz po poprawce inicjalizacji
 
 Przebieg [49537597420](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49537597420) potwierdził 68/68 asercji na każdej z dziewięciu wersji Nextcloud 27.1.11, 28.0.14, 29.0.16, 30.0.17, 31.0.14, 32.0.15, 33.0.12, 34.0.7 i 35.0.4. Każde zadanie zakończyło się pełnym znacznikiem cyklu usług oraz usunięciem kontenera. Zastosowanie publicznego `OCP\\Server::get()` zastąpiło przestarzałe metody inicjalizacji; wcześniejszy błąd 34–35 nie wystąpił ponownie. Wynik dotyczy izolowanej instalacji SQLite i usług PHP, nie gotowości produkcyjnej ani walidacji klinicznej.
+
+## Pierwszy potwierdzony odbiór HTTP
+
+Przebieg [49538517150](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49538517150) potwierdził na 27.1.11 znaczniki `PASS local HTTP status` i `PASS local HTTP login page`, pełny cykl bazodanowy oraz sprzątanie. Apache uruchomiono jedynie w jednorazowym kontenerze bez dostępu do sieci zewnętrznej i bez publikowania portów. Lokalny test można włączyć dodatkowo ustawieniem `PHYSIO_REAL_HTTP_TEST=1`. Nie potwierdzono jeszcze uwierzytelnionych tras aplikacji ani odbioru przeglądarkowego. Przebieg [49538521603](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49538521603) potwierdził również pięć dodatkowych asercji wycofania nieudanej korekty na 27–32. Wyniki dotyczą konkretnych commitów.
