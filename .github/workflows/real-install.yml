@@ -26,18 +26,9 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  compatibility:
-    name: Nextcloud ${{ matrix.version }} SQLite
+  package:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      max-parallel: 3
-      matrix:
-        version: ['27.1.11', '28.0.14', '29.0.16', '30.0.17', '31.0.14', '32.0.15', '33.0.12', '34.0.7', '35.0.4']
-    env:
-      NEXTCLOUD_IMAGE: docker.io/library/nextcloud:${{ matrix.version }}-apache
-      NEXTCLOUD_VERSION: ${{ matrix.version }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -54,6 +45,33 @@ jobs:
           cd "$out"
           sha256sum ./*.tar.gz > SHA256SUMS
           sha256sum --strict -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nc-install-packages-${{ github.sha }}
+          path: ${{ runner.temp }}/nc-install-packages/
+          if-no-files-found: error
+          retention-days: 7
+  compatibility:
+    needs: package
+    name: Nextcloud ${{ matrix.version }} SQLite
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        version: ['27.1.11', '28.0.14', '29.0.16', '30.0.17', '31.0.14', '32.0.15', '33.0.12', '34.0.7', '35.0.4']
+    env:
+      NEXTCLOUD_IMAGE: docker.io/library/nextcloud:${{ matrix.version }}-apache
+      NEXTCLOUD_VERSION: ${{ matrix.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: nc-install-packages-${{ github.sha }}
+          path: ${{ runner.temp }}/nc-install-packages
       - name: Obtain official exact-version image for this disposable runner
         run: |
           set -euo pipefail
