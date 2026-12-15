@@ -20,8 +20,8 @@
   constructor(steps,now){if(!Array.isArray(steps)||!steps.length||typeof now!=='function')throw Error('Brak kroków');this.steps=steps.map(step=>{if(!step||!Number.isInteger(step.seconds)||step.seconds<0||step.seconds>86400)throw Error('Nieprawidłowy czas kroku');return {...step};});this.now=now;this.reset();}
   reset(){this.index=0;this.remaining=this.steps[0].seconds*1000;this.deadline=null;this.state='ready';}
   current(){return this.steps[this.index]??null;}
-  tick(){if(this.state==='running'){this.remaining=Math.max(0,this.deadline-this.now());if(this.remaining===0){this.deadline=null;this.state='elapsed';}}return this.remaining;}
-  start(){if(!['ready','paused'].includes(this.state))return;if(this.remaining===0){this.state='manual';return;}this.deadline=this.now()+this.remaining;this.state='running';}
+  tick(){if(this.state==='running'){const now=this.now();if(!Number.isFinite(now))return this.remaining;this.remaining=Math.min(this.remaining,Math.max(0,this.deadline-now));if(this.remaining===0){this.deadline=null;this.state='elapsed';}}return this.remaining;}
+  start(){if(!['ready','paused'].includes(this.state))return;if(this.remaining===0){this.state='manual';return;}const now=this.now(),deadline=now+this.remaining;if(!Number.isFinite(now)||!Number.isFinite(deadline)||deadline<=now)return;this.deadline=deadline;this.state='running';}
   pause(){this.tick();if(this.state==='running'){this.deadline=null;this.state='paused';}}
   seek(index){if(!Number.isInteger(index)||index<0||index>=this.steps.length)return false;this.index=index;this.deadline=null;this.remaining=this.current().seconds*1000;this.state='ready';return true;}
   previous(){return this.index>0?this.seek(this.index-1):false;}
