@@ -59,3 +59,23 @@ test('failed JSON download releases its own URL, and a retry is independent', ()
   assert.notEqual(allocated[0], allocated[1]);
   assert.equal(plan.id, 'fixture');
 });
+
+test('JSON download releases URL if link creation or preparation fails', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../js/plans.js'), 'utf8');
+  const download = source.split('\n').find(line => /^\s*function download\(plan\)/.test(line));
+  for (const stage of ['create','href','download']) {
+    const timers = [], revoked = [];
+    const fail = () => { throw Error('synthetic ' + stage); };
+    const link = {click(){ assert.fail('must not click'); }};
+    if(stage !== 'create') Object.defineProperty(link, stage, {set:fail});
+    const run = vm.runInNewContext(download + '\ndownload', {
+      Blob, document:{createElement(){ if(stage==='create') fail(); return link; }},
+      URL:{createObjectURL(){ return 'blob:fixture'; },revokeObjectURL(url){ revoked.push(url); }},
+      setTimeout(fn){ timers.push(fn); }
+    });
+    assert.throws(() => run({title:'Synthetic',items:[]}), /synthetic/);
+    assert.equal(timers.length,1);
+    timers[0]();
+    assert.deepEqual(revoked,['blob:fixture']);
+  }
+});
