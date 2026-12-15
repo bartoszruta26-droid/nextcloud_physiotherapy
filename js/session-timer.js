@@ -12,5 +12,6 @@
  });
  root.querySelector('[data-pause]').addEventListener('click',()=>{if(interval===null)return;tick();paused=remainingMs>0;stop();});
  root.querySelector('[data-reset]').addEventListener('click',()=>{stop();remainingMs=0;paused=false;show();});
+ document.addEventListener?.('visibilitychange',()=>{if(interval!==null)tick();});
  show();
 })();
