@@ -33,9 +33,13 @@ jobs:
             npm --version
             printf "Declared dicom-parser dependency: "
             tar -xOzf "$out/nextcloud_dicomplus.tar.gz" nextcloud_dicomplus/package.json | node -e 'const p=JSON.parse(require("node:fs").readFileSync(0,"utf8"));if(!p.dependencies?.["dicom-parser"])process.exit(1);console.log(p.dependencies["dicom-parser"])';
-            for manifest in appinfo/info.xml apps/nextcloud_patients/appinfo/info.xml apps/nextcloud_dicomplus/appinfo/info.xml; do
-              printf '%s: ' "$manifest"
-              grep -oE '<version>[^<]+</version>' "$manifest"
+            for app in nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus; do
+              manifest="apps/$app/appinfo/info.xml"
+              if [[ "$app" == nextcloud_physiotherapy ]]; then manifest=appinfo/info.xml; fi
+              source_version=$(grep -oE '<version>[^<]+</version>' "$manifest")
+              archive_version=$(tar -xOzf "$out/$app.tar.gz" "$app/appinfo/info.xml" | grep -oE '<version>[^<]+</version>')
+              [[ "$source_version" == "$archive_version" ]]
+              printf '%s: %s\n' "$app" "$archive_version"
             done
           } > "$out/BUILD_INFO.txt"
           cd "$out"
