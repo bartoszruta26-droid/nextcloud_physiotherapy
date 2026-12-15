@@ -34,3 +34,14 @@ console.log('DICOM series index and spatial order tests OK');
 const {geometry}=require('../apps/nextcloud_dicomplus/js/series-index.js');
 const animal={string:k=>k==='x00102210'?'QUADRUPED':undefined};
 assert.equal(geometry(animal),null);
+
+{
+const nodeTest=require('node:test');
+function fixture(index,z,patch={}){return {study:'1.2',series:'1.3',sop:'1.4.'+(index+1),fileIndex:index,instance:index,modality:'CT',geometry:{orientation:[1,0,0,0,1,0],position:[0,0,z],spacing:[1,1],frame:'1.5',rows:2,cols:2},...patch};}
+const first=fixture(0,0),second=fixture(1,2);
+for(const [name,items] of [
+ ['mixed study',[first,{...second,study:'9.1'}]],['mixed series',[first,{...second,series:'9.2'}]],['mixed modality',[first,{...second,modality:'MR'}]],['duplicate file index',[first,{...second,fileIndex:0}]],['sparse list',[first,,second]],['missing vector',[first,{...second,geometry:{...second.geometry,position:null}}]],['sparse position',[first,{...second,geometry:{...second.geometry,position:[0,,2]}}]],['nonpositive spacing',[{...first,geometry:{...first.geometry,spacing:[0,1]}},{...second,geometry:{...second.geometry,spacing:[0,1]}}]]
+])nodeTest('spatial ordering rejects '+name,()=>assert.equal(spatialOrder(items),null));
+nodeTest('valid series still sorted',()=>assert.deepEqual(spatialOrder([second,first]),{items:[0,1],uniform:true,aligned:true,medianGap:2}));
+nodeTest('group fallback remains separate',()=>assert.equal(group([first,{...second,series:'9.2'}]).groups.length,2));
+}

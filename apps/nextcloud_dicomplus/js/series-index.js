@@ -33,8 +33,14 @@
  }
  // Only an ordering check for parallel, single-frame slices; no diagnostic or MPR eligibility.
  function spatialOrder(items){
-  if(items.length<2||items.some(x=>!x.geometry))return null;
-  const base=items[0].geometry;
+  if(!Array.isArray(items)||items.length<2)return null;
+  const firstItem=items[0];
+  if(!firstItem||!uid(firstItem.study)||!uid(firstItem.series))return null;
+  const denseVector=(v,n)=>Array.isArray(v)&&v.length===n&&Array.from(v).every(x=>Number.isFinite(x)&&Math.abs(x)<=1e7);
+  const validGeometry=g=>g&&uid(g.frame)&&Number.isSafeInteger(g.rows)&&g.rows>0&&Number.isSafeInteger(g.cols)&&g.cols>0&&denseVector(g.orientation,6)&&denseVector(g.position,3)&&denseVector(g.spacing,2)&&g.spacing.every(v=>v>0);
+  if(Array.from(items).some(x=>!x||x.study!==firstItem.study||x.series!==firstItem.series||x.modality!==firstItem.modality||!Number.isSafeInteger(x.fileIndex)||x.fileIndex<0||!validGeometry(x.geometry)))return null;
+  if(new Set(items.map(x=>x.fileIndex)).size!==items.length)return null;
+  const base=firstItem.geometry;
   if(items.some(({geometry:g})=>g.frame!==base.frame||g.rows!==base.rows||g.cols!==base.cols||!near(g.spacing,base.spacing,0.0001)||!near(g.orientation,base.orientation,0.0001)))return null;
   const rawNormal=cross(base.orientation.slice(0,3),base.orientation.slice(3));
   const len=norm(rawNormal);if(!Number.isFinite(len)||len<0.99)return null;
