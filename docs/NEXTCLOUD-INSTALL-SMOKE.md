@@ -147,3 +147,7 @@ Przebieg [49552881930](https://github.com/bartoszruta26-droid/nextcloud_physioth
 ## Próba trwałości lokalnej – sposób odtworzenia
 
 Po zbudowaniu trzech pakietów z jednego commitu i uzyskaniu zaufanego lokalnego obrazu uruchom `PHYSIO_REAL_RESTART_TEST=1 PHYSIO_REAL_DB_TEST=1 PHYSIO_REAL_HTTP_TEST=1 bash scripts/smoke-nextcloud-install.sh ./dist nextcloud:27.1.11-apache 27.1.11`. Wymagaj obu dokładnych znaczników `PASS restart fixture seeded` i `PASS restart fixture verified`, znacznika pełnego cyklu usług, obu prób HTTP oraz końcowego sukcesu sprzątania. Brak któregokolwiek oznacza niepełny odbiór. Dla innych wersji podstaw zgodny tag obrazu i dokładny numer serwera. Restart kontenera z zachowaną bazą nie jest testem przywrócenia kopii zapasowej, usunięcia kontenera ani migracji aplikacji. Używaj wyłącznie danych syntetycznych.
+
+## Potwierdzona macierz restartu 27–35
+
+Przebieg [49563085084](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49563085084) zaliczył po 12 asercji trwałości w każdym z dziewięciu zadań (łącznie 108). Dla wersji 27.1.11, 28.0.14, 29.0.16, 30.0.17, 31.0.14, 32.0.15, 33.0.12, 34.0.7 i 35.0.4 zweryfikowano oba znaczniki zakończenia próby restartu oraz końcowy sukces instalatora. Zastosowano wyłącznie syntetyczne dane SQLite i jednorazowe kontenery. Wynik nie obejmuje aktualizacji wersji aplikacji, przywracania kopii zapasowej ani oceny klinicznej.
