@@ -58,3 +58,23 @@ test('reject null entry',()=>assert.throws(()=>specification([e(0,30),null,e(2,3
 test('dense geometry keeps original indices',()=>assert.deepEqual(specification(validEntries()).indices,[0,1,2]));
 test('dense geometry keeps spacing',()=>assert.equal(specification(validEntries()).dz,2));
 }
+
+{
+ const test=require('node:test');
+ for(const axis of ['xy','xz','yz'])test('synthetic full slab preserves central geometry '+axis,()=>{
+  const count=length(s,axis);
+  for(let i=0;i<count;i++){
+   const lo=project(v,axis,i,'minip',10),hi=project(v,axis,i,'mip',10);
+   assert.deepEqual(lo.geometry,geometry(s,axis,i));
+   assert.deepEqual(hi.geometry,lo.geometry);
+   assert.equal(lo.projection.count,count);
+   assert.equal(hi.projection.first,0);
+   assert.equal(hi.projection.last,count-1);
+   const center=slice(v,axis,i);
+   for(let p=0;p<center.image.values.length;p++){
+    assert.ok(lo.image.values[p]<=center.image.values[p]);
+    assert.ok(center.image.values[p]<=hi.image.values[p]);
+   }
+  }
+ });
+}
