@@ -28,7 +28,7 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        version: ['27.1.11', '28.0.14', '29.0.16']
+        version: ['27.1.11', '28.0.14', '29.0.16', '30.0.17', '31.0.14', '32.0.15']
     env:
       NEXTCLOUD_IMAGE: docker.io/library/nextcloud:${{ matrix.version }}-apache
       NEXTCLOUD_VERSION: ${{ matrix.version }}
