@@ -36,7 +36,7 @@
   stop(){
    this.generation++;
    if(this.timer!==null){const timer=this.timer;this.timer=null;try{this.cancel(timer);}catch(e){/* Generation already invalidates queued callbacks. */}}
-   if(this.active){this.active=false;this.onState(false);}
+   if(this.active){this.active=false;try{this.onState(false);}catch(e){/* Playback is already stopped; a UI notification cannot restart the timer. */}}
   }
  }
  const api={nextFrame,interval,Cine};if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioDicomCine=api;
