@@ -39,3 +39,21 @@ console.log('DICOM independent viewport settings tests OK (64 resize and pan cas
  assert.throws(()=>manualWindow(0,'2'));
  assert.deepEqual([zoomFactor(1),zoomFactor(2.5),zoomFactor(4)],[1,2.5,4]);
  console.log('Additional technical viewport regressions OK');
+
+{
+// Technical geometry/settings only; not clinical image validation.
+const image=Object.freeze({center:5,width:10,inverted:false});
+const cases=[
+ ['default state stays independent',()=>{const a=defaults(),b=defaults();a.x=3;a.zoom=2;assert.equal(b.x,0);assert.equal(b.zoom,1);}],
+ ['manual window keeps fractional center',()=>assert.deepEqual(manualWindow(-12.5,1.25),{center:-12.5,width:1.25})],
+ ['reject nonfinite center',()=>assert.throws(()=>manualWindow(-Infinity,10))],
+ ['reject invalid image window',()=>assert.throws(()=>renderWindow({center:0,width:0},defaults()))],
+ ['manual window overrides invalid image window',()=>assert.deepEqual(renderWindow({center:NaN,width:0,inverted:true},{...defaults(),window:{center:7,width:2}}),{center:7,width:2,inverted:true})],
+ ['render does not mutate inputs',()=>{const s=Object.freeze({...defaults(),window:Object.freeze({center:2,width:3})});const result=renderWindow(image,s);result.center=9;assert.equal(s.window.center,2);assert.equal(image.center,5);}],
+ ['reject string zoom',()=>assert.throws(()=>zoomFactor('2'))],
+ ['negative zoom clamps to one',()=>assert.equal(zoomFactor(-2),1)],
+ ['exact fit canonicalizes signed zero',()=>{const p=panBounds(100,100,100,100,-0,-0);assert.deepEqual(p,{x:0,y:0});}],
+ ['fractional symmetric pan limits',()=>{assert.deepEqual(panBounds(101.5,99.5,100,98,10,-10),{x:0.75,y:-0.75});assert.deepEqual(panBounds(101.5,99.5,100,98,-10,10),{x:-0.75,y:0.75});}],
+];
+for(const [name,check] of cases){check();console.log('PASS',name);}
+}
