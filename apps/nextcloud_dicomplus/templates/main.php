@@ -43,5 +43,7 @@ script('nextcloud_dicomplus','multiview');
 <label>Szerokość okna <input id="dicom-width" type="number" min="1" step="any"></label>
 <span><label for="dicom-zoom">Zoom</label> <input id="dicom-zoom" type="range" min="0.1" max="4" step="0.1" value="1"> <output id="dicom-zoom-label" for="dicom-zoom">100%</output></span>
 <button id="dicom-negative" type="button">Negatyw</button><button id="dicom-rotate" type="button">Obróć 90°</button><button id="dicom-flip-x" aria-pressed="false" type="button">Odbicie poziome</button><button id="dicom-flip-y" aria-pressed="false" type="button">Odbicie pionowe</button><button id="dicom-fit" type="button">Dopasuj</button><button id="dicom-reset" type="button">Reset widoku</button>
-</div><div id="dicom-viewport" tabindex="0" aria-label="Widok techniczny; strzałki i kółko myszy zmieniają plik, Home i End przechodzą na krańce, plus i minus powiększenie"><div id="dicom-stage"><canvas id="dicom-canvas" width="1" height="1" aria-label="Podgląd obrazu DICOM"></canvas></div></div>
+</div>
+<p id="dicom-viewport-help">Przejdź klawiszem Tab do obszaru obrazu. Strzałki, Page Up i Page Down zmieniają plik, Home i End przechodzą do pierwszego i ostatniego pliku, a + i − zmieniają powiększenie.</p>
+<div id="dicom-viewport" role="group" tabindex="0" aria-label="Pojedynczy widok techniczny" aria-describedby="dicom-viewport-help"><div id="dicom-stage"><canvas id="dicom-canvas" width="1" height="1" aria-label="Podgląd obrazu DICOM"></canvas></div></div>
 <p id="dicom-meta"></p></details></main>
