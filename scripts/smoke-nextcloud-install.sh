@@ -62,7 +62,7 @@ if [[ "${PHYSIO_REAL_DB_TEST:-0}" == 1 ]]; then
  docker cp "$root/tests/nextcloud-real-patient-lifecycle.php" "$cid:/var/www/html/physio-smoke-fixture.php"
  result=$(docker exec -u www-data -w /var/www/html -e PHYSIO_DISPOSABLE_SMOKE=1 "$cid" php /var/www/html/physio-smoke-fixture.php /var/www/html)
  printf '%s\n' "$result"
- if ! grep -Fxq 'PASS disposable patient database lifecycle' <<< "$result"; then
+ if ! grep -Fxq 'PASS disposable full database lifecycle' <<< "$result"; then
   echo 'Error: patient lifecycle did not reach completion' >&2
   exit 1
  fi
