@@ -18,8 +18,14 @@
  let lastWheel=-Infinity;
  const cineStart=get('cine-start'),cineStop=get('cine-stop'),fps=get('cine-fps'),loop=get('cine-loop');
  function cineControls(){
+  const focused=document.activeElement;
   cineStart.disabled=cine.active||!image||PhysioDicomCine.nextFrame(index,files.length,loop.checked)===null;
   cineStop.disabled=!cine.active;fps.disabled=cine.active;loop.disabled=cine.active;
+  if(focused===cineStart&&cineStart.disabled){
+   (cineStop.disabled?viewport:cineStop).focus();
+  }else if(focused===cineStop&&cineStop.disabled){
+   (cineStart.disabled?viewport:cineStart).focus();
+  }
  }
  const cine=new PhysioDicomCine.Cine({
   schedule:(fn,delay)=>setTimeout(fn,delay),cancel:clearTimeout,
