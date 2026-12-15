@@ -104,3 +104,21 @@ Przebiegi [49536687116](https://github.com/bartoszruta26-droid/nextcloud_physiot
 ## Pełna macierz po poprawce inicjalizacji
 
 Przebieg [49537597420](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49537597420) potwierdził 68/68 asercji na każdej z dziewięciu wersji Nextcloud 27.1.11, 28.0.14, 29.0.16, 30.0.17, 31.0.14, 32.0.15, 33.0.12, 34.0.7 i 35.0.4. Każde zadanie zakończyło się pełnym znacznikiem cyklu usług oraz usunięciem kontenera. Zastosowanie publicznego `OCP\\Server::get()` zastąpiło przestarzałe metody inicjalizacji; wcześniejszy błąd 34–35 nie wystąpił ponownie. Wynik dotyczy izolowanej instalacji SQLite i usług PHP, nie gotowości produkcyjnej ani walidacji klinicznej.
+
+## Izolowany odbiór macierzy 27–35: przebieg 49538793450
+
+[Przebieg CI](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49538793450) z 15 grudnia 2026 r. zakończył się sukcesem w dziewięciu zadaniach. Wszystkie użyły commitu testowego `a4b214f69752ebf1a8cd8ec903acdc707f1650dd`, z rodzicami `c0c9ccbdda15c93e5c029e5db113339d03d9dfa0` (main) oraz `4b4c6f7885a5f699b8866273b1febe213df011d2` (PR #1). Nie jest to wynik dla późniejszych commitów.
+
+| Nextcloud | PHP CLI | Pojedyncze kontrole usług | Log CI |
+|---|---|---:|---|
+| 27.1.11 | 8.2.22 | 78/78 | [Zadanie](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49538793450/job/152522115556) |
+| 28.0.14 | 8.2.27 | 78/78 | [Zadanie](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49538793450/job/152522115532) |
+| 29.0.16 | 8.2.29 | 78/78 | [Zadanie](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49538793450/job/152522115720) |
+| 30.0.17 | 8.3.28 | 78/78 | [Zadanie](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49538793450/job/152522115034) |
+| 31.0.14 | 8.3.30 | 78/78 | [Zadanie](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49538793450/job/152522115622) |
+| 32.0.15 | 8.3.37 | 78/78 | [Zadanie](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49538793450/job/152522115315) |
+| 33.0.12 | 8.4.28 | 78/78 | [Zadanie](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49538793450/job/152522115451) |
+| 34.0.7 | 8.5.13 | 78/78 | [Zadanie](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49538793450/job/152522115505) |
+| 35.0.4 | 8.5.13 | 78/78 | [Zadanie](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49538793450/job/152522115784) |
+
+W każdej próbie potwierdzono świeżą instalację SQLite, włączenie i ponowne włączenie trzech aplikacji oraz oba końcowe znaczniki cyklu bazy. Liczba 78 obejmuje pojedyncze komunikaty PASS, nie znaczniki zbiorcze ani oddzielne funkcje. Dane były syntetyczne. Ta macierz nie obejmuje PostgreSQL/MariaDB, migracji z istniejących wdrożeń, HTTP/UI ani ARM64; nie jest potwierdzeniem gotowości produkcyjnej ani walidacją kliniczną.
