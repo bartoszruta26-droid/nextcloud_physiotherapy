@@ -125,3 +125,26 @@ test('clearing import selection invalidates pending preview',async()=>{
  await v.choose();resolve(await fixtureFile('Stare').arrayBuffer());await old;
  assert.deepEqual(v.labels(),[]);assert.equal(v.status(),'');assert.equal(v.save(),true);
 });
+
+{
+const start=ui.indexOf(' function filtered(){'),end=ui.indexOf('\n function render(){',start);
+assert.ok(start>=0&&end>start);
+const previewRows=[
+ {exercise:{title:'Ćwiczenie łokcia',bodyRegion:'Łokieć',equipment:'Piłka'}},
+ {exercise:{title:'Próba kontrolna',bodyRegion:'Kolano',equipment:''}},
+ {exercise:{title:'Zażółć',bodyRegion:'Staw   skokowy',equipment:'Taśma'}}
+];
+const find=term=>Array.from(vm.runInNewContext(ui.slice(start,end)+'\nfiltered()', {rows:previewRows,search:{value:term}}),r=>r.exercise.title);
+for(const [term,expected] of [
+ ['cwiczenie lokcia',['Ćwiczenie łokcia']],
+ ['ŁOKIEĆ',['Ćwiczenie łokcia']],
+ ['pilka',['Ćwiczenie łokcia']],
+ ['PROBA KONTROLNA',['Próba kontrolna']],
+ ['staw skokowy',['Zażółć']],
+ ['staw\u00a0skokowy',['Zażółć']],
+ ['tasma',['Zażółć']],
+ ['zażółć'.normalize('NFD'),['Zażółć']],
+ ['brak wyniku',[]],
+ ['',['Ćwiczenie łokcia','Próba kontrolna','Zażółć']]
+])test('import preview search '+JSON.stringify(term),()=>assert.deepEqual(find(term),expected));
+}
