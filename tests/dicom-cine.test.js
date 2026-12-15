@@ -51,3 +51,18 @@ const cases=[
  ['natural finish',async()=>{let h=playback(Infinity,async()=>false);h.cine.start(5);await h.callbacks[0]();assert.equal(h.cine.active,false);assert.deepEqual(h.states,[true,false]);}]];
 for(const [name,check] of cases)test(name,check);
 }
+
+{
+const test=require('node:test');
+function cancelling(fail=true){const states=[],callbacks=[],cancels=[];let steps=0;const cine=new Cine({schedule(fn){callbacks.push(fn);return callbacks.length-1;},cancel(handle){cancels.push(handle);if(fail)throw Error('cancel fixture');},step(){steps++;return true;},onState(v){states.push(v);}});return {cine,states,callbacks,cancels,steps:()=>steps};}
+test('cancel error cannot escape stop',()=>{let h=cancelling();h.cine.start(5);h.cine.stop();});
+test('cancel error leaves inactive state',()=>{let h=cancelling();h.cine.start(5);try{h.cine.stop();}catch{}assert.equal(h.cine.active,false);});
+test('cancel error clears timer handle',()=>{let h=cancelling();h.cine.start(5);try{h.cine.stop();}catch{}assert.equal(h.cine.timer,null);});
+test('cancel error emits stopped notification',()=>{let h=cancelling();h.cine.start(5);try{h.cine.stop();}catch{}assert.deepEqual(h.states,[true,false]);});
+test('restart works after cancel failure',()=>{let h=cancelling();h.cine.start(5);try{h.cine.stop();}catch{}assert.equal(h.cine.start(5),true);});
+test('stale callback cannot step after failure',async()=>{let h=cancelling();h.cine.start(5);try{h.cine.stop();}catch{}await h.callbacks[0]();assert.equal(h.steps(),0);});
+test('repeat stop does not cancel twice',()=>{let h=cancelling();h.cine.start(5);try{h.cine.stop();}catch{}try{h.cine.stop();}catch{}assert.deepEqual(h.cancels,[0]);});
+test('successful cancel unchanged',()=>{let h=cancelling(false);h.cine.start(5);h.cine.stop();assert.deepEqual(h.cancels,[0]);assert.deepEqual(h.states,[true,false]);});
+test('stop before start has no side effects',()=>{let h=cancelling();h.cine.stop();assert.deepEqual(h.states,[]);assert.deepEqual(h.cancels,[]);});
+test('fresh callback progresses after restart',async()=>{let h=cancelling();h.cine.start(5);try{h.cine.stop();}catch{}h.cine.start(5);assert.equal(h.callbacks.length,2);await h.callbacks[1]();assert.equal(h.steps(),1);});
+}
