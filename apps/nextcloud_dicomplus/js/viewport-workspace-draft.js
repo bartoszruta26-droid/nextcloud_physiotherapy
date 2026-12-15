@@ -13,7 +13,19 @@
         if (!Number.isInteger(slice) || !Number.isInteger(count) || count < 1 || slice < 0 || slice >= count) throw new RangeError('Invalid slice');
         return {...state, views: state.views.map((view, index) => index === state.active ? {...view, slice} : view)};
     }
-    const api = {create, select, scroll};
+    // Index synchronization is limited to the exact same ordered series.
+    function assign(state, index, series, count) {
+        select(state, index);
+        if (typeof series !== 'string' || !series.trim() || !Number.isSafeInteger(count) || count < 1) throw new RangeError('Invalid series');
+        return {...state, views: state.views.map((v,i) => i === index ? {series, count, slice: 0} : v)};
+    }
+    function syncScroll(state, slice) {
+        const source = state.views[state.active];
+        if (!source.series) throw new RangeError('No assigned series');
+        const next = scroll(state, slice, source.count);
+        return {...next, views: next.views.map(v => v.series === source.series && v.count === source.count ? {...v, slice} : v)};
+    }
+    const api = {create, select, scroll, assign, syncScroll};
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.PhysioViewportWorkspaceDraft = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
