@@ -2,6 +2,10 @@
 set -euo pipefail
 # Paths are relative to the invocation, not to the caller's shell search path.
 unset CDPATH
+if [[ $# -gt 1 || ( $# -eq 1 && -z "$1" ) ]]; then
+ echo 'Usage: package-nextcloud.sh [OUTPUT_DIR]' >&2
+ exit 2
+fi
 root="$(cd -- "$(dirname -- "$0")/.." && pwd)"
 out="$root/dist"
 if [ "$#" -gt 0 ]; then out="$1"; fi
