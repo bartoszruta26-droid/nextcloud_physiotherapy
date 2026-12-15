@@ -33,15 +33,31 @@ class MainActivity : Activity() {
         root.addView(heading)
         val kind=Spinner(this).apply { adapter=ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,listOf("Ćwiczenia","Konspekty")) }
         root.addView(kind)
-        val search=EditText(this).apply { hint="Szukaj" }; root.addView(search)
+        val search=EditText(this).apply {
+            hint="Szukaj w bibliotece"
+            setSingleLine(true)
+            filters=arrayOf(android.text.InputFilter.LengthFilter(1000))
+        }
+        root.addView(search)
+        val clearSearch=Button(this).apply {
+            text="Wyczyść wyszukiwanie"
+            setOnClickListener { search.text.clear() }
+        }
+        root.addView(clearSearch)
+        val count=TextView(this).apply { accessibilityLiveRegion=android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE }
+        root.addView(count)
         val rows=ListView(this); root.addView(rows,LinearLayout.LayoutParams(-1,0,1f))
         val status=TextView(this);root.addView(status)
         fun refresh() {
-            val result=library.query(if(kind.selectedItemPosition==1) "plans" else "exercises",search.text.toString())
+            val plans=kind.selectedItemPosition==1
+            val term=search.text.toString()
+            val result=library.query(if(plans) "plans" else "exercises",term)
+            count.text=LibrarySearch.resultLabel(result.size,term)
+            clearSearch.isEnabled=term.isNotEmpty()
             rows.adapter=ArrayAdapter(this,android.R.layout.simple_list_item_1,result.map{it.getString("title")})
             rows.setOnItemClickListener { _,_,position,_ ->
-                val r=result[position]
-                android.app.AlertDialog.Builder(this).setTitle(r.getString("title")).setMessage(LibraryDetails.describe(r,kind.selectedItemPosition==1)).setPositiveButton("OK",null).show()
+                val r=result.getOrNull(position) ?: return@setOnItemClickListener
+                android.app.AlertDialog.Builder(this).setTitle(r.getString("title")).setMessage(LibraryDetails.describe(r,plans)).setPositiveButton("OK",null).show()
             }
         }
         search.addTextChangedListener(object:TextWatcher{
