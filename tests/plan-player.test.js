@@ -106,3 +106,18 @@ textTest('missing descriptions remain empty',()=>{const q=queue({items:[{title:'
 textTest('preserve valid multilingual text',()=>{const q=queue({items:[{title:'Synthetic',section:'Rozgrzewka',instructions:'A\nB',precautions:'Uwaga',notes:'Zażółć'}]})[0];assert.deepEqual(fields.map(k=>q[k]),['Rozgrzewka','A\nB','Uwaga','Zażółć']);});
 textTest('preserve dose and input snapshot',()=>{const item=Object.freeze({title:'Synthetic',sets:2,repetitions:5,durationSeconds:7,restSeconds:3,notes:'Fixture'});const q=queue({items:[item]});assert.deepEqual(q.map(x=>[x.kind,x.seconds]),[['exercise',7],['rest',3],['exercise',7]]);assert.equal(q[2].notes,'Fixture');assert.equal(q[0].repetitions,5);assert.equal(item.notes,'Fixture');});
 }
+
+{
+const progressTest=require('node:test');
+const fixture=()=>{let now=0;const p=new Player([{seconds:5},{seconds:0},{seconds:3}],()=>now);return {p,set(v){now=v;}};};
+progressTest('progress does not copy remaining steps',()=>{const {p}=fixture();p.steps.slice=()=>{throw Error('unexpected allocation');};assert.equal(p.progress().remainingTimedMs,8000);});
+progressTest('initial progress',()=>{const {p}=fixture();assert.deepEqual(p.progress(),{completed:0,total:3,remainingTimedMs:8000,manualRemaining:1});});
+progressTest('running progress',()=>{const {p,set}=fixture();p.start();set(2000);assert.equal(p.progress().remainingTimedMs,6000);});
+progressTest('paused progress',()=>{const {p,set}=fixture();p.start();set(1000);p.pause();set(10000);assert.equal(p.progress().remainingTimedMs,7000);});
+progressTest('elapsed progress',()=>{const {p,set}=fixture();p.start();set(5000);assert.equal(p.progress().remainingTimedMs,3000);});
+progressTest('manual step',()=>{const {p}=fixture();p.next();p.start();assert.deepEqual(p.progress(),{completed:1,total:3,remainingTimedMs:3000,manualRemaining:1});});
+progressTest('last step',()=>{const {p}=fixture();p.seek(2);assert.deepEqual(p.progress(),{completed:2,total:3,remainingTimedMs:3000,manualRemaining:0});});
+progressTest('finished',()=>{const {p}=fixture();p.seek(2);p.next();assert.deepEqual(p.progress(),{completed:3,total:3,remainingTimedMs:0,manualRemaining:0});});
+progressTest('backward seek restores remaining totals',()=>{const {p}=fixture();p.seek(2);p.previous();p.previous();assert.equal(p.progress().remainingTimedMs,8000);});
+progressTest('large synthetic queue',()=>{const p=new Player(Array.from({length:19999},(_,i)=>({seconds:i%2?0:1})),()=>0);assert.deepEqual(p.progress(),{completed:0,total:19999,remainingTimedMs:10000000,manualRemaining:9999});});
+}
