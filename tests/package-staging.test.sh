@@ -70,3 +70,17 @@ grep -Fq 'synthetic archive write failure' "$tmp/tar-failed.log"
 (cd -- "$out" && sha256sum -c "$tmp/original.sha256")
 [[ -z "$(find "$tmp/staging" -mindepth 1 -print -quit)" ]]
 echo 'All previous packages survive archive write failure, and staging is cleaned.'
+
+# Invalid output arguments must not stage, publish or overwrite anything.
+for mode in extra empty; do
+ status=0
+ if [[ "$mode" == extra ]]; then
+  bash "$repo/scripts/package-nextcloud.sh" "$out" extra > "$tmp/args.log" 2>&1 || status=$?
+ else
+  bash "$repo/scripts/package-nextcloud.sh" "" > "$tmp/args.log" 2>&1 || status=$?
+ fi
+ [[ "$status" == 2 ]]
+ grep -Fxq 'Usage: package-nextcloud.sh [OUTPUT_DIR]' "$tmp/args.log"
+ (cd -- "$out" && sha256sum -c "$tmp/original.sha256")
+done
+echo 'Invalid output arguments leave all candidates unchanged.'
