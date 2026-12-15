@@ -32,4 +32,15 @@ for asset in dicomParser.min.js dicom-parser.LICENSE; do
  reject "$app"
  mv -- "$tmp/$app/js/vendor/$asset.backup" "$tmp/$app/js/vendor/$asset"
 done
+make_archive; verify "$app"
+# An incomplete download must not be accepted even if tar can list its entries.
+cp "$tmp/test.tar.gz" "$tmp/intact.tar.gz"
+archive_size=$(wc -c < "$tmp/intact.tar.gz")
+head -c "$((archive_size - 8))" "$tmp/intact.tar.gz" > "$tmp/test.tar.gz"
+reject "$app"
+# Plain text saved under the expected archive name is also not a package.
+printf '%s\n' 'Not a tar.gz archive.' > "$tmp/test.tar.gz"
+reject "$app"
+cp "$tmp/intact.tar.gz" "$tmp/test.tar.gz"
+verify "$app"
 echo 'Package verification tests OK'
