@@ -21,8 +21,8 @@
  function keyboardCommand(key,{altKey=false,ctrlKey=false,metaKey=false,shiftKey=false,isComposing=false}={}){
   if(altKey||ctrlKey||metaKey||shiftKey||isComposing)return null;
   switch(key){
-   case 'ArrowRight': case 'PageDown':return 'next';
-   case 'ArrowLeft': case 'PageUp':return 'previous';
+   case 'ArrowRight': case 'ArrowDown': case 'PageDown':return 'next';
+   case 'ArrowLeft': case 'ArrowUp': case 'PageUp':return 'previous';
    case 'Home':return 'first';
    case 'End':return 'last';
    default:return null;
