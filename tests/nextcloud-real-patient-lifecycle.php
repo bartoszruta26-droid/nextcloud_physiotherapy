@@ -14,15 +14,15 @@ try{
  require_once $argv[1].'/lib/versioncheck.php';
  require_once $argv[1].'/lib/base.php';
  $stage='database configuration';
-if(\OC::$server->getConfig()->getSystemValue('dbtype')!=='sqlite3'){
+if(\OCP\Server::get(\OCP\IConfig::class)->getSystemValue('dbtype')!=='sqlite3'){
  throw new RuntimeException('Expected disposable SQLite database');
 }
 $stage='app loading';
 foreach(['nextcloud_physiotherapy','nextcloud_patients'] as $app){
- \OC_App::loadApp($app);
+ \OCP\Server::get(\OCP\App\IAppManager::class)->loadApp($app);
 }
 $stage='database connection';
-$db=\OC::$server->getDatabaseConnection();
+$db=\OCP\Server::get(\OCP\IDBConnection::class);
 function check(bool $ok,string $label):void{
  if(!$ok)throw new RuntimeException('Fixture failed: '.$label);
  echo 'PASS '.$label."\n";
