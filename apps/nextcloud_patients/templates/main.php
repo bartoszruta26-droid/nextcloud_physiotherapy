@@ -27,7 +27,8 @@
 <h2>Dokumentacja medyczna — <span id="medical-title"></span></h2>
 <p>Prototyp wpisów chronologicznych. Nie używać rzeczywistych danych przed audytem i walidacją.</p>
 <button id="medical-close" type="button">Zamknij</button><p id="medical-status" role="status"></p>
-<form id="medical-form" autocomplete="off">
+<form id="medical-form" autocomplete="off" aria-describedby="medical-form-required">
+<p id="medical-form-required">Pola wymagane: data zdarzenia i treść.</p>
 <label>Rodzaj <select name="kind"><option value="visit">Wizyta</option><option value="assessment">Ocena</option><option value="treatment">Postępowanie</option><option value="history">Wywiad</option><option value="examination">Badanie przedmiotowe</option><option value="diagnosis">Rozpoznanie (wpis specjalisty)</option><option value="recommendation">Zalecenia</option><option value="result">Wynik badania</option><option value="measurement">Pomiar</option><option value="functional_scale">Skala funkcjonalna (wynik ręczny)</option><option value="correction">Sprostowanie</option></select></label>
 <label>Data zdarzenia <input name="eventDate" type="date" required></label>
 <label>ID sprostowanego wpisu (tylko sprostowanie) <input name="corrects" readonly></label>
