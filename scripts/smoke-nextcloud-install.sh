@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Smoke test of locally built, trusted project packages in a disposable container.
 set -euo pipefail
-if [[ $# -lt 1 || $# -gt 3 ]]; then
+if [[ $# -lt 1 || $# -gt 3 || -z "$1" ]]; then
  echo 'Usage: bash scripts/smoke-nextcloud-install.sh PACKAGE_DIR [LOCAL_IMAGE [EXPECTED_VERSION]]' >&2
  exit 2
 fi
