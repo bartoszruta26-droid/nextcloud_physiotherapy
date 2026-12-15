@@ -41,3 +41,26 @@ foreach([['score'=>'11'],['score'=>'-1'],['score'=>'NaN'],['minimum'=>'10'],['ma
  try{MedicalEntryData::validate(array_replace($base,['kind'=>'functional_scale','details'=>array_replace($scale['details'],$bad)]));}catch(InvalidArgumentException $e){continue;}throw new RuntimeException('Invalid functional scale accepted');
 }
 echo "Medical entry validation OK\n";
+
+$base=['kind'=>'visit','eventDate'=>'2024-02-29','body'=>'Próba'];
+$measurement=['metric'=>'Próba','value'=>'1,5','unit'=>'deg','method'=>'Próba'];
+$scale=['instrument'=>'Próba','instrumentVersion'=>'1','score'=>'2','minimum'=>'0','maximum'=>'4','method'=>'Próba'];
+$cases=[
+ ['blank body NBSP',['body'=>"\u{00A0}"],null],
+ ['blank body mixed',['body'=>" \u{2003}\n"],null],
+ ['blank unit',['kind'=>'measurement','details'=>array_replace($measurement,['unit'=>"\u{202F}"])],null],
+ ['blank method',['kind'=>'measurement','details'=>array_replace($measurement,['method'=>"\u{00A0}"])],null],
+ ['blank instrument',['kind'=>'functional_scale','details'=>array_replace($scale,['instrument'=>"\u{2003}"])],null],
+ ['trim body',['body'=>"\u{00A0}Próba\u{2003}"],['body'=>'Próba']],
+ ['omit blank optional',['kind'=>'history','details'=>['allergies'=>"\u{00A0}"]],['details'=>[]]],
+ ['trim required numeric',['kind'=>'measurement','details'=>array_replace($measurement,['value'=>"\u{00A0}1,5\u{202F}"])],['details'=>array_replace($measurement,['value'=>'1.5'])]],
+ ['preserve interior whitespace',['body'=>"Próba\nDruga\u{00A0}próba"],['body'=>"Próba\nDruga\u{00A0}próba"]],
+ ['still reject control',['body'=>"Próba\x00"],null],
+];
+$pass=0;
+foreach($cases as [$name,$patch,$expected]){
+ try{$r=MedicalEntryData::validate(array_replace($base,$patch));$ok=$expected!==null&&array_intersect_key($r,$expected)===$expected;}
+ catch(InvalidArgumentException $e){$ok=$expected===null;}
+ echo ($ok?'PASS ':'FAIL ').$name."\n";if($ok)$pass++;
+}
+echo "$pass/10\n";if($pass!==10)exit(1);
