@@ -21,6 +21,97 @@ assert.equal(matchesArea('Łokieć','toString'),false);
 assert.deepEqual(filterRows(rows,{area:'arm',scope:'own'}).map(x=>x.id),['a']);
 assert.deepEqual(filterRows(rows,{area:'leg'}),[]);
 
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const test = require('node:test');
+const filterApi = require('../js/catalogue-filter.js');
+const catalogue = fs.readFileSync(path.join(__dirname, '../js/catalogue.js'), 'utf8');
+
+function fakeElement() {
+  const handlers = {};
+  return {
+    children: [], value: '', checked: false,
+    get options() { return this.children; },
+    addEventListener(type, cb) { handlers[type] = cb; },
+    invoke(type, ...args) { return handlers[type]?.(...args); },
+    replaceChildren() { this.children = []; this.value = ''; },
+    append(node) { this.children.push(node); },
+  };
+}
+
+test('refresh retains an equivalent region spelling rather than widening the catalogue', async () => {
+  const elements = new Map();
+  const get = id => {
+    if (!elements.has(id)) elements.set(id, fakeElement());
+    return elements.get(id);
+  };
+  get('physio-app').dataset = {api: '/synthetic-exercises'};
+  const mockForm = get('physio-form');
+  mockForm.elements = {id: {value: 'fake-edit'}};
+  mockForm.reset = () => {};
+  mockForm.querySelector = () => ({disabled: false});
+  const first = [
+    {id: 'arm', bodyRegion: 'Łokieć', title: 'Ćwiczenie A', editable: false},
+    {id: 'leg', bodyRegion: 'Kolano', title: 'Ćwiczenie B', editable: false},
+  ];
+  const refreshed = [{...first[0], bodyRegion: 'łokieć'}, first[1]];
+  let reads = 0;
+  vm.runInNewContext(catalogue, {
+    PhysioCatalogueFilter: filterApi,
+    OC: {requestToken: 'offline-fixture'},
+    FormData: class { *[Symbol.iterator]() { yield ['id', 'fake-edit']; } },
+    document: {getElementById: get, createElement: fakeElement},
+    fetch: async (_url, init) => ({
+      ok: true, json: async () => init.method === 'GET' ? (++reads === 1 ? first : refreshed) : {},
+    }),
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  get('physio-region').value = 'Łokieć';
+  get('physio-region').invoke('change');
+  const titles = () => get('physio-list').children.map(card => card.children[0].textContent);
+  assert.deepEqual(titles(), ['Ćwiczenie A']);
+  await mockForm.invoke('submit', {preventDefault() {}});
+  assert.equal(get('physio-region').value, 'łokieć');
+  assert.deepEqual(titles(), ['Ćwiczenie A']);
+});
+
+// Exercise the real refresh function with deterministic request completion order.
+function refreshHarness(){
+ const start=catalogue.indexOf(' async function refresh(){');
+ const end=catalogue.indexOf('\n form.addEventListener',start);
+ assert.ok(start>=0&&end>start,'missing refresh function');
+ const pending=[],messages=[],region=fakeElement();
+ let renders=0;
+ const request=()=>new Promise((resolve,reject)=>pending.push({resolve,reject}));
+ const api=vm.runInNewContext(`
+  let rows=[],refreshTicket=0;
+  ${catalogue.slice(start,end)}
+  ({refresh,seen:()=>rows})
+ `,{request,region,PhysioCatalogueFilter:filterApi,
+  add(parent){const el=fakeElement();parent.append(el);return el;},
+  render(){renders++;},notify(message){messages.push(message);}});
+ return {...api,pending,messages,renders:()=>renders};
+}
+test('superseded catalogue error cannot replace current results',async()=>{
+ const h=refreshHarness();
+ const first=h.refresh(),second=h.refresh();
+ const latest=[{title:'Synthetic latest',bodyRegion:'Łokieć'}];
+ h.pending[1].resolve(latest);await second;
+ h.pending[0].reject(Error('obsolete failure'));await first;
+ assert.equal(h.seen(),latest);assert.equal(h.renders(),1);
+ assert.deepEqual(h.messages,['Liczba ćwiczeń: 1']);
+});
+test('current catalogue error still reaches the caller',async()=>{
+ const h=refreshHarness();
+ const first=h.refresh(),second=h.refresh();
+ h.pending[1].reject(Error('current failure'));
+ await assert.rejects(second,/current failure/);
+ h.pending[0].resolve([{title:'Old',bodyRegion:'Kolano'}]);await first;
+ assert.equal(h.seen().length,0);assert.equal(h.renders(),0);
+ assert.deepEqual(h.messages,[]);
+});
+
 // Synthetic catalogue: consistent whitespace and case normalization.
 assert.equal(normalize('  DOLNY\t  ODCINEK  '),'dolny odcinek');
 assert.equal(matchesArea('odcinek   lędźwiowy','torso'),true);
