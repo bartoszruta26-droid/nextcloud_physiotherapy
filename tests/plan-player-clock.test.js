@@ -62,3 +62,44 @@ test('manual step does not depend on clock',()=>{let {p}=fixture(NaN,0);p.start(
 test('normal countdown and elapsed unchanged',()=>{let {p,set}=fixture();p.start();set(6000);assert.equal(p.tick(),0);assert.equal(p.state,'elapsed');});
 test('moving to next step resets duration',()=>{let {p,set}=fixture();p.start();set(3000);p.tick();p.next();assert.equal(p.remaining,2000);assert.equal(p.deadline,null);});
 }
+
+test('a failed resume keeps paused time for the next valid resume', () => {
+    let now = 0;
+    const player = new Player(queue({items: [{title: 'A', durationSeconds: 5}]}), () => now);
+    player.start();
+    now = 2_000;
+    player.pause();
+    now = NaN;
+    player.start();
+    assert.equal(player.state, 'paused');
+    assert.equal(player.deadline, null);
+    assert.equal(player.remaining, 3_000);
+    now = 20_000;
+    player.start();
+    now = 22_999;
+    assert.equal(player.tick(), 1);
+    now = 23_000;
+    assert.equal(player.tick(), 0);
+    assert.equal(player.state, 'elapsed');
+});
+
+test('pausing exactly at the deadline does not reopen or advance a step', () => {
+    let now = 0;
+    const player = new Player(queue({items: [
+        {title: 'A', durationSeconds: 2},
+        {title: 'B', durationSeconds: 3}
+    ]}), () => now);
+    player.start();
+    now = 2_000;
+    player.pause();
+    assert.equal(player.state, 'elapsed');
+    assert.equal(player.remaining, 0);
+    assert.equal(player.deadline, null);
+    assert.equal(player.index, 0);
+    player.start();
+    assert.equal(player.state, 'elapsed');
+    assert.equal(player.index, 0);
+    player.next();
+    assert.equal(player.state, 'ready');
+    assert.equal(player.remaining, 3_000);
+});
