@@ -189,3 +189,13 @@ test('equal timestamps retain natural order',()=>assert.deepEqual(sortIds(2,2),[
 test('missing timestamp ranks after known',()=>assert.deepEqual(sortIds(undefined,2),['b','a']));
 test('title sort independent from timestamp',()=>assert.deepEqual(filterRows([{id:'a',title:'A',updatedAt:1},{id:'b',title:'B',updatedAt:100}],{sort:'title'}).map(x=>x.id),['a','b']));
 }
+
+{
+const typeTest=require('node:test');
+const find=(field,value,term)=>filterRows([{id:'fixture',title:'Synthetic',[field]:value}],{search:term}).map(r=>r.id);
+for(const field of ['description','instructions','bodyRegion','equipment','precautions','mediaReference'])typeTest('ignore malformed '+field,()=>assert.deepEqual(find(field,['sentinel'],'sentinel'),[]));
+typeTest('ignore numeric text field',()=>assert.deepEqual(find('notes',42,'42'),[]));
+typeTest('ignore boolean description',()=>assert.deepEqual(find('description',true,'true'),[]));
+typeTest('valid multilingual text remains searchable',()=>assert.deepEqual(find('description','Ćwiczenie łokcia','cwiczenie lokcia'),['fixture']));
+typeTest('title search works despite malformed description',()=>assert.deepEqual(find('description',{value:'other'},'synthetic'),['fixture']));
+}
