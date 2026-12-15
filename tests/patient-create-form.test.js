@@ -50,3 +50,25 @@ for (const code of [201, 422]) {
     }
   });
 }
+
+{
+function patient({id='',fail=false,refreshFail=false}={}){
+ let submit,finish,finishLoad,requests=[],resets=0,loads=0,prevents=0;
+ const button={disabled:false},status={textContent:''},form={elements:{id:{value:id},revision:{value:'4'},givenName:{value:'Fixture'}},addEventListener(_,fn){submit=fn;},querySelector(){return button;},reset(){resets++;}};
+ vm.runInNewContext(source.slice(first,last),{form,status,fields:['givenName'],req:(url,method,body)=>{requests.push({url,method,body});return new Promise((ok,no)=>{finish=()=>fail?no(Error('failure')):ok({});});},load:()=>{loads++;return new Promise((ok,no)=>{finishLoad=()=>refreshFail?no(Error('refresh')):ok();});}});
+ return {button,status,requests,form,fire:()=>submit({preventDefault(){prevents++;}}),finish:()=>finish(),finishLoad:()=>finishLoad(),resets:()=>resets,loads:()=>loads,prevents:()=>prevents};
+}
+const settle=()=>new Promise(setImmediate);
+const cases=[
+ ['duplicate create',async()=>{let h=patient();h.fire();h.fire();assert.equal(h.requests.length,1);}],
+ ['duplicate edit',async()=>{let h=patient({id:'a b'});h.fire();h.fire();assert.equal(h.requests.length,1);}],
+ ['prevents defaults',async()=>{let h=patient();h.fire();h.fire();assert.equal(h.prevents(),2);}],
+ ['locked during refresh',async()=>{let h=patient();let p=h.fire();h.finish();await settle();h.fire();assert.equal(h.requests.length,1);h.finishLoad();await p;}],
+ ['one reset',async()=>{let h=patient();let p=h.fire();h.fire();assert.equal(h.requests.length,1);h.finish();await settle();h.finishLoad();await p;assert.equal(h.resets(),1);}],
+ ['successful unlock',async()=>{let h=patient();let p=h.fire();h.finish();await settle();h.finishLoad();await p;assert.equal(h.button.disabled,false);}],
+ ['failed write unlock',async()=>{let h=patient({fail:true});let p=h.fire();h.finish();await p;assert.equal(h.button.disabled,false);assert.equal(h.resets(),0);}],
+ ['retry after failure',async()=>{let h=patient({fail:true});let p=h.fire();h.finish();await p;let q=h.fire();assert.equal(h.requests.length,2);h.finish();await q;}],
+ ['refresh failure confirms save',async()=>{let h=patient({refreshFail:true});let p=h.fire();h.finish();await settle();h.finishLoad();await p;assert.equal(h.status.textContent,'Zapisano rekord, ale nie udało się odświeżyć listy.');}],
+ ['revision preserved',async()=>{let h=patient({id:'a b'});let p=h.fire();assert.deepEqual(JSON.parse(JSON.stringify(h.requests[0])),{url:'/a%20b',method:'PUT',body:{patient:{givenName:'Fixture'},revision:4}});h.finish();await settle();h.finishLoad();await p;}]];
+for(const [name,check] of cases)test(name,check);
+}
