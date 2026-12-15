@@ -54,7 +54,7 @@ case "$1" in
     status) if [[ "${MOCK_MODE:-}" == wrong-version ]]; then echo '{"installed":true,"versionstring":"27.1.10"}'; else echo '{"installed":true,"versionstring":"27.1.11"}'; fi;;
     app:list)
      checks=$(grep -c ' app:list ' "$MOCK_LOG")
-     if [[ "${MOCK_MODE:-}" == missing-enabled ]] || [[ "${MOCK_MODE:-}" == missing-reenabled && "$checks" == 2 ]]; then
+     if [[ "${MOCK_MODE:-}" == missing-enabled ]] || [[ "${MOCK_MODE:-}" == missing-reenabled && "$checks" == 2 ]] || [[ "${MOCK_MODE:-}" == missing-after-restart && "$checks" == 3 ]]; then
       echo '{"enabled":{"nextcloud_physiotherapy":"0.6.0","nextcloud_patients":"0.3.0"},"disabled":{"nextcloud_dicomplus":"0.1.0"}}'
      else
       echo '{"enabled":{"nextcloud_physiotherapy":"0.6.0","nextcloud_patients":"0.3.0","nextcloud_dicomplus":"0.1.0"}}'
@@ -144,3 +144,11 @@ for mode in seed-silent fail-restart verify-silent; do
  fi
 done
 echo 'Restart completion, failure and cleanup checked with mock Docker.'
+
+# A missing app after restart must stop before executing the verification fixture.
+if PHYSIO_REAL_RESTART_TEST=1 run missing-after-restart; then echo 'Missing app after restart accepted' >&2; exit 1; fi
+grep -Fq 'Not enabled: nextcloud_dicomplus' "$tmp/output"
+grep -Fxq 'rm -fv synthetic-container' "$MOCK_LOG"
+if grep -Fq 'physio-restart-fixture.php verify' "$MOCK_LOG"; then exit 1; fi
+if grep -Fq 'PASS: fresh SQLite installation' "$tmp/output"; then exit 1; fi
+echo 'Restart activation failure blocks verification and cleans the fixture container.'
