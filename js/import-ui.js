@@ -15,11 +15,21 @@
   list.replaceChildren();const selected=rows.filter(r=>r.selected&&!r.done).length;
   for(const row of matching.slice(page*pageSize,(page+1)*pageSize)){
    const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=row.selected;check.disabled=busy||row.done;
-   check.addEventListener('change',()=>{if(check.checked&&rows.filter(r=>r.selected&&!r.done).length>=100){check.checked=false;status.textContent='Limit wyboru: 100 ćwiczeń.';return;}row.selected=check.checked;render();});
+   check.addEventListener('change',()=>{
+    const selectedBefore=rows.filter(r=>r.selected&&!r.done).length;
+    if(check.checked&&!row.selected&&selectedBefore>=100){check.checked=false;status.textContent='Limit wyboru: 100 ćwiczeń.';return;}
+    row.selected=check.checked;
+    // Keep the current checkbox in the DOM so keyboard focus is not lost.
+    updateSelection(rows.filter(r=>r.selected&&!r.done).length,matching.length,pages);
+   });
    label.append(check,document.createTextNode(' '+row.exercise.title+' – '+row.exercise.bodyRegion+(row.done?' (zapisano)':'')));list.append(label);
   }
-  count.textContent='Zaznaczono: '+selected+' / 100 · wyniki: '+matching.length+' · strona '+(page+1)+' / '+pages;
-  prev.disabled=busy||page===0;next.disabled=busy||page+1>=pages;save.disabled=busy||!selected;clear.disabled=busy||!selected;selectPage.disabled=busy||!matching.length;search.disabled=busy;
+  updateSelection(selected,matching.length,pages);
+  prev.disabled=busy||page===0;next.disabled=busy||page+1>=pages;selectPage.disabled=busy||!matching.length;search.disabled=busy;
+ }
+ function updateSelection(selected,matchingCount,pages){
+  count.textContent='Zaznaczono: '+selected+' / 100 · wyniki: '+matchingCount+' · strona '+(page+1)+' / '+pages;
+  save.disabled=busy||!selected;clear.disabled=busy||!selected;
  }
  file.addEventListener('change',async()=>{
   const current=++ticket;rows=[];page=0;search.value='';render();status.textContent='Wczytywanie…';
