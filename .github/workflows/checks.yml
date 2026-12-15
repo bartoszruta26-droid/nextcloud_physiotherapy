@@ -30,6 +30,7 @@ jobs:
       - run: cmake --build build --parallel 2
       - run: ctest --test-dir build --output-on-failure
       - run: bash tests/native-tui-incomplete-input.test.sh
+      - run: bash tests/native-tui-plan-order.test.sh
       - run: |
           if git ls-files | grep -E '\.(py|pyw|pyc)$'; then
             echo 'Disallowed project files'; exit 1
@@ -39,30 +40,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: find js apps -name '*.js' -print0 | xargs -0 -n1 node --check
-      - run: node tests/exercise-import.test.js
-      - run: node --test tests/grants-inbox.test.js
-      - run: node --test tests/patient-list-request-order.test.js
-      - run: node tests/catalogue-filter.test.js
-      - run: node tests/grant-qr.test.js
-      - run: node tests/plan-player.test.js
-      - run: node --test tests/plan-player-clock.test.js
-      - run: node --test tests/plan-text-download-flow.test.js
-      - run: node --test tests/plan-editor-keyboard.test.js tests/patient-list-empty.test.js tests/patient-revision-conflict.test.js
-      - run: node tests/session-timer.test.js
-      - run: node tests/dicom-preview.test.js
-      - run: node tests/dicom-transform.test.js
-      - run: node tests/dicom-series.test.js
-      - run: node tests/dicom-reference.test.js
-      - run: node tests/dicom-measurements.test.js
-      - run: node tests/dicom-roi-statistics.test.js
-      - run: node tests/dicom-multiview.test.js
-      - run: node --test tests/dicom-multiview-wheel.test.js
-      - run: node tests/dicom-viewport-settings.test.js
-      - run: node tests/dicom-volume-grid.test.js
-      - run: node tests/dicom-stack.test.js
-      - run: node tests/dicom-cine.test.js
-      - run: node --test tests/dicom-cine-restart.test.js
       - run: bash apps/nextcloud_dicomplus/build-assets.sh
+      - name: Run all JavaScript regression suites
+        run: node --test tests/*.test.js
       - name: Validate packaging shell scripts individually
         run: |
           for script in scripts/package-nextcloud.sh scripts/verify-nextcloud-package.sh tests/package-verification.test.sh tests/package-staging.test.sh; do
@@ -70,13 +50,6 @@ jobs:
           done
       - run: bash tests/package-staging.test.sh
       - run: bash tests/package-verification.test.sh
-      - run: node tests/plan-text.test.js
-      - name: Run additional merged JavaScript regressions
-        run: node --test tests/plan-player-invalid-open.test.js tests/patient-save-refresh.test.js tests/dicom-stack-parity.test.js tests/plan-json-export.test.js tests/exercise-import-identity.test.js tests/plan-player-snapshot.test.js tests/dicom-cine-reentrant-start.test.js tests/catalogue-atlas-filter-flow.test.js tests/plan-editor-unsaved-isolation.test.js tests/patient-list-filter-pagination.test.js tests/dicom-multiview-escape.test.js tests/catalogue-page-order.test.js tests/plan-player-visibility.test.js tests/patient-create-form.test.js tests/dicom-single-view-pan.test.js tests/exercise-import-selection-cap.test.js
-      - name: Run recently integrated regression tests
-        run: node --test tests/exercise-import-provenance.test.js tests/patient-edit-selection-isolation.test.js tests/dicom-cine-fps-next-start.test.js tests/exercise-import-multiline-record-limit.test.js tests/plan-player-replacement-focus.test.js tests/patient-filter-during-load.test.js
-      - name: Run latest merged playback and patient regressions
-        run: node --test tests/dicom-cine-current-step-failure.test.js tests/plan-player-replacement-clock.test.js tests/patient-edit-clear-optional.test.js
       - run: bash -n tests/package-assets-failure.test.sh
       - run: bash tests/package-assets-failure.test.sh
       - run: bash -n tests/package-local-boundary.test.sh
