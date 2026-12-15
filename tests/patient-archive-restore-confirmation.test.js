@@ -22,10 +22,10 @@ for (const [label, target, revision] of [
       {...name, id:'fixture-archived', archived:true, revision:9},
     ];
     const writes = [];
-    let approved = false, reloads = 0, asks = 0;
+    let approved = false, reloads = 0, asks = 0, resets = 0;
     vm.runInNewContext(source.slice(start, end) + '\nrender();', {
       list, rows, pageLoaded:true, search:{value:'Fikcyjna'}, state:{value:'all'},
-      medicalPatient:null, form:{reset(){}},
+      medicalPatient:null, form:{elements:{id:{value:'fixture-active'}},reset(){resets++;}},
       el(node, tag, text){const child={tag,text,children:[],buttons:{}};node.children.push(child);return child;},
       button(node, title, action){node.buttons[title]=action;},
       confirm(){asks++;return approved;},
@@ -38,10 +38,12 @@ for (const [label, target, revision] of [
     await cards[0].buttons[label]();
     assert.deepEqual(writes, []);
     assert.equal(reloads, 0);
+    assert.equal(resets, 0);
     approved = true;
     await cards[0].buttons[label]();
     assert.deepEqual(writes, [[target, 'POST', revision]]);
     assert.equal(asks, 2);
     assert.equal(reloads, 1);
+    assert.equal(resets, label === 'Archiwizuj' ? 1 : 0);
   });
 }
