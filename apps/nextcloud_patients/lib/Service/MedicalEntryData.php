@@ -14,12 +14,13 @@ final class MedicalEntryData {
   'measurement'=>['metric'=>160,'value'=>32,'unit'=>40,'bodyRegion'=>160,'side'=>20,'method'=>1000],
   'treatment'=>['procedure'=>2000,'bodyRegion'=>160,'response'=>2000],
  ];
+ private static function trimText(string $value):string {return preg_replace('/^[\p{Z}\t\r\n]+|[\p{Z}\t\r\n]+$/u','',$value);}
  private static function details(string $kind,mixed $raw):array {
   if(!is_array($raw))throw new InvalidArgumentException('Invalid details');
   $allowed=self::DETAIL_FIELDS[$kind]??[];$out=[];
   foreach($raw as $key=>$value){
    if(!is_string($key)||!isset($allowed[$key])||!is_string($value)||!mb_check_encoding($value,'UTF-8')||mb_strlen($value)>$allowed[$key]||preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/',$value))throw new InvalidArgumentException('Invalid detail');
-   if(trim($value)!=='')$out[$key]=trim($value);
+   $value=self::trimText($value);if($value!=='')$out[$key]=$value;
   }
   if($kind==='diagnosis'&&(isset($out['code'])!==isset($out['codeSystem'])))throw new InvalidArgumentException('Code and code system must be provided together');
   if($kind==='measurement'){
@@ -43,10 +44,10 @@ final class MedicalEntryData {
   if(!is_string($date)||!preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D',$date)||substr($date,0,4)==='0000')throw new InvalidArgumentException('Invalid event date');
   $d=\DateTimeImmutable::createFromFormat('!Y-m-d',$date);
   if(!$d||$d->format('Y-m-d')!==$date||$d>new \DateTimeImmutable('today'))throw new InvalidArgumentException('Invalid event date');
-  if(!is_string($body)||!mb_check_encoding($body,'UTF-8')||mb_strlen($body)>8000||preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/',$body)||trim($body)==='')throw new InvalidArgumentException('Invalid entry body');
+  if(!is_string($body)||!mb_check_encoding($body,'UTF-8')||mb_strlen($body)>8000||preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/',$body)||self::trimText($body)==='')throw new InvalidArgumentException('Invalid entry body');
   if($kind==='correction'){
    if(!is_string($corrects)||!preg_match('/^[a-f0-9]{32}$/D',$corrects))throw new InvalidArgumentException('Missing correction target');
   }elseif($corrects!==null&&$corrects!=='')throw new InvalidArgumentException('Unexpected correction target');
-  return ['kind'=>$kind,'eventDate'=>$date,'body'=>trim($body),'corrects'=>$kind==='correction'?$corrects:null,'details'=>self::details($kind,$input['details']??[])];
+  return ['kind'=>$kind,'eventDate'=>$date,'body'=>self::trimText($body),'corrects'=>$kind==='correction'?$corrects:null,'details'=>self::details($kind,$input['details']??[])];
  }
 }
