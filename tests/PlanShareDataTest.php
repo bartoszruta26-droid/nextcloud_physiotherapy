@@ -13,3 +13,15 @@ foreach([fn()=>S::expires(1,PHP_INT_MAX-86399),fn()=>S::expires(30,PHP_INT_MAX),
  try{$test();}catch(InvalidArgumentException $e){continue;}throw new RuntimeException('Invalid expiry accepted');
 }
 echo "Plan grant expiry boundaries OK\n";
+
+// Recipient identifiers preserve exact UTF-8 bytes within the existing contract.
+foreach([str_repeat('a',64),str_repeat('ą',32),'fixture_user'] as $uid){
+ if(S::recipient('owner',$uid)!==$uid)throw new RuntimeException('Valid recipient altered');
+}
+foreach([str_repeat('a',65),str_repeat('ą',33),"bad\x7f","bad\n","\xC3\x28"] as $uid){
+ try{S::recipient('owner',$uid);}catch(InvalidArgumentException $e){continue;}throw new RuntimeException('Invalid recipient accepted');
+}
+foreach([str_repeat('a',31),str_repeat('a',33),str_repeat('A',32),str_repeat('a',32)."\n"] as $id){
+ if(S::validId($id))throw new RuntimeException('Invalid grant ID accepted');
+}
+echo "Grant recipient and identifier boundaries OK\n";
