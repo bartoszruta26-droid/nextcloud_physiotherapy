@@ -29,6 +29,7 @@ jobs:
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build --parallel 2
       - run: ctest --test-dir build --output-on-failure
+      - run: bash tests/native-tui-incomplete-input.test.sh
       - run: |
           if git ls-files | grep -E '\.(py|pyw|pyc)$'; then
             echo 'Disallowed project files'; exit 1
@@ -44,6 +45,7 @@ jobs:
       - run: node tests/catalogue-filter.test.js
       - run: node tests/grant-qr.test.js
       - run: node tests/plan-player.test.js
+      - run: node --test tests/plan-player-clock.test.js
       - run: node --test tests/plan-text-download-flow.test.js
       - run: node --test tests/plan-editor-keyboard.test.js tests/patient-list-empty.test.js tests/patient-revision-conflict.test.js
       - run: node tests/session-timer.test.js
