@@ -94,3 +94,19 @@ echo "Plan UTF-8 encoding regression OK\n";
  if(array_column($edited['items'],'notes')!==['Second','First',''])throw new RuntimeException('Occurrence notes lost');
  if($historical[0]['title']!=='Earlier'||$historical[1]['title']!=='Later')throw new RuntimeException('Source snapshots modified');
  echo "Distinct historical occurrence regressions OK\n";
+
+// Synthetic aggregate size limits are measured after JSON serialization.
+$largeCatalogue=[['id'=>'a','title'=>'Fixture','instructions'=>str_repeat('a',16000)]];
+$bounded=PlanData::validate(['title'=>'Fixture','items'=>array_fill(0,20,['exerciseId'=>'a'])],$largeCatalogue);
+if(count($bounded['items'])!==20)throw new RuntimeException('Bounded plan rejected');
+$oversize=false;
+try{PlanData::validate(['title'=>'Fixture','items'=>array_fill(0,100,['exerciseId'=>'a'])],$largeCatalogue);}catch(InvalidArgumentException $e){$oversize=true;}
+if(!$oversize)throw new RuntimeException('Oversized aggregate plan accepted');
+$portable=['format'=>'nextcloud-physiotherapy-plan','version'=>1,'plan'=>array_replace($bounded,['items'=>array_map(fn($i)=>array_replace($i,['exerciseId'=>str_repeat('a',32)]),$bounded['items'])])];
+$roundtrip=PlanData::importSnapshot($portable);
+if(count($roundtrip['items'])!==20)throw new RuntimeException('Bounded snapshot rejected');
+$portable['plan']['items']=array_fill(0,100,$roundtrip['items'][0]);
+$oversize=false;
+try{PlanData::importSnapshot($portable);}catch(InvalidArgumentException $e){$oversize=true;}
+if(!$oversize)throw new RuntimeException('Oversized portable aggregate accepted');
+echo "Aggregate plan size regressions OK\n";
