@@ -4,7 +4,7 @@
  const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
  const sub=(a,b)=>a.map((v,i)=>v-b[i]);
  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
- const vec=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(v=>Number.isFinite(v)&&Math.abs(v)<=1e7);
+ const vec=(a,n)=>Array.isArray(a)&&a.length===n&&Array.from(a).every(v=>Number.isFinite(v)&&Math.abs(v)<=1e7);
  function basis(g){
   if(!g||!vec(g.orientation,6)||!vec(g.position,3)||!vec(g.spacing,2)||g.spacing.some(v=>v<=0)||!Number.isInteger(g.rows)||!Number.isInteger(g.cols)||g.rows<=0||g.cols<=0||g.rows*g.cols>4194304||typeof g.frame!=='string'||!g.frame)return null;
   const x=g.orientation.slice(0,3),y=g.orientation.slice(3);
