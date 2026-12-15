@@ -18,13 +18,13 @@ final class PatientStore {
  }
  public function create(string $uid,array $data):string{
   $id=bin2hex(random_bytes(16));$this->db->beginTransaction();
-  try{$q=$this->db->getQueryBuilder();$q->insert('physio_patients')->values(['id'=>$q->createNamedParameter($id),'owner'=>$q->createNamedParameter($uid),'payload'=>$q->createNamedParameter(json_encode($data,JSON_THROW_ON_ERROR)),'revision'=>$q->createNamedParameter(1,IQueryBuilder::PARAM_INT),'archived'=>$q->createNamedParameter(false,IQueryBuilder::PARAM_BOOL),'updated_at'=>$q->createNamedParameter(time(),IQueryBuilder::PARAM_INT)])->executeStatement();$this->audit($uid,'create',$id);$this->db->commit();return $id;}catch(\Throwable $e){$this->db->rollBack();throw $e;}
+  try{$q=$this->db->getQueryBuilder();$q->insert('physio_patients')->values(['id'=>$q->createNamedParameter($id),'owner'=>$q->createNamedParameter($uid),'payload'=>$q->createNamedParameter(json_encode($data,JSON_THROW_ON_ERROR)),'revision'=>$q->createNamedParameter(1,IQueryBuilder::PARAM_INT),'archived'=>$q->createNamedParameter(0,IQueryBuilder::PARAM_INT),'updated_at'=>$q->createNamedParameter(time(),IQueryBuilder::PARAM_INT)])->executeStatement();$this->audit($uid,'create',$id);$this->db->commit();return $id;}catch(\Throwable $e){$this->db->rollBack();throw $e;}
  }
  public function change(string $uid,string $id,int $revision,?array $data,bool $archive):bool{
   $this->db->beginTransaction();
   try{
-   $q=$this->db->getQueryBuilder();$q->update('physio_patients')->set('revision',$q->createNamedParameter($revision+1,IQueryBuilder::PARAM_INT))->set('updated_at',$q->createNamedParameter(time(),IQueryBuilder::PARAM_INT))->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)))->andWhere($q->expr()->eq('revision',$q->createNamedParameter($revision,IQueryBuilder::PARAM_INT)))->andWhere($q->expr()->eq('archived',$q->createNamedParameter(false,IQueryBuilder::PARAM_BOOL)));
-   if($archive)$q->set('archived',$q->createNamedParameter(true,IQueryBuilder::PARAM_BOOL));
+   $q=$this->db->getQueryBuilder();$q->update('physio_patients')->set('revision',$q->createNamedParameter($revision+1,IQueryBuilder::PARAM_INT))->set('updated_at',$q->createNamedParameter(time(),IQueryBuilder::PARAM_INT))->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)))->andWhere($q->expr()->eq('revision',$q->createNamedParameter($revision,IQueryBuilder::PARAM_INT)))->andWhere($q->expr()->eq('archived',$q->createNamedParameter(0,IQueryBuilder::PARAM_INT)));
+   if($archive)$q->set('archived',$q->createNamedParameter(1,IQueryBuilder::PARAM_INT));
    else $q->set('payload',$q->createNamedParameter(json_encode($data,JSON_THROW_ON_ERROR)));
    $ok=$q->executeStatement()===1;
    if($ok)$this->audit($uid,$archive?'archive':'update',$id);
@@ -35,7 +35,7 @@ final class PatientStore {
   $this->db->beginTransaction();
   try{
    $q=$this->db->getQueryBuilder();
-   $ok=$q->update('physio_patients')->set('archived',$q->createNamedParameter(false,IQueryBuilder::PARAM_BOOL))->set('revision',$q->createNamedParameter($revision+1,IQueryBuilder::PARAM_INT))->set('updated_at',$q->createNamedParameter(time(),IQueryBuilder::PARAM_INT))->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)))->andWhere($q->expr()->eq('revision',$q->createNamedParameter($revision,IQueryBuilder::PARAM_INT)))->andWhere($q->expr()->eq('archived',$q->createNamedParameter(true,IQueryBuilder::PARAM_BOOL)))->executeStatement()===1;
+   $ok=$q->update('physio_patients')->set('archived',$q->createNamedParameter(0,IQueryBuilder::PARAM_INT))->set('revision',$q->createNamedParameter($revision+1,IQueryBuilder::PARAM_INT))->set('updated_at',$q->createNamedParameter(time(),IQueryBuilder::PARAM_INT))->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)))->andWhere($q->expr()->eq('revision',$q->createNamedParameter($revision,IQueryBuilder::PARAM_INT)))->andWhere($q->expr()->eq('archived',$q->createNamedParameter(1,IQueryBuilder::PARAM_INT)))->executeStatement()===1;
    if($ok)$this->audit($uid,'restore',$id);
    $this->db->commit();return $ok;
   }catch(\Throwable $e){$this->db->rollBack();throw $e;}
@@ -81,7 +81,7 @@ final class PatientStore {
   $this->db->beginTransaction();
   try{
    $q=$this->db->getQueryBuilder();
-   $ok=$q->update('physio_patients')->set('revision',$q->createNamedParameter($revision+1,IQueryBuilder::PARAM_INT))->set('updated_at',$q->createNamedParameter(time(),IQueryBuilder::PARAM_INT))->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)))->andWhere($q->expr()->eq('revision',$q->createNamedParameter($revision,IQueryBuilder::PARAM_INT)))->andWhere($q->expr()->eq('archived',$q->createNamedParameter(false,IQueryBuilder::PARAM_BOOL)))->executeStatement()===1;
+   $ok=$q->update('physio_patients')->set('revision',$q->createNamedParameter($revision+1,IQueryBuilder::PARAM_INT))->set('updated_at',$q->createNamedParameter(time(),IQueryBuilder::PARAM_INT))->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)))->andWhere($q->expr()->eq('revision',$q->createNamedParameter($revision,IQueryBuilder::PARAM_INT)))->andWhere($q->expr()->eq('archived',$q->createNamedParameter(0,IQueryBuilder::PARAM_INT)))->executeStatement()===1;
    if(!$ok){$this->db->rollBack();return null;}
    if($data['corrects']!==null){
     $q=$this->db->getQueryBuilder();
