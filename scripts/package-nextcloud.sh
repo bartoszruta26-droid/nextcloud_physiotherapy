@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Paths are relative to the invocation, not to the caller's shell search path.
+unset CDPATH
 root="$(cd -- "$(dirname -- "$0")/.." && pwd)"
 out="$root/dist"
 if [ "$#" -gt 0 ]; then out="$1"; fi
