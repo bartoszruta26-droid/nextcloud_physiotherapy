@@ -81,3 +81,26 @@ notifyTest('both failing notifications leave inactive state',()=>{const cine=new
 notifyTest('replacement generation survives a failed earlier notification',()=>{let first=true;const callbacks=[];const cine=new Cine({schedule(fn){callbacks.push(fn);return callbacks.length-1;},cancel(){},step(){return true;},onState(v){if(v&&first){first=false;cine.stop();cine.start(5);throw Error('old callback');}}});assert.equal(cine.start(5),false);assert.equal(cine.active,true);assert.equal(callbacks.length,1);});
 notifyTest('successful generation executes a step',async()=>{const h=notifyFixture();h.recover();h.cine.start(5);await h.callbacks[0]();assert.equal(h.callbacks.length,2);});
 }
+
+{
+const test=require('node:test');
+function stopFailureFixture({failSchedule=false,more=false}={}){
+ const callbacks=[],states=[],cancelled=[];
+ let fail=true;
+ const cine=new Cine({schedule(fn){if(failSchedule)throw Error('schedule fixture');callbacks.push(fn);return callbacks.length-1;},cancel(h){cancelled.push(h);},step(){return more;},onState(v){states.push(v);if(!v&&fail)throw Error('stop notification fixture');}});
+ return {cine,callbacks,states,cancelled,recover(){fail=false;}};
+}
+test('stop notification failure does not escape explicit stop',()=>{
+ const h=stopFailureFixture();h.cine.start(5);h.cine.stop();
+ assert.equal(h.cine.active,false);assert.equal(h.cine.timer,null);assert.deepEqual(h.cancelled,[0]);
+ h.recover();assert.equal(h.cine.start(5),true);
+});
+test('stop notification failure does not reject natural completion',async()=>{
+ const h=stopFailureFixture();h.cine.start(5);await h.callbacks[0]();
+ assert.equal(h.cine.active,false);assert.equal(h.cine.timer,null);assert.deepEqual(h.states,[true,false]);
+});
+test('schedule failure with failed stop notification still returns false',()=>{
+ const h=stopFailureFixture({failSchedule:true});assert.equal(h.cine.start(5),false);
+ assert.equal(h.cine.active,false);assert.equal(h.cine.timer,null);
+});
+}
