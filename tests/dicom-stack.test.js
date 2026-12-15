@@ -25,3 +25,17 @@ for(const modifier of ['altKey','ctrlKey','metaKey','shiftKey','isComposing']){
 assert.equal(target(2,3,keyboardCommand('PageDown')),null);
 assert.equal(target(0,3,keyboardCommand('PageUp')),null);
 console.log('DICOM stack navigation tests OK');
+
+{
+const test=require('node:test');
+test('down next',()=>assert.equal(keyboardCommand('ArrowDown'),'next'));
+test('up previous',()=>assert.equal(keyboardCommand('ArrowUp'),'previous'));
+test('down advances a slice',()=>assert.equal(target(1,3,keyboardCommand('ArrowDown')),2));
+test('up moves back a slice',()=>assert.equal(target(1,3,keyboardCommand('ArrowUp')),0));
+test('down stops at end',()=>assert.equal(target(2,3,keyboardCommand('ArrowDown')),null));
+test('up stops at start',()=>assert.equal(target(0,3,keyboardCommand('ArrowUp')),null));
+test('empty stack unchanged',()=>assert.equal(target(0,0,keyboardCommand('ArrowDown')),null));
+test('single slice unchanged',()=>assert.equal(target(0,1,keyboardCommand('ArrowUp')),null));
+test('modified vertical keys untouched',()=>{for(const key of ['ArrowDown','ArrowUp'])for(const modifier of ['altKey','ctrlKey','metaKey','shiftKey','isComposing'])assert.equal(keyboardCommand(key,{[modifier]:true}),null);});
+test('existing horizontal and unrelated keys unchanged',()=>{assert.equal(keyboardCommand('ArrowRight'),'next');assert.equal(keyboardCommand('ArrowLeft'),'previous');assert.equal(keyboardCommand('Tab'),null);});
+}
