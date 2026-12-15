@@ -25,3 +25,12 @@ foreach(["\u{00A0}","\u{2003}","\u{202F}"," \t\u{00A0} "] as $blank)rejected(arr
 check(ExerciseData::validate(array_replace($base,['title'=>"\u{2003}Próba\u{00A0}"]))['title']==='Próba');
 check(ExerciseData::validate(array_replace($base,['description'=>"A\u{00A0}B"]))['description']==="A\u{00A0}B");
 echo "Exercise Unicode whitespace regressions OK\n";
+
+// Check exact numeric limits and preserve integer-only dosage semantics.
+foreach(['sets'=>100,'repetitions'=>1000,'durationSeconds'=>86400,'restSeconds'=>3600] as $field=>$limit){
+ foreach([0,1,$limit] as $value)check(ExerciseData::validate(array_replace($base,[$field=>$value]))[$field]===$value);
+ foreach([-1,$limit+1,(string)$limit,1.0,true,[]] as $value)rejected(array_replace($base,[$field=>$value]));
+}
+foreach(['beginner','intermediate','advanced'] as $difficulty)check(ExerciseData::validate(array_replace($base,['difficulty'=>$difficulty]))['difficulty']===$difficulty);
+foreach(['', 'expert', 1, []] as $difficulty)rejected(array_replace($base,['difficulty'=>$difficulty]));
+echo "Exercise dosage and difficulty boundaries OK\n";
