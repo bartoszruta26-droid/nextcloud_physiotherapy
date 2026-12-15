@@ -14,8 +14,9 @@ final class Version000100Date20261214010000 extends SimpleMigrationStep {
    $t->addColumn('owner','string',['length'=>64,'notnull'=>true]);
    $t->addColumn('payload','text',['notnull'=>true]);
    $t->addColumn('revision','integer',['notnull'=>true,'default'=>1]);
-   // PatientStore explicitly supplies archived on every insert.
-   $t->addColumn('archived','boolean',['notnull'=>true]);
+   // Nextcloud's portable schema rules reject NOT NULL boolean columns.
+   // Store explicit 0/1 integers and expose a boolean through PatientStore.
+   $t->addColumn('archived','integer',['notnull'=>true,'default'=>0]);
    $t->addColumn('updated_at','bigint',['notnull'=>true]);
    $t->setPrimaryKey(['id']);$t->addIndex(['owner','archived'],'physio_pt_owner_idx');
   }
