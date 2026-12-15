@@ -45,3 +45,24 @@ foreach($cases as [$name,$patch,$expected]){
  if(!$ok)throw new RuntimeException('Failed synthetic name case: '.$name);
 }
 echo "10 Unicode name regressions OK\n";
+
+$base=['givenName'=>'Próba','familyName'=>'Przykładowa'];
+$cases=[
+ ['blank phone',['phone'=>"\u{00A0}"],['phone'=>'']],
+ ['blank email',['email'=>"\u{2003}"],['email'=>'']],
+ ['blank birth date',['birthDate'=>"\u{202F}"],['birthDate'=>'']],
+ ['trim phone',['phone'=>"\u{00A0}+48 000000000\u{202F}"],['phone'=>'+48 000000000']],
+ ['trim email',['email'=>"\u{2003}test@example.invalid\u{00A0}"],['email'=>'test@example.invalid']],
+ ['preserve internal phone separator',['phone'=>"000\u{00A0}000"],['phone'=>"000\u{00A0}000"]],
+ ['invalid email remains rejected',['email'=>'not-an-address'],null],
+ ['control character remains rejected',['phone'=>"123\n"],null],
+ ['raw length limit remains enforced',['phone'=>str_repeat('1',41)],null],
+ ['valid date unchanged',['birthDate'=>'2000-02-29'],['birthDate'=>'2000-02-29']],
+];
+$passed=0;
+foreach($cases as [$name,$patch,$expected]){
+ try{$r=PatientData::validate(array_replace($base,$patch));$ok=$expected!==null&&array_intersect_key($r,$expected)===$expected;}
+ catch(InvalidArgumentException $e){$ok=$expected===null;}
+ echo ($ok?'PASS ':'FAIL ').$name."\n";if($ok)$passed++;
+}
+echo "$passed/10 optional field regressions\n";if($passed!==10)exit(1);
