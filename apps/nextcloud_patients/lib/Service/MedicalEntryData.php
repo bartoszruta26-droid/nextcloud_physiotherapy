@@ -19,7 +19,7 @@ final class MedicalEntryData {
   if(!is_array($raw))throw new InvalidArgumentException('Invalid details');
   $allowed=self::DETAIL_FIELDS[$kind]??[];$out=[];
   foreach($raw as $key=>$value){
-   if(!is_string($key)||!isset($allowed[$key])||!is_string($value)||!mb_check_encoding($value,'UTF-8')||mb_strlen($value)>$allowed[$key]||preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/',$value))throw new InvalidArgumentException('Invalid detail');
+   if(!is_string($key)||!isset($allowed[$key])||!is_string($value)||!mb_check_encoding($value,'UTF-8')||mb_strlen($value,'UTF-8')>$allowed[$key]||preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/',$value))throw new InvalidArgumentException('Invalid detail');
    $value=self::trimText($value);if($value!=='')$out[$key]=$value;
   }
   if($kind==='diagnosis'&&(isset($out['code'])!==isset($out['codeSystem'])))throw new InvalidArgumentException('Code and code system must be provided together');
@@ -44,7 +44,7 @@ final class MedicalEntryData {
   if(!is_string($date)||!preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D',$date)||substr($date,0,4)==='0000')throw new InvalidArgumentException('Invalid event date');
   $d=\DateTimeImmutable::createFromFormat('!Y-m-d',$date);
   if(!$d||$d->format('Y-m-d')!==$date||$d>new \DateTimeImmutable('today'))throw new InvalidArgumentException('Invalid event date');
-  if(!is_string($body)||!mb_check_encoding($body,'UTF-8')||mb_strlen($body)>8000||preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/',$body)||self::trimText($body)==='')throw new InvalidArgumentException('Invalid entry body');
+  if(!is_string($body)||!mb_check_encoding($body,'UTF-8')||mb_strlen($body,'UTF-8')>8000||preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/',$body)||self::trimText($body)==='')throw new InvalidArgumentException('Invalid entry body');
   if($kind==='correction'){
    if(!is_string($corrects)||!preg_match('/^[a-f0-9]{32}$/D',$corrects))throw new InvalidArgumentException('Missing correction target');
   }elseif($corrects!==null&&$corrects!=='')throw new InvalidArgumentException('Unexpected correction target');
