@@ -40,7 +40,7 @@ case "$1" in
    case "${MOCK_MODE:-}" in
     fixture-silent) :;;
     fixture-error) exit 7;;
-    *) echo 'PASS disposable patient database lifecycle';;
+    *) echo 'PASS disposable full database lifecycle';;
    esac
   elif [[ "$1" == -u ]]; then
    [[ "$2" == www-data && "$3" == -w && "$4" == /var/www/html && "$5" == synthetic-container && "$6" == php && "$7" == occ ]]
@@ -105,7 +105,7 @@ echo 'Cleanup failure prevents PASS and returns nonzero (mock only)'
 
 # The opt-in fixture must prove completion, not just return zero.
 PHYSIO_REAL_DB_TEST=1 run fixture-success
-grep -Fxq 'PASS disposable patient database lifecycle' "$tmp/output"
+grep -Fxq 'PASS disposable full database lifecycle' "$tmp/output"
 grep -Fq 'PASS: fresh SQLite installation' "$tmp/output"
 grep -Fxq 'exec synthetic-container rm -- /var/www/html/physio-smoke-fixture.php' "$MOCK_LOG"
 for mode in fixture-silent fixture-error; do
