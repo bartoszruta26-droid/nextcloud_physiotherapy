@@ -58,8 +58,16 @@
   player?.pause();cancelVoice();render();
   moveFocusAfterAction(wasFocused,'pause',player?.state==='paused'?'start':'next');
  });
- get('next').addEventListener('click',()=>{stop();cancelVoice();player?.next();render();});
- get('previous').addEventListener('click',()=>{stop();cancelVoice();player?.previous();render();});
+ get('next').addEventListener('click',()=>{
+  const wasFocused=document.activeElement===get('next');
+  stop();cancelVoice();player?.next();render();
+  if(wasFocused&&get('next').disabled)title.focus();
+ });
+ get('previous').addEventListener('click',()=>{
+  const wasFocused=document.activeElement===get('previous');
+  stop();cancelVoice();player?.previous();render();
+  if(wasFocused&&get('previous').disabled)title.focus();
+ });
  get('restart').addEventListener('click',()=>{stop();cancelVoice();player?.restart();render();});
  get('reset').addEventListener('click',()=>{stop();cancelVoice();player?.reset();render();});
  get('close').addEventListener('click',()=>{
