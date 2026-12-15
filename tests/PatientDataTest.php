@@ -25,3 +25,23 @@ foreach([
  try{PatientData::validate(array_replace($base,$patch));}catch(InvalidArgumentException $e){continue;}throw new RuntimeException('Invalid fixture accepted');
 }
 echo "Patient data validation OK\n";
+
+// Synthetic names: trim Unicode separators at boundaries, preserve interior.
+$cases=[
+ ['nonbreaking blank given name',['givenName'=>"\u{00A0}"],null],
+ ['em space blank family name',['familyName'=>"\u{2003}"],null],
+ ['narrow nonbreaking blank',['givenName'=>"\u{202F}"],null],
+ ['mixed blank separators',['familyName'=>" \u{00A0}\u{2003} "],null],
+ ['trim Unicode given name',['givenName'=>"\u{00A0}Próba\u{202F}"],['givenName'=>'Próba']],
+ ['trim Unicode family name',['familyName'=>"\u{2003}Przykładowa "],['familyName'=>'Przykładowa']],
+ ['preserve internal spaces',['givenName'=>"Próba\u{00A0}Druga"],['givenName'=>"Próba\u{00A0}Druga"]],
+ ['preserve diacritics',['familyName'=>'Żółć'],['familyName'=>'Żółć']],
+ ['ordinary trim',['givenName'=>' Próba '],['givenName'=>'Próba']],
+ ['control characters still rejected',['givenName'=>"Próba\n"],null],
+];
+foreach($cases as [$name,$patch,$expected]){
+ try{$r=PatientData::validate(array_replace($base,$patch));$ok=$expected!==null&&array_intersect_key($r,$expected)===$expected;}
+ catch(InvalidArgumentException $e){$ok=$expected===null;}
+ if(!$ok)throw new RuntimeException('Failed synthetic name case: '.$name);
+}
+echo "10 Unicode name regressions OK\n";
