@@ -178,7 +178,15 @@ check($grants->read($recipient,$grant['id'])!==null,'earlier grant remains avail
 check($grants->revoke($uid,$grant['id']),'revoke plan grant');
 check($grants->read($recipient,$grant['id'])===null,'confirm plan grant revocation');
 check(!$grants->revoke($uid,$grant['id']),'revocation of absent grant returns false');
+$stage='plan deletion lifecycle';
+$remainingGrant=$grants->create($uid,$pid,$recipient,1,3);
+check($remainingGrant!==null,'create grant before deleting plan');
+check(count($grants->outgoing($uid,$pid))===1,'grant present before deletion');
 check($plans->delete($uid,$pid)&&$plans->list($uid)===[],'delete synthetic plan');
+check($grants->outgoing($uid,$pid)===[],'delete removes associated grants');
+check($grants->incoming($recipient,0)['items']===[],'deleted plan absent from incoming list');
+check($grants->read($recipient,$remainingGrant['id'])===null,'deleted plan snapshot unavailable');
+check(!$plans->delete($uid,$pid),'repeated plan deletion returns false');
 check($exercises->delete($eid,$uid)&&$exercises->list($uid)===[],'delete synthetic exercise');
 $completed=true;
 echo "PASS disposable full database lifecycle\n";
