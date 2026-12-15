@@ -83,3 +83,9 @@ Przebieg [49532613690](https://github.com/bartoszruta26-droid/nextcloud_physioth
 | 29.0.16 | 8.2.29 | 28/28 |
 
 Niezależny przebieg [49532621356](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49532621356) potwierdził 38/38 asercji na 27.1.11, w tym odrzucanie nieaktualnych rewizji, niedopuszczalnych zmian archiwum oraz ponownego cofnięcia nieistniejącego udostępnienia. Wyniki dotyczą konkretnych commitów przebiegów, nie wszystkich przyszłych zmian. Zgodność wersji 30–35 wymaga odrębnego potwierdzenia. Nadal nie potwierdzono HTTP/API, aktualizacji istniejących wdrożeń ani przydatności klinicznej.
+
+## Próby 27–35 i rozszerzone scenariusze
+
+Przebieg [49536682886](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49536682886) potwierdził 48 asercji na każdej z wersji 27.1.11, 28.0.14, 29.0.16, 30.0.17, 31.0.14, 32.0.15 i 33.0.12. Na 34.0.7 i 35.0.4 instalacja, aktywacja i ponowna aktywacja wszystkich trzech aplikacji powiodły się, lecz próba usług zatrzymała się na usuniętej metodzie `OC\\Server::getConfig()`. Nie jest to zaliczenie pełnego cyklu dla tych dwóch wersji.
+
+Przebiegi [49536687116](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49536687116) i [49536693728](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49536693728) zaliczyły po sześć zadań na wersjach 27–32. Pierwszy rozszerza próbę o pomiary i korekty, drugi o trwałość migawek konspektów i niezależne cofanie udostępnień. Każdy zestaw zawiera 58 asercji na wersję; nie należy sumy powtórzonych asercji utożsamiać z liczbą odrębnych funkcji. Wszystkie dane były syntetyczne. Nadal wymagane są oddzielne próby HTTP/UI i migracji istniejących wdrożeń.
