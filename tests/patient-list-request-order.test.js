@@ -68,3 +68,26 @@ test('late successful response cannot overwrite the confirmed page or its contro
  assert.equal(p.status.textContent,notice);
  assert.equal(p.renderCount(),1);
 });
+
+test('a fresh attempt for the same offset owns the result even if it fails',async()=>{
+ const p=harness();
+ const earlier=p.load();
+ const newer=p.load().catch(error=>{p.status.textContent=error.message;});
+ assert.deepEqual(p.pending.map(r=>r.url),['?offset=0','?offset=0']);
+ p.pending[1].reject(new Error('Błąd fikcyjnego odczytu'));
+ await newer;
+ p.pending[0].resolve([{id:'outdated'}]);
+ await earlier;
+ assert.equal(p.status.textContent,'Błąd fikcyjnego odczytu');
+ assert.equal(p.seen().length,0);
+ assert.equal(p.renderCount(),0);
+
+ const retry=p.load();
+ const fresh=[{id:'fixture-from-explicit-retry'}];
+ p.pending[2].resolve(fresh);
+ await retry;
+ assert.equal(p.seen(),fresh);
+ assert.equal(p.renderCount(),1);
+ assert.equal(p.prev.disabled,true);
+ assert.equal(p.next.disabled,true);
+});
