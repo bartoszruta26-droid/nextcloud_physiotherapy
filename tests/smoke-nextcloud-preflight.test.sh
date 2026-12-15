@@ -46,3 +46,14 @@ bash "$script" "" > "$tmp/empty" 2>&1 || status=$?
 [[ ! -s "$MOCK_LOG" ]]
 grep -Fxq 'Usage: bash scripts/smoke-nextcloud-install.sh PACKAGE_DIR [LOCAL_IMAGE [EXPECTED_VERSION]]' "$tmp/empty"
 echo 'Empty package directory rejected before Docker calls.'
+
+# Misspelled opt-in flags must not silently skip requested coverage.
+for flag in PHYSIO_REAL_DB_TEST PHYSIO_REAL_HTTP_TEST; do
+ : > "$MOCK_LOG"
+ status=0
+ env "$flag=yes" bash "$script" "$packages" > "$tmp/mode" 2>&1 || status=$?
+ [[ "$status" == 2 ]]
+ [[ ! -s "$MOCK_LOG" ]]
+ grep -Fxq 'Smoke modes must be 0 or 1' "$tmp/mode"
+done
+echo 'Invalid test modes rejected before Docker calls.'
