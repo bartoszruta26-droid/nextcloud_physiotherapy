@@ -48,7 +48,7 @@ grep -Fxq 'Usage: bash scripts/smoke-nextcloud-install.sh PACKAGE_DIR [LOCAL_IMA
 echo 'Empty package directory rejected before Docker calls.'
 
 # Misspelled opt-in flags must not silently skip requested coverage.
-for flag in PHYSIO_REAL_DB_TEST PHYSIO_REAL_HTTP_TEST; do
+for flag in PHYSIO_REAL_DB_TEST PHYSIO_REAL_HTTP_TEST PHYSIO_REAL_RESTART_TEST; do
  : > "$MOCK_LOG"
  status=0
  env "$flag=yes" bash "$script" "$packages" > "$tmp/mode" 2>&1 || status=$?
