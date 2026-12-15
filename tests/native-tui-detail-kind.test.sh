@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Verify dispatch in the actual TUI with an in-memory recording fixture.
+set -euo pipefail
+root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+cp "$root/clients/native/tui.cpp" "$tmp/tui.cpp"
+cat > "$tmp/library.hpp" <<'CPP'
+#pragma once
+#include <iostream>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace physio {
+struct Json {
+    std::string kind;
+    std::string text;
+    const Json& at(const char* field) const {
+        if (std::string(field) == "id") {
+            static const Json id{"", "fixture-shared"};
+            return id;
+        }
+        return *this;
+    }
+    const Json& operator[](const char* field) const { return at(field); }
+    bool operator==(const std::string& value) const { return text == value; }
+    template<class T> T get() const { return text; }
+    std::string value(const char*, const char*) const { return kind; }
+    std::string dump(int = 0) const { return text; }
+};
+
+struct Rows : std::vector<Json> {
+    using std::vector<Json>::vector;
+    std::string dump() const { return "[]"; }
+};
+
+struct Library {
+    Rows query(const std::string& kind = "exercises", const std::string& = "") {
+        std::cerr << "QUERY " << kind << '\n';
+        if (kind == "exercises") return {{kind, "Fikcyjne ćwiczenie"}};
+        if (kind == "plans") return {{kind, "Fikcyjny konspekt"}};
+        throw std::invalid_argument("Unknown fixture kind");
+    }
+    Json add(const std::string&, const std::string&) { throw std::logic_error("unexpected write"); }
+    Json add_plan(const std::string&, const std::vector<std::string>&) {
+        throw std::logic_error("unexpected write");
+    }
+    Json rename(const std::string&, const std::string&, const std::string&) {
+        throw std::logic_error("unexpected write");
+    }
+    bool remove(const std::string&, const std::string&) { throw std::logic_error("unexpected write"); }
+};
+}
+CPP
+"${CXX:-c++}" -std=c++17 -Wall -Wextra -Werror "$tmp/tui.cpp" -o "$tmp/tui"
+
+for kind in exercises plans; do
+    if [[ "$kind" == exercises ]]; then label='Fikcyjne ćwiczenie'; else label='Fikcyjny konspekt'; fi
+    "$tmp/tui" show "$kind" fixture-shared > "$tmp/detail" 2> "$tmp/calls"
+    printf '%s\n' "$label" | cmp - "$tmp/detail"
+    printf 'QUERY %s\n' "$kind" | cmp - "$tmp/calls"
+    if "$tmp/tui" show "$kind" fixture-missing > "$tmp/miss" 2> "$tmp/calls"; then
+        echo 'A missing record was presented as found' >&2
+        exit 1
+    fi
+    test ! -s "$tmp/miss"
+    printf 'QUERY %s\nNie znaleziono rekordu\n' "$kind" | cmp - "$tmp/calls"
+done
+
+printf '7\r\nplans\r\nfixture-shared\r\n0\r\n' | "$tmp/tui" > "$tmp/menu" 2> "$tmp/menu.calls"
+printf 'QUERY plans\nQUERY plans\n' | cmp - "$tmp/menu.calls"
+grep -Fq 'fixture-shared | Fikcyjny konspekt' "$tmp/menu"
+grep -Fq 'ID rekordu (bez cudzysłowów): Fikcyjny konspekt' "$tmp/menu"
+if grep -Fq 'Fikcyjne ćwiczenie' "$tmp/menu"; then exit 1; fi
+echo 'The TUI uses the requested library kind before matching an ID.'
