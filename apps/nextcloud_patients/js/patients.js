@@ -21,7 +21,26 @@
  async function load(){const ticket=++loadTicket;pageLoaded=false;let received;try{received=await req('?offset='+offset);}catch(e){if(ticket===loadTicket)throw e;return;}if(ticket!==loadTicket)return;rows=received;pageLoaded=true;prev.disabled=offset===0;next.disabled=rows.length<100;render();status.textContent='Załadowano rekordy na stronie: '+rows.length;}
  const foldToggle=typeof document==='undefined'?null:document.getElementById('patient-search-fold');if(foldToggle){const update=()=>{search.dataset.foldDiacritics=String(foldToggle.checked);render();};foldToggle.addEventListener('change',update);search.dataset.foldDiacritics=String(foldToggle.checked);}
  search.addEventListener('input',render);state.addEventListener('change',render);prev.addEventListener('click',()=>{offset=Math.max(0,offset-100);load().catch(e=>status.textContent=e.message);});next.addEventListener('click',()=>{offset+=100;load().catch(e=>status.textContent=e.message);});
- form.addEventListener('submit',async e=>{e.preventDefault();const submit=form.querySelector('button[type=submit]');if(submit.disabled)return;submit.disabled=true;try{const id=form.elements.id.value,patient=Object.fromEntries(fields.map(k=>[k,form.elements[k].value]));await req(id?'/'+encodeURIComponent(id):'',id?'PUT':'POST',id?{patient,revision:Number(form.elements.revision.value)}:{patient});form.reset();try{await load();status.textContent='Zapisano.';}catch{status.textContent='Zapisano rekord, ale nie udało się odświeżyć listy.';}}catch(e){status.textContent=e.message;}finally{submit.disabled=false;}});
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const submit=form.querySelector('button[type=submit]');
+  if(submit.disabled)return;
+  submit.disabled=true;
+  try{
+   const id=form.elements.id.value,revision=form.elements.revision.value;
+   const patient=Object.fromEntries(fields.map(k=>[k,form.elements[k].value]));
+   await req(id?'/'+encodeURIComponent(id):'',id?'PUT':'POST',id?{patient,revision:Number(revision)}:{patient});
+   const sameDraft=form.elements.id.value===id&&form.elements.revision.value===revision
+    &&fields.every(k=>form.elements[k].value===patient[k]);
+   if(sameDraft)form.reset();
+   try{
+    await load();
+    status.textContent=sameDraft?'Zapisano.':'Zapisano wysłaną wersję. Bieżący szkic pozostał bez zmian.';
+   }catch{
+    status.textContent=sameDraft?'Zapisano rekord, ale nie udało się odświeżyć listy.':'Zapisano wysłaną wersję i zachowano bieżący szkic, ale nie udało się odświeżyć listy.';
+   }
+  }catch(e){status.textContent=e.message;}finally{submit.disabled=false;}
+ });
  function closeMedical(){clearHistory();clearAudit();medicalTicket++;medicalPatient=null;medicalOffset=0;medicalRows=[];medicalFilter.value='';medical.hidden=true;mf.reset();detailBox.replaceChildren();ml.replaceChildren();mt.textContent='';ms.textContent='';}
  function resetEntry(){mf.reset();mf.elements.corrects.value='';mf.elements.kind.value='visit';renderDetailInputs();const d=new Date();mf.elements.eventDate.value=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
  async function openMedical(r){closeMedical();medicalPatient={...r};medical.hidden=false;mt.textContent=r.givenName+' '+r.familyName;mf.hidden=r.archived;resetEntry();await loadMedical();}
