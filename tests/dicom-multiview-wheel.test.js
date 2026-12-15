@@ -1,0 +1,59 @@
+/* SPDX-License-Identifier: MIT */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { test } = require('node:test');
+const vm = require('node:vm');
+
+const source = fs.readFileSync(path.join(__dirname,'../apps/nextcloud_dicomplus/js/multiview.js'),'utf8');
+const first = source.indexOf("   surface.addEventListener('wheel'");
+const last = source.indexOf("   surface.addEventListener('keydown'",first);
+assert.ok(first >= 0 && last > first);
+
+function harness() {
+  const navigations = [];
+  let now = 0;
+  const context = vm.createContext({ performance:{now:()=>now},
+    navigate:(panel, command)=>navigations.push([panel.id,command]) });
+  const setup = vm.runInContext(`let active=0;
+    function wire(surface,i,p){${source.slice(first,last)}}
+    ({wire,activate(index){active=index;}})`,context);
+  const panels = [0,1].map(id=>({id,group:{items:[{},{}]},lastWheel:-Infinity}));
+  const callbacks = [];
+  for (const p of panels) {
+    setup.wire({addEventListener(name,handler,options) {
+      assert.equal(name,'wheel'); assert.equal(options.passive,false);
+      callbacks[p.id]=handler;
+    }},p.id,p);
+  }
+  return {panels,navigations,activate:setup.activate,send(index,at,changes={}) {
+    now=at;
+    let prevented=false;
+    callbacks[index]({deltaY:3,deltaX:0,preventDefault(){prevented=true;},...changes});
+    return prevented;
+  }};
+}
+
+test('wheel rate limit belongs to the active panel, not the comparison grid', () => {
+  const h=harness();
+  assert.equal(h.send(1,1000),false);
+  assert.equal(h.send(0,1000),true);
+  h.activate(1);
+  assert.equal(h.send(1,1050,{deltaY:-3}),true);
+  h.activate(0);
+  assert.equal(h.send(0,1099),true);
+  assert.equal(h.send(0,1100,{deltaY:-3}),true);
+  assert.deepEqual(h.navigations,[[0,'next'],[1,'previous'],[0,'previous']]);
+});
+
+test('wheel events reserved for horizontal scroll or modifiers remain untouched', () => {
+  const h=harness();
+  for(const change of [{ctrlKey:true},{shiftKey:true},{metaKey:true},
+    {deltaX:5,deltaY:5},{deltaX:4,deltaY:0}]) {
+    assert.equal(h.send(0,2000,change),false);
+  }
+  h.panels[0].group.items.length=1;
+  assert.equal(h.send(0,2000),false);
+  assert.deepEqual(h.navigations,[]);
+  assert.equal(h.panels[0].lastWheel,-Infinity);
+});
