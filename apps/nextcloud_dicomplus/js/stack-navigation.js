@@ -18,8 +18,9 @@
   return next>=0&&next<count&&next!==index?next:null;
  }
  // Map navigation keys only; leave browser and assistive shortcuts untouched.
- function keyboardCommand(key,{altKey=false,ctrlKey=false,metaKey=false,shiftKey=false,isComposing=false}={}){
-  if(altKey||ctrlKey||metaKey||shiftKey||isComposing)return null;
+ function keyboardCommand(key,options={}){
+  const {altKey=false,ctrlKey=false,metaKey=false,shiftKey=false,isComposing=false,defaultPrevented=false}=options??{};
+  if(defaultPrevented||altKey||ctrlKey||metaKey||shiftKey||isComposing)return null;
   switch(key){
    case 'ArrowRight': case 'ArrowDown': case 'PageDown':return 'next';
    case 'ArrowLeft': case 'ArrowUp': case 'PageUp':return 'previous';
