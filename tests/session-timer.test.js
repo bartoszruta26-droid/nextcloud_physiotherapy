@@ -39,3 +39,26 @@ boundary.click('start');boundary.advance(999);boundary.click('pause');boundary.c
 boundary.advance(1); assert.equal(boundary.output.textContent,'0:00');
 assert.equal(boundary.active(),0);
 console.log("Fractional pause and one-millisecond boundary passed");
+
+{
+// Deterministic queued-callback fixtures; no real timer.
+function timer(value='5'){
+ let now=0,id=0,events={},callbacks=new Map(),history=[];
+ const input={value},output={textContent:''};
+ const root={querySelector(q){return q==='input'?input:q==='output'?output:{addEventListener(_,fn){events[q]=fn;}};}};
+ vm.runInNewContext(source,{document:{getElementById:()=>root},performance:{now:()=>now},setInterval(fn){const h=id++;callbacks.set(h,fn);history.push(fn);return h;},clearInterval(h){callbacks.delete(h);}});
+ return {input,output,click(n){events['[data-'+n+']']();},advance(ms){now+=ms;for(const fn of [...callbacks.values()])fn();},stale(i){history[i]();},active:()=>callbacks.size};
+}
+const cases=[
+ ['initial',()=>{let h=timer();assert.equal(h.output.textContent,'0:00');}],
+ ['start',()=>{let h=timer();h.click('start');assert.equal(h.output.textContent,'0:05');}],
+ ['duplicate start',()=>{let h=timer();h.click('start');h.click('start');assert.equal(h.active(),1);}],
+ ['pause snapshot',()=>{let h=timer();h.click('start');h.advance(1000);h.click('pause');h.advance(1000);assert.equal(h.output.textContent,'0:04');}],
+ ['stale pause tick',()=>{let h=timer();h.click('start');h.advance(1000);h.click('pause');h.advance(1000);h.stale(0);assert.equal(h.output.textContent,'0:04');}],
+ ['stale reset tick',()=>{let h=timer();h.click('start');h.click('reset');h.stale(0);assert.equal(h.output.textContent,'0:00');}],
+ ['restart after reset',()=>{let h=timer();h.click('start');h.click('reset');h.input.value='2';h.click('start');h.stale(0);assert.equal(h.output.textContent,'0:02');}],
+ ['resume snapshot',()=>{let h=timer();h.click('start');h.advance(1000);h.click('pause');h.input.value='bad';h.click('start');assert.equal(h.output.textContent,'0:04');}],
+ ['natural expiry',()=>{let h=timer('1');h.click('start');h.advance(1000);h.stale(0);assert.equal(h.active(),0);assert.equal(h.output.textContent,'0:00');}],
+ ['invalid input',()=>{let h=timer('0');h.click('start');assert.equal(h.active(),0);}]];
+for(const [name,check] of cases){check();console.log('PASS',name);}
+}
