@@ -35,6 +35,10 @@
    const sameDraft=form.elements.id.value===id&&form.elements.revision.value===revision
     &&fields.every(k=>form.elements[k].value===patient[k]);
    if(sameDraft)form.reset();
+   else if(id&&form.elements.id.value===id&&form.elements.revision.value===revision){
+    // The successful conditional update advances this exact revision once.
+    form.elements.revision.value=String(Number(revision)+1);
+   }
    try{
     await load();
     status.textContent=sameDraft?'Zapisano.':'Zapisano wysłaną wersję. Bieżący szkic pozostał bez zmian.';
