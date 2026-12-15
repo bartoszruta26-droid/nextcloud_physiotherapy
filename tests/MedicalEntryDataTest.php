@@ -64,3 +64,20 @@ foreach($cases as [$name,$patch,$expected]){
  echo ($ok?'PASS ':'FAIL ').$name."\n";if($ok)$pass++;
 }
 echo "$pass/10\n";if($pass!==10)exit(1);
+
+$encodingBefore=mb_internal_encoding();
+try{
+ mb_internal_encoding('ISO-8859-1');
+ $body=str_repeat('ą',8000);
+ $r=MedicalEntryData::validate(array_replace($base,['body'=>$body]));
+ if($r['body']!==$body)throw new RuntimeException('Unexpected body');
+ $detail=str_repeat('🟢',1000);
+ $r=MedicalEntryData::validate(array_replace($base,['kind'=>'history','details'=>['allergies'=>$detail]]));
+ if($r['details']['allergies']!==$detail)throw new RuntimeException('Unexpected detail');
+ foreach([['body'=>$body.'a'],['kind'=>'history','details'=>['allergies'=>$detail.'a']]] as $patch){
+  $rejected=false;
+  try{MedicalEntryData::validate(array_replace($base,$patch));}catch(InvalidArgumentException $e){$rejected=true;}
+  if(!$rejected)throw new RuntimeException('Invalid Unicode boundary');
+ }
+}finally{mb_internal_encoding($encodingBefore);}
+echo "Medical UTF-8 encoding regression OK\n";
