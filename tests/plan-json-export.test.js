@@ -30,3 +30,32 @@ test('JSON export preserves UTF-8 and order without top-level record identity', 
   assert.deepEqual(calls, [['blob:fixture','konspekt.json'],['revoke','blob:fixture']]);
   assert.equal(sandbox.plan.revision, 2);
 });
+
+test('failed JSON download releases its own URL, and a retry is independent', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../js/plans.js'), 'utf8');
+  const download = source.split('\n').find(line => /^\s*function download\(plan\)/.test(line));
+  assert.ok(download);
+  const timers = [], released = [], allocated = [];
+  let fail = true;
+  const a = {click() { if (fail) throw Error('synthetic activation failure'); }};
+  const run = vm.runInNewContext(download + '\ndownload', {
+    Blob, document: {createElement() { return a; }},
+    URL: {
+      createObjectURL() { const url = 'blob:fixture-' + allocated.length; allocated.push(url); return url; },
+      revokeObjectURL(url) { released.push(url); }
+    },
+    setTimeout(fn) { timers.push(fn); }
+  });
+  const plan = Object.freeze({id:'fixture', title:'Synthetic', items:[]});
+  assert.throws(() => run(plan), /synthetic activation failure/);
+  assert.equal(timers.length, 1);
+  fail = false;
+  run(plan);
+  assert.equal(timers.length, 2);
+  assert.deepEqual(released, []);
+  timers[1]();
+  timers[0]();
+  assert.deepEqual(released, [allocated[1], allocated[0]]);
+  assert.notEqual(allocated[0], allocated[1]);
+  assert.equal(plan.id, 'fixture');
+});
