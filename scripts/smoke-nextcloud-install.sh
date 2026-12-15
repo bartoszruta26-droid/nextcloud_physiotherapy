@@ -11,7 +11,7 @@ out="$(cd -- "$1" && pwd)"
 image="${2:-nextcloud:27.1.11-apache}"
 expected="${3:-27.1.11}"
 [[ "$expected" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Expected exact server version' >&2; exit 2; }
-for mode in "${PHYSIO_REAL_DB_TEST:-0}" "${PHYSIO_REAL_HTTP_TEST:-0}"; do
+for mode in "${PHYSIO_REAL_DB_TEST:-0}" "${PHYSIO_REAL_HTTP_TEST:-0}" "${PHYSIO_REAL_RESTART_TEST:-0}"; do
  [[ "$mode" == 0 || "$mode" == 1 ]] || { echo 'Smoke modes must be 0 or 1' >&2; exit 2; }
 done
 command -v docker >/dev/null || { echo 'Docker not installed; installation smoke test not run' >&2; exit 2; }
@@ -71,6 +71,19 @@ if [[ "${PHYSIO_REAL_DB_TEST:-0}" == 1 ]]; then
  fi
  docker exec "$cid" rm -- /var/www/html/physio-smoke-fixture.php
 fi
+if [[ "${PHYSIO_REAL_RESTART_TEST:-0}" == 1 ]]; then
+ docker cp "$root/tests/nextcloud-real-restart.php" "$cid:/var/www/html/physio-restart-fixture.php"
+ restart_fixture(){ docker exec -u www-data -w /var/www/html -e PHYSIO_DISPOSABLE_SMOKE=1 "$cid" php /var/www/html/physio-restart-fixture.php "$1"; }
+ seeded=$(restart_fixture seed)
+ printf '%s\n' "$seeded"
+ grep -Fxq 'PASS restart fixture seeded' <<< "$seeded"
+ docker restart "$cid" >/dev/null
+ check_enabled
+ verified=$(restart_fixture verify)
+ printf '%s\n' "$verified"
+ grep -Fxq 'PASS restart fixture verified' <<< "$verified"
+ docker exec "$cid" rm -- /var/www/html/physio-restart-fixture.php
+fi
 if [[ "${PHYSIO_REAL_HTTP_TEST:-0}" == 1 ]]; then
  # Only inside the disposable network-none container; no published ports.
  occ config:system:set trusted_domains 0 --value=localhost
@@ -103,5 +116,10 @@ if [[ "${PHYSIO_REAL_HTTP_TEST:-0}" == 1 ]]; then
  echo 'Coverage: local HTTP status and login page executed.'
 else
  echo 'Coverage: local HTTP status and login page not requested.'
+fi
+if [[ "${PHYSIO_REAL_RESTART_TEST:-0}" == 1 ]]; then
+ echo 'Coverage: synthetic data persistence across container restart executed.'
+else
+ echo 'Coverage: restart persistence not requested.'
 fi
 echo 'Not tested: authenticated application API, user isolation, migration from previous app versions, UI, clinical validation.'
