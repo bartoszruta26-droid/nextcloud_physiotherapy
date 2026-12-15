@@ -66,6 +66,13 @@ test('Meta shortcut stays untouched',()=>{let h=keyFixture();h.send('Home',{meta
 test('Shift navigation stays untouched',()=>{let h=keyFixture();h.send('End',{shiftKey:true});assert.deepEqual(h.nav,[]);assert.deepEqual(h.counts(),[0,0,0]);});
 test('composition input stays untouched',()=>{let h=keyFixture();h.send('ArrowDown',{isComposing:true});assert.deepEqual(h.nav,[]);assert.deepEqual(h.counts(),[0,0,0]);});
 test('prototype names are not commands',()=>{let h=keyFixture();for(const key of ['constructor','toString','__proto__'])h.send(key);assert.deepEqual(h.nav,[]);assert.deepEqual(h.counts(),[0,0,0]);});
+test('already handled navigation and zoom keys do not change the active comparison panel',()=>{
+ const h=keyFixture();
+ for(const key of ['ArrowDown','Home','+','-'])h.send(key,{defaultPrevented:true});
+ assert.deepEqual(h.nav,[]);
+ assert.equal(h.p.settings.zoom,2);
+ assert.deepEqual(h.counts(),[0,0,0]);
+});
 test('inactive panel ignores keys',()=>{let h=keyFixture(1);h.send('ArrowDown');assert.deepEqual(h.nav,[]);assert.deepEqual(h.counts(),[0,0,0]);});
 test('Shift plus remains a zoom shortcut',()=>{let h=keyFixture();h.send('+',{shiftKey:true});assert.equal(h.p.settings.zoom,2.5);assert.deepEqual(h.counts(),[1,1,1]);});
 test('modified zoom shortcut remains with browser',()=>{let h=keyFixture();h.send('+',{ctrlKey:true});assert.equal(h.p.settings.zoom,2);assert.deepEqual(h.counts(),[0,0,0]);});

@@ -262,7 +262,7 @@
     e.preventDefault();const now=performance.now();if(now-p.lastWheel<100)return;p.lastWheel=now;navigate(p,e.deltaY>0?'next':'previous');
    },{passive:false});
    surface.addEventListener('keydown',e=>{
-    if(active!==i||e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
+    if(e.defaultPrevented||active!==i||e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
     const commands={ArrowRight:'next',ArrowDown:'next',PageDown:'next',ArrowLeft:'previous',ArrowUp:'previous',PageUp:'previous',Home:'first',End:'last'};
     if(Object.hasOwn(commands,e.key)){if(e.shiftKey)return;e.preventDefault();navigate(p,commands[e.key]);}else if(p.displayed&&(e.key==='+'||e.key==='-')){e.preventDefault();p.settings.zoom=PhysioDicomViewportSettings.zoomFactor(p.settings.zoom*(e.key==='+'?1.25:0.8));fit(p);controls();}
    });
