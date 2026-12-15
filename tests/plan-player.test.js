@@ -80,3 +80,14 @@ test('optional speech never blocks the player and uses only local Polish voices'
  get('voice').checked=false;get('voice').change();assert.equal(get('voice-status').textContent,'');get('close').click();
  assert.equal(doc.getElementById('physio-plan-player').hidden,true);
 });
+
+{
+const nodeTest=require('node:test');
+for(const [name,steps] of [
+ ['leading hole',Array(2)],['middle hole',[{seconds:1},,{seconds:2}]],['trailing hole',Object.assign(Array(2),{0:{seconds:1}})],['multiple holes',Object.assign(Array(5),{0:{seconds:1},4:{seconds:2}})],['explicit undefined',[{seconds:1},undefined]],['explicit null',[{seconds:1},null]]
+])nodeTest('player rejects '+name,()=>assert.throws(()=>new Player(steps,()=>0),/Nieprawidłowy czas kroku/));
+nodeTest('valid zero step preserved',()=>{const p=new Player([{seconds:0}],()=>0);assert.equal(p.current().seconds,0);p.start();assert.equal(p.state,'manual');});
+nodeTest('last dense step seekable',()=>{const p=new Player([{seconds:1},{seconds:2}],()=>0);assert.equal(p.seek(1),true);assert.equal(p.remaining,2000);});
+nodeTest('input snapshot independent',()=>{const steps=[{seconds:1},{seconds:2}];const p=new Player(steps,()=>0);delete steps[1];assert.equal(p.seek(1),true);assert.equal(p.remaining,2000);});
+nodeTest('queue rejects sparse plan',()=>assert.throws(()=>queue({items:[{title:'A'},, {title:'B'}]}),/Brak nazwy ćwiczenia/));
+}
