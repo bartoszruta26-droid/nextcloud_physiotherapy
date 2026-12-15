@@ -89,3 +89,7 @@ Niezależny przebieg [49532621356](https://github.com/bartoszruta26-droid/nextcl
 Przebieg [49534330183](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49534330183) potwierdził 38 asercji na każdej z sześciu wersji: 27.1.11 (PHP 8.2.22), 28.0.14 (8.2.27), 29.0.16 (8.2.29), 30.0.17 (8.3.28), 31.0.14 (8.3.30), 32.0.15 (8.3.37). Łącznie 228 asercji.
 
 Przebieg [49534336634](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49534336634) potwierdził po 48 asercji na 27.1.11, 28.0.14 i 29.0.16 (144 asercje), w tym zachowanie wpisu pierwotnego po korekcie i historię audytu. To wyniki dla konkretnych commitów. Nie zastępują odbioru HTTP, aktualizacji istniejącej instalacji, kontroli dostępu ani oceny klinicznej.
+
+## Kryteria końcowego odbioru
+
+Przed wydaniem oddzielnie odnotować: pełny SHA kodu, macierz wersji i wynik instalacji, znacznik pełnego cyklu usług, test HTTP na odizolowanym runnerze, próby migracji ze starszej wersji aplikacji, ręczną kontrolę interfejsu oraz integralność trzech artefaktów. Każdy punkt oznaczać jako zaliczony dopiero po uzyskaniu odpowiedniego dowodu; brak wykonania nie jest wynikiem pozytywnym. Nie utożsamiać instalacji z przydatnością kliniczną. Nie używać rzeczywistych danych medycznych w środowisku testowym.
