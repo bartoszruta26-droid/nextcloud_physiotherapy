@@ -52,3 +52,10 @@ Lokalnie zaliczono składnię Bash, trzy próby odrzucenia błędnego wejścia o
 Właściwy odbiór wymaga zapisania pełnego SHA źródła, sum archiwów, identyfikatora obrazu, rzeczywistej wersji serwera/PHP i wyniku próby. Nadal osobno sprawdzić HTTP/API, izolację kont, migracje z poprzednich wersji, UI i dostępność. Nie używać do walidacji klinicznej ani nie przetwarzać danych pacjentów.
 
 Dokumentacja referencyjna: https://docs.nextcloud.com/server/stable/admin_manual/installation/command_line_installation.html ; https://github.com/nextcloud/docker . Aktualne instrukcje nie stanowią dowodu działania w wersji 27.1.11.
+
+
+## Rzeczywista próba na runnerze GitHub Actions
+
+Przebieg **Nextcloud real installation smoke** buduje trzy archiwa z jednego commitu, sprawdza ich sumy SHA-256, pobiera oficjalny obraz `docker.io/library/nextcloud:27.1.11-apache` i zapisuje jego identyfikator oraz digest. Obraz pobiera wyłącznie odizolowany runner CI; skrypt instalacyjny nadal działa z `--pull=never` i `--network none`, bez montowania katalogów hosta ani publikowania portów.
+
+Próba wymaga rzeczywistej instalacji SQLite, aktywacji i ponownej aktywacji aplikacji oraz udanego sprzątania. Wynik należy odczytać z konkretnego zakończonego przebiegu, nie z samej obecności konfiguracji CI. Po integracji workflow z gałęzią domyślną można uruchamiać go ręcznie. Brak obrazu lub błąd instalacji zatrzymuje przebieg. Nie oznacza to odbioru HTTP/API, zgodności wszystkich wersji serwera ani gotowości do użycia klinicznego.
