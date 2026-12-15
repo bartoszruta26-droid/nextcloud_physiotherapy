@@ -50,7 +50,13 @@
   for(const [row,check] of visible)check.checked=row.selected;
   updateSelection(selected,matchingCount,pageCount);
  }
- clear.addEventListener('click',()=>{if(busy)return;for(const r of rows)r.selected=false;syncVisibleSelection(0);});
+ clear.addEventListener('click',()=>{
+  if(busy)return;
+  const moveFocus=document.activeElement===clear;
+  for(const r of rows)r.selected=false;
+  syncVisibleSelection(0);
+  if(moveFocus)(selectPage.disabled?search:selectPage).focus();
+ });
  selectPage.addEventListener('click',()=>{
   if(busy)return;
   let n=rows.filter(r=>r.selected&&!r.done).length;
