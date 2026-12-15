@@ -44,3 +44,25 @@ foreach([
  try{PlanData::validate($bad,$catalogue2,$initial['items']);}catch(InvalidArgumentException $e){continue;}throw new RuntimeException('Invalid regression fixture accepted');
 }
 echo "Plan validation OK\n";
+
+$fixtureCatalogue=[['id'=>'a','title'=>'A']];
+$fixturePlan=['title'=>'Plan','items'=>[['exerciseId'=>'a']]];
+$fixturePortable=['format'=>'nextcloud-physiotherapy-plan','version'=>1,'plan'=>['title'=>'Plan','items'=>[['exerciseId'=>str_repeat('a',32),'title'=>'A']]]];
+$cases=[
+ ['blank NBSP title',function()use($fixturePlan,$fixtureCatalogue){PlanData::validate(array_replace($fixturePlan,['title'=>"\u{00A0}"]),$fixtureCatalogue);},null],
+ ['blank em-space title',function()use($fixturePlan,$fixtureCatalogue){PlanData::validate(array_replace($fixturePlan,['title'=>"\u{2003}"]),$fixtureCatalogue);},null],
+ ['mixed blank title',function()use($fixturePlan,$fixtureCatalogue){PlanData::validate(array_replace($fixturePlan,['title'=>"\t\u{00A0} \n\u{202F}"]),$fixtureCatalogue);},null],
+ ['trim title',fn()=>PlanData::text("\u{00A0}\tPlan\n\u{202F}",160),'Plan'],
+ ['blank description',fn()=>PlanData::validate(array_replace($fixturePlan,['description'=>"\u{2003}"]),$fixtureCatalogue)['description'],''],
+ ['blank section',fn()=>PlanData::validate(array_replace($fixturePlan,['items'=>[['exerciseId'=>'a','section'=>"\u{202F}"]]]),$fixtureCatalogue)['items'][0]['section'],''],
+ ['blank imported exercise title',function()use($fixturePortable){$p=$fixturePortable;$p['plan']['items'][0]['title']="\u{00A0}";PlanData::importSnapshot($p);},null],
+ ['preserve internal separators',fn()=>PlanData::text("A\u{00A0}B\nC",160),"A\u{00A0}B\nC"],
+ ['preserve ASCII trim',fn()=>PlanData::text("\t A\r\n",160),'A'],
+ ['raw length limit',fn()=>PlanData::text(str_repeat('ą',161),160),null],
+];
+$passed=0;
+foreach($cases as [$name,$check,$expected]){
+ try{$result=$check();$ok=$expected!==null&&$result===$expected;}catch(InvalidArgumentException $e){$ok=$expected===null;}
+ echo ($ok?'PASS ':'FAIL ').$name."\n";if($ok)$passed++;
+}
+echo "$passed/10 plan text regressions\n";if($passed!==10)exit(1);
