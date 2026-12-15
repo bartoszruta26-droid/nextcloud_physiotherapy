@@ -56,6 +56,19 @@ $result=$patients->appendEntry($uid,$id,4,$entry);
 check($result!==null&&$result['revision']===5,'append fixture entry');
 $entries=$patients->entries($uid,$id,0);
 check(count($entries)===1&&$entries[0]['id']===$result['id'],'read fixture entry');
+$correction=\OCA\NextcloudPatients\Service\MedicalEntryData::validate(['kind'=>'correction','eventDate'=>'2020-01-02','body'=>'Synthetic correction','corrects'=>$result['id']]);
+$fixed=$patients->appendEntry($uid,$id,5,$correction);
+check($fixed!==null&&$fixed['revision']===6,'append correction');
+$entries=$patients->entries($uid,$id,0);
+check(count($entries)===2,'retain original and correction');
+check($entries[0]['corrects']===$result['id']&&$entries[0]['sequence']===6,'correction reference and sequence');
+check($entries[1]['body']===$entry['body']&&$entries[1]['sequence']===5,'original entry remains unchanged');
+$history=$patients->auditHistory($uid,$id,0);
+check(is_array($history)&&isset($history['items'],$history['hasMore']),'audit response structure');
+$actions=array_column($history['items'],'action');
+foreach(['create','archive','restore','update','medical_append'] as $action){
+ check(in_array($action,$actions,true),'audit records '.$action);
+}
 echo "PASS disposable patient database lifecycle\n";
 $stage='catalogue lifecycle';
 $exercises=new \OCA\NextcloudPhysiotherapy\Service\ExerciseStore($db);
