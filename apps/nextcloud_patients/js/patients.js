@@ -56,11 +56,11 @@
  mn.addEventListener('click',()=>{medicalOffset+=50;loadMedical().catch(e=>ms.textContent=e.message);});
  mf.addEventListener('submit',async e=>{
   e.preventDefault();if(!medicalPatient||medicalPatient.archived)return;
-  const current=medicalPatient,submit=mf.querySelector('button[type=submit]');submit.disabled=true;
+  const current=medicalPatient,submit=mf.querySelector('button[type=submit]');if(submit.disabled)return;submit.disabled=true;
   try{
    const kind=mf.elements.kind.value,entry={kind,eventDate:mf.elements.eventDate.value,body:mf.elements.body.value,corrects:kind==='correction'?mf.elements.corrects.value:null,details:readDetails()};
    const result=await req('/'+encodeURIComponent(current.id)+'/medical','POST',{revision:current.revision,entry});
-   if(medicalPatient!==current)return;current.revision=result.revision;clearHistory();clearAudit();resetEntry();medicalOffset=0;await loadMedical();await load();if(medicalPatient===current)ms.textContent='Dodano nowy wpis.';
+   if(medicalPatient!==current)return;current.revision=result.revision;clearHistory();clearAudit();resetEntry();medicalOffset=0;try{await loadMedical();await load();if(medicalPatient===current)ms.textContent='Dodano nowy wpis.';}catch{if(medicalPatient===current)ms.textContent='Dodano wpis, ale nie udało się odświeżyć dokumentacji.';}
   }catch(e){if(medicalPatient===current)ms.textContent=e.message+' — przy konflikcie otwórz kartotekę ponownie.';}finally{submit.disabled=false;}
  });
  const historySelect=document.getElementById('medical-history-group'),historyStatus=document.getElementById('medical-history-status'),historyBody=document.getElementById('medical-history-body');
