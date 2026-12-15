@@ -28,7 +28,7 @@
    if(!matchesArea(r.bodyRegion,options.area))return false;
    if(options.scope==='own'&&r.editable!==true||options.scope==='shared'&&r.editable===true)return false;
    if(options.noEquipment&&normalize(r.equipment)!=='')return false;
-   const content=normalize([r.title,r.description,r.instructions,r.bodyRegion,r.equipment].join(' '));
+   const content=normalize([r.title,r.description,r.instructions,r.bodyRegion,r.equipment,r.precautions,r.mediaReference].join(' '));
    return words.every(w=>content.includes(w));
   }).sort((a,b)=>{
    const diff=options.sort==='recent'?(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0):0;
