@@ -126,7 +126,7 @@
    e.preventDefault();cine.stop();if(image)setScale(scale*(e.key==='+'?1.2:1/1.2));
   }
  });
- viewport.addEventListener('pointerdown',e=>{if(!image||e.button!==0)return;cine.stop();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:viewport.scrollLeft,top:viewport.scrollTop};viewport.setPointerCapture(e.pointerId);});
+ viewport.addEventListener('pointerdown',e=>{if(!image||drag||e.button!==0)return;cine.stop();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:viewport.scrollLeft,top:viewport.scrollTop};viewport.setPointerCapture(e.pointerId);});
  viewport.addEventListener('pointermove',e=>{if(drag?.id===e.pointerId){viewport.scrollLeft=drag.left+drag.x-e.clientX;viewport.scrollTop=drag.top+drag.y-e.clientY;}});
  const end=e=>{if(drag?.id===e.pointerId)drag=null;};for(const name of ['pointerup','pointercancel','lostpointercapture'])viewport.addEventListener(name,end);
  viewport.addEventListener('wheel',e=>{
