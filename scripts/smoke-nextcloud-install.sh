@@ -11,6 +11,9 @@ out="$(cd -- "$1" && pwd)"
 image="${2:-nextcloud:27.1.11-apache}"
 expected="${3:-27.1.11}"
 [[ "$expected" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Expected exact server version' >&2; exit 2; }
+for mode in "${PHYSIO_REAL_DB_TEST:-0}" "${PHYSIO_REAL_HTTP_TEST:-0}"; do
+ [[ "$mode" == 0 || "$mode" == 1 ]] || { echo 'Smoke modes must be 0 or 1' >&2; exit 2; }
+done
 command -v docker >/dev/null || { echo 'Docker not installed; installation smoke test not run' >&2; exit 2; }
 docker image inspect "$image" >/dev/null || { echo 'Required trusted image not present locally; no automatic pull' >&2; exit 2; }
 apps=(nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus)
