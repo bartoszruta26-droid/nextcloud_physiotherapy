@@ -6,7 +6,7 @@ final class PlanStore {
  public function __construct(private IDBConnection $db) {}
  public function list(string $uid): array {
   $q=$this->db->getQueryBuilder();
-  $q->select('id','payload','updated_at','revision')->from('physio_plans')->where($q->expr()->eq('owner',$q->createNamedParameter($uid)))->orderBy('updated_at','DESC');
+  $q->select('id','payload','updated_at','revision')->from('physio_plans')->where($q->expr()->eq('owner',$q->createNamedParameter($uid)))->orderBy('updated_at','DESC')->addOrderBy('id','ASC');
   $r=$q->executeQuery(); $rows=[];
   try {while ($row=$r->fetchAssociative()) $rows[]=array_merge(json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR),['id'=>$row['id'],'updatedAt'=>(int)$row['updated_at'],'revision'=>(int)$row['revision']]);}
   finally {$r->closeCursor();}
