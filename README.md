@@ -14,9 +14,139 @@
 - Wersje pozostałych aplikacji mają własne numery w manifestach: [Patients](apps/nextcloud_patients/appinfo/info.xml) i [DICOM Plus](apps/nextcloud_dicomplus/appinfo/info.xml). Nie stosuj numeru jednej aplikacji do wszystkich trzech.
 - Zakres `min-version`–`max-version` w sekcji `dependencies` manifestu to deklaracja zgodności na użytek Nextcloud, a nie wynik testów. Skrócona próba na atrapach sprawdza przebieg aktywacji; nie potwierdza działania na żadnej rzeczywistej wersji serwera. Dla każdej testowanej wersji osobno zapisz wersję serwera i PHP, pełny SHA kodu oraz wynik [izolowanej próby instalacji](docs/NEXTCLOUD-INSTALL-SMOKE.md). Zobacz także [dokumentację metadanych Nextcloud](https://docs.nextcloud.com/server/stable/developer_manual/app_development/info.html).
 - Bazy danych: SQLite, MariaDB/MySQL, PostgreSQL – do testów integracyjnych.
-- Instalacja: katalog aplikacji musi nazywać się nextcloud_physiotherapy; umieścić w dozwolonym katalogu apps lub custom_apps, następnie z katalogu Nextcloud uruchomić `sudo -u www-data php occ app:enable nextcloud_physiotherapy`.
+- Szczegółowa instrukcja instalacji wszystkich trzech aplikacji, aktualizacji i awaryjnej deinstalacji: sekcje 2.1–2.5 poniżej.
 - Nextcloud 27 utracił standardowe wsparcie bezpieczeństwa. Testy można wykonywać lokalnie; przed publicznym udostępnianiem należy przejść na wspierany serwer.
 - Licencja MIT istniejącego repozytorium pozostaje zachowana; żadnego kopiowania kodu bez przeglądu licencji.
+
+### 2.1. Ręczna instalacja trzech aplikacji (bez App Store)
+
+Każdy dodatek instaluje się niezależnie. Nie kopiuj całego monorepo ani archiwum kodu źródłowego do katalogu aplikacji Nextcloud: DICOM Plus wymaga przygotowanych zasobów JavaScript.
+
+| Aplikacja | Gotowe archiwum | Identyfikator i nazwa katalogu |
+|---|---|---|
+| Physiotherapy | `nextcloud_physiotherapy.tar.gz` | `nextcloud_physiotherapy` |
+| Patients | `nextcloud_patients.tar.gz` | `nextcloud_patients` |
+| DICOM Viewer Plus | `nextcloud_dicomplus.tar.gz` | `nextcloud_dicomplus` |
+
+**1. Pobranie pakietów.** Otwórz [listę przebiegów Actions](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions), wybierz zakończony sukcesem przebieg dla żądanego SHA na `main` i pobierz artefakt `nextcloud-candidates-<SHA>`. GitHub może wymagać zalogowania; artefakty wygasają. Rozpakuj zewnętrzne archiwum ZIP do osobnego katalogu roboczego. Alternatywnie z zaufanej kopii repozytorium (na komputerze budującym, z Bash, tar i Node/npm):
+
+```bash
+bash scripts/package-nextcloud.sh
+ls -l dist/*.tar.gz
+```
+
+Przenieś wybrane archiwa na serwer np. przez SFTP. Sprawdź SHA źródeł i sumy kontrolne, jeśli zostały opublikowane; jeżeli paczka pochodzi z własnej kompilacji, zachowaj jej SHA oraz własne sumy `sha256sum dist/*.tar.gz`. Nie instaluj paczek z nieznanych źródeł. Nie używaj opcji wymuszających zgodność wersji.
+
+**2. Rozpoznanie instalacji.** Przykład poniżej dotyczy Debian/Ubuntu, katalogu `/var/www/nextcloud` i użytkownika PHP `www-data`. Zastąp ścieżki, użytkownika i polecenie PHP rzeczywistymi wartościami (np. `/var/www/html` w kontenerze). Używaj wersji PHP właściwej dla serwera, nie wyłącznie minimalnego wymagania aplikacji. Polecenia powłoki wykonuj w tej samej sesji; gdy polecenie zwróci błąd, przerwij i wyjaśnij przyczynę.
+
+```bash
+NC=/var/www/nextcloud
+HTTP_USER=www-data
+PHP=php
+occ() { sudo -u "$HTTP_USER" "$PHP" "$NC/occ" "$@"; }
+occ status
+occ app:list
+occ config:system:get apps_paths
+```
+
+Jeśli `apps_paths` nie jest jawnie skonfigurowane, typowym katalogiem jest `$NC/apps`. Jeśli istnieje `custom_apps`, sprawdź, czy rzeczywiście znajduje się w `apps_paths`. Nie zmieniaj ścieżek aplikacji systemowych. Dla każdej aplikacji sprawdź, czy nie ma już jej kopii w innym katalogu aplikacji (na nowszych wersjach pomaga `occ app:getpath IDENTYFIKATOR`). W razie duplikatu najpierw ustal aktywną kopię. Do nowej instalacji wybierz istniejący, skonfigurowany katalog aplikacji, najlepiej dedykowany `custom_apps`.
+
+**3. Kopia zapasowa.** Zaplanuj przerwę serwisową, wstrzymaj zadania zapisujące dane (cron, kolejki i inne procesy) i wykonaj spójną kopię bazy danych, katalogu danych, `config`, aplikacji dodatkowych oraz motywów zgodnie z [instrukcją Nextcloud](https://docs.nextcloud.com/server/stable/admin_manual/maintenance/backup.html). W razie potrzeby użyj `occ maintenance:mode --on`, a po ukończeniu kopii i prac `occ maintenance:mode --off`. Kopię trzymaj poza katalogiem WWW, z ograniczonym dostępem i sprawdzoną możliwością odtworzenia. Nie kopiuj aktywnej bazy SQLite zwykłym `cp` bez zapewnienia spójności. Dane Patients i audyt mogą znajdować się w bazie, nie w katalogu kodu.
+
+**4. Rozpakowanie jednej aplikacji.** Przykład dla Physiotherapy; powtórz osobno z odpowiednią nazwą dla Patients i DICOM Plus. `PKG` oznacza rzeczywisty katalog z pobranymi plikami, a `APPS` – rzeczywisty katalog z kroku 2. Nie nadpisuj istniejącego katalogu. Zaufane archiwum rozpakuj jako użytkownik nieuprzywilejowany do tymczasowego katalogu, a nie bezpośrednio do WWW.
+
+```bash
+PKG="$HOME/nc-packages"
+APPS="$NC/custom_apps"  # albo rzeczywisty skonfigurowany katalog apps
+APP=nextcloud_physiotherapy
+tar -tzf "$PKG/$APP.tar.gz"
+STAGE=$(mktemp -d)
+tar --no-same-owner --no-same-permissions -xzf "$PKG/$APP.tar.gz" -C "$STAGE"
+test -f "$STAGE/$APP/appinfo/info.xml"
+grep '<id>' "$STAGE/$APP/appinfo/info.xml"
+```
+
+Sprawdź, czy lista archiwum zawiera wyłącznie oczekiwane drzewo `$APP/`, bez ścieżek bezwzględnych, `..` oraz nieoczekiwanych dowiązań; identyfikator w manifeście musi odpowiadać nazwie. Przed następnym krokiem upewnij się, że `APPS` istnieje i jest prawidłowy. W typowej samodzielnej instalacji administracyjnej kod może należeć do root, a serwer musi mieć uprawnienia odczytu i przechodzenia po katalogach; dostosuj właściciela do polityki swojego wdrożenia (w instalacjach zarządzanych przez WWW może to być użytkownik PHP). Nigdy nie ustawiaj `chmod 777` ani nie zmieniaj rekurencyjnie właściciela całego Nextcloud.
+
+```bash
+test -d "$APPS" && test ! -e "$APPS/$APP" && test ! -L "$APPS/$APP" &&
+  sudo cp -a -- "$STAGE/$APP" "$APPS/$APP"
+# Dopiero po sukcesie kopiowania:
+sudo chown -R root:root "$APPS/$APP"
+sudo find "$APPS/$APP" -type d -exec chmod 755 {} +
+sudo find "$APPS/$APP" -type f -exec chmod 644 {} +
+sudo -u "$HTTP_USER" test -r "$APPS/$APP/appinfo/info.xml"
+```
+
+**5. Aktywacja.** Przy utrzymanym ograniczeniu dostępu użytkowników wyłącz tryb konserwacji, jeśli był włączony, aby umożliwić ładowanie aplikacji przez `occ`. Włącz tylko wybrane dodatki; każdą komendę sprawdź osobno. Alternatywnie w panelu administratora wybierz Aplikacje → Wyłączone → Włącz.
+
+```bash
+occ app:enable nextcloud_physiotherapy
+occ app:enable nextcloud_patients
+occ app:enable nextcloud_dicomplus
+occ app:list
+```
+
+Aktywacja może utworzyć tabele i wykonać migracje. Nie przerywaj jej i nie powtarzaj w ciemno po błędzie. W panelu użytkowników administratora utwórz, jeżeli potrzeba, grupy `physio-clinicians` oraz `physio-imaging`, przypisując tylko upoważnione osoby. Możesz użyć `occ group:add physio-clinicians` oraz `occ group:add physio-imaging`, jeśli grupy nie istnieją; dodaj konkretne konta przez panel użytkowników. Sama aktywacja nie nadaje prawa do cudzych kartotek. Zweryfikuj menu, otwieranie aplikacji, działanie na fikcyjnych danych i odmowę dostępu dla nieupoważnionego konta. Nie wprowadzaj rzeczywistych danych medycznych przed odrębnym odbiorem ochrony danych i walidacją.
+
+### 2.2. Docker, NAS, Snap i instalacja przez panel plików
+
+- Docker/Compose: ustal nazwę usługi i trwałe wolumeny (`docker compose ps`, `docker inspect`); typowy oficjalny obraz ma katalog `/var/www/html`. Polecenie OCC: `docker compose exec -u www-data -w /var/www/html app php occ status` (zastąp `app` nazwą usługi). Pozostałe polecenia OCC analogicznie. Rozpakowany katalog przenieś do rzeczywiście zamontowanego `custom_apps` lub innej skonfigurowanej ścieżki, z zachowaniem właściciela/UID kontenera. Zmiany tylko w warstwie nietrwałej kontenera mogą zniknąć po jego odtworzeniu. Nie usuwaj wolumenów.
+- NAS/hosting/SFTP: przesyłaj kompletny rozpakowany katalog do właściwego katalogu aplikacji, nie do przestrzeni plików użytkownika Nextcloud. Użyj panelu administracyjnego do aktywacji; jeśli nie masz dostępu do OCC, kopii bazy lub katalogów serwera, zapewnij pomoc administratora przed instalacją.
+- Snap: użyj `sudo nextcloud.occ status` oraz odpowiednich poleceń `sudo nextcloud.occ app:enable` / `app:disable`. Sprawdź rzeczywiste `apps_paths` przez `sudo nextcloud.occ config:system:get apps_paths` i ograniczenia Snap; nie modyfikuj katalogów tylko do odczytu. Inne obrazy/NAS mogą mieć inne ścieżki i użytkownika.
+
+### 2.3. Ręczna aktualizacja i powrót do poprzedniej wersji
+
+1. Pobierz pakiet o zgodnej, nowszej wersji i zweryfikuj go jak w 2.1. Sprawdź informację o migracjach. Zrób spójną kopię kodu, bazy i danych; odnotuj aktualny SHA i wersję.
+2. Zablokuj dostęp użytkowników i zadania zapisujące dane na czas prac. Wyłącz aktualizowaną aplikację przez `occ app:disable IDENTYFIKATOR`. Upewnij się, że nie ma aktywnych procesów używających starego kodu.
+3. Przenieś stary katalog poza wszystkie `apps_paths` i poza WWW, do zabezpieczonego katalogu kopii (przykład w 2.4). Rozpakuj nowy pakiet do pustej lokalizacji według 2.1. Nie nakładaj plików nowej wersji na stare.
+4. Ponownie aktywuj aplikację. Jeżeli Nextcloud zgłasza konieczność aktualizacji, po sprawdzeniu kopii i planu migracji wykonaj `occ upgrade` (może dotyczyć również innych oczekujących aktualizacji serwera). Skontroluj `occ status`, `occ app:list`, logi i działanie. Dopiero wtedy przywróć ruch oraz cron; nie pozostawiaj trybu konserwacji bez potrzeby.
+5. Jeżeli migracja zmieniła schemat lub dane, samo przywrócenie starego katalogu nie jest bezpiecznym cofnięciem wersji. Odtwórz spójny zestaw kopii sprzed aktualizacji zgodnie z [instrukcją przywracania Nextcloud](https://docs.nextcloud.com/server/stable/admin_manual/maintenance/restore.html), uwzględniając utratę zmian po wykonaniu kopii. Nie zmieniaj ręcznie `installed_version` ani tabel migracji.
+
+### 2.4. Awaria: ręczne wyłączenie i odinstalowanie z zachowaniem danych
+
+**Wariant A – działa OCC, nawet jeśli WWW pokazuje błąd.** Najpierw wyłącz jedynie podejrzaną aplikację. Poniżej trzy polecenia do wyboru (nie trzeba wykonywać wszystkich):
+
+```bash
+occ app:disable nextcloud_physiotherapy
+occ app:disable nextcloud_patients
+occ app:disable nextcloud_dicomplus
+occ app:list
+occ status
+```
+
+Wyłączenie jest odwracalne i nie jest poleceniem kasowania kartotek. Po naprawie użyj `occ app:enable IDENTYFIKATOR`. Jeśli chcesz usunąć sam kod, po wyłączeniu i wykonaniu kopii użyj wariantu B (bez kasowania danych). W nowszych wersjach Nextcloud `occ app:remove --keep-data IDENTYFIKATOR` jest opcją, ale najpierw sprawdź `occ help app:remove`; nie zakładaj dostępności tej flagi na starszych serwerach. Nie uruchamiaj `app:remove` bez niej, gdy dane mają być zachowane.
+
+**Wariant B – aplikacja powoduje awarię również OCC albo trzeba ręcznie usunąć jej kod.** Zabezpiecz dostęp administracyjny, wykonaj spójną kopię, wstrzymaj ruch WWW i cron/workery. Jeżeli OCC nie działa, tryb konserwacji można włączyć edytując istniejący wpis `'maintenance' => true` w `config/config.php` po wykonaniu kopii konfiguracji; sprawdź składnię `php -l config/config.php`. Nie dodawaj powielonego klucza. Jeśli usługa PHP nie może się uruchomić, ogranicz ruch na poziomie serwera WWW/proxy.
+
+Przenieś tylko katalog podejrzanego dodatku poza WWW, wszystkie `apps_paths` i katalog danych użytkowników. W przykładzie `APPS`, `NC`, `HTTP_USER` oraz funkcja `occ` są zdefiniowane w 2.1; dopasuj lokalizację po sprawdzeniu instalacji. Nie usuwaj katalogu rdzenia `apps` ani innych aplikacji.
+
+```bash
+APP=nextcloud_patients   # albo jeden z dwóch pozostałych identyfikatorów
+sudo install -d -m 0700 /var/backups/nextcloud-quarantine
+Q=$(sudo mktemp -d /var/backups/nextcloud-quarantine/incident-XXXXXXXX)
+test -f "$APPS/$APP/appinfo/info.xml" && sudo mv -- "$APPS/$APP" "$Q/$APP"
+sudo ls -ld "$Q/$APP"
+```
+
+Zapisz ścieżkę `Q`. Nie zmieniaj nazw katalogu aplikacji w obrębie `apps` lub `custom_apps`: Nextcloud nadal może wykryć jego manifest. Uruchom ponownie właściwe procesy PHP/serwer WWW w odizolowanym oknie serwisowym, jeśli używany jest cache kodu. Sprawdź `occ status`, spróbuj `occ app:disable "$APP"` i `occ app:list`. Brak plików może spowodować błąd dezaktywacji: nie wymuszaj wtedy kasowania ustawień ani tabel. Jeśli trzeba, przywróć zgodny, nieuszkodzony kod lub odtwórz kopię, a następnie wyłącz aplikację normalnie. Jeżeli błąd nadal blokuje OCC, pozostaw dostęp publiczny wstrzymany i zleć naprawę administratorowi Nextcloud z dostępem do kopii oraz logów. Samo przeniesienie katalogu nie gwarantuje zmiany stanu aktywacji w bazie.
+
+Jeżeli sprawdzono prawidłowe działanie serwera, przywróć ustawienia konserwacji do stanu sprzed prac (zwykle `occ maintenance:mode --off`, albo po naprawie ręcznie `'maintenance' => false`), włącz ruch WWW i zadania cykliczne. Zweryfikuj logowanie oraz pozostałe aplikacje. Zabezpieczony katalog można później przywrócić, gdy wersja kodu odpowiada stanowi bazy. Nie przywracaj kodu nad innym istniejącym katalogiem.
+
+**Wariant C – trwałe usunięcie danych.** To odrębna, nieodwracalna operacja, nie metoda awaryjnego odzyskiwania. Nie kasuj ręcznie tabel `oc_*`, wpisów `appconfig`, kartotek, audytu, katalogu danych, wolumenów ani całej bazy. Prefiks tabel może być inny niż `oc_`. Przed trwałym usuwaniem ustal zakres danych, podstawę retencji, wymagania prawne i zatwierdzenie administratora danych; przećwicz przywrócenie kopii. Zwykła deinstalacja kodu nie stanowi gwarancji usunięcia danych ze wszystkich kopii i logów.
+
+### 2.5. Diagnostyka po instalacji i awarii
+
+```bash
+occ status
+occ app:list
+occ config:system:get datadirectory
+occ config:system:get logfile
+```
+
+Sprawdź log Nextcloud (domyślnie `nextcloud.log` w katalogu danych przy logowaniu do pliku), log PHP i serwera WWW lub `docker compose logs --tail=100 app`. Ścieżki i sposób logowania zależą od wdrożenia. Sprawdź wersję PHP, manifest, uprawnienia odczytu, wolne miejsce i stan bazy. Nie publikuj logów zawierających tokeny, dane osobowe, identyfikatory pacjentów lub hasła; do zgłoszenia błędu dołącz zanonimizowany komunikat, wersję serwera i aplikacji, pełny SHA pakietu oraz etap awarii.
+
+Dokumentacja odniesienia: [zarządzanie aplikacjami](https://docs.nextcloud.com/server/stable/admin_manual/apps_management.html), [polecenia OCC](https://docs.nextcloud.com/server/stable/admin_manual/occ_command.html), [polecenia aplikacji](https://docs.nextcloud.com/server/stable/admin_manual/occ_apps.html), [kopie zapasowe](https://docs.nextcloud.com/server/stable/admin_manual/maintenance/backup.html). Sprawdź dokumentację swojej wersji serwera. Projekt ma próby instalacji, dezaktywacji i ponownej aktywacji w izolowanym Nextcloud z SQLite; niniejsza instrukcja nie oznacza przetestowania wszystkich wariantów hostingu, odtwarzania kopii ani walidacji klinicznej.
 
 ## 3. Biblioteka ćwiczeń
 Karta obejmuje: nazwę, kategorię (gimnastyka/fitness/rehabilitacja), opis, technikę, środki ostrożności, obszar ciała, sprzęt, poziom trudności, serie, powtórzenia, czas wysiłku, czas przerwy oraz odniesienie do materiału. W przyszłości: tagi, płaszczyzna ruchu, pozycja wyjściowa, warianty i progresje, autor i licencja materiału, miniatura, zdjęcia oraz film. Wyszukiwanie i filtrowanie, duplikowanie, archiwizacja i eksport. Domyślna prywatność; edycja przez właściciela, udostępnienie tylko do odczytu wskazanemu użytkownikowi oraz cofnięcie dostępu.
