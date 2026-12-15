@@ -158,3 +158,20 @@ test('retry after failed write',async()=>{let h=fixture('',true);let p=h.fire();
 test('edit encodes id and numeric values',async()=>{let h=fixture('a b');let p=h.fire();assert.deepEqual(JSON.parse(JSON.stringify(h.requests[0])),['/a%20b','PUT',{exercise:{title:'Próba',sets:2}}]);h.write();await settle();h.refresh();await p;});
 test('create removes identifier',async()=>{let h=fixture();let p=h.fire();assert.deepEqual(JSON.parse(JSON.stringify(h.requests[0])),['','POST',{exercise:{title:'Próba',sets:2}}]);h.write();await settle();h.refresh();await p;});
 }
+
+{
+const exerciseRows=[{id:'a',title:'Ćwiczenie 10',category:'rehabilitation',difficulty:'beginner',bodyRegion:'Łokieć',equipment:'',editable:true,precautions:'Nie obciążać łokcia',mediaReference:'Film demonstracyjny'},{id:'b',title:'Ćwiczenie 2',category:'fitness',difficulty:'advanced',bodyRegion:'Kolano',equipment:'Piłka',editable:false,precautions:'Próba kontrolna',mediaReference:'Schemat ruchu'},{id:'c',title:'Inne',category:'fitness',internalNote:'Ukryta metadana'}];
+const ids=opts=>filterRows(exerciseRows,opts).map(r=>r.id);
+for(const [name,opts,expected] of [
+ ['precaution field',{search:'obciazac'},['a']],
+ ['media field',{search:'demonstracyjny'},['a']],
+ ['search across visible fields',{search:'lokiec demonstracyjny'},['a']],
+ ['normalize Polish marks',{search:'PRÓBA KONTROLNA'},['b']],
+ ['category stays restrictive',{search:'film',category:'fitness'},[]],
+ ['body area stays restrictive',{search:'film',area:'leg'},[]],
+ ['scope stays restrictive',{search:'schemat',scope:'own'},[]],
+ ['unknown fields remain excluded',{search:'metadana'},[]],
+ ['missing optional fields tolerated',{search:'inne'},['c']],
+ ['natural order unaffected',{search:'cwiczenie'},['b','a']],
+])test(name,()=>assert.deepEqual(ids(opts),expected));
+}
