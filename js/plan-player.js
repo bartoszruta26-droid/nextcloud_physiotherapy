@@ -41,8 +41,23 @@
   const message=(s?'Krok '+(player.index+1)+' z '+player.steps.length+' — ':'')+(labels[player?.state]??'');if(message!==lastStatus){status.textContent=message;lastStatus=message;}
  }
  window.PhysioPlayerUI={open(plan){const next=new PhysioPlanPlayer.Player(PhysioPlanPlayer.queue(plan),()=>performance.now());const active=document.activeElement;if(active&&!root.contains(active))opener=active;stop();cancelVoice();player=next;lastStep=null;lastStatus='';voiceStatus.textContent='';root.hidden=false;render();updateVoiceStatus();title.focus();}};
- get('start').addEventListener('click',()=>{if(!player)return;const ready=player.state==='ready';player.start();render();if(ready)speak();if(player.state==='running'&&timer===null)timer=setInterval(render,200);});
- get('pause').addEventListener('click',()=>{player?.pause();cancelVoice();render();});
+ function moveFocusAfterAction(wasFocused,from,to){
+  const target=get(to);
+  if(wasFocused&&get(from).disabled&&!target.disabled)target.focus();
+ }
+ get('start').addEventListener('click',()=>{
+  if(!player)return;
+  const wasFocused=document.activeElement===get('start'),ready=player.state==='ready';
+  player.start();render();
+  if(ready)speak();
+  if(player.state==='running'&&timer===null)timer=setInterval(render,200);
+  moveFocusAfterAction(wasFocused,'start',player.state==='running'?'pause':'next');
+ });
+ get('pause').addEventListener('click',()=>{
+  const wasFocused=document.activeElement===get('pause');
+  player?.pause();cancelVoice();render();
+  moveFocusAfterAction(wasFocused,'pause',player?.state==='paused'?'start':'next');
+ });
  get('next').addEventListener('click',()=>{stop();cancelVoice();player?.next();render();});
  get('previous').addEventListener('click',()=>{stop();cancelVoice();player?.previous();render();});
  get('restart').addEventListener('click',()=>{stop();cancelVoice();player?.restart();render();});
