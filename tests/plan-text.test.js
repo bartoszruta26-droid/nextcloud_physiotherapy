@@ -14,3 +14,21 @@ assert.equal(JSON.stringify(plan),snapshot);
 assert.equal(format({title:'X',items:[{title:'Y',sets:'2',durationSeconds:-1}]}),'X\n\n1. Y\n');
 for(const invalid of [null,{title:'',items:[]},{title:'X',items:[]},{title:'X',items:[{}]},{title:'X',items:Array(101).fill({title:'Y'})}])assert.throws(()=>format(invalid));
 console.log('Plain-text plan export regressions OK');
+
+{
+// Boundary fixtures for plain-text export; no patient data or network.
+const single={title:'Próba',items:[{title:'Pozycja'}]};
+const cases=[
+ ['maximum item count',()=>{const out=format({title:'Próba',items:Array.from({length:100},(_,i)=>({title:'P'+(i+1)}))});assert.ok(out.endsWith('100. P100\n'));assert.equal(out.match(/^\d+\. /gm).length,100);}],
+ ['reject sparse items',()=>assert.throws(()=>format({title:'Próba',items:Array(1)}))],
+ ['reject null position',()=>assert.throws(()=>format({...single,items:[null]}))],
+ ['reject non-string title',()=>assert.throws(()=>format({...single,title:7}))],
+ ['reject whitespace position title',()=>assert.throws(()=>format({...single,items:[{title:' \t '}]}))],
+ ['omit whitespace optional strings',()=>assert.equal(format({...single,description:' \n ',items:[{title:'Pozycja',notes:'  '}]}),'Próba\n\n1. Pozycja\n')],
+ ['omit non-string optional fields',()=>assert.equal(format({...single,description:{text:'hidden'},items:[{title:'Pozycja',notes:['hidden']}]}),'Próba\n\n1. Pozycja\n')],
+ ['omit fractional and unsafe doses',()=>assert.equal(format({...single,items:[{title:'Pozycja',sets:1.5,repetitions:Number.MAX_SAFE_INTEGER+1,durationSeconds:NaN,restSeconds:Infinity}]}),'Próba\n\n1. Pozycja\n')],
+ ['preserve zero duration and rest',()=>assert.equal(format({...single,items:[{title:'Pozycja',durationSeconds:0,restSeconds:0}]}),'Próba\n\n1. Pozycja\nCzas (s): 0\nPrzerwa (s): 0\n')],
+ ['omit unknown metadata at both levels',()=>assert.equal(format({...single,owner:'fixture-owner',items:[{title:'Pozycja',exerciseId:'fixture-id',unknown:'fixture-secret'}]}),'Próba\n\n1. Pozycja\n')],
+];
+for(const [name,check] of cases){check();console.log('PASS',name);}
+}
