@@ -58,16 +58,16 @@
  function nearestPlane(source,point,candidates){
   const s=basis(source?.geometry);
   if(!s||!vec(point,3)||!Array.isArray(candidates)||!candidates.length||!source.study)return null;
-  const offsets=[];
+  const p=dot(s.n,sub(point,s.g.position));
+  let lo=Infinity,hi=-Infinity,index=0,distance=Infinity,i=0;
   for(const candidate of candidates){
    const b=basis(candidate?.geometry);
    if(!b||candidate.study!==source.study||b.g.frame!==s.g.frame||Math.abs(dot(s.n,b.n))<0.99999)return null;
-   offsets.push(dot(s.n,sub(b.g.position,s.g.position)));
+   const offset=dot(s.n,sub(b.g.position,s.g.position));
+   lo=Math.min(lo,offset);hi=Math.max(hi,offset);
+   const d=Math.abs(p-offset);if(d<distance){index=i;distance=d;}i++;
   }
-  const p=dot(s.n,sub(point,s.g.position)),lo=Math.min(...offsets),hi=Math.max(...offsets);
   if(p<lo-0.001||p>hi+0.001)return null;
-  let index=0,distance=Infinity;
-  for(let i=0;i<offsets.length;i++){const d=Math.abs(p-offsets[i]);if(d<distance){index=i;distance=d;}}
   return {index,distance};
  }
  // Clip the target-plane intersection to the finite source image footprint.
