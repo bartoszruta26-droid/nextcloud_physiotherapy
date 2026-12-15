@@ -102,6 +102,20 @@ check(count($patients->entries($uid,$id,0))===5,'failed correction adds no entry
 $next=$patients->appendEntry($uid,$id,9,$entry);
 check($next!==null&&$next['revision']===10,'valid append succeeds after rollback');
 check(count($patients->entries($uid,$id,0))===6,'valid append persists exactly once');
+$stage='audit pagination';
+$auditOwner='smoke_fixture_audit';
+$auditId=$patients->create($auditOwner,$data);
+for($revision=1;$revision<=52;$revision++){
+ if(!$patients->change($auditOwner,$auditId,$revision,$data,false))throw new RuntimeException('Synthetic audit update failed');
+}
+$auditFirst=$patients->auditHistory($auditOwner,$auditId,0);
+$auditSecond=$patients->auditHistory($auditOwner,$auditId,50);
+check(count($auditFirst['items'])===50&&$auditFirst['hasMore'],'audit first page boundary');
+check(count($auditSecond['items'])===3&&!$auditSecond['hasMore'],'audit remaining records');
+$auditActions=array_count_values(array_column(array_merge($auditFirst['items'],$auditSecond['items']),'action'));
+check($auditActions===['update'=>52,'create'=>1]||($auditActions['update']??0)===52&&($auditActions['create']??0)===1,'audit complete action counts');
+check($patients->auditHistory($auditOwner,$auditId,0)===$auditFirst,'audit reads do not shift page');
+check($patients->auditHistory($auditOwner,$auditId,53)===['items'=>[],'hasMore'=>false],'audit page beyond end');
 $stage='patient pagination';
 $pageOwner='smoke_fixture_pagination';
 $expectedIds=[];
