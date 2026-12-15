@@ -16,8 +16,8 @@ script('nextcloud_physiotherapy','session-timer');
 <div id="physio-app" data-api="<?php p($_['api']); ?>" data-plans-api="<?php p($_['plansApi']); ?>" data-grants-api="<?php p($_['grantsApi']); ?>">
  <h1>Fizjoterapia – katalog ćwiczeń</h1>
  <p id="physio-status" role="status" aria-live="polite"></p>
- <div class="physio-toolbar">
- <label>Szukaj <input id="physio-search" type="search"></label>
+ <div class="physio-toolbar" role="group" aria-label="Filtry katalogu ćwiczeń">
+ <label>Szukaj <input id="physio-search" type="search" aria-controls="physio-list"></label>
  <label>Kategoria <select id="physio-filter"><option value="">Wszystkie</option><option value="gymnastics">Gimnastyka</option><option value="fitness">Fitness</option><option value="rehabilitation">Rehabilitacja</option></select></label>
  <label>Obszar <select id="physio-region"><option value="">Wszystkie</option></select></label><label>Poziom <select id="physio-difficulty-filter"><option value="">Wszystkie</option><option value="beginner">Początkujący</option><option value="intermediate">Średni</option><option value="advanced">Zaawansowany</option></select></label><label>Źródło <select id="physio-scope"><option value="">Wszystkie</option><option value="own">Własne</option><option value="shared">Udostępnione</option></select></label><label><input id="physio-no-equipment" type="checkbox"> Brak wpisanego sprzętu</label><label>Sortowanie <select id="physio-sort"><option value="title">Nazwa</option><option value="recent">Najnowsza zmiana</option></select></label><button id="physio-catalogue-reset" type="button">Wyczyść filtry</button>
  </div>
