@@ -68,6 +68,27 @@ if [[ "${PHYSIO_REAL_DB_TEST:-0}" == 1 ]]; then
  fi
  docker exec "$cid" rm -- /var/www/html/physio-smoke-fixture.php
 fi
+if [[ "${PHYSIO_REAL_HTTP_TEST:-0}" == 1 ]]; then
+ # Only inside the disposable network-none container; no published ports.
+ occ config:system:set trusted_domains 0 --value=localhost
+ docker exec "$cid" apache2ctl -k start
+ docker exec "$cid" php -r '
+ $url="http://localhost/status.php";
+ $body=false;
+ for($i=0;$i<20;$i++){
+  $body=@file_get_contents($url,false,stream_context_create(["http"=>["timeout"=>2,"follow_location"=>0]]));
+  if($body!==false)break;
+  usleep(250000);
+ }
+ if($body===false)throw new RuntimeException("Local HTTP status unavailable");
+ $s=json_decode($body,true,512,JSON_THROW_ON_ERROR);
+ if(($s["installed"]??false)!==true||($s["maintenance"]??true)!==false||($s["versionstring"]??"")!==$argv[1])throw new RuntimeException("Unexpected HTTP status");
+ echo "PASS local HTTP status\n";
+ $body=file_get_contents("http://localhost/index.php/login",false,stream_context_create(["http"=>["timeout"=>10,"follow_location"=>0]]));
+ if($body===false||!preg_match("~^HTTP/\\S+ 200(?: |$)~",$http_response_header[0]??"")||stripos($body,"login")===false)throw new RuntimeException("Login page unavailable");
+ echo "PASS local HTTP login page\n";
+ ' "$expected"
+fi
 cleanup
 echo 'PASS: fresh SQLite installation, enable and re-enable on exact server version.'
 echo 'Not tested: HTTP routes, user isolation, migration from previous app versions, UI, clinical validation.'
