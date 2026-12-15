@@ -34,7 +34,7 @@
   }
   stop(){
    this.generation++;
-   if(this.timer!==null){this.cancel(this.timer);this.timer=null;}
+   if(this.timer!==null){const timer=this.timer;this.timer=null;try{this.cancel(timer);}catch(e){/* Generation already invalidates queued callbacks. */}}
    if(this.active){this.active=false;this.onState(false);}
   }
  }
