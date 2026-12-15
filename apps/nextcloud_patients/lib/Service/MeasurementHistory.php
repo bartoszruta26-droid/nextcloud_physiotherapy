@@ -17,10 +17,12 @@ final class MeasurementHistory {
    if(($e['kind']??null)==='correction'&&is_string($e['corrects']??null))$corrected[$e['corrects']]=true;
    elseif(in_array($e['kind']??null,['measurement','functional_scale'],true))$measurements[]=$e;
   }
-  $groups=[];$excluded=0;
+  $groups=[];$excluded=0;$seenIds=[];$seenSequences=[];
   foreach($measurements as $e){
    $id=$e['id']??null;$date=$e['eventDate']??null;$sequence=$e['sequence']??null;
    if(!is_string($id)||$id===''||!is_string($date)||!preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D',$date)||!checkdate((int)substr($date,5,2),(int)substr($date,8,2),(int)substr($date,0,4))||!is_int($sequence)||$sequence<0){++$excluded;continue;}
+   if(isset($seenIds[$id])||isset($seenSequences[$sequence]))return ['complete'=>false,'groups'=>[],'excluded'=>0];
+   $seenIds[$id]=true;$seenSequences[$sequence]=true;
    if(isset($corrected[$id])){++$excluded;continue;}
    $d=$e['details']??[];
    if(!is_array($d)){++$excluded;continue;}
