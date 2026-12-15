@@ -90,6 +90,26 @@ check($measurements['complete']&&$measurements['excluded']===1,'exclude correcte
 check(array_column($measurements['groups'][0]['points'],'value')===['20'],'retain uncorrected measurement');
 check($measurements['groups'][0]['summary']['sampleSd']===null,'singleton sample deviation unavailable');
 echo "PASS disposable patient database lifecycle\n";
+$stage='patient pagination';
+$pageOwner='smoke_fixture_pagination';
+$expectedIds=[];
+for($i=0;$i<101;$i++){
+ $expectedIds[]=$patients->create($pageOwner,\OCA\NextcloudPatients\Service\PatientData::validate(['givenName'=>'Synthetic '.$i,'familyName'=>'Page']));
+}
+$page1=$patients->list($pageOwner,0);
+$page2=$patients->list($pageOwner,100);
+check(count($page1)===100,'first patient page limit');
+check(count($page2)===1,'last patient page remainder');
+check($patients->list($pageOwner,101)===[],'patient page after last record');
+$actualIds=array_merge(array_column($page1,'id'),array_column($page2,'id'));
+check(count(array_unique($actualIds))===101,'patient pages contain no duplicates');
+sort($actualIds);sort($expectedIds);
+check($actualIds===$expectedIds,'patient pages contain all persisted records');
+check($patients->list($pageOwner,0)===$page1,'stable first patient page');
+check($patients->list($pageOwner,100)===$page2,'stable last patient page');
+check(count($patients->list($pageOwner,99))===2,'patient boundary offset');
+check(count($patients->list($pageOwner,1))===100,'patient page starting at second row');
+check(array_column(array_slice($page1,1),'id')===array_column(array_slice($patients->list($pageOwner,1),0,99),'id'),'overlapping page order consistent');
 $stage='catalogue lifecycle';
 $exercises=new \OCA\NextcloudPhysiotherapy\Service\ExerciseStore($db);
 $exercise=\OCA\NextcloudPhysiotherapy\Service\ExerciseData::validate(['title'=>'Synthetic exercise','category'=>'fitness']);
