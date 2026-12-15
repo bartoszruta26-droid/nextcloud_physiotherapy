@@ -47,3 +47,26 @@ fi
 grep -Fq 'Missing js/vendor/dicom-parser.LICENSE' "$tmp/failed.log"
 (cd -- "$out" && sha256sum -c "$tmp/original.sha256")
 echo 'All three previous candidates survive failure of the last staged archive.'
+
+# Fail while writing the second candidate, before the verifier can inspect it.
+real_tar="$(command -v tar)"
+mkdir -p "$tmp/bin" "$tmp/staging"
+cat > "$tmp/bin/tar" <<'STUB_TAR'
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ "$*" == *' -czf '* && "$*" == *'/nextcloud_patients.tar.gz '* ]]; then
+ printf '%s\n' 'synthetic archive write failure' >&2
+ exit 73
+fi
+exec "$REAL_TAR" "$@"
+STUB_TAR
+chmod +x "$tmp/bin/tar"
+if PATH="$tmp/bin:$PATH" REAL_TAR="$real_tar" TMPDIR="$tmp/staging" \
+ bash "$repo/scripts/package-nextcloud.sh" "$out" > "$tmp/tar-failed.log" 2>&1; then
+ echo 'Archive write failure was reported as success' >&2
+ exit 1
+fi
+grep -Fq 'synthetic archive write failure' "$tmp/tar-failed.log"
+(cd -- "$out" && sha256sum -c "$tmp/original.sha256")
+[[ -z "$(find "$tmp/staging" -mindepth 1 -print -quit)" ]]
+echo 'All previous packages survive archive write failure, and staging is cleaned.'
