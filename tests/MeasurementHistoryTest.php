@@ -82,3 +82,35 @@ echo ($ok?'PASS ':'FAIL ')."valid history\n";if($ok)$passed++;
 $ok=H::summarize([['kind'=>'visit']])===['complete'=>true,'groups'=>[],'excluded'=>0];
 echo ($ok?'PASS ':'FAIL ')."valid non-measurement record\n";if($ok)$passed++;
 echo "$passed/10 record shape regressions\n";if($passed!==10)exit(1);
+
+// Duplicate synthetic entries or sequence numbers must not inflate descriptive statistics.
+$duplicateFixture=static fn($id,$seq,$value='2',$date='2024-02-29')=>['id'=>$id,'kind'=>'measurement','eventDate'=>$date,'sequence'=>$seq,'details'=>['metric'=>'Example','unit'=>'deg','method'=>'Synthetic','value'=>$value]];
+$first=$duplicateFixture('a',1);
+$second=$duplicateFixture('b',2,'3');
+$scaleFixture=['id'=>'c','kind'=>'functional_scale','eventDate'=>'2024-02-29','sequence'=>1,'details'=>['instrument'=>'Synthetic','instrumentVersion'=>'1','method'=>'Fixture','score'=>'2','minimum'=>'0','maximum'=>'10']];
+$incomplete=['complete'=>false,'groups'=>[],'excluded'=>0];
+$cases=[
+ ['identical duplicate',[$first,$first],$incomplete],
+ ['same id different sequence',[$first,$duplicateFixture('a',2)],$incomplete],
+ ['same id different date',[$first,$duplicateFixture('a',2,'3','2024-03-01')],$incomplete],
+ ['same sequence different id',[$first,$duplicateFixture('b',1)],$incomplete],
+ ['same sequence across measurement and scale',[$first,$scaleFixture],$incomplete],
+ ['corrected duplicate',[$first,$first,['kind'=>'correction','corrects'=>'a']],$incomplete],
+];
+$passed=0;
+foreach($cases as [$name,$entries,$expected]){
+ try{$ok=H::summarize($entries)===$expected;}catch(Throwable $error){$ok=false;}
+ echo ($ok?'PASS ':'FAIL ').$name."\n";if($ok)$passed++;
+}
+$cases=[
+ ['unique observations',[$first,$second],2,0],
+ ['equal values distinct observations',[$first,$duplicateFixture('b',2)],2,0],
+ ['one corrected observation',[$first,$second,['kind'=>'correction','corrects'=>'a']],1,1],
+ ['distinct scale and measurement',[$first,array_replace($scaleFixture,['sequence'=>3])],2,0],
+];
+foreach($cases as [$name,$entries,$expectedCount,$expectedExcluded]){
+ $r=H::summarize($entries);$count=array_sum(array_map(fn($g)=>count($g['points']),$r['groups']));
+ $ok=$r['complete']&&$count===$expectedCount&&$r['excluded']===$expectedExcluded;
+ echo ($ok?'PASS ':'FAIL ').$name."\n";if($ok)$passed++;
+}
+echo "$passed/10 duplicate observation regressions\n";if($passed!==10)exit(1);
