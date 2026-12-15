@@ -75,6 +75,8 @@ jobs:
         run: node --test tests/plan-player-invalid-open.test.js tests/patient-save-refresh.test.js tests/dicom-stack-parity.test.js tests/plan-json-export.test.js tests/exercise-import-identity.test.js tests/plan-player-snapshot.test.js tests/dicom-cine-reentrant-start.test.js tests/catalogue-atlas-filter-flow.test.js tests/plan-editor-unsaved-isolation.test.js tests/patient-list-filter-pagination.test.js tests/dicom-multiview-escape.test.js tests/catalogue-page-order.test.js tests/plan-player-visibility.test.js tests/patient-create-form.test.js tests/dicom-single-view-pan.test.js tests/exercise-import-selection-cap.test.js
       - name: Run recently integrated regression tests
         run: node --test tests/exercise-import-provenance.test.js tests/patient-edit-selection-isolation.test.js tests/dicom-cine-fps-next-start.test.js tests/exercise-import-multiline-record-limit.test.js tests/plan-player-replacement-focus.test.js tests/patient-filter-during-load.test.js
+      - name: Run latest merged playback and patient regressions
+        run: node --test tests/dicom-cine-current-step-failure.test.js tests/plan-player-replacement-clock.test.js tests/patient-edit-clear-optional.test.js
       - run: bash -n tests/package-assets-failure.test.sh
       - run: bash tests/package-assets-failure.test.sh
       - run: bash -n tests/package-local-boundary.test.sh
