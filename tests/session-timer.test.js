@@ -85,3 +85,23 @@ const cases=[
 ];
 for(const [name,check] of cases)test(name,check);
 }
+
+{
+const visibilityTest=require('node:test');
+function visibilityFixture(value='5'){
+ let now=0,id=0;const callbacks=new Map(),events={},listeners={},input={value},output={textContent:''};
+ const root={querySelector(q){return q==='input'?input:q==='output'?output:{addEventListener(_,fn){events[q]=fn;}};}};
+ vm.runInNewContext(source,{document:{getElementById:()=>root,addEventListener(n,fn){listeners[n]=fn;}},performance:{now:()=>now},setInterval(fn){const h=id++;callbacks.set(h,fn);return h;},clearInterval(h){callbacks.delete(h);}});
+ return {input,output,click(n){events['[data-'+n+']']();},set(n){now=n;},visible(){listeners.visibilitychange?.();},active:()=>callbacks.size};
+}
+visibilityTest('visible tab catches up without interval callback',()=>{const h=visibilityFixture();h.click('start');h.set(2000);h.visible();assert.equal(h.output.textContent,'0:03');});
+visibilityTest('visible tab completes expired countdown',()=>{const h=visibilityFixture();h.click('start');h.set(5000);h.visible();assert.equal(h.output.textContent,'0:00');assert.equal(h.active(),0);});
+visibilityTest('paused countdown does not advance on visibility',()=>{const h=visibilityFixture();h.click('start');h.set(1000);h.click('pause');h.set(5000);h.visible();assert.equal(h.output.textContent,'0:04');});
+visibilityTest('reset remains idle on visibility',()=>{const h=visibilityFixture();h.click('start');h.click('reset');h.set(5000);h.visible();assert.equal(h.active(),0);assert.equal(h.output.textContent,'0:00');});
+visibilityTest('backward reading does not add time on visibility',()=>{const h=visibilityFixture();h.click('start');h.set(2000);h.visible();h.set(1000);h.visible();assert.equal(h.output.textContent,'0:03');});
+visibilityTest('invalid reading does not finish countdown',()=>{const h=visibilityFixture();h.click('start');h.set(NaN);h.visible();assert.equal(h.output.textContent,'0:05');assert.equal(h.active(),1);});
+visibilityTest('repeated visibility does not add timers',()=>{const h=visibilityFixture();h.click('start');h.visible();h.visible();assert.equal(h.active(),1);});
+visibilityTest('resume catches up on visibility',()=>{const h=visibilityFixture();h.click('start');h.set(1000);h.click('pause');h.set(6000);h.click('start');h.set(8000);h.visible();assert.equal(h.output.textContent,'0:02');});
+visibilityTest('one millisecond remaining is rounded up',()=>{const h=visibilityFixture('2');h.click('start');h.set(1999);h.visible();assert.equal(h.output.textContent,'0:01');});
+visibilityTest('idle timer remains zero',()=>{const h=visibilityFixture();h.set(5000);h.visible();assert.equal(h.output.textContent,'0:00');});
+}
