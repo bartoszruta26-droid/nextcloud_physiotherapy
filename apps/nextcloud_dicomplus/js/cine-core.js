@@ -18,10 +18,13 @@
    if(this.active)return false;
    this.delay=interval(fps);this.active=true;const token=++this.generation;this.onState(true);
    // A state callback may stop or replace playback synchronously.
-   if(this.active&&token===this.generation)this.enqueue(token);
+   if(this.active&&token===this.generation)return this.enqueue(token);
    return true;
   }
-  enqueue(token){this.timer=this.schedule(()=>this.run(token),this.delay);}
+  enqueue(token){
+   try{this.timer=this.schedule(()=>this.run(token),this.delay);return true;}
+   catch(e){if(token===this.generation)this.stop();return false;}
+  }
   async run(token){
    if(!this.active||token!==this.generation)return;
    this.timer=null;
