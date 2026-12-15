@@ -66,12 +66,11 @@ jobs:
           out="$RUNNER_TEMP/nc-install-packages"
           test "$(cat "$out/SOURCE_SHA")" = "$(git rev-parse HEAD)"
           (cd "$out" && sha256sum --strict -c SHA256SUMS)
-          if [[ "$NEXTCLOUD_VERSION" == 27.1.11 ]]; then export PHYSIO_REAL_RESTART_TEST=1; fi
-          PHYSIO_REAL_HTTP_TEST=1 PHYSIO_REAL_DB_TEST=1 bash scripts/smoke-nextcloud-install.sh "$out" "$NEXTCLOUD_IMAGE" "$NEXTCLOUD_VERSION"
+          PHYSIO_REAL_RESTART_TEST=1 PHYSIO_REAL_HTTP_TEST=1 PHYSIO_REAL_DB_TEST=1 bash scripts/smoke-nextcloud-install.sh "$out" "$NEXTCLOUD_IMAGE" "$NEXTCLOUD_VERSION"
       - name: Record installation scope
         run: |
           {
-            echo 'Real disposable Nextcloud SQLite installation, activation, database lifecycle and local HTTP status/login passed.'
+            echo 'Real disposable Nextcloud SQLite installation, activation, database lifecycle, restart persistence and local HTTP status/login passed.'
             echo 'Not a production deployment, authenticated application API test, migration test or clinical validation.'
             git rev-parse HEAD
             docker image inspect --format '{{.Id}} {{json .RepoDigests}}' "$NEXTCLOUD_IMAGE"
