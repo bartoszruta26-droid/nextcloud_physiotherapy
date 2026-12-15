@@ -30,7 +30,7 @@ test('bulk select and clear update checkboxes without rebuilding the current pag
   const bytes = new TextEncoder().encode('title,category\nPróba A,fitness\nPróba B,fitness');
   control('file').files = [{name:'fixture.csv', size:bytes.length, arrayBuffer:async () => bytes.buffer}];
   vm.runInNewContext(ui, {
-    document:{getElementById:lookup, createElement:element, createTextNode:text=>text},
+    document:{getElementById:lookup, createElement:element, createTextNode:text=>text, get activeElement(){return active;}},
     OC:{requestToken:'offline-fixture'}, PhysioImport,
     fetch:async (_url, req) => { requests.push(req.method); return {ok:true,json:async()=>[]}; },
   });
@@ -57,5 +57,20 @@ test('bulk select and clear update checkboxes without rebuilding the current pag
   assert.match(control('count').textContent, /Zaznaczono: 0 \/ 100/);
   assert.equal(control('save').disabled, true);
   assert.equal(control('clear').disabled, true);
+  // Activating Clear from the keyboard disables the button itself.
+  control('select-page').click();
+  control('clear').focus();
+  control('clear').click();
+  assert.equal(active, control('select-page'));
+
+  // Selection may be on another page or hidden by the current filter.
+  control('select-page').click();
+  control('search').value='nomatch';
+  control('search').input();
+  assert.equal(control('select-page').disabled, true);
+  control('clear').focus();
+  control('clear').click();
+  assert.equal(active, control('search'));
+  assert.equal(control('save').disabled, true);
   assert.deepEqual(requests, ['GET']);
 });
