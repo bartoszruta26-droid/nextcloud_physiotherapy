@@ -124,3 +124,27 @@ for(const [name,response,message] of [
 test('history response: valid empty result',async()=>{const h=historyFixture({complete:true,groups:[],excluded:0});await h.click();assert.equal(h.renders(),1);assert.equal(h.historySelect.disabled,true);assert.equal(h.historyStatus.textContent,'Porównywalne grupy: 0; wyłączone wpisy: 0. Bez interpretacji klinicznej.');});
 test('history response: valid synthetic group',async()=>{const h=historyFixture({complete:true,groups:[{metric:'Synthetic',unit:'deg',method:'Fixture'}],excluded:1});await h.click();assert.equal(h.renders(),1);assert.equal(h.historySelect.disabled,false);assert.equal(h.historySelect.children.length,1);assert.equal(h.historyStatus.textContent,'Porównywalne grupy: 1; wyłączone wpisy: 1. Bez interpretacji klinicznej.');});
 }
+
+{
+const auditStart=source.indexOf(' async function loadAudit(){'),auditEnd=source.indexOf("\n document.getElementById('medical-audit-load')",auditStart);
+assert.ok(auditStart>=0&&auditEnd>auditStart);
+function auditFixture(response){
+ const auditList={children:[],replaceChildren(){this.children=[];}},auditStatus={},auditPrev={},auditNext={};
+ function el(parent,tag,text){const n={tag,text,children:[]};parent.children.push(n);return n;}
+ const load=vm.runInNewContext('let medicalPatient={id:"synthetic"},auditTicket=0,auditOffset=0;\n'+source.slice(auditStart,auditEnd)+'\nloadAudit',{auditList,auditStatus,auditPrev,auditNext,el,req:async()=>response});
+ return {load,auditList,auditStatus,auditPrev,auditNext};
+}
+const row={action:'create',actor:'fixture',occurredAt:1700000000};
+for(const [name,response] of [
+ ['invalid page flag',{items:[row],hasMore:'false'}],
+ ['too many entries',{items:Array(51).fill(row),hasMore:false}],
+ ['sparse entries',{items:Array(2),hasMore:false}],
+ ['late malformed entry',{items:[row,null],hasMore:false}],
+ ['invalid actor',{items:[{...row,actor:null}],hasMore:false}],
+ ['invalid time',{items:[{...row,occurredAt:'1700000000'}],hasMore:false}],
+ ['out-of-range date',{items:[{...row,occurredAt:9000000000000}],hasMore:false}],
+ ['missing action',{items:[{...row,action:''}],hasMore:false}]
+])test('audit rejects '+name,async()=>{const h=auditFixture(response);await h.load();assert.equal(h.auditStatus.textContent,'Nie można odczytać audytu.');assert.equal(h.auditList.children.length,0);assert.equal(h.auditNext.disabled,true);});
+test('audit renders valid entries',async()=>{const h=auditFixture({items:[row],hasMore:true});await h.load();assert.equal(h.auditList.children[0].children[0].text,'Utworzenie');assert.equal(h.auditNext.disabled,false);});
+test('audit unknown action displays literal label',async()=>{const h=auditFixture({items:[{...row,action:'toString'}],hasMore:false});await h.load();assert.equal(h.auditList.children[0].children[0].text,'toString');});
+}
