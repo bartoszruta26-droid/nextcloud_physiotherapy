@@ -54,3 +54,18 @@ assert.deepEqual(projectPoint(anchor,moved),{x:50.5,y:10.5,distance:-20});
 assert.equal(projectPoint({...anchor,frame:'9.9'},coronal),null);
 assert.equal(projectPoint({...anchor,point:[10000,10,20]},coronal),null);
 assert.equal(projectPoint(anchor,{...coronal,study:'9.9'}),null);
+
+{
+const sparseTest=require('node:test');
+const broken=(field,value)=>({...axial,geometry:{...axial.geometry,[field]:value}});
+sparseTest('orientation with missing component rejected',()=>assert.equal(orientationLabels(broken('orientation',[1,,0,0,1,0]).geometry),null));
+sparseTest('position with missing component rejected',()=>assert.equal(orientationLabels(broken('position',[0,,20]).geometry),null));
+sparseTest('spacing with missing component rejected',()=>assert.equal(orientationLabels(broken('spacing',[,1]).geometry),null));
+sparseTest('plane name unknown for sparse orientation',()=>assert.equal(planeName(broken('orientation',[1,,0,0,1,0]).geometry),'Płaszczyzna nieustalona'));
+sparseTest('intersection rejects sparse positions',()=>assert.equal(intersection(broken('position',[0,,20]),coronal).reason,'geometry'));
+sparseTest('image point rejects sparse position',()=>assert.equal(imagePoint(broken('position',[0,,20]),0.5,0.5),null));
+sparseTest('nearest plane rejects sparse point',()=>assert.equal(nearestPlane(axial,[0,,20],[axial]),null));
+sparseTest('segment distance rejects sparse coordinates',()=>assert.equal(segmentDistance([,1],[0,0],[2,0]),Infinity));
+sparseTest('valid geometry preserved',()=>assert.deepEqual(orientationLabels(axial.geometry),{left:'R',right:'L',top:'A',bottom:'P'}));
+sparseTest('valid projection preserved',()=>assert.deepEqual(projectPoint({point:[50,10,20],study:axial.study,frame:axial.geometry.frame},coronal),{x:50.5,y:10.5,distance:0}));
+}
