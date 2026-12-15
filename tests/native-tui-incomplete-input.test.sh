@@ -22,7 +22,9 @@ struct Json {
     std::string dump(int=0) const { return "{}"; }
 };
 struct Library {
-    Json query(const std::string& = "exercises", const std::string& = "") { return {}; }
+    Json query(const std::string& kind = "exercises", const std::string& term = "") {
+        std::cerr << "QUERY " << kind << " | " << term << "\n"; return {};
+    }
     Json add(const std::string& title, const std::string& category) {
         std::cout<<"WRITE "<<title<<" "<<category<<"\n"; return {};
     }
@@ -73,3 +75,19 @@ fi
 grep -Fxq 'false' "$tmp/remove-absent"
 grep -Fxq 'REMOVE plans missing' "$tmp/remove-absent-call"
 echo 'Exact confirmation and absent-record status checked with a recording stub.'
+
+# Unknown choices must not fall through to a read or a write.
+printf '99\n6\nFikcyjna fraza\n0\n' | "$tmp/tui" > "$tmp/menu-recovery" 2> "$tmp/menu-recovery-calls"
+grep -Fxq 'Nieznana opcja. Wybierz numer z menu.' "$tmp/menu-recovery-calls"
+test "$(grep -c '^QUERY ' "$tmp/menu-recovery-calls")" = 1
+grep -Fxq 'QUERY plans | Fikcyjna fraza' "$tmp/menu-recovery-calls"
+grep -Fq 'Brak wyników.' "$tmp/menu-recovery"
+if grep -Eq 'WRITE|REMOVE' "$tmp/menu-recovery" "$tmp/menu-recovery-calls"; then exit 1; fi
+
+# An interrupted search is not an implicit request to list all records.
+for choice in 3 6; do
+    printf '%s\n' "$choice" | "$tmp/tui" > "$tmp/search-eof" 2> "$tmp/search-eof-calls"
+    test ! -s "$tmp/search-eof-calls"
+    if grep -Fq 'Brak wyników.' "$tmp/search-eof"; then exit 1; fi
+done
+echo 'Unknown choice recovery and interrupted search checked with a recording stub.'
