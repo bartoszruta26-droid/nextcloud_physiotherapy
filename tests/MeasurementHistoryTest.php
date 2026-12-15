@@ -127,3 +127,13 @@ $check($precision['difference']===-1.0,'precision difference');
 $check($precision['median']===999999998.0,'precision median');
 $check(H::summarize(array_reverse($precisionRows))['groups'][0]['summary']===$precision,'precision input order');
 echo "Synthetic measurement precision regressions OK\n";
+
+// Distinct declared instruments and chronological order remain explicit.
+$scalePrecision=H::summarize([$scale('sp3',3,'0.3'),$scale('sp1',1,'0.1'),$scale('sp2',2,'0.2')]);
+$check($scalePrecision['complete']&&count($scalePrecision['groups'])===1,'decimal scale grouping');
+$sp=$scalePrecision['groups'][0];
+$check(array_column($sp['points'],'value')===['0.1','0.2','0.3'],'decimal scale order');
+$check(abs($sp['summary']['mean']-0.2)<1e-12,'decimal scale mean');
+$check(abs($sp['summary']['sampleSd']-0.1)<1e-12,'decimal scale deviation');
+$check(abs($sp['summary']['difference']-0.2)<1e-12,'decimal scale difference');
+echo "Synthetic decimal scale regressions OK\n";
