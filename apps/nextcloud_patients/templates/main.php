@@ -2,7 +2,8 @@
 <main id="patient-app" data-api="<?php p($_['api']); ?>">
 <h1>Kartoteka pacjentów</h1><p>Prototyp — używaj wyłącznie danych testowych do czasu walidacji.</p>
 <p id="patient-status" role="status"></p>
-<form id="patient-form" autocomplete="off">
+<form id="patient-form" autocomplete="off" aria-describedby="patient-form-required">
+ <p id="patient-form-required">Pola wymagane: imię i nazwisko.</p>
  <input type="hidden" name="id"><input type="hidden" name="revision">
  <label>Imię <input name="givenName" required maxlength="100"></label>
  <label>Nazwisko <input name="familyName" required maxlength="100"></label>
