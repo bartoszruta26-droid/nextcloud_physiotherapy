@@ -105,3 +105,20 @@ const cases=[
 ];
 for(const [name,expected] of cases)test('name search normalization '+JSON.stringify(name),()=>assert.equal(searchKey(name,true),expected));
 }
+
+{
+const medicalSource=readFileSync(path.join(__dirname,'../apps/nextcloud_patients/js/patients.js'),'utf8');
+const start=medicalSource.indexOf(' async function loadMedical(){');
+const end=medicalSource.indexOf('\n function renderMedical(){',start);
+assert.ok(start>=0&&end>start,'missing medical loader');
+function shapeFixture(){
+ const pending=[],ms={},mp={},mn={};let renders=0;
+ const api=vm.runInNewContext('let medicalPatient={id:"synthetic"},medicalTicket=0,medicalOffset=0,medicalRows=[];\n'+medicalSource.slice(start,end)+'\n({loadMedical,rows:()=>medicalRows})',{req:()=>new Promise(resolve=>pending.push(resolve)),ml:{replaceChildren(){}},ms,mp,mn,renderMedical(){renders++;}});
+ return {...api,pending,ms,mp,mn,renders:()=>renders};
+}
+for(const [name,value] of [['null',null],['object',{}],['string','invalid'],['too many',Array(51).fill({})],['sparse',Array(2)],['null row',[null]],['array row',[[]]],['numeric row',[2]]]){
+ test('reject malformed medical page '+name,async()=>{const h=shapeFixture();const p=h.loadMedical();h.pending[0](value);let reason='';try{await p;}catch(e){reason=e.message;}assert.equal(reason,'Nieprawidłowa odpowiedź dokumentacji');assert.equal(h.renders(),0);assert.equal(h.rows().length,0);assert.equal(h.mp.disabled,true);assert.equal(h.mn.disabled,true);});
+}
+test('accept valid dense page',async()=>{const h=shapeFixture();const p=h.loadMedical();const records=[{id:'synthetic'}];h.pending[0](records);await p;assert.equal(h.rows(),records);assert.equal(h.renders(),1);});
+test('ignore malformed stale page',async()=>{const h=shapeFixture();const old=h.loadMedical(),fresh=h.loadMedical();const rows=[{id:'synthetic'}];h.pending[1](rows);await fresh;h.pending[0](null);await old;assert.equal(h.rows(),rows);assert.equal(h.renders(),1);});
+}
