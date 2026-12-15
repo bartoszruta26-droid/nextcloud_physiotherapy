@@ -56,3 +56,18 @@ test('failed activation releases the temporary URL without claiming preparation'
   h.scheduled[0].fn();
   assert.deepEqual(h.revoked,['blob:fixture']);
 });
+
+test('TXT download releases URL if link construction fails', () => {
+  const timers=[], revoked=[], status={textContent:'Nie rozpoczęto'};
+  const run=vm.runInNewContext(source.slice(begin,end)+'\ndownloadText',{
+    confirm:()=>true,PhysioPlanText,Blob,status,
+    URL:{createObjectURL(){return 'blob:fixture';},revokeObjectURL(url){revoked.push(url);}},
+    document:{createElement(){throw Error('synthetic link construction failure');}},
+    setTimeout(fn){timers.push(fn);}
+  });
+  assert.throws(()=>run(plan),/synthetic link construction failure/);
+  assert.equal(status.textContent,'Nie rozpoczęto');
+  assert.equal(timers.length,1);
+  timers[0]();
+  assert.deepEqual(revoked,['blob:fixture']);
+});
