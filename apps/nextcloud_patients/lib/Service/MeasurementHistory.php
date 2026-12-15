@@ -13,7 +13,7 @@ final class MeasurementHistory {
  public static function summarize(iterable $entries):array {
   $measurements=[];$corrected=[];$count=0;
   foreach($entries as $e){
-   if(++$count>self::LIMIT)return ['complete'=>false,'groups'=>[],'excluded'=>0];
+   if(++$count>self::LIMIT||!is_array($e))return ['complete'=>false,'groups'=>[],'excluded'=>0];
    if(($e['kind']??null)==='correction'&&is_string($e['corrects']??null))$corrected[$e['corrects']]=true;
    elseif(in_array($e['kind']??null,['measurement','functional_scale'],true))$measurements[]=$e;
   }
