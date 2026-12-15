@@ -57,3 +57,28 @@ foreach(['valid leap date'=>[$fixture], 'valid record amid invalid'=>[$badCases[
  echo ($ok?'PASS ':'FAIL ').$name."\n";if($ok)$passed++;
 }
 echo "$passed/10 history regressions\n";if($passed!==10)exit(1);
+
+// A non-record item makes the history incomplete; never report partial statistics.
+$validFixture=['id'=>'valid','kind'=>'measurement','eventDate'=>'2024-02-29','sequence'=>1,'details'=>['metric'=>'Example','unit'=>'deg','method'=>'Synthetic','value'=>'2']];
+$incomplete=['complete'=>false,'groups'=>[],'excluded'=>0];
+$recordCases=[
+ ['null record',[null]],
+ ['string record',['invalid']],
+ ['numeric record',[123]],
+ ['boolean record',[false]],
+ ['object record',[(object)['kind'=>'visit']]],
+ ['invalid after measurement',[$validFixture,null]],
+ ['invalid before measurement',[null,$validFixture]],
+ ['invalid within generator',(function()use($validFixture){yield $validFixture;yield 'invalid';})()],
+];
+$passed=0;
+foreach($recordCases as [$name,$entries]){
+ try{$ok=H::summarize($entries)===$incomplete;}catch(Throwable $error){$ok=false;}
+ echo ($ok?'PASS ':'FAIL ').$name."\n";if($ok)$passed++;
+}
+$normal=H::summarize([$validFixture]);
+$ok=$normal['complete']&&count($normal['groups'])===1&&$normal['groups'][0]['points'][0]['value']==='2';
+echo ($ok?'PASS ':'FAIL ')."valid history\n";if($ok)$passed++;
+$ok=H::summarize([['kind'=>'visit']])===['complete'=>true,'groups'=>[],'excluded'=>0];
+echo ($ok?'PASS ':'FAIL ')."valid non-measurement record\n";if($ok)$passed++;
+echo "$passed/10 record shape regressions\n";if($passed!==10)exit(1);
