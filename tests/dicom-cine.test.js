@@ -34,3 +34,20 @@ assert.throws(()=>interval(11));
  slow.start(5);const run=pending();slow.stop();resolve(true);await run;assert.equal(slow.active,false);
  console.log('DICOM cine tests OK');
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+{
+const test=require('node:test');
+function playback(failAt=Infinity,step=async()=>true){let attempts=0,steps=0,callbacks=[],states=[],cancelled=[];const cine=new Cine({schedule(fn){if(++attempts===failAt)throw Error('clock');callbacks.push(fn);return attempts-1;},cancel(h){cancelled.push(h);},step:async()=>{steps++;return step();},onState(v){states.push(v);}});return {cine,callbacks,states,cancelled,attempts:()=>attempts,steps:()=>steps};}
+const cases=[
+ ['first schedule failure result',()=>{let h=playback(1);assert.equal(h.cine.start(5),false);}],
+ ['first failure inactive',()=>{let h=playback(1);try{h.cine.start(5);}catch{}assert.equal(h.cine.active,false);}],
+ ['first failure state transitions',()=>{let h=playback(1);try{h.cine.start(5);}catch{}assert.deepEqual(h.states,[true,false]);}],
+ ['restart after failure',()=>{let h=playback(1);try{h.cine.start(5);}catch{}assert.equal(h.cine.start(5),true);assert.equal(h.callbacks.length,1);}],
+ ['reschedule failure',async()=>{let h=playback(2);h.cine.start(5);await h.callbacks[0]();assert.equal(h.cine.active,false);}],
+ ['reschedule state',async()=>{let h=playback(2);h.cine.start(5);try{await h.callbacks[0]();}catch{}assert.deepEqual(h.states,[true,false]);}],
+ ['normal next frame',async()=>{let h=playback();assert.equal(h.cine.start(5),true);await h.callbacks[0]();assert.equal(h.steps(),1);assert.equal(h.callbacks.length,2);}],
+ ['stop cancels handle zero',()=>{let h=playback();h.cine.start(5);h.cine.stop();assert.deepEqual(h.cancelled,[0]);}],
+ ['stale tick after stop',async()=>{let h=playback();h.cine.start(5);h.cine.stop();await h.callbacks[0]();assert.equal(h.steps(),0);}],
+ ['natural finish',async()=>{let h=playback(Infinity,async()=>false);h.cine.start(5);await h.callbacks[0]();assert.equal(h.cine.active,false);assert.deepEqual(h.states,[true,false]);}]];
+for(const [name,check] of cases)test(name,check);
+}
