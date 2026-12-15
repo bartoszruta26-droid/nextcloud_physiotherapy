@@ -56,8 +56,17 @@ for app in "${apps[@]}"; do
 done
 check_enabled
 if [[ "${PHYSIO_REAL_DB_TEST:-0}" == 1 ]]; then
- docker cp "$root/tests/nextcloud-real-patient-lifecycle.php" "$cid:/tmp/nextcloud-real-patient-lifecycle.php"
- docker exec -u www-data -w /var/www/html -e PHYSIO_DISPOSABLE_SMOKE=1 "$cid" php /tmp/nextcloud-real-patient-lifecycle.php /var/www/html
+ # The Nextcloud bootstrap expects SCRIPT_FILENAME inside its server root.
+ # The container has no HTTP service and is removed after this fixture.
+ echo 'Starting disposable patient database lifecycle'
+ docker cp "$root/tests/nextcloud-real-patient-lifecycle.php" "$cid:/var/www/html/physio-smoke-fixture.php"
+ result=$(docker exec -u www-data -w /var/www/html -e PHYSIO_DISPOSABLE_SMOKE=1 "$cid" php /var/www/html/physio-smoke-fixture.php /var/www/html)
+ printf '%s\n' "$result"
+ if ! grep -Fxq 'PASS disposable patient database lifecycle' <<< "$result"; then
+  echo 'Error: patient lifecycle did not reach completion' >&2
+  exit 1
+ fi
+ docker exec "$cid" rm -- /var/www/html/physio-smoke-fixture.php
 fi
 cleanup
 echo 'PASS: fresh SQLite installation, enable and re-enable on exact server version.'
