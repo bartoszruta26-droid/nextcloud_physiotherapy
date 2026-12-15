@@ -46,3 +46,20 @@ for(const key of ['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','Home','End','P
 keyTest('ordinary unconsumed key still maps',()=>assert.equal(keyboardCommand('ArrowDown',{defaultPrevented:false}),'next'));
 keyTest('null options behave as absent options',()=>assert.equal(keyboardCommand('Home',null),'first'));
 }
+
+{
+const test=require('node:test');
+test('Home and End change a multi-slice stack only when needed',()=>{
+ const first=keyboardCommand('Home'),last=keyboardCommand('End');
+ for(const [index,homeTarget,endTarget] of [[0,null,2],[1,0,2],[2,0,null]]){
+  assert.equal(target(index,3,first),homeTarget);
+  assert.equal(target(index,3,last),endTarget);
+ }
+});
+test('Home and End leave empty or single-slice stacks unchanged',()=>{
+ for(const count of [0,1]){
+  assert.equal(target(0,count,keyboardCommand('Home')),null);
+  assert.equal(target(0,count,keyboardCommand('End')),null);
+ }
+});
+}

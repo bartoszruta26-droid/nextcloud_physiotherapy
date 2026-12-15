@@ -27,3 +27,15 @@ test('name order uses natural Polish sorting rather than update time', () => {
   assert.deepEqual(filterRows(source, { sort: 'recent' }).map(r => r.id),
     ['latest', 'earliest']);
 });
+
+test('recent order handles missing timestamps without letting them outrank dated rows', () => {
+  const fixtures = [
+    {id: 'bad', title: 'Ćwiczenie 10', updatedAt: 'nieznana data'},
+    {id: 'missing', title: 'Ćwiczenie 2'},
+    {id: 'old', title: 'Ćwiczenie 1', updatedAt: 1},
+    {id: 'recent', title: 'Ćwiczenie 20', updatedAt: '12'},
+  ];
+  const ordered = filterRows(fixtures, {sort: 'recent'});
+  assert.deepEqual(ordered.map(row => row.id), ['recent', 'old', 'missing', 'bad']);
+  assert.deepEqual(page(ordered, 1, 2).rows.map(row => row.id), ['missing', 'bad']);
+});
