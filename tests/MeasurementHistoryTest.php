@@ -114,3 +114,16 @@ foreach($cases as [$name,$entries,$expectedCount,$expectedExcluded]){
  echo ($ok?'PASS ':'FAIL ').$name."\n";if($ok)$passed++;
 }
 echo "$passed/10 duplicate observation regressions\n";if($passed!==10)exit(1);
+
+// Synthetic numerical stability checks, independent of clinical interpretation.
+$precisionRows=[$make('p1','2024-01-01',1,'999999998'),$make('p2','2024-01-02',2,'999999999'),$make('p3','2024-01-03',3,'999999997')];
+$precision=H::summarize($precisionRows)['groups'][0]['summary'];
+$check($precision['count']===3,'precision count');
+$check(abs($precision['mean']-999999998)<1e-6,'precision mean');
+$check(abs($precision['sampleSd']-1)<1e-6,'precision deviation');
+$check($precision['minimum']===999999997.0,'precision minimum');
+$check($precision['maximum']===999999999.0,'precision maximum');
+$check($precision['difference']===-1.0,'precision difference');
+$check($precision['median']===999999998.0,'precision median');
+$check(H::summarize(array_reverse($precisionRows))['groups'][0]['summary']===$precision,'precision input order');
+echo "Synthetic measurement precision regressions OK\n";
