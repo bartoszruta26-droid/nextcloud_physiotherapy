@@ -35,6 +35,7 @@ jobs:
       - run: ctest --test-dir build --output-on-failure
       - run: bash tests/native-tui-incomplete-input.test.sh
       - run: bash tests/native-tui-plan-order.test.sh
+      - run: bash tests/native-tui-detail-kind.test.sh
       - run: |
           if git ls-files | grep -E '\.(py|pyw|pyc)$'; then
             echo 'Disallowed project files'; exit 1
