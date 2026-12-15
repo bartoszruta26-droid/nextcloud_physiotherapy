@@ -31,8 +31,20 @@ try{
  }else{
   $rows=$patients->list($owner,0);
   $check(count($rows)===1&&$rows[0]['givenName']==='Synthetic'&&$rows[0]['familyName']==='Restart'&&$rows[0]['revision']===2,'patient persisted across restart');
+  // Reading medical entries itself records medical_read. Inspect persisted
+  // audit first, then independently verify the new read event.
+  $history=$patients->auditHistory($owner,$rows[0]['id'],0);
+  $check($history!==null&&count($history['items'])===2&&!$history['hasMore'],'audit count persisted across restart');
+  $actions=array_column($history['items'],'action');
+  sort($actions);
+  $check($actions===['create','medical_append'],'audit actions persisted across restart');
   $entries=$patients->entries($owner,$rows[0]['id'],0);
   $check(count($entries)===1&&$entries[0]['body']===$entry['body'],'medical entry persisted across restart');
+  $history=$patients->auditHistory($owner,$rows[0]['id'],0);
+  $check($history!==null&&count($history['items'])===3&&!$history['hasMore'],'audit records read after restart');
+  $actions=array_column($history['items'],'action');
+  sort($actions);
+  $check($actions===['create','medical_append','medical_read'],'audit read is included exactly once');
   $catalogue=$exercises->list($owner);
   $check(count($catalogue)===1&&$catalogue[0]['title']===$exercise['title'],'exercise persisted across restart');
   $shared=$exercises->list($recipient);
