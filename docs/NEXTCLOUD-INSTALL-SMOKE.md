@@ -151,3 +151,7 @@ Po zbudowaniu trzech pakietów z jednego commitu i uzyskaniu zaufanego lokalnego
 ## Potwierdzona macierz restartu 27–35
 
 Przebieg [49563085084](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49563085084) zaliczył po 12 asercji trwałości w każdym z dziewięciu zadań (łącznie 108). Dla wersji 27.1.11, 28.0.14, 29.0.16, 30.0.17, 31.0.14, 32.0.15, 33.0.12, 34.0.7 i 35.0.4 zweryfikowano oba znaczniki zakończenia próby restartu oraz końcowy sukces instalatora. Zastosowano wyłącznie syntetyczne dane SQLite i jednorazowe kontenery. Wynik nie obejmuje aktualizacji wersji aplikacji, przywracania kopii zapasowej ani oceny klinicznej.
+
+## Potwierdzony audyt po restarcie
+
+Przebieg [49581667303](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49581667303) zakończył się sukcesem we wszystkich dziewięciu zadaniach. W dodatkowej próbie restartu na 27.1.11 sprawdzono cztery asercje audytu: zachowanie liczby i rodzaju operacji zapisanych przed restartem, rejestrację odczytu dokumentacji po restarcie oraz dokładnie jeden nowy wpis `medical_read`. Poprzedni przebieg 49563103803 błędnie oczekiwał dwóch operacji już po odczycie dokumentacji, który sam dopisuje zdarzenie audytu. Naprawiono kolejność testu, nie zmieniono działania audytu. Nie należy utożsamiać tego wyniku z pełnym audytem systemowym ani oceną kliniczną.
