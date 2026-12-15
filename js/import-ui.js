@@ -45,7 +45,14 @@
   }catch(e){if(current===ticket){rows=[];render();status.textContent=e.message;}}
  });
  search.addEventListener('input',()=>{page=0;render();});
- prev.addEventListener('click',()=>{page--;render();});next.addEventListener('click',()=>{page++;render();});
+ function turnPage(button,opposite,offset){
+  if(button.disabled)return;
+  const moveFocus=document.activeElement===button;
+  page+=offset;render();
+  if(moveFocus&&button.disabled)opposite.focus();
+ }
+ prev.addEventListener('click',()=>turnPage(prev,next,-1));
+ next.addEventListener('click',()=>turnPage(next,prev,1));
  function syncVisibleSelection(selected){
   for(const [row,check] of visible)check.checked=row.selected;
   updateSelection(selected,matchingCount,pageCount);
