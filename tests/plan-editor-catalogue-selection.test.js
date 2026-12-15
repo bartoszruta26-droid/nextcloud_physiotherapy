@@ -34,6 +34,14 @@ test('refresh keeps the current exercise when it is still editable',async()=>{
  await pending;
  assert.equal(chooser.value,'active');
  assert.deepEqual(options.map(x=>x.id),['first','active']);
+ for(const malformed of [null,{},[null],[{}],[{id:'wrong',title:'Wrong',editable:'true'}]]){
+  pending=run();
+  finish(malformed);
+  await assert.rejects(pending,/Nieprawidłowa odpowiedź katalogu ćwiczeń/);
+  assert.equal(chooser.value,'active');
+  assert.deepEqual(options.map(x=>x.id),['first','active']);
+  assert.deepEqual(Array.from(sandbox.catalogue,x=>x.id),['first','active']);
+ }
  pending=run();
  finish([row('first'),row('active',false)]);
  await pending;
