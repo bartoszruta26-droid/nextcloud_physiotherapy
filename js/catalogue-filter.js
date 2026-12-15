@@ -19,6 +19,7 @@
   const tokens=String(region??'').split(/[,;\/\n\r|]+/).map(normalize).filter(Boolean);
   return areas[area].includes(whole)||tokens.some(t=>areas[area].includes(t));
  }
+ function timestamp(value){if(typeof value!=='number'&&typeof value!=='string')return 0;const n=Number(value);return Number.isFinite(n)&&n>=0?n:0;}
  function filterRows(rows,options={}){
   const words=normalize(options.search).split(/\s+/).filter(Boolean);
   return rows.filter(r=>{
@@ -31,7 +32,7 @@
    const content=normalize([r.title,r.description,r.instructions,r.bodyRegion,r.equipment,r.precautions,r.mediaReference].join(' '));
    return words.every(w=>content.includes(w));
   }).sort((a,b)=>{
-   const diff=options.sort==='recent'?(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0):0;
+   const diff=options.sort==='recent'?timestamp(b.updatedAt)-timestamp(a.updatedAt):0;
    return diff||collator.compare(a.title??'',b.title??'')||String(a.id).localeCompare(String(b.id));
   });
  }
