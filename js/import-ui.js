@@ -3,7 +3,7 @@
  'use strict';
  const root=document.getElementById('physio-app');if(!root)return;
  const get=id=>document.getElementById('physio-import-'+id),file=get('file'),list=get('preview'),status=get('status'),save=get('save'),search=get('search'),prev=get('prev'),next=get('next'),count=get('count'),clear=get('clear'),selectPage=get('select-page');
- let rows=[],ticket=0,busy=false,page=0;
+ let rows=[],visible=[],ticket=0,busy=false,page=0,matchingCount=0,pageCount=1;
  const pageSize=25;
  async function req(method='GET',exercise){
   const r=await fetch(root.dataset.api,{method,credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json','Content-Type':'application/json',requesttoken:OC.requestToken},body:exercise===undefined?undefined:JSON.stringify({exercise})});
@@ -12,7 +12,8 @@
  function filtered(){const normalize=v=>v.normalize('NFD').toLocaleLowerCase('pl').replace(/\p{M}/gu,'').replace(/ł/g,'l').replace(/\s+/gu,' ').trim();const q=normalize(search.value);return rows.filter(r=>normalize([r.exercise.title,r.exercise.bodyRegion,r.exercise.equipment].join(' ')).includes(q));}
  function render(){
   const matching=filtered(),pages=Math.max(1,Math.ceil(matching.length/pageSize));page=Math.max(0,Math.min(pages-1,page));
-  list.replaceChildren();const selected=rows.filter(r=>r.selected&&!r.done).length;
+  list.replaceChildren();visible=[];matchingCount=matching.length;pageCount=pages;
+  const selected=rows.filter(r=>r.selected&&!r.done).length;
   for(const row of matching.slice(page*pageSize,(page+1)*pageSize)){
    const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=row.selected;check.disabled=busy||row.done;
    check.addEventListener('change',()=>{
@@ -22,6 +23,7 @@
     // Keep the current checkbox in the DOM so keyboard focus is not lost.
     updateSelection(rows.filter(r=>r.selected&&!r.done).length,matching.length,pages);
    });
+   visible.push([row,check]);
    label.append(check,document.createTextNode(' '+row.exercise.title+' – '+row.exercise.bodyRegion+(row.done?' (zapisano)':'')));list.append(label);
   }
   updateSelection(selected,matching.length,pages);
@@ -44,8 +46,17 @@
  });
  search.addEventListener('input',()=>{page=0;render();});
  prev.addEventListener('click',()=>{page--;render();});next.addEventListener('click',()=>{page++;render();});
- clear.addEventListener('click',()=>{for(const r of rows)r.selected=false;render();});
- selectPage.addEventListener('click',()=>{let n=rows.filter(r=>r.selected&&!r.done).length;for(const r of filtered().slice(page*pageSize,(page+1)*pageSize)){if(n>=100)break;if(!r.selected&&!r.done){r.selected=true;n++;}}render();});
+ function syncVisibleSelection(selected){
+  for(const [row,check] of visible)check.checked=row.selected;
+  updateSelection(selected,matchingCount,pageCount);
+ }
+ clear.addEventListener('click',()=>{if(busy)return;for(const r of rows)r.selected=false;syncVisibleSelection(0);});
+ selectPage.addEventListener('click',()=>{
+  if(busy)return;
+  let n=rows.filter(r=>r.selected&&!r.done).length;
+  for(const [row] of visible){if(n>=100)break;if(!row.selected&&!row.done){row.selected=true;n++;}}
+  syncVisibleSelection(n);
+ });
  save.addEventListener('click',async()=>{
   if(busy)return;const chosen=rows.filter(r=>r.selected&&!r.done);if(!chosen.length||chosen.length>100)return;
   if(!confirm('Zaimportować '+chosen.length+' ćwiczeń do prywatnego katalogu? Zweryfikuj instrukcje przed użyciem.'))return;
