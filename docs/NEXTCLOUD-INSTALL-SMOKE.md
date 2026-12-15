@@ -131,3 +131,7 @@ W każdej próbie potwierdzono świeżą instalację SQLite, włączenie i ponow
 ## Pełna macierz HTTP
 
 Przebieg [49545337532](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49545337532) zaliczył po 80 asercji na każdej z dziewięciu wersji Nextcloud 27–35 (78 kontroli usług oraz dwie próby HTTP). Potwierdzono dokładne znaczniki zakończenia usług, odpowiedź status.php, stronę logowania i sprzątanie. Nie jest to odbiór uwierzytelnionych tras API, aktualizacji istniejącego wdrożenia ani ocena kliniczna.
+
+## Odbiór aktualizacji istniejącej instalacji (jeszcze niewykonany)
+
+Próba aktualizacji wymaga wskazania konkretnego poprzedniego wydania i jego pełnego SHA. Na jednorazowej instancji SQLite należy zainstalować poprzednie pakiety, utworzyć fikcyjne kartoteki, ćwiczenia i konspekty, zapisać ich identyfikatory oraz rewizje, a następnie przeprowadzić aktualizację trzema pakietami z jednego nowego SHA. Po aktualizacji sprawdzić wersje aplikacji, zachowanie danych, historię wpisów, udostępnienia oraz możliwość wykonania kolejnego prawidłowego zapisu. Oddzielnie odnotować wyniki każdej migracji. Ponowna aktywacja tej samej wersji nie jest próbą aktualizacji. Nie korzystać z produkcyjnej bazy danych ani z rzeczywistych danych medycznych. Bez zaliczonej próby nie oznaczać aktualizacji jako zweryfikowanej.
