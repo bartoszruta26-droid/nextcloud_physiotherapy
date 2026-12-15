@@ -7,7 +7,7 @@ final class PatientData {
   $out=[];
   foreach(['givenName'=>100,'familyName'=>100,'birthDate'=>10,'phone'=>40,'email'=>254] as $k=>$max){
    $v=$input[$k]??'';
-   if(!is_string($v)||!mb_check_encoding($v,'UTF-8')||mb_strlen($v)>$max||preg_match('/[\x00-\x1F\x7F]/',$v))throw new InvalidArgumentException('Invalid '.$k);
+   if(!is_string($v)||!mb_check_encoding($v,'UTF-8')||mb_strlen($v,'UTF-8')>$max||preg_match('/[\x00-\x1F\x7F]/',$v))throw new InvalidArgumentException('Invalid '.$k);
    $out[$k]=preg_replace('/^\p{Z}+|\p{Z}+$/u','',$v);
   }
   if($out['givenName']===''||$out['familyName']==='')throw new InvalidArgumentException('Name required');
