@@ -63,3 +63,34 @@ test('Home and End leave empty or single-slice stacks unchanged',()=>{
  }
 });
 }
+
+{
+const test=require('node:test');
+test('synthetic stack controls remain consistent across all small stack sizes',()=>{
+ for(let count=0;count<=32;count++){
+  for(let index=0;index<Math.max(1,count);index++){
+   const s=state(index,count);
+   assert.equal(s.value,count?index+1:0);
+   assert.equal(s.max,Math.max(1,count));
+   for(const [command,enabled,inverse] of [['previous',s.previous,'next'],['next',s.next,'previous']]){
+    const next=target(index,count,command);
+    assert.equal(next!==null,enabled);
+    if(next!==null){
+     assert.ok(next>=0&&next<count);
+     assert.equal(target(next,count,inverse),index);
+    }
+   }
+   assert.equal(target(index,count,index),null);
+  }
+ }
+});
+test('stack rejects unsafe counts and indices without arithmetic overflow',()=>{
+ const max=Number.MAX_SAFE_INTEGER;
+ assert.equal(target(max-2,max,'next'),max-1);
+ assert.equal(target(max-1,max,'next'),null);
+ assert.equal(state(max-1,max).value,max);
+ for(const [index,count] of [[0,max+1],[max+1,max],[-1,3],[0,-1],[0,NaN],[0,Infinity],[0,1.5]]){
+  assert.throws(()=>state(index,count));
+ }
+});
+}
