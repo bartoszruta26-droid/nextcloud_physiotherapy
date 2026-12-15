@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/real-install.yml'
       - 'scripts/smoke-nextcloud-install.sh'
+      - 'tests/nextcloud-real-patient-lifecycle.php'
       - 'scripts/package-nextcloud.sh'
       - 'scripts/verify-nextcloud-package.sh'
       - 'appinfo/**'
@@ -49,7 +50,7 @@ jobs:
           out="$RUNNER_TEMP/nc-install-packages"
           test "$(cat "$out/SOURCE_SHA")" = "$(git rev-parse HEAD)"
           (cd "$out" && sha256sum --strict -c SHA256SUMS)
-          bash scripts/smoke-nextcloud-install.sh "$out" "$NEXTCLOUD_IMAGE" "$NEXTCLOUD_VERSION"
+          PHYSIO_REAL_DB_TEST=1 bash scripts/smoke-nextcloud-install.sh "$out" "$NEXTCLOUD_IMAGE" "$NEXTCLOUD_VERSION"
       - name: Record installation scope
         run: |
           {
