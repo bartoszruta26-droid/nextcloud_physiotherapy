@@ -32,3 +32,14 @@ const cases=[
 ];
 for(const [name,check] of cases){check();console.log('PASS',name);}
 }
+
+{
+const test=require('node:test');
+const limitCases=[['sets','Serie',100],['repetitions','Powtórzenia',1000],['durationSeconds','Czas (s)',86400],['restSeconds','Przerwa (s)',3600]];
+for(const [key,label,max] of limitCases){
+ test('omit out-of-range '+key,()=>assert.equal(format({title:'Plan',items:[{title:'A',[key]:max+1}]}),'Plan\n\n1. A\n'));
+ test('preserve maximum '+key,()=>assert.equal(format({title:'Plan',items:[{title:'A',[key]:max}]}),'Plan\n\n1. A\n'+label+': '+max+'\n'));
+}
+test('keep other valid values when one exceeds limit',()=>assert.equal(format({title:'Plan',items:[{title:'A',sets:101,repetitions:0,restSeconds:3}]}),'Plan\n\n1. A\nPowtórzenia: 0\nPrzerwa (s): 3\n'));
+test('source record unchanged',()=>{const record=Object.freeze({title:'A',sets:101});format({title:'Plan',items:[record]});assert.equal(record.sets,101);});
+}
