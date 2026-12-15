@@ -19,10 +19,12 @@ int main(int argc,char** argv){
         std::cout<<"Usage: physio-tui [list exercises|plans [term] | show exercises|plans id | add title category | add-plan title exercise-id ... | rename kind id title | remove kind id --confirm]\n";return 0;
     }
     const std::string cmd=argc>1?argv[1]:"";
+    const std::string kind=argc>2?argv[2]:"";
+    const bool validKind=kind=="exercises"||kind=="plans";
     // Reject malformed invocations before opening the local library.
-    if(argc>1&&!((cmd=="show"&&argc==4)||(cmd=="list"&&(argc==3||argc==4))||
-        (cmd=="add"&&argc==4)||(cmd=="add-plan"&&argc>=4)||(cmd=="rename"&&argc==5)||
-        (cmd=="remove"&&argc==5&&std::string(argv[4])=="--confirm"))){
+    if(argc>1&&!((cmd=="show"&&argc==4&&validKind)||(cmd=="list"&&(argc==3||argc==4)&&validKind)||
+        (cmd=="add"&&argc==4)||(cmd=="add-plan"&&argc>=4)||(cmd=="rename"&&argc==5&&validKind)||
+        (cmd=="remove"&&argc==5&&validKind&&std::string(argv[4])=="--confirm"))){
         std::cerr<<"Usage: physio-tui [list exercises|plans [term] | show exercises|plans id | add title category | add-plan title exercise-id ... | rename kind id title | remove kind id --confirm]\n";return 2;
     }
     try{

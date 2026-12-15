@@ -125,4 +125,8 @@ check_usage rename plans fixture
 check_usage remove plans fixture
 check_usage remove plans fixture --confirm-extra
 check_usage --help extra
-echo 'Nine malformed CLI invocations do not open local data.'
+check_usage list unknown
+check_usage show unknown fixture
+check_usage rename unknown fixture "Fikcyjny tytuł"
+check_usage remove unknown fixture --confirm
+echo 'Thirteen malformed CLI invocations do not open local data.'
