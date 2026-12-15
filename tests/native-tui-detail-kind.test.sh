@@ -7,6 +7,7 @@ trap 'rm -rf -- "$tmp"' EXIT
 cp "$root/clients/native/tui.cpp" "$tmp/tui.cpp"
 cat > "$tmp/library.hpp" <<'CPP'
 #pragma once
+#include <cstdlib>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -39,7 +40,10 @@ struct Library {
     Rows query(const std::string& kind = "exercises", const std::string& = "") {
         std::cerr << "QUERY " << kind << '\n';
         if (kind == "exercises") return {{kind, "Fikcyjne ćwiczenie"}};
-        if (kind == "plans") return {{kind, "Fikcyjny konspekt"}};
+        if (kind == "plans") {
+            if (std::getenv("PHYSIO_TEST_EMPTY_PLANS")) return {};
+            return {{kind, "Fikcyjny konspekt"}};
+        }
         throw std::invalid_argument("Unknown fixture kind");
     }
     Json add(const std::string&, const std::string&) { throw std::logic_error("unexpected write"); }
@@ -74,3 +78,17 @@ grep -Fq 'fixture-shared | Fikcyjny konspekt' "$tmp/menu"
 grep -Fq 'ID rekordu (bez cudzysłowów): Fikcyjny konspekt' "$tmp/menu"
 if grep -Fq 'Fikcyjne ćwiczenie' "$tmp/menu"; then exit 1; fi
 echo 'The TUI uses the requested library kind before matching an ID.'
+
+# A bad kind does not query a catalogue. An empty kind does not swallow
+# the next menu selection as a record ID.
+printf '7\ninvalid\n7\nplans\n2\n1\n0\n' |
+    PHYSIO_TEST_EMPTY_PLANS=1 "$tmp/tui" > "$tmp/empty-menu" 2> "$tmp/empty-calls"
+printf 'Nieznany rodzaj rekordu\nQUERY plans\nQUERY plans\nQUERY exercises\n' |
+    cmp - "$tmp/empty-calls"
+grep -Fq 'Brak rekordów tego rodzaju.' "$tmp/empty-menu"
+grep -Fq 'Fikcyjne ćwiczenie' "$tmp/empty-menu"
+if grep -Fq 'ID rekordu (bez cudzysłowów)' "$tmp/empty-menu"; then
+    echo 'Empty result incorrectly asks for a record ID' >&2
+    exit 1
+fi
+echo 'An invalid kind and empty collection return cleanly to the interactive menu.'
