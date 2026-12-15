@@ -4,19 +4,30 @@ declare(strict_types=1);
 if(PHP_SAPI!=='cli'||getenv('PHYSIO_DISPOSABLE_SMOKE')!=='1'||$argc!==2||$argv[1]!=='/var/www/html'){
  fwrite(STDERR,"Disposable fixture required\n");exit(2);
 }
-define('OC_CONSOLE',true);
-require $argv[1].'/lib/base.php';
+define('OC_CONSOLE',1);
+$completed=false;
+$stage='bootstrap';
+register_shutdown_function(static function()use(&$completed,&$stage):void{
+ if(!$completed)fwrite(STDERR,"Fixture stopped at stage: ".$stage."\n");
+});
+try{
+ require_once $argv[1].'/lib/versioncheck.php';
+ require_once $argv[1].'/lib/base.php';
+ $stage='database configuration';
 if(\OC::$server->getConfig()->getSystemValue('dbtype')!=='sqlite3'){
  throw new RuntimeException('Expected disposable SQLite database');
 }
+$stage='app loading';
 foreach(['nextcloud_physiotherapy','nextcloud_patients'] as $app){
  \OC_App::loadApp($app);
 }
+$stage='database connection';
 $db=\OC::$server->getDatabaseConnection();
 function check(bool $ok,string $label):void{
  if(!$ok)throw new RuntimeException('Fixture failed: '.$label);
  echo 'PASS '.$label."\n";
 }
+$stage='patient lifecycle';
 $uid='smoke_fixture_owner';
 $patients=new \OCA\NextcloudPatients\Service\PatientStore($db);
 $data=\OCA\NextcloudPatients\Service\PatientData::validate(['givenName'=>'Synthetic','familyName'=>'Fixture']);
@@ -39,4 +50,9 @@ $result=$patients->appendEntry($uid,$id,4,$entry);
 check($result!==null&&$result['revision']===5,'append fixture entry');
 $entries=$patients->entries($uid,$id,0);
 check(count($entries)===1&&$entries[0]['id']===$result['id'],'read fixture entry');
+$completed=true;
 echo "PASS disposable patient database lifecycle\n";
+}catch(\Throwable $e){
+ fwrite(STDERR,"Fixture error at ".$stage.": ".get_class($e).": ".$e->getMessage()."\n");
+ exit(1);
+}
