@@ -18,8 +18,16 @@ for app in "${apps[@]}"; do
  bash "$root/scripts/verify-nextcloud-package.sh" "$out/$app.tar.gz" "$app"
 done
 cid=''
-cleanup(){ if [[ -n "$cid" ]]; then docker rm -fv "$cid" >/dev/null || echo 'Warning: disposable container cleanup failed' >&2; fi; }
-trap cleanup EXIT
+cleanup(){
+ if [[ -z "$cid" ]]; then return 0; fi
+ local owned="$cid"
+ cid=''
+ if ! docker rm -fv "$owned" >/dev/null; then
+  echo 'Error: disposable container cleanup failed' >&2
+  return 1
+ fi
+}
+trap 'status=$?; cleanup || { if [[ "$status" == 0 ]]; then status=1; fi; }; exit "$status"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 # No network, host mounts, published ports, existing volumes or server credentials.
@@ -47,5 +55,6 @@ for app in "${apps[@]}"; do
  occ app:enable "$app"
 done
 check_enabled
+cleanup
 echo 'PASS: fresh SQLite installation, enable and re-enable on exact server version.'
 echo 'Not tested: HTTP routes, user isolation, migration from previous app versions, UI, clinical validation.'

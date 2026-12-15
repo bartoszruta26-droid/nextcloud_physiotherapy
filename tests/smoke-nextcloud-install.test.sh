@@ -28,7 +28,7 @@ case "$1" in
   [[ " $* " == *' --network none '* && " $* " == *' --pull=never '* ]]
   [[ " $* " != *' --privileged '* && " $* " != *' --volume '* && " $* " != *' --publish '* ]]
   echo synthetic-container;;
- rm) [[ "$*" == 'rm -fv synthetic-container' ]];;
+ rm) [[ "$*" == 'rm -fv synthetic-container' ]]; [[ "${MOCK_MODE:-}" != fail-cleanup ]];;
  cp) [[ "$3" == synthetic-container:/tmp/* ]];;
  exec)
   shift
@@ -90,3 +90,9 @@ done
 if run missing; then echo 'Missing image accepted' >&2; exit 1; fi
 if grep -q '^run ' "$MOCK_LOG"; then echo 'Container started with missing image' >&2; exit 1; fi
 echo 'Smoke script control flow: success, wrong version, failed enable, inactive app before/after re-enable, missing image OK (mock only)'
+
+if run fail-cleanup; then echo 'Cleanup failure accepted' >&2; exit 1; fi
+grep -Fq 'Error: disposable container cleanup failed' "$tmp/output"
+if grep -Fq 'PASS:' "$tmp/output"; then exit 1; fi
+[[ $(grep -c '^rm -fv synthetic-container$' "$MOCK_LOG") == 1 ]]
+echo 'Cleanup failure prevents PASS and returns nonzero (mock only)'
