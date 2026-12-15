@@ -59,3 +59,15 @@ Dokumentacja referencyjna: https://docs.nextcloud.com/server/stable/admin_manual
 Przebieg **Nextcloud real installation smoke** buduje trzy archiwa z jednego commitu, sprawdza ich sumy SHA-256, pobiera oficjalny obraz `docker.io/library/nextcloud:27.1.11-apache` i zapisuje jego identyfikator oraz digest. Obraz pobiera wyłącznie odizolowany runner CI; skrypt instalacyjny nadal działa z `--pull=never` i `--network none`, bez montowania katalogów hosta ani publikowania portów.
 
 Próba wymaga rzeczywistej instalacji SQLite, aktywacji i ponownej aktywacji aplikacji oraz udanego sprzątania. Wynik należy odczytać z konkretnego zakończonego przebiegu, nie z samej obecności konfiguracji CI. Po integracji workflow z gałęzią domyślną można uruchamiać go ręcznie. Brak obrazu lub błąd instalacji zatrzymuje przebieg. Nie oznacza to odbioru HTTP/API, zgodności wszystkich wersji serwera ani gotowości do użycia klinicznego.
+
+## Potwierdzony odbiór 27.1.11 i próba usług
+
+Przebieg [49531224596](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49531224596) potwierdził instalację i ponowną aktywację Physiotherapy 0.6.0, Patients 0.3.0 i DICOM Plus 0.1.0, a także 28 asercji operacji na syntetycznych rekordach. Sprawdzono PHP 8.2.22, SQLite, tworzenie/edycję/archiwizację/przywracanie kartotek, wpisy, katalog, konspekty oraz udostępnienia. Nie jest to dowód zgodności innych wersji ani odbioru klinicznego.
+
+Aby wykonać rozszerzoną próbę lokalnie na odizolowanym runnerze:
+
+```bash
+PHYSIO_REAL_DB_TEST=1 bash scripts/smoke-nextcloud-install.sh ./dist nextcloud:27.1.11-apache 27.1.11
+```
+
+Wymagany jest dokładny znacznik `PASS disposable full database lifecycle`, końcowe `PASS: fresh SQLite installation` i kod wyjścia 0. Sam status zielonego CI bez potwierdzenia wykonania operacji nie wystarcza. Przed odbiorem produkcyjnym oddzielnie zweryfikować HTTP/API, uprawnienia kont, aktualizację istniejących instancji, działanie UI i dostępność. Starsze wydania serwera testujemy wyłącznie w izolacji; pozytywny wynik nie oznacza wsparcia bezpieczeństwa przez producenta.
