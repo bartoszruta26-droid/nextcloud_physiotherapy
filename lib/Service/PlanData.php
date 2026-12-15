@@ -4,7 +4,7 @@ namespace OCA\NextcloudPhysiotherapy\Service;
 use InvalidArgumentException;
 final class PlanData {
  public static function text($v,int $limit): string {
-  if (!is_string($v)||!mb_check_encoding($v,'UTF-8')||mb_strlen($v)>$limit) throw new InvalidArgumentException('Invalid text');
+  if (!is_string($v)||!mb_check_encoding($v,'UTF-8')||mb_strlen($v,'UTF-8')>$limit) throw new InvalidArgumentException('Invalid text');
   return preg_replace('/^[\p{Z}\t\r\n\x00\x0B]+|[\p{Z}\t\r\n\x00\x0B]+$/u','',$v);
  }
  public static function validate(array $input,array $catalogue,array $saved=[]): array {
