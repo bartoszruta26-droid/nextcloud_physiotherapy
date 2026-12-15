@@ -1,5 +1,7 @@
 #include "library.hpp"
 #include <filesystem>
+#include <array>
+#include <algorithm>
 #include <fstream>
 #include <iterator>
 #include <iostream>
@@ -81,6 +83,81 @@ int main(){
         std::ofstream(p)<<good;
         physio::Library recovered(p);require(recovered.query().size()==parsed["exercises"].size());
         require(read_file()==good);
+        // Reject additional non-whitespace content; do not rewrite failed input.
+        for(const auto& suffix:std::array<std::string,3>{{"{}","null","garbage"}}){
+            const auto bytes=good+suffix;
+            std::ofstream(p)<<bytes;
+            bool failed=false;try{physio::Library invalidTrailing(p);}catch(const std::exception&){failed=true;}
+            require(failed);require(read_file()==bytes);
+        }
+        const auto whitespace=good+" \t\r\n";
+        std::ofstream(p)<<whitespace;
+        physio::Library trailingWhitespace(p);
+        require(trailingWhitespace.query().size()==parsed["exercises"].size());
+        require(read_file()==whitespace);
+        // Exercise titles use the same code-point limit for ASCII and multi-byte UTF-8.
+        const auto title_before=read_file();
+        const auto verify_bad_title=[&](const std::string& title){
+            bool failed=false;try{c.add(title,"fitness");}catch(const std::invalid_argument&){failed=true;}
+            require(failed);require(read_file()==title_before);
+        };
+        verify_bad_title(std::string(161,'a'));
+        std::string polish;for(int i=0;i<160;++i)polish+=u8"ą";
+        verify_bad_title(polish+u8"ą");
+        verify_bad_title(std::string("bad\xC3\x28"));
+        verify_bad_title(std::string("a\0b",3));
+        const auto long_title=c.add(polish,"fitness");
+        require(long_title["title"]==polish);
+        require(c.query("exercises",polish).size()==1);
+        require(c.remove("exercises",long_title["id"].get<std::string>()));
+        // Existing libraries from the earlier byte-limit implementation stay readable.
+        const auto pre_legacy=read_file();
+        auto legacy=physio::Json::parse(pre_legacy);
+        const auto legacy_id=legacy["exercises"][0]["id"].get<std::string>();
+        const std::string legacy_title(200,'L');
+        legacy["exercises"][0]["title"]=legacy_title;
+        std::ofstream(p)<<legacy.dump();
+        physio::Library legacy_library(p);
+        require(legacy_library.query("exercises",legacy_title).size()==1);
+        const auto another=legacy_library.add("Synthetic new entry","fitness");
+        require(legacy_library.query("exercises",legacy_title).size()==1);
+        require(legacy_library.remove("exercises",another["id"].get<std::string>()));
+        const auto renamed=legacy_library.rename("exercises",legacy_id,"Shorter title");
+        require(renamed["title"]=="Shorter title");
+        std::ofstream(p)<<pre_legacy;
+        // Oversized sparse fixtures are rejected without rewriting the existing file.
+        const auto before_limit=read_file();
+        fs::resize_file(p,50u*1024u*1024u+1);
+        bool over_limit=false;try{physio::Library tooLarge(p);}catch(const std::exception&){over_limit=true;}
+        require(over_limit);require(fs::file_size(p)==50u*1024u*1024u+1);
+        std::ofstream(p)<<before_limit;
+        physio::Library restored(p);
+        require(restored.query().size()==parsed["exercises"].size());
+        require(read_file()==before_limit);
+        // Exact size boundary with trailing legal JSON whitespace.
+        {
+            std::ofstream padded(p,std::ios::binary|std::ios::trunc);
+            padded<<before_limit;
+            const std::string space(8192,' ');
+            std::size_t remaining=50u*1024u*1024u-before_limit.size();
+            while(remaining){
+                const auto n=std::min(remaining,space.size());
+                padded.write(space.data(),static_cast<std::streamsize>(n));
+                remaining-=n;
+            }
+            require(static_cast<bool>(padded));
+        }
+        require(fs::file_size(p)==50u*1024u*1024u);
+        physio::Library atLimit(p);
+        require(atLimit.query().size()==parsed["exercises"].size());
+        for(const auto& malformed:std::array<std::string,2>{{""," \t\r\n"}}){
+            std::ofstream(p)<<malformed;
+            bool failed=false;try{physio::Library noDocument(p);}catch(const std::exception&){failed=true;}
+            require(failed);require(read_file()==malformed);
+        }
+        std::ofstream(p)<<before_limit;
+        physio::Library finalRestored(p);
+        require(finalRestored.query().size()==parsed["exercises"].size());
         std::ofstream(p)<<"invalid";rejected=false;try{c.query();}catch(const std::exception&){rejected=true;}require(rejected);
         fs::remove_all(path);std::cout<<"Native library OK\n";return 0;
     }catch(const std::exception& e){fs::remove_all(path);std::cerr<<e.what()<<'\n';return 1;}

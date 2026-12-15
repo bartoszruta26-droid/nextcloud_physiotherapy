@@ -30,7 +30,19 @@ Statement prepare(sqlite3* db,const char* sql){sqlite3_stmt* s=nullptr;check(sql
 void exec(sqlite3* db,const char* sql){check(sqlite3_exec(db,sql,nullptr,nullptr,nullptr),db);}
 void bind_text(sqlite3* db,sqlite3_stmt* s,int index,const std::string& v){check(sqlite3_bind_text(s,index,v.c_str(),static_cast<int>(v.size()),SQLITE_TRANSIENT),db);}
 bool category(const std::string& s){return s=="gymnastics"||s=="fitness"||s=="rehabilitation";}
-bool title_ok(const std::string& s){return !s.empty()&&s.size()<=640&&s.find_first_not_of(" \t\r\n")!=std::string::npos&&s.find('\0')==std::string::npos;}
+bool title_ok(const std::string& s){
+    if(s.empty()||s.size()>640||s.find_first_not_of(" \t\r\n")==std::string::npos||s.find('\0')!=std::string::npos)return false;
+    // The existing JSON serializer strictly validates UTF-8 before counting Unicode code points.
+    try{(void)Json(s).dump();}catch(const Json::exception&){return false;}
+    return true;
+}
+// Legacy libraries accepted up to 640 UTF-8 bytes. Keep them readable and editable;
+// the 160-code-point limit applies only to newly entered titles.
+bool new_title_ok(const std::string& s){
+    if(!title_ok(s))return false;
+    const auto count=std::count_if(s.begin(),s.end(),[](unsigned char c){return (c&0xc0)!=0x80;});
+    return count<=160;
+}
 long long timestamp(){return std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();}
 void check_kind(const std::string& kind){if(kind!="exercises"&&kind!="plans")throw std::invalid_argument("Invalid kind");}
 std::string id(){
@@ -70,7 +82,22 @@ Library::Library(fs::path p):path_(fs::absolute(p)){
 }
 Library::~Library(){sqlite3_close(db_);}
 void Library::reload(){
-    if(fs::exists(path_)){if(fs::file_size(path_)>50*1024*1024)throw std::runtime_error("Library exceeds 50 MB");std::ifstream in(path_);if(!in)throw std::runtime_error("Cannot read JSON");in>>doc_;}
+    constexpr std::size_t limit=50u*1024u*1024u;
+    if(fs::exists(path_)){
+        if(fs::file_size(path_)>limit)throw std::runtime_error("Library exceeds 50 MiB");
+        std::ifstream in(path_,std::ios::binary);
+        if(!in)throw std::runtime_error("Cannot read JSON");
+        std::string bytes;
+        std::array<char,8192> chunk{};
+        while(in){
+            in.read(chunk.data(),static_cast<std::streamsize>(chunk.size()));
+            const auto count=static_cast<std::size_t>(in.gcount());
+            if(count>limit-bytes.size())throw std::runtime_error("Library exceeds 50 MiB");
+            bytes.append(chunk.data(),count);
+        }
+        if(in.bad()||!in.eof())throw std::runtime_error("Cannot read complete JSON");
+        doc_=Json::parse(bytes);
+    }
     else doc_=blank();
     validate(doc_);reindex();
 }
@@ -118,14 +145,14 @@ Json Library::mutate(const std::function<Json(Json&)>& operation){
     return result;
 }
 Json Library::add(const std::string& title,const std::string& cat){
-    if(!title_ok(title)||!category(cat))throw std::invalid_argument("Invalid title or category");
+    if(!new_title_ok(title)||!category(cat))throw std::invalid_argument("Invalid title or category");
     return mutate([&](Json& next){
         Json row={{"id",id()},{"title",title},{"category",cat},{"updatedAt",timestamp()}};
         next["exercises"].push_back(row);return row;
     });
 }
 Json Library::add_plan(const std::string& title,const std::vector<std::string>& ids){
-    if(!title_ok(title)||ids.empty()||ids.size()>100)throw std::invalid_argument("Expected title and 1-100 exercises");
+    if(!new_title_ok(title)||ids.empty()||ids.size()>100)throw std::invalid_argument("Expected title and 1-100 exercises");
     return mutate([&](Json& next){
         Json items=Json::array();
         for(const auto& eid:ids){
@@ -189,7 +216,7 @@ Json Library::update_plan_dose(const Json& expected,std::size_t item_index,const
     });
 }
 Json Library::rename(const std::string& kind,const std::string& record_id,const std::string& title){
-    check_kind(kind);if(!title_ok(title))throw std::invalid_argument("Invalid title");
+    check_kind(kind);if(!new_title_ok(title))throw std::invalid_argument("Invalid title");
     return mutate([&](Json& next){
         for(auto& row:next[kind]){
             if(row["id"]==record_id){row["title"]=title;row["updatedAt"]=timestamp();return row;}
