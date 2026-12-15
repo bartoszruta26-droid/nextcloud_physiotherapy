@@ -33,6 +33,7 @@
   try{entries=await req('/'+encodeURIComponent(id)+'/medical?offset='+medicalOffset);}
   catch(e){if(ticket===medicalTicket&&medicalPatient?.id===id)throw e;return;}
   if(ticket!==medicalTicket||medicalPatient?.id!==id)return;
+  if(!Array.isArray(entries)||entries.length>50||Array.from(entries).some(entry=>!entry||typeof entry!=='object'||Array.isArray(entry)))throw Error('Nieprawidłowa odpowiedź dokumentacji');
   medicalRows=entries;renderMedical();
   mp.disabled=medicalOffset===0;mn.disabled=entries.length<50;
  }
