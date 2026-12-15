@@ -97,3 +97,19 @@ if cmp -s "$tmp/original.sha256" "$tmp/rebuilt.sha256"; then
  exit 1
 fi
 echo 'Successful rebuild publishes all three verified updated archives.'
+
+# A directory at an expected archive name must not affect other outputs.
+blocked="$tmp/blocked publication"
+mkdir -p "$blocked/nextcloud_patients.tar.gz"
+printf 'preserve first candidate\n' > "$blocked/nextcloud_physiotherapy.tar.gz"
+printf 'preserve third candidate\n' > "$blocked/nextcloud_dicomplus.tar.gz"
+(cd -- "$blocked" && sha256sum nextcloud_physiotherapy.tar.gz nextcloud_dicomplus.tar.gz > "$tmp/blocked.sha256")
+if bash "$repo/scripts/package-nextcloud.sh" "$blocked" > "$tmp/blocked.log" 2>&1; then
+ echo 'Invalid publication directory accepted' >&2
+ exit 1
+fi
+grep -Fq 'Package output is a directory:' "$tmp/blocked.log"
+(cd -- "$blocked" && sha256sum -c "$tmp/blocked.sha256")
+[[ -d "$blocked/nextcloud_patients.tar.gz" ]]
+[[ -z "$(find "$blocked/nextcloud_patients.tar.gz" -mindepth 1 -print -quit)" ]]
+echo 'Invalid publication target leaves other outputs untouched.'
