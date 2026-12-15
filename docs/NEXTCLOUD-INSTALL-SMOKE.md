@@ -83,3 +83,9 @@ Przebieg [49532613690](https://github.com/bartoszruta26-droid/nextcloud_physioth
 | 29.0.16 | 8.2.29 | 28/28 |
 
 Niezależny przebieg [49532621356](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49532621356) potwierdził 38/38 asercji na 27.1.11, w tym odrzucanie nieaktualnych rewizji, niedopuszczalnych zmian archiwum oraz ponownego cofnięcia nieistniejącego udostępnienia. Wyniki dotyczą konkretnych commitów przebiegów, nie wszystkich przyszłych zmian. Zgodność wersji 30–35 wymaga odrębnego potwierdzenia. Nadal nie potwierdzono HTTP/API, aktualizacji istniejących wdrożeń ani przydatności klinicznej.
+
+## Potwierdzona macierz 27–32 i historia korekt
+
+Przebieg [49534330183](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49534330183) potwierdził 38 asercji na każdej z sześciu wersji: 27.1.11 (PHP 8.2.22), 28.0.14 (8.2.27), 29.0.16 (8.2.29), 30.0.17 (8.3.28), 31.0.14 (8.3.30), 32.0.15 (8.3.37). Łącznie 228 asercji.
+
+Przebieg [49534336634](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49534336634) potwierdził po 48 asercji na 27.1.11, 28.0.14 i 29.0.16 (144 asercje), w tym zachowanie wpisu pierwotnego po korekcie i historię audytu. To wyniki dla konkretnych commitów. Nie zastępują odbioru HTTP, aktualizacji istniejącej instalacji, kontroli dostępu ani oceny klinicznej.
