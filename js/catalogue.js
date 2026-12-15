@@ -64,6 +64,13 @@
  }
  atlas.addEventListener('click',e=>{const target=e.target.closest('[data-area]');if(target&&atlas.contains(target))chooseArea(target.dataset.area===area?'':target.dataset.area);});
  const changed=()=>{pageIndex=0;render();};search.addEventListener('input',changed);for(const field of [filter,region,difficulty,scope,equipment,sort])field.addEventListener('change',changed);
- prev.addEventListener('click',()=>{pageIndex--;render();});next.addEventListener('click',()=>{pageIndex++;render();});get('catalogue-reset').addEventListener('click',()=>{search.value=filter.value=region.value=difficulty.value=scope.value='';equipment.checked=false;sort.value='title';chooseArea('');});
+ function changePage(delta,button,alternative){
+  const wasFocused=document.activeElement===button;
+  pageIndex+=delta;render();
+  if(wasFocused&&button.disabled&&!alternative.disabled)alternative.focus();
+ }
+ prev.addEventListener('click',()=>changePage(-1,prev,next));
+ next.addEventListener('click',()=>changePage(1,next,prev));
+ get('catalogue-reset').addEventListener('click',()=>{search.value=filter.value=region.value=difficulty.value=scope.value='';equipment.checked=false;sort.value='title';chooseArea('');});
  refresh().catch(e=>notify(e.message));
 })();
