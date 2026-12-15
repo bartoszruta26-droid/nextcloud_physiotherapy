@@ -27,16 +27,16 @@
  }
  function stop(){if(timer!==null){clearInterval(timer);timer=null;}}
  function render(){
-  const s=player?.current(),state=player?.state;
+  const s=player?.current(),p=player?.progress();
   if(s!==lastStep){title.textContent=s?.title??'Zakończono konspekt';
   detail.textContent=s?.kind==='exercise'?[s.section,'Seria '+s.set+' / '+s.sets,s.repetitions?'Powtórzenia: '+s.repetitions:'',s.instructions,s.precautions?'Ostrożność: '+s.precautions:'',s.notes].filter(Boolean).join('\n'):'';lastStep=s;}
-  const sec=Math.ceil((player?.tick()??0)/1000);
+  const sec=Math.ceil((player?.remaining??0)/1000);
   clock.textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
   if(player?.state!=='running')stop();
   get('start').disabled=!['ready','paused'].includes(player?.state);
   get('pause').disabled=player?.state!=='running';
   get('next').disabled=!s;get('previous').disabled=!player||player.index===0;get('restart').disabled=!s;
-  if(player){const p=player.progress();progress.max=p.total;progress.value=p.completed;const seconds=Math.ceil(p.remainingTimedMs/1000);remaining.textContent='Pozostałe odliczanie: '+Math.floor(seconds/60)+' min '+seconds%60+' s; kroki bez czasu: '+p.manualRemaining;}
+  if(p){progress.max=p.total;progress.value=p.completed;const seconds=Math.ceil(p.remainingTimedMs/1000);remaining.textContent='Pozostałe odliczanie: '+Math.floor(seconds/60)+' min '+seconds%60+' s; kroki bez czasu: '+p.manualRemaining;}
   const labels={ready:'Gotowe do rozpoczęcia',running:'Odliczanie',paused:'Pauza',manual:'Krok bez czasu — zakończ ręcznie',elapsed:'Czas minął — przejdź dalej ręcznie',finished:'Zakończono'};
   const message=(s?'Krok '+(player.index+1)+' z '+player.steps.length+' — ':'')+(labels[player?.state]??'');if(message!==lastStatus){status.textContent=message;lastStatus=message;}
  }

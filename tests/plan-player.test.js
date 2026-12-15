@@ -121,3 +121,25 @@ progressTest('finished',()=>{const {p}=fixture();p.seek(2);p.next();assert.deepE
 progressTest('backward seek restores remaining totals',()=>{const {p}=fixture();p.seek(2);p.previous();p.previous();assert.equal(p.progress().remainingTimedMs,8000);});
 progressTest('large synthetic queue',()=>{const p=new Player(Array.from({length:19999},(_,i)=>({seconds:i%2?0:1})),()=>0);assert.deepEqual(p.progress(),{completed:0,total:19999,remainingTimedMs:10000000,manualRemaining:9999});});
 }
+
+test('player rendering keeps countdown and progress on one clock snapshot',()=>{
+ const nodes=new Map();let now=0,reads=0,intervalCallback;
+ const doc={hidden:false,activeElement:null,addEventListener(){},getElementById(id){
+  if(!nodes.has(id))nodes.set(id,{id,checked:false,textContent:'',hidden:true,addEventListener(type,fn){this[type]=fn;},focus(){},contains(){return false;}});
+  return nodes.get(id);
+ }};
+ const window={addEventListener(){}};
+ vm.runInNewContext(uiScript,{document:doc,window,PhysioPlanPlayer:{queue,Player},performance:{now(){reads++;return now;}},setInterval(fn){intervalCallback=fn;return 1;},clearInterval(){}});
+ const get=id=>doc.getElementById('physio-player-'+id);
+ window.PhysioPlayerUI.open({items:[{title:'Synthetic',durationSeconds:2}]});
+ get('start').click();
+ now=1001;reads=0;intervalCallback();
+ assert.equal(reads,1);
+ assert.equal(get('clock').textContent,'0:01');
+ assert.match(get('remaining').textContent,/0 min 1 s/);
+ now=2000;reads=0;intervalCallback();
+ assert.equal(reads,1);
+ assert.equal(get('clock').textContent,'0:00');
+ assert.equal(get('pause').disabled,true);
+ assert.match(get('status').textContent,/Czas minął/);
+});
