@@ -29,7 +29,8 @@ case "$1" in
   [[ " $* " != *' --privileged '* && " $* " != *' --volume '* && " $* " != *' --publish '* ]]
   echo synthetic-container;;
  rm) [[ "$*" == 'rm -fv synthetic-container' ]]; [[ "${MOCK_MODE:-}" != fail-cleanup ]];;
- cp) [[ "$3" == synthetic-container:/tmp/* || "$3" == synthetic-container:/var/www/html/physio-smoke-fixture.php ]];;
+ restart) [[ "$*" == "restart synthetic-container" && "${MOCK_MODE:-}" != fail-restart ]];;
+ cp) [[ "$3" == synthetic-container:/tmp/* || "$3" == synthetic-container:/var/www/html/physio-smoke-fixture.php || "$3" == synthetic-container:/var/www/html/physio-restart-fixture.php ]];;
  exec)
   shift
   if [[ "$1" == -i ]]; then
@@ -42,6 +43,10 @@ case "$1" in
     fixture-error) exit 7;;
     *) echo 'PASS disposable full database lifecycle';;
    esac
+  elif [[ "$*" == '-u www-data -w /var/www/html -e PHYSIO_DISPOSABLE_SMOKE=1 synthetic-container php /var/www/html/physio-restart-fixture.php seed' ]]; then
+   if [[ "${MOCK_MODE:-}" != seed-silent ]]; then echo 'PASS restart fixture seeded'; fi
+  elif [[ "$*" == '-u www-data -w /var/www/html -e PHYSIO_DISPOSABLE_SMOKE=1 synthetic-container php /var/www/html/physio-restart-fixture.php verify' ]]; then
+   if [[ "${MOCK_MODE:-}" != verify-silent ]]; then echo 'PASS restart fixture verified'; fi
   elif [[ "$1" == -u ]]; then
    [[ "$2" == www-data && "$3" == -w && "$4" == /var/www/html && "$5" == synthetic-container && "$6" == php && "$7" == occ ]]
    shift 7
@@ -60,7 +65,7 @@ case "$1" in
    esac
   else
    [[ "$1" == synthetic-container ]]; shift
-   case "$1" in php) echo fixture-password;; sh) :;; rm) [[ "$*" == 'rm -- /var/www/html/physio-smoke-fixture.php' ]];; *) exit 92;; esac
+   case "$1" in php) echo fixture-password;; sh) :;; rm) [[ "$*" == 'rm -- /var/www/html/physio-smoke-fixture.php' || "$*" == 'rm -- /var/www/html/physio-restart-fixture.php' ]];; *) exit 92;; esac
   fi;;
  *) exit 93;;
 esac
@@ -122,3 +127,20 @@ PHYSIO_REAL_DB_TEST=1 run fixture-success
 grep -Fxq 'Coverage: disposable database lifecycle executed.' "$tmp/output"
 grep -Fxq 'Coverage: local HTTP status and login page not requested.' "$tmp/output"
 echo 'Final coverage reflects selected smoke modes (mock only).'
+
+PHYSIO_REAL_RESTART_TEST=1 run restart-success
+grep -Fxq 'PASS restart fixture seeded' "$tmp/output"
+grep -Fxq 'PASS restart fixture verified' "$tmp/output"
+grep -Fxq 'Coverage: synthetic data persistence across container restart executed.' "$tmp/output"
+[[ $(grep -c '^restart synthetic-container$' "$MOCK_LOG") == 1 ]]
+[[ $(grep -c ' app:list ' "$MOCK_LOG") == 3 ]]
+grep -Fxq 'exec synthetic-container rm -- /var/www/html/physio-restart-fixture.php' "$MOCK_LOG"
+for mode in seed-silent fail-restart verify-silent; do
+ if PHYSIO_REAL_RESTART_TEST=1 run "$mode"; then echo "Restart fixture failure accepted: $mode" >&2; exit 1; fi
+ if grep -Fq 'PASS: fresh SQLite installation' "$tmp/output"; then exit 1; fi
+ grep -Fxq 'rm -fv synthetic-container' "$MOCK_LOG"
+ if [[ "$mode" == seed-silent ]]; then
+  if grep -q '^restart ' "$MOCK_LOG"; then exit 1; fi
+ fi
+done
+echo 'Restart completion, failure and cleanup checked with mock Docker.'
