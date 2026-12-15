@@ -93,3 +93,14 @@ Przebieg [49534336634](https://github.com/bartoszruta26-droid/nextcloud_physioth
 ## Kryteria końcowego odbioru
 
 Przed wydaniem oddzielnie odnotować: pełny SHA kodu, macierz wersji i wynik instalacji, znacznik pełnego cyklu usług, test HTTP na odizolowanym runnerze, próby migracji ze starszej wersji aplikacji, ręczną kontrolę interfejsu oraz integralność trzech artefaktów. Każdy punkt oznaczać jako zaliczony dopiero po uzyskaniu odpowiedniego dowodu; brak wykonania nie jest wynikiem pozytywnym. Nie utożsamiać instalacji z przydatnością kliniczną. Nie używać rzeczywistych danych medycznych w środowisku testowym.
+
+
+## Próby 27–35 i rozszerzone scenariusze
+
+Przebieg [49536682886](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49536682886) potwierdził 48 asercji na każdej z wersji 27.1.11, 28.0.14, 29.0.16, 30.0.17, 31.0.14, 32.0.15 i 33.0.12. Na 34.0.7 i 35.0.4 instalacja, aktywacja i ponowna aktywacja wszystkich trzech aplikacji powiodły się, lecz próba usług zatrzymała się na usuniętej metodzie `OC\\Server::getConfig()`. Nie jest to zaliczenie pełnego cyklu dla tych dwóch wersji.
+
+Przebiegi [49536687116](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49536687116) i [49536693728](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49536693728) zaliczyły po sześć zadań na wersjach 27–32. Pierwszy rozszerza próbę o pomiary i korekty, drugi o trwałość migawek konspektów i niezależne cofanie udostępnień. Każdy zestaw zawiera 58 asercji na wersję; nie należy sumy powtórzonych asercji utożsamiać z liczbą odrębnych funkcji. Wszystkie dane były syntetyczne. Nadal wymagane są oddzielne próby HTTP/UI i migracji istniejących wdrożeń.
+
+## Pełna macierz po poprawce inicjalizacji
+
+Przebieg [49537597420](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions/runs/49537597420) potwierdził 68/68 asercji na każdej z dziewięciu wersji Nextcloud 27.1.11, 28.0.14, 29.0.16, 30.0.17, 31.0.14, 32.0.15, 33.0.12, 34.0.7 i 35.0.4. Każde zadanie zakończyło się pełnym znacznikiem cyklu usług oraz usunięciem kontenera. Zastosowanie publicznego `OCP\\Server::get()` zastąpiło przestarzałe metody inicjalizacji; wcześniejszy błąd 34–35 nie wystąpił ponownie. Wynik dotyczy izolowanej instalacji SQLite i usług PHP, nie gotowości produkcyjnej ani walidacji klinicznej.
