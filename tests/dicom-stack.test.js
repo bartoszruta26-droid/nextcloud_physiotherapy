@@ -39,3 +39,10 @@ test('single slice unchanged',()=>assert.equal(target(0,1,keyboardCommand('Arrow
 test('modified vertical keys untouched',()=>{for(const key of ['ArrowDown','ArrowUp'])for(const modifier of ['altKey','ctrlKey','metaKey','shiftKey','isComposing'])assert.equal(keyboardCommand(key,{[modifier]:true}),null);});
 test('existing horizontal and unrelated keys unchanged',()=>{assert.equal(keyboardCommand('ArrowRight'),'next');assert.equal(keyboardCommand('ArrowLeft'),'previous');assert.equal(keyboardCommand('Tab'),null);});
 }
+
+{
+const keyTest=require('node:test');
+for(const key of ['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','Home','End','PageUp','PageDown'])keyTest('ignore consumed '+key,()=>assert.equal(keyboardCommand(key,{defaultPrevented:true}),null));
+keyTest('ordinary unconsumed key still maps',()=>assert.equal(keyboardCommand('ArrowDown',{defaultPrevented:false}),'next'));
+keyTest('null options behave as absent options',()=>assert.equal(keyboardCommand('Home',null),'first'));
+}
