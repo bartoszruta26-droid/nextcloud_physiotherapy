@@ -67,3 +67,9 @@ jobs:
       - run: bash tests/package-staging.test.sh
       - run: bash tests/package-verification.test.sh
       - run: node tests/plan-text.test.js
+      - name: Run additional merged JavaScript regressions
+        run: node --test tests/plan-player-invalid-open.test.js tests/patient-save-refresh.test.js tests/dicom-stack-parity.test.js tests/plan-json-export.test.js tests/exercise-import-identity.test.js tests/plan-player-snapshot.test.js tests/dicom-cine-reentrant-start.test.js tests/catalogue-atlas-filter-flow.test.js tests/plan-editor-unsaved-isolation.test.js tests/patient-list-filter-pagination.test.js tests/dicom-multiview-escape.test.js tests/catalogue-page-order.test.js tests/plan-player-visibility.test.js tests/patient-create-form.test.js tests/dicom-single-view-pan.test.js tests/exercise-import-selection-cap.test.js
+      - run: bash -n tests/package-assets-failure.test.sh
+      - run: bash tests/package-assets-failure.test.sh
+      - run: bash -n tests/package-local-boundary.test.sh
+      - run: bash tests/package-local-boundary.test.sh
