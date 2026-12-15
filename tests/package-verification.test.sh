@@ -43,4 +43,19 @@ printf '%s\n' 'Not a tar.gz archive.' > "$tmp/test.tar.gz"
 reject "$app"
 cp "$tmp/intact.tar.gz" "$tmp/test.tar.gz"
 verify "$app"
+# Distinguish a valid gzip with no members from the supported Patients package.
+tar -czf "$tmp/test.tar.gz" --files-from /dev/null
+if verify nextcloud_patients > "$tmp/empty.log" 2>&1; then
+ echo 'Empty but readable archive accepted' >&2
+ exit 1
+fi
+grep -Fxq 'Empty archive' "$tmp/empty.log"
+
+app=nextcloud_patients
+mkdir -p "$tmp/$app/appinfo" "$tmp/$app/lib/AppInfo" "$tmp/$app/templates"
+printf '<info><id>%s</id></info>\n' "$app" > "$tmp/$app/appinfo/info.xml"
+touch "$tmp/$app/appinfo/routes.php" "$tmp/$app/lib/AppInfo/Application.php" "$tmp/$app/templates/main.php" "$tmp/$app/LICENSE"
+make_archive; verify "$app"
+reject nextcloud_physiotherapy
+reject nextcloud_dicomplus
 echo 'Package verification tests OK'
