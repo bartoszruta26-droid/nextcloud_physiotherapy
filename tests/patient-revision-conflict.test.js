@@ -9,9 +9,10 @@ const request=src.match(/ async function req\([^\n]+/)[0];
 const start=src.indexOf(" form.addEventListener('submit'"),end=src.indexOf('\n function closeMedical',start);
 assert.ok(start>=0&&end>start,'missing demographic form submit handler');
 
-async function submit(http){
+async function submit(http, afterFirst){
  let run, resets=0, reloads=0;
  const calls=[];
+ const responses=Array.isArray(http)?[...http]:[http];
  const submitButton={disabled:false};
  const form={
   elements:Object.fromEntries(Object.entries({
@@ -25,10 +26,12 @@ async function submit(http){
  vm.runInNewContext(fields+'\n'+request+'\n'+src.slice(start,end),{
   api:'/fixture',form,status,OC:{requestToken:'offline-fixture'},
   load:async()=>{reloads++;},
-  fetch:async(url,init)=>{calls.push([url,init.method,JSON.parse(init.body)]);return {ok:http===200,status:http,json:async()=>({ok:true})};},
+  fetch:async(url,init)=>{calls.push([url,init.method,JSON.parse(init.body)]);const code=responses.shift();assert.ok(code,'unexpected automatic request');return {ok:code===200,status:code,json:async()=>({ok:true})};},
  });
+ const snapshot=()=>({calls,resets,reloads,status:status.textContent,form,submitButton});
  await run({preventDefault(){}});
- return {calls,resets,reloads,status:status.textContent,form,submitButton};
+ if(afterFirst){afterFirst(snapshot());await run({preventDefault(){}});}
+ return snapshot();
 }
 
 test('a stale revision reports conflict without discarding the draft or retrying',async()=>{
@@ -50,5 +53,23 @@ test('a confirmed save resets the form and refreshes once',async()=>{
  assert.equal(state.calls.length,1);
  assert.equal(state.resets,1);
  assert.equal(state.reloads,1);
+ assert.equal(state.submitButton.disabled,false);
+});
+
+test('a rejected write keeps the draft for an explicit new submit after a temporary error',async()=>{
+ const state=await submit([503,200],first=>{
+  assert.equal(first.status,'Błąd HTTP 503');
+  assert.equal(first.calls.length,1);
+  assert.equal(first.form.elements.givenName.value,'Testowy');
+  assert.equal(first.form.elements.revision.value,'7');
+  assert.equal(first.resets,0);
+  assert.equal(first.reloads,0);
+  assert.equal(first.submitButton.disabled,false);
+ });
+ assert.equal(state.calls.length,2);
+ assert.deepEqual(state.calls[0],state.calls[1]);
+ assert.equal(state.resets,1);
+ assert.equal(state.reloads,1);
+ assert.equal(state.status,'Zapisano.');
  assert.equal(state.submitButton.disabled,false);
 });
