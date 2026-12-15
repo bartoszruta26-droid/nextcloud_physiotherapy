@@ -55,6 +55,10 @@ for app in "${apps[@]}"; do
  occ app:enable "$app"
 done
 check_enabled
+if [[ "${PHYSIO_REAL_DB_TEST:-0}" == 1 ]]; then
+ docker cp "$root/tests/nextcloud-real-patient-lifecycle.php" "$cid:/tmp/nextcloud-real-patient-lifecycle.php"
+ docker exec -u www-data -w /var/www/html -e PHYSIO_DISPOSABLE_SMOKE=1 "$cid" php /tmp/nextcloud-real-patient-lifecycle.php /var/www/html
+fi
 cleanup
 echo 'PASS: fresh SQLite installation, enable and re-enable on exact server version.'
 echo 'Not tested: HTTP routes, user isolation, migration from previous app versions, UI, clinical validation.'
