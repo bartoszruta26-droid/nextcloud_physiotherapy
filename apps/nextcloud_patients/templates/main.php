@@ -16,6 +16,7 @@
  <button type="submit" class="primary">Zapisz</button><button type="reset">Nowy rekord</button>
 </form>
 <label>Szukaj na tej stronie <input id="patient-search" type="search"></label>
+<label><input id="patient-search-fold" type="checkbox"> Uwzględnij pisownię bez znaków diakrytycznych</label>
 <label>Stan rekordu <select id="patient-state"><option value="all">Wszystkie</option><option value="active">Aktywne</option><option value="archived">Archiwalne</option></select></label>
 <nav aria-label="Strony kartoteki pacjentów">
  <button id="patient-prev" type="button" aria-controls="patient-list" disabled>Poprzednia</button>

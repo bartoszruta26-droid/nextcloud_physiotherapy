@@ -6,13 +6,13 @@ const test=require('node:test');
 const src=fs.readFileSync(path.join(__dirname,'../apps/nextcloud_patients/js/patients.js'),'utf8');
 const start=src.indexOf(' function searchKey('), end=src.indexOf('\n async function load()',start);
 assert.ok(start>=0&&end>start,'missing catalogue render implementation');
-function render(rows,term='',state='all',pageLoaded=true){
+function render(rows,term='',state='all',pageLoaded=true,fold=false){
  const list={children:[],replaceChildren(){this.children=[];}};
  const el=(parent,tag,text='')=>{
   const n={tag,text,children:[]};
   parent.children.push(n);return n;
  };
- const context={list,rows,pageLoaded,search:{value:term},state:{value:state},button(){},el};
+ const context={list,rows,pageLoaded,search:{value:term,dataset:{foldDiacritics:String(fold)}},state:{value:state},button(){},el};
  vm.runInNewContext(src.slice(start,end)+'\nrender();',context);
  return list.children;
 }
@@ -62,3 +62,9 @@ const cases=[
 ];
 for(const [name,check] of cases)test(name,check);
 }
+
+ test('optional folded search preserves display spelling and default exact mode',()=>{
+ const rows=[{givenName:'Łukasz',familyName:'Żółć',archived:false}];
+ assert.deepEqual(render(rows,'Lukasz').map(n=>n.tag),['p']);
+ assert.deepEqual(render(rows,'Lukasz Zolc','all',true,true).map(n=>n.children[0].text),['Łukasz Żółć']);
+ });
