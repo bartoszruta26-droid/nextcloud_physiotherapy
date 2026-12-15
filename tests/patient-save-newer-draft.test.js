@@ -40,11 +40,16 @@ for (const switchRecord of [false, true]) {
     await saved;
     assert.deepEqual(calls, [['/fixture-A','PUT',7,'Szkic A']]);
     assert.equal(values.id.value,switchRecord?'fixture-B':'fixture-A');
-    assert.equal(values.revision.value,switchRecord?'11':'7');
+    assert.equal(values.revision.value,switchRecord?'11':'8');
     assert.equal(values.givenName.value,'Nowszy szkic');
     assert.equal(resets,0);
     assert.equal(reloads,1);
     assert.equal(button.disabled,false);
     assert.match(status.textContent,/Zapisano wysłaną wersję.*szkic pozostał bez zmian/);
+    if(!switchRecord){
+      await onSubmit({preventDefault(){}});
+      assert.deepEqual(calls[1], ['/fixture-A','PUT',8,'Nowszy szkic']);
+      assert.equal(resets,1);
+    }
   });
 }
