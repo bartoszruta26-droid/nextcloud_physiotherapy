@@ -20,12 +20,18 @@ on:
 permissions:
   contents: read
 jobs:
-  nc27:
+  compatibility:
+    name: Nextcloud ${{ matrix.version }} SQLite
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        version: ['27.1.11', '28.0.14', '29.0.16']
     env:
-      NEXTCLOUD_IMAGE: docker.io/library/nextcloud:27.1.11-apache
-      NEXTCLOUD_VERSION: '27.1.11'
+      NEXTCLOUD_IMAGE: docker.io/library/nextcloud:${{ matrix.version }}-apache
+      NEXTCLOUD_VERSION: ${{ matrix.version }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -58,7 +64,7 @@ jobs:
       - name: Record installation scope
         run: |
           {
-            echo 'Real disposable Nextcloud SQLite CLI installation and activation passed.'
+            echo 'Real disposable Nextcloud SQLite installation, activation and database lifecycle passed.'
             echo 'Not a production deployment, HTTP/API test, or clinical validation.'
             git rev-parse HEAD
             docker image inspect --format '{{.Id}} {{json .RepoDigests}}' "$NEXTCLOUD_IMAGE"
