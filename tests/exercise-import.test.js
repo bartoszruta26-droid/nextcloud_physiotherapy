@@ -100,13 +100,13 @@ console.log('Explicit empty CSV record regressions OK');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),test=require('node:test');
 const ui=fs.readFileSync(path.join(__dirname,'../js/import-ui.js'),'utf8');
 function previewFixture(){
- const nodes=new Map();
+ const nodes=new Map();let requests=0;
  function element(){return {children:[],value:'',files:[],textContent:'',disabled:false,append(...n){this.children.push(...n);},replaceChildren(){this.children=[];},addEventListener(type,fn){this[type]=fn;}};}
  const get=id=>{if(!nodes.has(id))nodes.set(id,element());return nodes.get(id);};
  get('physio-app').dataset={api:'/synthetic'};
- vm.runInNewContext(ui,{document:{getElementById:get,createElement:element,createTextNode:v=>v},PhysioImport:require('../js/exercise-import.js'),OC:{requestToken:'fixture'},fetch:async()=>({ok:true,json:async()=>[]})});
+ vm.runInNewContext(ui,{document:{getElementById:get,createElement:element,createTextNode:v=>v},PhysioImport:require('../js/exercise-import.js'),OC:{requestToken:'fixture'},fetch:async()=>{requests++;return {ok:true,json:async()=>[]};}});
  const file=get('physio-import-file'),list=get('physio-import-preview'),status=get('physio-import-status');
- return {choose(...files){file.files=files;return file.change();},labels:()=>list.children.map(n=>n.children[1]),status:()=>status.textContent,save:()=>get('physio-import-save').disabled};
+ return {choose(...files){file.files=files;return file.change();},labels:()=>list.children.map(n=>n.children[1]),status:()=>status.textContent,save:()=>get('physio-import-save').disabled,requests:()=>requests};
 }
 const encode=name=>new TextEncoder().encode(JSON.stringify([{name}])).buffer;
 const fixtureFile=name=>({name:'fixture.json',size:40,arrayBuffer:async()=>encode(name)});
@@ -124,4 +124,23 @@ test('clearing import selection invalidates pending preview',async()=>{
  const v=previewFixture();let resolve;const old=v.choose({name:'fixture.json',size:40,arrayBuffer:()=>new Promise(r=>resolve=r)});
  await v.choose();resolve(await fixtureFile('Stare').arrayBuffer());await old;
  assert.deepEqual(v.labels(),[]);assert.equal(v.status(),'');assert.equal(v.save(),true);
+});
+
+test('oversized import is rejected before reading or requesting the catalogue',async()=>{
+ const v=previewFixture();
+ let readAttempts=0;
+ await v.choose({name:'fixture.json',size:10000001,arrayBuffer:async()=>{
+  readAttempts++;
+  return encode('Nie używać');
+ }});
+ assert.equal(readAttempts,0);
+ assert.equal(v.requests(),0);
+ assert.deepEqual(v.labels(),[]);
+ assert.match(v.status(),/Limit 10 MB/);
+ assert.equal(v.save(),true);
+
+ await v.choose(fixtureFile('Ponowna próba'));
+ assert.equal(v.requests(),1);
+ assert.deepEqual(v.labels(),[' Ponowna próba – ']);
+ assert.doesNotMatch(v.status(),/Limit 10 MB/);
 });
