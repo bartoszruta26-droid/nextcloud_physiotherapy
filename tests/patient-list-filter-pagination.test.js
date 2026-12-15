@@ -72,12 +72,12 @@ test('local filters can leave a full page empty without hiding access to later r
 
 {
 const medicalSource=readFileSync(path.join(__dirname,'../apps/nextcloud_patients/js/patients.js'),'utf8');
-const start=medicalSource.indexOf(' async function loadMedical(){');
+const start=medicalSource.indexOf(' async function loadMedical(');
 const end=medicalSource.indexOf('\n function renderMedical(){',start);
 assert.ok(start>=0&&end>start,'missing medical list loader');
 const source=medicalSource.slice(start,end);
 function fixture(){
- const pending=[],ms={textContent:''},mp={},mn={};let renders=0,clears=0;
+ const pending=[],ms={textContent:''},mp={disabled:true},mn={disabled:true};let renders=0,clears=0;
  const api=vm.runInNewContext('let medicalPatient=null,medicalTicket=0,medicalOffset=0,medicalRows=[];\n'+source+'\n({loadMedical,open(id,offset=0){medicalTicket++;medicalPatient={id};medicalOffset=offset;},close(){medicalTicket++;medicalPatient=null;medicalRows=[];},rows:()=>medicalRows})',{req:url=>new Promise((resolve,reject)=>pending.push({url,resolve,reject})),ml:{replaceChildren(){clears++;}},ms,mp,mn,renderMedical(){renders++;}});
  return {...api,pending,ms,mp,mn,renders:()=>renders,clears:()=>clears};
 }
@@ -108,11 +108,11 @@ for(const [name,expected] of cases)test('name search normalization '+JSON.string
 
 {
 const medicalSource=readFileSync(path.join(__dirname,'../apps/nextcloud_patients/js/patients.js'),'utf8');
-const start=medicalSource.indexOf(' async function loadMedical(){');
+const start=medicalSource.indexOf(' async function loadMedical(');
 const end=medicalSource.indexOf('\n function renderMedical(){',start);
 assert.ok(start>=0&&end>start,'missing medical loader');
 function shapeFixture(){
- const pending=[],ms={},mp={},mn={};let renders=0;
+ const pending=[],ms={},mp={disabled:true},mn={disabled:true};let renders=0;
  const api=vm.runInNewContext('let medicalPatient={id:"synthetic"},medicalTicket=0,medicalOffset=0,medicalRows=[];\n'+medicalSource.slice(start,end)+'\n({loadMedical,rows:()=>medicalRows})',{req:()=>new Promise(resolve=>pending.push(resolve)),ml:{replaceChildren(){}},ms,mp,mn,renderMedical(){renders++;}});
  return {...api,pending,ms,mp,mn,renders:()=>renders};
 }
