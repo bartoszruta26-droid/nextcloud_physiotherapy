@@ -27,7 +27,7 @@
   seek(index){if(!Number.isInteger(index)||index<0||index>=this.steps.length)return false;this.index=index;this.deadline=null;this.remaining=this.current().seconds*1000;this.state='ready';return true;}
   previous(){return this.index>0?this.seek(this.index-1):false;}
   restart(){return this.seek(this.index);}
-  progress(){this.tick();const s=this.current();const future=this.steps.slice(this.index+1);return {completed:Math.min(this.index,this.steps.length),total:this.steps.length,remainingTimedMs:(s?this.remaining:0)+future.reduce((sum,v)=>sum+v.seconds*1000,0),manualRemaining:(s&&s.seconds===0?1:0)+future.filter(v=>v.seconds===0).length};}
+  progress(){this.tick();const s=this.current();let remainingTimedMs=s?this.remaining:0,manualRemaining=s&&s.seconds===0?1:0;for(let i=this.index+1;i<this.steps.length;i++){const seconds=this.steps[i].seconds;remainingTimedMs+=seconds*1000;if(seconds===0)manualRemaining++;}return {completed:Math.min(this.index,this.steps.length),total:this.steps.length,remainingTimedMs,manualRemaining};}
   next(){if(this.state==='finished')return;if(!this.seek(this.index+1)){this.index=this.steps.length;this.deadline=null;this.remaining=0;this.state='finished';}}
  }
  const api={queue,Player};if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioPlanPlayer=api;

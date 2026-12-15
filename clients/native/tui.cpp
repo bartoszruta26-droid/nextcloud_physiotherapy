@@ -15,6 +15,9 @@ static physio::Json record_details(physio::Library& lib,const std::string& kind,
     return *it;
 }
 int main(int argc,char** argv){
+    if(argc==2&&(std::string(argv[1])=="--help"||std::string(argv[1])=="-h")){
+        std::cout<<"Usage: physio-tui [list exercises|plans [term] | show exercises|plans id | add title category | add-plan title exercise-id ... | rename kind id title | remove kind id --confirm]\n";return 0;
+    }
     try{
         physio::Library lib;
         if(argc>1){

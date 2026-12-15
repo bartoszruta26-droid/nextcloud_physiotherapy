@@ -124,8 +124,9 @@
   try{
    const result=await req('/'+encodeURIComponent(current.id)+'/audit?offset='+auditOffset);
    if(ticket!==auditTicket||medicalPatient!==current)return;
+   if(!Array.isArray(result?.items)||result.items.length>50||typeof result.hasMore!=='boolean'||Array.from(result.items).some(row=>!row||typeof row.action!=='string'||!row.action||typeof row.actor!=='string'||!row.actor||!Number.isSafeInteger(row.occurredAt)||row.occurredAt<0||row.occurredAt>8640000000000))throw Error('Nieprawidłowa odpowiedź audytu');
    const labels={create:'Utworzenie',update:'Aktualizacja',archive:'Archiwizacja',restore:'Przywrócenie',medical_read:'Odczyt dokumentacji',medical_append:'Dodanie wpisu'};
-   for(const row of result.items){const a=el(auditList,'p');el(a,'strong',labels[row.action]??row.action);el(a,'span',' · '+row.actor+' · '+new Date(row.occurredAt*1000).toLocaleString());}
+   for(const row of result.items){const a=el(auditList,'p');el(a,'strong',Object.hasOwn(labels,row.action)?labels[row.action]:row.action);el(a,'span',' · '+row.actor+' · '+new Date(row.occurredAt*1000).toLocaleString());}
    auditStatus.textContent='Operacje na stronie: '+result.items.length;auditPrev.disabled=auditOffset===0;auditNext.disabled=!result.hasMore;
   }catch(e){if(ticket===auditTicket&&medicalPatient===current){auditStatus.textContent='Nie można odczytać audytu.';auditPrev.disabled=auditOffset===0;}}
  }

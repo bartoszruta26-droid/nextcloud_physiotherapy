@@ -57,3 +57,12 @@ test('wheel events reserved for horizontal scroll or modifiers remain untouched'
   assert.deepEqual(h.navigations,[]);
   assert.equal(h.panels[0].lastWheel,-Infinity);
 });
+
+test('wheel events already handled by an enclosing control do not scroll a series', () => {
+  const h=harness();
+  assert.equal(h.send(0,2000,{defaultPrevented:true}),false);
+  assert.deepEqual(h.navigations,[]);
+  assert.equal(h.panels[0].lastWheel,-Infinity);
+  assert.equal(h.send(0,2001),true);
+  assert.deepEqual(h.navigations,[[0,'next']]);
+});

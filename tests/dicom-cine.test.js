@@ -66,3 +66,18 @@ test('successful cancel unchanged',()=>{let h=cancelling(false);h.cine.start(5);
 test('stop before start has no side effects',()=>{let h=cancelling();h.cine.stop();assert.deepEqual(h.states,[]);assert.deepEqual(h.cancels,[]);});
 test('fresh callback progresses after restart',async()=>{let h=cancelling();h.cine.start(5);try{h.cine.stop();}catch{}h.cine.start(5);assert.equal(h.callbacks.length,2);await h.callbacks[1]();assert.equal(h.steps(),1);});
 }
+
+{
+const notifyTest=require('node:test');
+function notifyFixture(){const callbacks=[],states=[],cancelled=[];let fail=true;const cine=new Cine({schedule(fn){callbacks.push(fn);return callbacks.length-1;},cancel(h){cancelled.push(h);},step(){return true;},onState(v){states.push(v);if(v&&fail)throw Error('fixture notification');}});return {cine,callbacks,states,cancelled,recover(){fail=false;}};}
+notifyTest('failed start notification returns false',()=>{const h=notifyFixture();assert.equal(h.cine.start(5),false);});
+notifyTest('failed start notification leaves inactive state',()=>{const h=notifyFixture();try{h.cine.start(5);}catch{}assert.equal(h.cine.active,false);assert.equal(h.cine.timer,null);});
+notifyTest('failed start notification schedules nothing',()=>{const h=notifyFixture();try{h.cine.start(5);}catch{}assert.equal(h.callbacks.length,0);});
+notifyTest('failed start notification allows restart',()=>{const h=notifyFixture();try{h.cine.start(5);}catch{}h.recover();assert.equal(h.cine.start(5),true);assert.equal(h.callbacks.length,1);});
+notifyTest('failed start notification publishes stopped state',()=>{const h=notifyFixture();try{h.cine.start(5);}catch{}assert.deepEqual(h.states,[true,false]);});
+notifyTest('failed start notification followed by stop does not notify twice',()=>{const h=notifyFixture();try{h.cine.start(5);}catch{}h.cine.stop();assert.deepEqual(h.states,[true,false]);});
+notifyTest('normal notification unchanged',()=>{const h=notifyFixture();h.recover();assert.equal(h.cine.start(5),true);h.cine.stop();assert.deepEqual(h.states,[true,false]);assert.deepEqual(h.cancelled,[0]);});
+notifyTest('both failing notifications leave inactive state',()=>{const cine=new Cine({schedule(){throw Error('unexpected timer');},cancel(){},step(){return true;},onState(){throw Error('fixture');}});assert.equal(cine.start(5),false);assert.equal(cine.active,false);assert.equal(cine.timer,null);});
+notifyTest('replacement generation survives a failed earlier notification',()=>{let first=true;const callbacks=[];const cine=new Cine({schedule(fn){callbacks.push(fn);return callbacks.length-1;},cancel(){},step(){return true;},onState(v){if(v&&first){first=false;cine.stop();cine.start(5);throw Error('old callback');}}});assert.equal(cine.start(5),false);assert.equal(cine.active,true);assert.equal(callbacks.length,1);});
+notifyTest('successful generation executes a step',async()=>{const h=notifyFixture();h.recover();h.cine.start(5);await h.callbacks[0]();assert.equal(h.callbacks.length,2);});
+}
