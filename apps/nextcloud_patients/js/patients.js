@@ -105,7 +105,8 @@
   try{
    const result=await req('/'+encodeURIComponent(current.id)+'/measurements');
    if(ticket!==historyTicket||medicalPatient!==current)return;
-   if(!result.complete){historyStatus.textContent='Ponad 1000 wpisów — nie pokazujemy niepełnej historii.';return;}
+   if(result?.complete===false){historyStatus.textContent='Historia niekompletna — nie pokazujemy częściowych wyników.';return;}
+   if(result?.complete!==true||!Array.isArray(result.groups)||!Number.isSafeInteger(result.excluded)||result.excluded<0)throw Error('Nieprawidłowa odpowiedź historii');
    historyGroups=result.groups;
    for(const [i,g] of historyGroups.entries()){const o=el(historySelect,'option',[g.metric,g.version,g.kind==='functional_scale'?g.minimum+'–'+g.maximum:'',g.bodyRegion,g.side,g.unit,g.method,g.context].filter(Boolean).join(' · '));o.value=String(i);}
    historySelect.disabled=!historyGroups.length;historyStatus.textContent='Porównywalne grupy: '+historyGroups.length+'; wyłączone wpisy: '+result.excluded+'. Bez interpretacji klinicznej.';
