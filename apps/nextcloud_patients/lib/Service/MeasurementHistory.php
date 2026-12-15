@@ -19,8 +19,11 @@ final class MeasurementHistory {
   }
   $groups=[];$excluded=0;
   foreach($measurements as $e){
-   if(isset($corrected[$e['id']])){++$excluded;continue;}
+   $id=$e['id']??null;$date=$e['eventDate']??null;$sequence=$e['sequence']??null;
+   if(!is_string($id)||$id===''||!is_string($date)||!preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D',$date)||!checkdate((int)substr($date,5,2),(int)substr($date,8,2),(int)substr($date,0,4))||!is_int($sequence)||$sequence<0){++$excluded;continue;}
+   if(isset($corrected[$id])){++$excluded;continue;}
    $d=$e['details']??[];
+   if(!is_array($d)){++$excluded;continue;}
    if(($e['kind']??null)==='functional_scale'){
     foreach(['instrument','instrumentVersion','method','score','minimum','maximum'] as $k)if(!is_string($d[$k]??null)||$d[$k]===''){++$excluded;continue 2;}
     foreach(['score','minimum','maximum'] as $k)if(!preg_match('/^-?(?:0|[1-9][0-9]{0,5})(?:\.[0-9]{1,6})?$/D',$d[$k])){++$excluded;continue 2;}
@@ -33,7 +36,8 @@ final class MeasurementHistory {
    $labels=['metric'=>$d['metric'],'unit'=>$d['unit'],'method'=>$d['method'],'bodyRegion'=>$d['bodyRegion']??'','side'=>$d['side']??''];
    $value=$d['value'];
    }
-   $key=json_encode($labels,JSON_THROW_ON_ERROR);
+   foreach($labels as $label)if(!is_string($label)){++$excluded;continue 2;}
+   try{$key=json_encode($labels,JSON_THROW_ON_ERROR);}catch(\JsonException $error){++$excluded;continue;}
    if(!isset($groups[$key]))$groups[$key]=$labels+['points'=>[]];
    $groups[$key]['points'][]=['date'=>$e['eventDate'],'value'=>$value,'sequence'=>$e['sequence']];
   }
