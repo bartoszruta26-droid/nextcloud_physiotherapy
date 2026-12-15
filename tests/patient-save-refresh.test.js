@@ -23,3 +23,25 @@ test('a saved synthetic record stays confirmed if only the list refresh fails',a
  assert.equal(button.disabled,false);
  assert.equal(status.textContent,'Zapisano rekord, ale nie udało się odświeżyć listy.');
 });
+
+{
+const medStart=src.indexOf(" mf.addEventListener('submit'");
+const medEnd=src.indexOf('\n const historySelect',medStart);
+assert.ok(medStart>=0&&medEnd>medStart);
+function medFixture({patient={id:'a b',revision:4},kind='visit',writeFail=false,refreshFail=false}={}){
+ let submit,finishes=[],requests=[],resets=0,loads=0,medicalLoads=0;const button={disabled:false},ms={textContent:''};
+ const mf={elements:{kind:{value:kind},eventDate:{value:'2024-01-01'},body:{value:'Synthetic'},corrects:{value:'target'}},addEventListener(_,fn){submit=fn;},querySelector(){return button;}};
+ const api=vm.runInNewContext('let medicalPatient=initial,medicalOffset=50;\n'+src.slice(medStart,medEnd)+'\n({replace(value){medicalPatient=value;},offset:()=>medicalOffset})',{initial:patient,mf,ms,readDetails:()=>({}),req:(url,method,body)=>{requests.push({url,method,body});return new Promise((ok,no)=>{finishes.push(()=>writeFail?no(Error('write failed')):ok({revision:5}));});},clearHistory(){},clearAudit(){},resetEntry(){resets++;},loadMedical:async()=>{medicalLoads++;if(refreshFail)throw Error('refresh failed');},load:async()=>{loads++;}});
+ return {...api,button,ms,requests,patient,fire:()=>submit({preventDefault(){}}),finish:()=>{for(const fn of finishes.splice(0))fn();},resets:()=>resets,loads:()=>loads,medicalLoads:()=>medicalLoads};
+}
+test('medical submit cannot double write',async()=>{let h=medFixture();let p=h.fire();let q=h.fire();const count=h.requests.length;h.finish();await p;assert.equal(count,1);await q;});
+test('medical button remains locked while writing',async()=>{let h=medFixture();let p=h.fire();assert.equal(h.button.disabled,true);h.finish();await p;assert.equal(h.button.disabled,false);});
+test('successful append updates revision and resets once',async()=>{let h=medFixture();let p=h.fire();h.finish();await p;assert.equal(h.patient.revision,5);assert.equal(h.resets(),1);assert.equal(h.offset(),0);assert.equal(h.medicalLoads(),1);assert.equal(h.loads(),1);assert.equal(h.ms.textContent,'Dodano nowy wpis.');});
+test('confirmed append distinguished from refresh failure',async()=>{let h=medFixture({refreshFail:true});let p=h.fire();h.finish();await p;assert.equal(h.patient.revision,5);assert.equal(h.resets(),1);assert.equal(h.ms.textContent,'Dodano wpis, ale nie udało się odświeżyć dokumentacji.');assert.equal(h.button.disabled,false);});
+test('write failure keeps draft and unlocks',async()=>{let h=medFixture({writeFail:true});let p=h.fire();h.finish();await p;assert.equal(h.resets(),0);assert.equal(h.patient.revision,4);assert.match(h.ms.textContent,/write failed/);assert.equal(h.button.disabled,false);});
+test('write failure permits retry',async()=>{let h=medFixture({writeFail:true});let p=h.fire();h.finish();await p;let q=h.fire();assert.equal(h.requests.length,2);h.finish();await q;});
+test('no patient prevents append',async()=>{let h=medFixture({patient:null});await h.fire();assert.equal(h.requests.length,0);});
+test('archived patient prevents append',async()=>{let h=medFixture({patient:{id:'x',archived:true}});await h.fire();assert.equal(h.requests.length,0);});
+test('switch patient during write leaves new panel alone',async()=>{let h=medFixture();let p=h.fire();h.replace({id:'other',revision:2});h.finish();await p;assert.equal(h.resets(),0);assert.equal(h.ms.textContent,'');assert.equal(h.medicalLoads(),0);});
+test('correction preserves target and revision',async()=>{let h=medFixture({kind:'correction'});let p=h.fire();assert.deepEqual(JSON.parse(JSON.stringify(h.requests[0])),{url:'/a%20b/medical',method:'POST',body:{revision:4,entry:{kind:'correction',eventDate:'2024-01-01',body:'Synthetic',corrects:'target',details:{}}}});h.finish();await p;});
+}
