@@ -79,3 +79,15 @@ echo "$passed/10 optional field regressions\n";if($passed!==10)exit(1);
   if(empty($rejected))throw new RuntimeException('UTF-8 overflow accepted');
  }finally{mb_internal_encoding($previousEncoding);}
  echo "Explicit UTF-8 length regression OK\n";
+
+
+ // Synthetic Unicode and schema boundaries; no patient records.
+ $mixed=str_repeat('ą',50).str_repeat('🟢',50);
+ $r=PatientData::validate(array_replace($base,['givenName'=>$mixed,'owner'=>'fixture','revision'=>8,'medical'=>['fixture']]));
+ if($r['givenName']!==$mixed||array_keys($r)!==['givenName','familyName','birthDate','phone','email'])throw new RuntimeException('Unexpected schema or Unicode alteration');
+ foreach([['givenName'=>$mixed.'x'],['familyName'=>str_repeat('🟢',101)],['phone'=>str_repeat('1',40).' '],['email'=>"a\x7Fb@example.invalid"]] as $patch){
+  try{PatientData::validate(array_replace($base,$patch));}catch(InvalidArgumentException $e){continue;}throw new RuntimeException('Invalid boundary accepted');
+ }
+ $r=PatientData::validate(array_replace($base,['phone'=>str_repeat('1',40)]));
+ if($r['phone']!==str_repeat('1',40))throw new RuntimeException('Valid phone boundary rejected');
+ echo "Synthetic schema and mixed Unicode boundaries OK\n";
