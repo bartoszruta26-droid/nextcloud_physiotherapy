@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Package the same synthetic tree twice; failing verification must not replace outputs.
+set -euo pipefail
+export LC_ALL=C
+root="$(cd -- "$(dirname -- "$0")/.." && pwd)"
+tmp="$(mktemp -d)"
+trap 'rm -rf -- "$tmp"' EXIT
+repo="$tmp/fixture repo"
+out="$tmp/candidates"
+mkdir -p "$repo/scripts"
+cp "$root/scripts/"{package-nextcloud,verify-nextcloud-package}.sh "$repo/scripts/"
+
+fixture_app(){
+ local app="$1" directory="$2"
+ mkdir -p "$directory"/{appinfo,lib/AppInfo,templates,js,css,img}
+ printf '<info><id>%s</id></info>\n' "$app" > "$directory/appinfo/info.xml"
+ touch "$directory/appinfo/routes.php" "$directory/lib/AppInfo/Application.php" "$directory/templates/main.php"
+ printf '%s\n' 'synthetic-only fixture' > "$directory/README.md"
+}
+fixture_app nextcloud_physiotherapy "$repo"
+fixture_app nextcloud_patients "$repo/apps/nextcloud_patients"
+fixture_app nextcloud_dicomplus "$repo/apps/nextcloud_dicomplus"
+printf 'synthetic license\n' > "$repo/LICENSE"
+printf '{}\n' > "$repo/apps/nextcloud_dicomplus/package.json"
+cat > "$repo/apps/nextcloud_dicomplus/build-assets.sh" <<'STUB'
+#!/usr/bin/env bash
+set -euo pipefail
+cd -- "$(dirname -- "$0")"
+mkdir -p js/vendor
+printf 'local test fixture\n' > js/vendor/dicomParser.min.js
+if [[ "${MISSING_VENDOR_LICENSE:-0}" == 0 ]]; then
+ printf 'synthetic license\n' > js/vendor/dicom-parser.LICENSE
+fi
+STUB
+
+bash "$repo/scripts/package-nextcloud.sh" "$out"
+(
+ cd -- "$out"
+ [[ $(find . -maxdepth 1 -name '*.tar.gz' -type f | wc -l) -eq 3 ]]
+ sha256sum ./*.tar.gz > "$tmp/original.sha256"
+)
+printf 'changed root fixture\n' > "$repo/LICENSE"
+if MISSING_VENDOR_LICENSE=1 bash "$repo/scripts/package-nextcloud.sh" "$out" > "$tmp/failed.log" 2>&1; then
+ echo 'Incomplete DICOM archive was accepted' >&2
+ exit 1
+fi
+grep -Fq 'Missing js/vendor/dicom-parser.LICENSE' "$tmp/failed.log"
+(cd -- "$out" && sha256sum -c "$tmp/original.sha256")
+echo 'All three previous candidates survive failure of the last staged archive.'
