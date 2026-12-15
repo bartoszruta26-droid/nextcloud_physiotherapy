@@ -57,7 +57,9 @@
  function setScale(value){scale=Math.max(0.01,Math.min(4,value));zoom.value=String(Math.max(0.1,scale));layout();}
  function fit(){if(image)setScale(PhysioDicomTransform.fit(image.cols,image.rows,rotation,Math.max(1,viewport.clientWidth-4),Math.max(1,viewport.clientHeight-4)));}
  function reset(){if(!image)return;windowChoice.value=image.windows.length?'0':'auto';center.value=image.center;width.value=image.width;invert=false;rotation=0;flipX=false;flipY=false;scale=1;zoom.value=1;if(!draw())return false;fit();viewport.scrollLeft=0;viewport.scrollTop=0;return true;}
- function clearImage(){image=null;updateNegativeControl(false);windowOptions();canvas.width=1;canvas.height=1;meta.textContent='';center.value='';width.value='';canvas.style.transform='';stage.style.width='';stage.style.height='';}
+ function clearImage(){
+  if(drag){const {id}=drag;drag=null;if(viewport.hasPointerCapture(id))viewport.releasePointerCapture(id);}
+  image=null;updateNegativeControl(false);windowOptions();canvas.width=1;canvas.height=1;meta.textContent='';center.value='';width.value='';canvas.style.transform='';stage.style.width='';stage.style.height='';}
  async function open(){
   const ticket=++request;clearImage();navigation();if(!files.length)return false;setStatus('Wczytywanie pliku '+(index+1)+' z '+files.length);
   try{
