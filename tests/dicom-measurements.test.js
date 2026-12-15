@@ -19,3 +19,17 @@ assert.equal(calculate(view,'ellipse',[[0,0],[1.1,1]]),null);
 assert.equal(calculate({...view,modality:'CR'},'rectangle',[[0,0],[1,1]]),null);
 let rect=addPoint(null,'rectangle',[0.1,0.1]);rect=addPoint(rect,'rectangle',[0.4,0.3]);assert.equal(rect.points.length,2);assert.equal(addPoint(rect,'rectangle',[0.5,0.5]).points.length,1);
 assert.equal(addPoint(rect,'ellipse',[0.5,0.5]).points.length,1);
+
+{
+const pointTest=require('node:test');
+pointTest('reject sparse distance points',()=>assert.equal(calculate(view,'distance',[[0,0],,]),null));
+pointTest('reject sparse angle points',()=>assert.equal(calculate(view,'angle',[[0,0],,[1,1]]),null));
+pointTest('reject sparse rectangle points',()=>assert.equal(calculate(view,'rectangle',[,[1,1]]),null));
+pointTest('reject sparse ellipse points',()=>assert.equal(calculate(view,'ellipse',[[0,0],,]),null));
+pointTest('reject sparse coordinate pair',()=>assert.equal(addPoint(null,'distance',[,1]),null));
+pointTest('reject empty coordinate pair',()=>assert.equal(addPoint(null,'distance',Array(2)),null));
+pointTest('discard malformed previous state',()=>assert.deepEqual(addPoint({mode:'distance',points:null},'distance',[0,0]),{mode:'distance',points:[[0,0]]}));
+pointTest('discard malformed previous coordinate',()=>assert.deepEqual(addPoint({mode:'angle',points:[[0,0],[,1]]},'angle',[0.5,0.5]),{mode:'angle',points:[[0.5,0.5]]}));
+pointTest('valid distance unchanged',()=>assert.equal(calculate(view,'distance',[[0.1,0.1],[0.4,0.3]]).value,50));
+pointTest('append valid point without changing previous',()=>{const p={mode:'angle',points:[[0,0]]};assert.deepEqual(addPoint(p,'angle',[1,1]).points,[[0,0],[1,1]]);assert.deepEqual(p.points,[[0,0]]);});
+}
