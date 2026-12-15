@@ -69,6 +69,26 @@ $actions=array_column($history['items'],'action');
 foreach(['create','archive','restore','update','medical_append'] as $action){
  check(in_array($action,$actions,true),'audit records '.$action);
 }
+$stage='measurement lifecycle';
+$measurement=\OCA\NextcloudPatients\Service\MedicalEntryData::validate(['kind'=>'measurement','eventDate'=>'2020-01-03','body'=>'Synthetic measurement','details'=>['metric'=>'Fixture','value'=>'10','unit'=>'deg','method'=>'Synthetic']]);
+$m1=$patients->appendEntry($uid,$id,6,$measurement);
+check($m1!==null&&$m1['revision']===7,'append first measurement');
+$measurement['details']['value']='20';
+$m2=$patients->appendEntry($uid,$id,7,$measurement);
+check($m2!==null&&$m2['revision']===8,'append second measurement');
+$measurements=$patients->measurementHistory($uid,$id);
+check($measurements!==null&&$measurements['complete']&&count($measurements['groups'])===1,'measurement group available');
+$group=$measurements['groups'][0];
+check(array_column($group['points'],'value')===['10','20'],'measurement chronology');
+check($group['summary']['count']===2&&abs($group['summary']['mean']-15)<1e-10,'synthetic mean');
+check(abs($group['summary']['difference']-10)<1e-10,'synthetic difference');
+$correction['corrects']=$m1['id'];
+$corrected=$patients->appendEntry($uid,$id,8,$correction);
+check($corrected!==null&&$corrected['revision']===9,'append measurement correction');
+$measurements=$patients->measurementHistory($uid,$id);
+check($measurements['complete']&&$measurements['excluded']===1,'exclude corrected measurement');
+check(array_column($measurements['groups'][0]['points'],'value')===['20'],'retain uncorrected measurement');
+check($measurements['groups'][0]['summary']['sampleSd']===null,'singleton sample deviation unavailable');
 echo "PASS disposable patient database lifecycle\n";
 $stage='catalogue lifecycle';
 $exercises=new \OCA\NextcloudPhysiotherapy\Service\ExerciseStore($db);
