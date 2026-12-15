@@ -62,3 +62,26 @@ const cases=[
  ['invalid input',()=>{let h=timer('0');h.click('start');assert.equal(h.active(),0);}]];
 for(const [name,check] of cases){check();console.log('PASS',name);}
 }
+
+{
+const test=require('node:test');
+function clockFixture(value='5',start=0){
+ let now=start,id=0;const callbacks=new Map(),events={},input={value},output={textContent:''};
+ const root={querySelector(q){return q==='input'?input:q==='output'?output:{addEventListener(_,fn){events[q]=fn;}};}};
+ vm.runInNewContext(source,{document:{getElementById:()=>root},performance:{now:()=>now},setInterval(fn){const h=id++;callbacks.set(h,fn);return h;},clearInterval(h){callbacks.delete(h);}});
+ return {input,output,click(n){events['[data-'+n+']']();},set(n){now=n;for(const cb of [...callbacks.values()])cb();},active:()=>callbacks.size};
+}
+const cases=[
+ ['invalid clock does not start',()=>{let h=clockFixture('5',NaN);h.click('start');assert.equal(h.active(),0);assert.equal(h.output.textContent,'0:00');}],
+ ['infinite clock does not start',()=>{let h=clockFixture('5',Infinity);h.click('start');assert.equal(h.active(),0);assert.equal(h.output.textContent,'0:00');}],
+ ['unrepresentable deadline does not start',()=>{let h=clockFixture('5',Number.MAX_VALUE);h.click('start');assert.equal(h.active(),0);assert.equal(h.output.textContent,'0:00');}],
+ ['invalid tick preserves display',()=>{let h=clockFixture();h.click('start');h.set(1000);h.set(NaN);assert.equal(h.output.textContent,'0:04');assert.equal(h.active(),1);}],
+ ['infinite tick preserves display',()=>{let h=clockFixture();h.click('start');h.set(Infinity);assert.equal(h.output.textContent,'0:05');assert.equal(h.active(),1);}],
+ ['backward clock does not add time',()=>{let h=clockFixture();h.click('start');h.set(2000);h.set(1000);assert.equal(h.output.textContent,'0:03');}],
+ ['pause with invalid clock keeps remaining time',()=>{let h=clockFixture();h.click('start');h.set(1000);h.set(NaN);h.click('pause');assert.equal(h.output.textContent,'0:04');assert.equal(h.active(),0);}],
+ ['invalid resume retains paused duration',()=>{let h=clockFixture();h.click('start');h.set(1000);h.click('pause');h.set(NaN);h.click('start');h.input.value='1';h.set(10000);h.click('start');assert.equal(h.output.textContent,'0:04');}],
+ ['recovery finishes timer',()=>{let h=clockFixture();h.click('start');h.set(NaN);h.set(5000);assert.equal(h.active(),0);assert.equal(h.output.textContent,'0:00');}],
+ ['normal reset unaffected',()=>{let h=clockFixture();h.click('start');h.set(1000);h.click('reset');assert.equal(h.active(),0);assert.equal(h.output.textContent,'0:00');}],
+];
+for(const [name,check] of cases)test(name,check);
+}
