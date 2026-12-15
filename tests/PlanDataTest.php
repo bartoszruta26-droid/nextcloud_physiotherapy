@@ -77,3 +77,20 @@ try{
  if(!$rejected)throw new RuntimeException('Unicode limit exceeded');
 }finally{mb_internal_encoding($encodingBefore);}
 echo "Plan UTF-8 encoding regression OK\n";
+
+ // Two saved occurrences of one exercise may hold different historical text.
+ $historical=[
+  ['exerciseId'=>'a','title'=>'Earlier','instructions'=>'First instructions','sets'=>2],
+  ['exerciseId'=>'a','title'=>'Later','instructions'=>'Second instructions','sets'=>5]
+ ];
+ $edited=PlanData::validate(['title'=>'Reordered history','items'=>[
+  ['exerciseId'=>'a','sourceIndex'=>1,'notes'=>'Second'],
+  ['exerciseId'=>'a','sourceIndex'=>0,'notes'=>'First'],
+  ['exerciseId'=>'a','sets'=>7]
+ ]],[['id'=>'a','title'=>'Current','instructions'=>'Current instructions']],$historical);
+ if(array_column($edited['items'],'title')!==['Later','Earlier','Current'])throw new RuntimeException('Historical occurrence lost');
+ if(array_column($edited['items'],'instructions')!==['Second instructions','First instructions','Current instructions'])throw new RuntimeException('Historical text lost');
+ if(array_column($edited['items'],'sets')!==[5,2,7])throw new RuntimeException('Historical defaults lost');
+ if(array_column($edited['items'],'notes')!==['Second','First',''])throw new RuntimeException('Occurrence notes lost');
+ if($historical[0]['title']!=='Earlier'||$historical[1]['title']!=='Later')throw new RuntimeException('Source snapshots modified');
+ echo "Distinct historical occurrence regressions OK\n";
