@@ -9,6 +9,8 @@ cat > "$tmp/library.hpp" <<'CPP'
 #include <iostream>
 #include <string>
 #include <vector>
+#include <cstdlib>
+#include <stdexcept>
 namespace physio {
 struct Json {
     bool empty() const { return true; }
@@ -22,6 +24,7 @@ struct Json {
     std::string dump(int=0) const { return "{}"; }
 };
 struct Library {
+    Library() { if (std::getenv("PHYSIO_TEST_FAIL_OPEN")) throw std::runtime_error("unexpected library open"); }
     Json query(const std::string& kind = "exercises", const std::string& term = "") {
         std::cerr << "QUERY " << kind << " | " << term << "\n"; return {};
     }
@@ -91,3 +94,16 @@ for choice in 3 6; do
     if grep -Fq 'Brak wyników.' "$tmp/search-eof"; then exit 1; fi
 done
 echo 'Unknown choice recovery and interrupted search checked with a recording stub.'
+
+# Help is available even when the underlying library cannot be opened.
+for flag in --help -h; do
+    PHYSIO_TEST_FAIL_OPEN=1 "$tmp/tui" "$flag" > "$tmp/help" 2> "$tmp/help-errors"
+    grep -Fq 'Usage: physio-tui' "$tmp/help"
+    test ! -s "$tmp/help-errors"
+done
+if PHYSIO_TEST_FAIL_OPEN=1 "$tmp/tui" list exercises > "$tmp/open-failure" 2>&1; then
+    echo 'Recording stub failed to simulate unavailable library' >&2
+    exit 1
+fi
+grep -Fq 'unexpected library open' "$tmp/open-failure"
+echo 'Help remains available without opening the local library.'
