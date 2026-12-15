@@ -32,4 +32,18 @@ class LibrarySearchTest {
     @Test fun noMatches() { assertEquals("Brak wyników wyszukiwania.", LibrarySearch.resultLabel(0,"łokieć")) }
     @Test(expected = IllegalArgumentException::class) fun negativeCountRejected() { LibrarySearch.resultLabel(-1,"") }
 
+    @Test fun repeatedTermsDoNotConsumeParameterBudget() {
+        assertEquals(listOf("lokiec"), LibrarySearch.terms(List(100) { "Łokieć" }.joinToString(" ")))
+    }
+    @Test fun unicodeWhitespaceCollapsesAcrossFields() {
+        assertEquals("plan staw skokowy", LibrarySearch.indexText("Plan", listOf("Staw\u2003skokowy", "staw skokowy")))
+    }
+    @Test fun whitespaceOnlyRelatedFieldsAreIgnored() {
+        assertEquals("plan", LibrarySearch.indexText("Plan", listOf(" ", "\u00A0", "\t")))
+    }
+    @Test fun longPhraseKeepsLiteralPunctuation() {
+        val phrase=(1..33).joinToString(" ") { "x%_$it" }
+        assertEquals(listOf(phrase), LibrarySearch.terms(phrase))
+    }
+
 }
