@@ -114,3 +114,11 @@ for mode in fixture-silent fixture-error; do
  grep -Fxq 'rm -fv synthetic-container' "$MOCK_LOG"
 done
 echo 'Opt-in fixture completion and failure checked with mock Docker.'
+
+run success
+grep -Fxq 'Coverage: database lifecycle not requested.' "$tmp/output"
+grep -Fxq 'Coverage: local HTTP status and login page not requested.' "$tmp/output"
+PHYSIO_REAL_DB_TEST=1 run fixture-success
+grep -Fxq 'Coverage: disposable database lifecycle executed.' "$tmp/output"
+grep -Fxq 'Coverage: local HTTP status and login page not requested.' "$tmp/output"
+echo 'Final coverage reflects selected smoke modes (mock only).'

@@ -94,4 +94,14 @@ if [[ "${PHYSIO_REAL_HTTP_TEST:-0}" == 1 ]]; then
 fi
 cleanup
 echo 'PASS: fresh SQLite installation, enable and re-enable on exact server version.'
-echo 'Not tested: HTTP routes, user isolation, migration from previous app versions, UI, clinical validation.'
+if [[ "${PHYSIO_REAL_DB_TEST:-0}" == 1 ]]; then
+ echo 'Coverage: disposable database lifecycle executed.'
+else
+ echo 'Coverage: database lifecycle not requested.'
+fi
+if [[ "${PHYSIO_REAL_HTTP_TEST:-0}" == 1 ]]; then
+ echo 'Coverage: local HTTP status and login page executed.'
+else
+ echo 'Coverage: local HTTP status and login page not requested.'
+fi
+echo 'Not tested: authenticated application API, user isolation, migration from previous app versions, UI, clinical validation.'
