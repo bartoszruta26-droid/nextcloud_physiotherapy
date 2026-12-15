@@ -133,3 +133,28 @@ assert.throws(()=>page(extra,0,101));
  assert.equal(matchesArea('nieznane','head'),false);
  assert.equal(matchesArea('Głowa i szyja','leg'),false);
  console.log('Atlas exact label regressions OK');
+
+{
+// Isolated handler tests with synthetic exercise records, no server.
+const first=catalogue.indexOf(" form.addEventListener('submit'");
+const last=catalogue.indexOf("\n form.addEventListener('reset'",first);
+assert.ok(first>=0&&last>first);
+const source=catalogue.slice(first,last);
+function fixture(id='',failWrite=false,failRefresh=false){
+ let submit,finishWrite,finishRefresh,requests=[],notices=[],resets=0,refreshes=0,prevented=0;
+ const button={disabled:false},form={elements:{id:{value:id}},addEventListener(_,fn){submit=fn;},querySelector(){return button;},reset(){resets++;}};
+ vm.runInNewContext(source,{form,numeric:['sets'],FormData:class{*[Symbol.iterator](){yield ['id',id];yield ['title','Próba'];yield ['sets','2'];}},request:(...args)=>{requests.push(args);return new Promise((ok,no)=>{finishWrite=()=>failWrite?no(Error('write failed')):ok({});});},refresh:()=>{refreshes++;return new Promise((ok,no)=>{finishRefresh=()=>failRefresh?no(Error('refresh failed')):ok();});},notify:m=>notices.push(m)});
+ return {button,form,requests,notices,fire:()=>submit({preventDefault(){prevented++;}}),write:()=>finishWrite(),refresh:()=>finishRefresh(),resets:()=>resets,refreshes:()=>refreshes,prevented:()=>prevented};
+}
+const settle=()=>new Promise(setImmediate);
+test('double create submits only once',()=>{let h=fixture();h.fire();h.fire();assert.equal(h.requests.length,1);});
+test('double edit submits only once',()=>{let h=fixture('a b');h.fire();h.fire();assert.equal(h.requests.length,1);});
+test('default prevented for both events',()=>{let h=fixture();h.fire();h.fire();assert.equal(h.prevented(),2);});
+test('still locked during refresh',async()=>{let h=fixture();let p=h.fire();h.write();await settle();h.fire();assert.equal(h.requests.length,1);h.refresh();await p;});
+test('successful save resets once and refreshes once',async()=>{let h=fixture();let p=h.fire();h.write();await settle();h.refresh();await p;assert.equal(h.resets(),1);assert.equal(h.refreshes(),1);assert.equal(h.button.disabled,false);});
+test('write failure keeps draft and unlocks',async()=>{let h=fixture('x',true);let p=h.fire();h.write();await p;assert.equal(h.resets(),0);assert.equal(h.form.elements.id.value,'x');assert.equal(h.button.disabled,false);assert.deepEqual(h.notices,['write failed']);});
+test('refresh failure reports confirmed save',async()=>{let h=fixture('x',false,true);let p=h.fire();h.write();await settle();h.refresh();await p;assert.equal(h.resets(),1);assert.equal(h.button.disabled,false);assert.deepEqual(h.notices,['Zapisano ćwiczenie, ale nie udało się odświeżyć katalogu.']);});
+test('retry after failed write',async()=>{let h=fixture('',true);let p=h.fire();h.write();await p;let q=h.fire();assert.equal(h.requests.length,2);h.write();await q;});
+test('edit encodes id and numeric values',async()=>{let h=fixture('a b');let p=h.fire();assert.deepEqual(JSON.parse(JSON.stringify(h.requests[0])),['/a%20b','PUT',{exercise:{title:'Próba',sets:2}}]);h.write();await settle();h.refresh();await p;});
+test('create removes identifier',async()=>{let h=fixture();let p=h.fire();assert.deepEqual(JSON.parse(JSON.stringify(h.requests[0])),['','POST',{exercise:{title:'Próba',sets:2}}]);h.write();await settle();h.refresh();await p;});
+}
