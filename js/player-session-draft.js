@@ -9,8 +9,8 @@ function create(clock,speech,steps){
  return {
  snapshot:()=>({...state,steps:[...state.steps]}),
  start(){const old=state.phase;state=clock.start(state);if(old==='ready'&&state.phase==='running')announce();},
- pause(){state=clock.pause(state);if(speech)speech.cancel();},
- tick(ms){const old=state.index;state=clock.tick(state,ms);if(state.phase==='finished'){if(speech)speech.cancel();}else if(old!==state.index)announce();}
+ pause(){const old=state.phase;state=clock.pause(state);if(old==='running'&&speech)speech.cancel();},
+ tick(ms){const old=state.index,phase=state.phase;state=clock.tick(state,ms);if(state.phase==='finished'){if(phase!=='finished'&&speech)speech.cancel();}else if(old!==state.index)announce();}
  };
 }
 const api={create};
