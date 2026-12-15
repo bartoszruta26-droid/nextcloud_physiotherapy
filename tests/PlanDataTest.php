@@ -66,3 +66,14 @@ foreach($cases as [$name,$check,$expected]){
  echo ($ok?'PASS ':'FAIL ').$name."\n";if($ok)$passed++;
 }
 echo "$passed/10 plan text regressions\n";if($passed!==10)exit(1);
+
+$encodingBefore=mb_internal_encoding();
+try{
+ mb_internal_encoding('ISO-8859-1');
+ $value=str_repeat('ą',80).str_repeat('🟢',80);
+ if(\OCA\NextcloudPhysiotherapy\Service\PlanData::text($value,160)!==$value)throw new RuntimeException('Unicode text changed');
+ $rejected=false;
+ try{\OCA\NextcloudPhysiotherapy\Service\PlanData::text($value.'a',160);}catch(InvalidArgumentException $e){$rejected=true;}
+ if(!$rejected)throw new RuntimeException('Unicode limit exceeded');
+}finally{mb_internal_encoding($encodingBefore);}
+echo "Plan UTF-8 encoding regression OK\n";
