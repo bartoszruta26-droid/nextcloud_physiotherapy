@@ -29,7 +29,9 @@ int main(int argc,char** argv){
                 if(cmd=="7"){
                     std::string kind,id;std::cout<<"Rodzaj (exercises/plans): ";if(!std::getline(std::cin,kind))break;
                     if(kind!="exercises"&&kind!="plans")throw std::invalid_argument("Nieznany rodzaj rekordu");
-                    for(const auto& row:lib.query(kind))std::cout<<row.at("id").dump()<<" | "<<row.at("title").dump()<<'\n';
+                    const auto candidates=lib.query(kind);
+                    if(candidates.empty()){std::cout<<"Brak rekordów tego rodzaju.\n";continue;}
+                    for(const auto& row:candidates)std::cout<<row.at("id").get<std::string>()<<" | "<<row.at("title").get<std::string>()<<'\n';
                     std::cout<<"ID rekordu (bez cudzysłowów): ";if(!std::getline(std::cin,id))break;
                     std::cout<<record_details(lib,kind,id).dump(2)<<'\n';continue;
                 }
