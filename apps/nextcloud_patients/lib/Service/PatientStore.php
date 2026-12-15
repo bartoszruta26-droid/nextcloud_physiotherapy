@@ -13,7 +13,7 @@ final class PatientStore {
   $q=$this->db->getQueryBuilder();
   $q->select('id','payload','revision','archived','updated_at')->from('physio_patients')->where($q->expr()->eq('owner',$q->createNamedParameter($uid)))->orderBy('updated_at','DESC')->addOrderBy('id','ASC')->setFirstResult($offset)->setMaxResults(100);
   $r=$q->executeQuery();$rows=[];
-  try{while($x=$r->fetchAssociative())$rows[]=array_merge(json_decode($x['payload'],true,512,JSON_THROW_ON_ERROR),['id'=>$x['id'],'revision'=>(int)$x['revision'],'archived'=>in_array($x['archived'],[true,1,'1','t'],true),'updatedAt'=>(int)$x['updated_at']]);}finally{$r->closeCursor();}
+  try{while($x=$r->fetch(\PDO::FETCH_ASSOC))$rows[]=array_merge(json_decode($x['payload'],true,512,JSON_THROW_ON_ERROR),['id'=>$x['id'],'revision'=>(int)$x['revision'],'archived'=>in_array($x['archived'],[true,1,'1','t'],true),'updatedAt'=>(int)$x['updated_at']]);}finally{$r->closeCursor();}
   $this->audit($uid,'list');return $rows;
  }
  public function create(string $uid,array $data):string{
@@ -43,36 +43,36 @@ final class PatientStore {
  public function auditHistory(string $uid,string $id,int $offset):?array {
   $q=$this->db->getQueryBuilder();
   $q->select('id')->from('physio_patients')->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)));
-  $r=$q->executeQuery();try{$allowed=$r->fetchAssociative()!==false;}finally{$r->closeCursor();}
+  $r=$q->executeQuery();try{$allowed=$r->fetch(\PDO::FETCH_ASSOC)!==false;}finally{$r->closeCursor();}
   if(!$allowed)return null;
   $q=$this->db->getQueryBuilder();
   $q->select('action','actor','occurred_at')->from('physio_patient_audit')->where($q->expr()->eq('record_id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('actor',$q->createNamedParameter($uid)))->andWhere($q->expr()->neq('action',$q->createNamedParameter('audit_read')))->orderBy('occurred_at','DESC')->addOrderBy('id','DESC')->setFirstResult($offset)->setMaxResults(51);
   $r=$q->executeQuery();$rows=[];
-  try{while($x=$r->fetchAssociative())$rows[]=['action'=>$x['action'],'actor'=>$x['actor'],'occurredAt'=>(int)$x['occurred_at']];}finally{$r->closeCursor();}
+  try{while($x=$r->fetch(\PDO::FETCH_ASSOC))$rows[]=['action'=>$x['action'],'actor'=>$x['actor'],'occurredAt'=>(int)$x['occurred_at']];}finally{$r->closeCursor();}
   $this->audit($uid,'audit_read',$id);
   return ['items'=>array_slice($rows,0,50),'hasMore'=>count($rows)>50];
  }
  public function entries(string $uid,string $id,int $offset):?array {
   $q=$this->db->getQueryBuilder();
   $q->select('id')->from('physio_patients')->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)));
-  $r=$q->executeQuery();try{$allowed=$r->fetchAssociative()!==false;}finally{$r->closeCursor();}
+  $r=$q->executeQuery();try{$allowed=$r->fetch(\PDO::FETCH_ASSOC)!==false;}finally{$r->closeCursor();}
   if(!$allowed)return null;
   $q=$this->db->getQueryBuilder();
   $q->select('id','payload','created_at','seq','owner')->from('physio_medical_entries')->where($q->expr()->eq('patient_id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)))->orderBy('seq','DESC')->setFirstResult($offset)->setMaxResults(50);
   $r=$q->executeQuery();$rows=[];
-  try{while($x=$r->fetchAssociative())$rows[]=array_merge(json_decode($x['payload'],true,512,JSON_THROW_ON_ERROR),['id'=>$x['id'],'createdAt'=>(int)$x['created_at'],'sequence'=>(int)$x['seq'],'createdBy'=>$x['owner']]);}finally{$r->closeCursor();}
+  try{while($x=$r->fetch(\PDO::FETCH_ASSOC))$rows[]=array_merge(json_decode($x['payload'],true,512,JSON_THROW_ON_ERROR),['id'=>$x['id'],'createdAt'=>(int)$x['created_at'],'sequence'=>(int)$x['seq'],'createdBy'=>$x['owner']]);}finally{$r->closeCursor();}
   $this->audit($uid,'medical_read',$id);return $rows;
  }
  public function measurementHistory(string $uid,string $id):?array {
   $q=$this->db->getQueryBuilder();
   $q->select('id')->from('physio_patients')->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)));
-  $r=$q->executeQuery();try{$allowed=$r->fetchAssociative()!==false;}finally{$r->closeCursor();}
+  $r=$q->executeQuery();try{$allowed=$r->fetch(\PDO::FETCH_ASSOC)!==false;}finally{$r->closeCursor();}
   if(!$allowed)return null;
   $q=$this->db->getQueryBuilder();
   $q->select('id','payload','seq')->from('physio_medical_entries')->where($q->expr()->eq('patient_id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)))->orderBy('seq','DESC')->setMaxResults(MeasurementHistory::LIMIT+1);
   $r=$q->executeQuery();
   try{
-   $entries=(function()use($r){while($x=$r->fetchAssociative())yield array_merge(json_decode($x['payload'],true,512,JSON_THROW_ON_ERROR),['id'=>$x['id'],'sequence'=>(int)$x['seq']]);})();
+   $entries=(function()use($r){while($x=$r->fetch(\PDO::FETCH_ASSOC))yield array_merge(json_decode($x['payload'],true,512,JSON_THROW_ON_ERROR),['id'=>$x['id'],'sequence'=>(int)$x['seq']]);})();
    $result=MeasurementHistory::summarize($entries);
   }finally{$r->closeCursor();}
   $this->audit($uid,'medical_read',$id);return $result;
@@ -86,7 +86,7 @@ final class PatientStore {
    if($data['corrects']!==null){
     $q=$this->db->getQueryBuilder();
     $q->select('id')->from('physio_medical_entries')->where($q->expr()->eq('id',$q->createNamedParameter($data['corrects'])))->andWhere($q->expr()->eq('patient_id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)));
-    $r=$q->executeQuery();try{$exists=$r->fetchAssociative()!==false;}finally{$r->closeCursor();}
+    $r=$q->executeQuery();try{$exists=$r->fetch(\PDO::FETCH_ASSOC)!==false;}finally{$r->closeCursor();}
     if(!$exists)throw new \InvalidArgumentException('Correction target unavailable');
    }
    $entry=bin2hex(random_bytes(16));$q=$this->db->getQueryBuilder();

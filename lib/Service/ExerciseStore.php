@@ -14,12 +14,12 @@ final class ExerciseStore {
    ->where($q->expr()->orX($q->expr()->eq('e.owner',$q->createNamedParameter($uid)),$q->expr()->isNotNull('s.recipient')))
    ->orderBy('e.updated_at','DESC')->addOrderBy('e.id','ASC');
   $res=$q->executeQuery(); $rows=[];
-  try { while ($r=$res->fetchAssociative()) $rows[]=$this->decode($r,$uid); } finally {$res->closeCursor();}
+  try { while ($r=$res->fetch(\PDO::FETCH_ASSOC)) $rows[]=$this->decode($r,$uid); } finally {$res->closeCursor();}
   return $rows;
  }
  public function owns(string $id,string $uid): bool {
   $q=$this->db->getQueryBuilder(); $q->select('id')->from('physio_exercises')->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)));
-  $r=$q->executeQuery(); try {return $r->fetchAssociative()!==false;} finally {$r->closeCursor();}
+  $r=$q->executeQuery(); try {return $r->fetch(\PDO::FETCH_ASSOC)!==false;} finally {$r->closeCursor();}
  }
  public function create(string $uid,array $data): string {
   $id=bin2hex(random_bytes(16)); $q=$this->db->getQueryBuilder();
@@ -44,7 +44,7 @@ final class ExerciseStore {
   if (!$this->owns($id,$uid)) return false;
   $q=$this->db->getQueryBuilder();
   $q->select('recipient')->from('physio_shares')->where($q->expr()->eq('exercise_id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('recipient',$q->createNamedParameter($recipient)));
-  $r=$q->executeQuery(); try {$exists=$r->fetchAssociative()!==false;} finally {$r->closeCursor();}
+  $r=$q->executeQuery(); try {$exists=$r->fetch(\PDO::FETCH_ASSOC)!==false;} finally {$r->closeCursor();}
   if (!$exists) {
    $q=$this->db->getQueryBuilder(); $q->insert('physio_shares')->values(['exercise_id'=>$q->createNamedParameter($id),'recipient'=>$q->createNamedParameter($recipient)])->executeStatement();
   }

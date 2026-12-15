@@ -8,7 +8,7 @@ final class PlanStore {
   $q=$this->db->getQueryBuilder();
   $q->select('id','payload','updated_at','revision')->from('physio_plans')->where($q->expr()->eq('owner',$q->createNamedParameter($uid)))->orderBy('updated_at','DESC')->addOrderBy('id','ASC');
   $r=$q->executeQuery(); $rows=[];
-  try {while ($row=$r->fetchAssociative()) $rows[]=array_merge(json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR),['id'=>$row['id'],'updatedAt'=>(int)$row['updated_at'],'revision'=>(int)$row['revision']]);}
+  try {while ($row=$r->fetch(\PDO::FETCH_ASSOC)) $rows[]=array_merge(json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR),['id'=>$row['id'],'updatedAt'=>(int)$row['updated_at'],'revision'=>(int)$row['revision']]);}
   finally {$r->closeCursor();}
   return $rows;
  }
@@ -19,12 +19,12 @@ final class PlanStore {
  }
  public function owns(string $uid,string $id): bool {
   $q=$this->db->getQueryBuilder();$q->select('id')->from('physio_plans')->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)));
-  $r=$q->executeQuery();try{return $r->fetchAssociative()!==false;}finally{$r->closeCursor();}
+  $r=$q->executeQuery();try{return $r->fetch(\PDO::FETCH_ASSOC)!==false;}finally{$r->closeCursor();}
  }
  public function find(string $uid,string $id): ?array {
   $q=$this->db->getQueryBuilder();
   $q->select('payload','revision')->from('physio_plans')->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)));
-  $r=$q->executeQuery();try{$row=$r->fetchAssociative();return $row===false?null:['data'=>json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR),'revision'=>(int)$row['revision']];}finally{$r->closeCursor();}
+  $r=$q->executeQuery();try{$row=$r->fetch(\PDO::FETCH_ASSOC);return $row===false?null:['data'=>json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR),'revision'=>(int)$row['revision']];}finally{$r->closeCursor();}
  }
  public function update(string $uid,string $id,array $data,int $revision): bool {
   $q=$this->db->getQueryBuilder();

@@ -29,13 +29,19 @@ case "$1" in
   [[ " $* " != *' --privileged '* && " $* " != *' --volume '* && " $* " != *' --publish '* ]]
   echo synthetic-container;;
  rm) [[ "$*" == 'rm -fv synthetic-container' ]]; [[ "${MOCK_MODE:-}" != fail-cleanup ]];;
- cp) [[ "$3" == synthetic-container:/tmp/* ]];;
+ cp) [[ "$3" == synthetic-container:/tmp/* || "$3" == synthetic-container:/var/www/html/physio-smoke-fixture.php ]];;
  exec)
   shift
   if [[ "$1" == -i ]]; then
    shift; [[ "$1" == synthetic-container ]]; shift
    # Only execute the JSON verification PHP expression, never shell commands.
    [[ "$1" == php && "$2" == -r ]]; exec "$@"
+  elif [[ "$*" == '-u www-data -w /var/www/html -e PHYSIO_DISPOSABLE_SMOKE=1 synthetic-container php /var/www/html/physio-smoke-fixture.php /var/www/html' ]]; then
+   case "${MOCK_MODE:-}" in
+    fixture-silent) :;;
+    fixture-error) exit 7;;
+    *) echo 'PASS disposable full database lifecycle';;
+   esac
   elif [[ "$1" == -u ]]; then
    [[ "$2" == www-data && "$3" == -w && "$4" == /var/www/html && "$5" == synthetic-container && "$6" == php && "$7" == occ ]]
    shift 7
@@ -54,7 +60,7 @@ case "$1" in
    esac
   else
    [[ "$1" == synthetic-container ]]; shift
-   case "$1" in php) echo fixture-password;; sh) :;; *) exit 92;; esac
+   case "$1" in php) echo fixture-password;; sh) :;; rm) [[ "$*" == 'rm -- /var/www/html/physio-smoke-fixture.php' ]];; *) exit 92;; esac
   fi;;
  *) exit 93;;
 esac
@@ -96,3 +102,15 @@ grep -Fq 'Error: disposable container cleanup failed' "$tmp/output"
 if grep -Fq 'PASS:' "$tmp/output"; then exit 1; fi
 [[ $(grep -c '^rm -fv synthetic-container$' "$MOCK_LOG") == 1 ]]
 echo 'Cleanup failure prevents PASS and returns nonzero (mock only)'
+
+# The opt-in fixture must prove completion, not just return zero.
+PHYSIO_REAL_DB_TEST=1 run fixture-success
+grep -Fxq 'PASS disposable full database lifecycle' "$tmp/output"
+grep -Fq 'PASS: fresh SQLite installation' "$tmp/output"
+grep -Fxq 'exec synthetic-container rm -- /var/www/html/physio-smoke-fixture.php' "$MOCK_LOG"
+for mode in fixture-silent fixture-error; do
+ if PHYSIO_REAL_DB_TEST=1 run "$mode"; then echo "Fixture failure accepted: $mode" >&2; exit 1; fi
+ if grep -Fq 'PASS: fresh SQLite installation' "$tmp/output"; then exit 1; fi
+ grep -Fxq 'rm -fv synthetic-container' "$MOCK_LOG"
+done
+echo 'Opt-in fixture completion and failure checked with mock Docker.'
