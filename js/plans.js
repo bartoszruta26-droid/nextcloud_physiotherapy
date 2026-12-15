@@ -79,7 +79,7 @@
  save.addEventListener('click',async()=>{
   if(!imported||importBusy||!confirm('Utworzyć nowy prywatny konspekt z tych danych? Zweryfikuj instrukcje i upewnij się, że nie zawierają danych pacjenta.'))return;
   importBusy=true;save.disabled=true;file.disabled=true;
-  try{await req(api+'/import-snapshot','POST',{document:imported});imported=null;file.value='';preview.replaceChildren();await load();status.textContent='Zaimportowano nowy prywatny konspekt';}
+  try{await req(api+'/import-snapshot','POST',{document:imported});imported=null;file.value='';preview.replaceChildren();try{await load();status.textContent='Zaimportowano nowy prywatny konspekt';}catch(e){status.textContent='Zaimportowano nowy prywatny konspekt, ale nie udało się odświeżyć listy. Odśwież widok zamiast ponawiać import.';}}
   catch(e){status.textContent=e.message;}finally{importBusy=false;file.disabled=false;save.disabled=!imported;}
  });
  button(form,'Nowy konspekt',reset);
