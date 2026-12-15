@@ -24,7 +24,9 @@ int main(int argc,char** argv){
         }
         for(std::string cmd;;){
             std::cout<<"\n1. Ćwiczenia  2. Konspekty  3. Szukaj ćwiczeń  4. Dodaj  5. Utwórz konspekt  6. Szukaj konspektów  7. Szczegóły rekordu  0. Wyjście\n> ";
-            if(!std::getline(std::cin,cmd)||cmd=="0")break;
+            if(!std::getline(std::cin,cmd))break;
+            if(!cmd.empty()&&cmd.back()=='\r')cmd.pop_back();
+            if(cmd=="0")break;
             try{
                 if(cmd=="7"){
                     std::string kind,id;std::cout<<"Rodzaj (exercises/plans): ";if(!std::getline(std::cin,kind))break;
