@@ -4,7 +4,8 @@
  const root=document.getElementById('dicom-app');if(!root)return;
  const get=id=>document.getElementById('dicom-'+id),status=get('status'),input=get('files'),canvas=get('canvas'),meta=get('meta'),center=get('center'),width=get('width'),zoom=get('zoom'),viewport=get('viewport'),stage=get('stage');
  let files=[],allFiles=[],groups=[],indexTicket=0,index=0,image=null,invert=false,rotation=0,flipX=false,flipY=false,scale=1,request=0,drag=null;
- const setStatus=s=>status.textContent=s;
+ const setStatus=s=>status.textContent=s,negative=get('negative');
+ function updateNegativeControl(available,pressed=false){negative.disabled=!available;negative.setAttribute('aria-pressed',String(pressed));}
  const slider=get('slice'),sliceLabel=get('slice-label'),windowChoice=get('window-choice');
  function windowOptions(){
   windowChoice.replaceChildren();
@@ -50,13 +51,13 @@
     const v=PhysioDicomPreview.gray(image.values[i],c,w,image.inverted!==invert),j=i*4;
     pixels.data[j]=pixels.data[j+1]=pixels.data[j+2]=v;pixels.data[j+3]=255;
    }
-   ctx.putImageData(pixels,0,0);layout();return true;
+   ctx.putImageData(pixels,0,0);updateNegativeControl(true,invert);layout();return true;
   }catch(e){setStatus(e.message);return false;}
  }
  function setScale(value){scale=Math.max(0.01,Math.min(4,value));zoom.value=String(Math.max(0.1,scale));layout();}
  function fit(){if(image)setScale(PhysioDicomTransform.fit(image.cols,image.rows,rotation,Math.max(1,viewport.clientWidth-4),Math.max(1,viewport.clientHeight-4)));}
  function reset(){if(!image)return;windowChoice.value=image.windows.length?'0':'auto';center.value=image.center;width.value=image.width;invert=false;rotation=0;flipX=false;flipY=false;scale=1;zoom.value=1;if(!draw())return false;fit();viewport.scrollLeft=0;viewport.scrollTop=0;return true;}
- function clearImage(){image=null;windowOptions();canvas.width=1;canvas.height=1;meta.textContent='';center.value='';width.value='';canvas.style.transform='';stage.style.width='';stage.style.height='';}
+ function clearImage(){image=null;updateNegativeControl(false);windowOptions();canvas.width=1;canvas.height=1;meta.textContent='';center.value='';width.value='';canvas.style.transform='';stage.style.width='';stage.style.height='';}
  async function open(){
   const ticket=++request;clearImage();navigation();if(!files.length)return false;setStatus('Wczytywanie pliku '+(index+1)+' z '+files.length);
   try{
@@ -104,7 +105,8 @@
  cineStop.addEventListener('click',()=>cine.stop());loop.addEventListener('change',cineControls);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)cine.stop();});
  window.addEventListener('pagehide',()=>cine.stop());
- get('negative').addEventListener('click',()=>{cine.stop();invert=!invert;draw();});
+ updateNegativeControl(false);
+ negative.addEventListener('click',()=>{if(!image)return;cine.stop();invert=!invert;draw();});
  get('rotate').addEventListener('click',()=>{cine.stop();if(image){rotation=(rotation+90)%360;layout();}});
  get('flip-x').addEventListener('click',()=>{cine.stop();if(image){flipX=!flipX;layout();}});
  get('flip-y').addEventListener('click',()=>{cine.stop();if(image){flipY=!flipY;layout();}});
