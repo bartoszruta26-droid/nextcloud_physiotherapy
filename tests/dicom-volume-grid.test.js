@@ -28,3 +28,18 @@ assert.deepEqual([...project(v,'xz',0,'mip',1).image.values],[10,11,12,110,111,1
 assert.deepEqual([...project(v,'yz',1,'minip',1).image.values],[0,10,100,110,200,210]);
 assert.equal(project(v,'xy',0,'mip',1).projection.count,2);assert.equal(project(v,'xy',0,'mip',1).projection.centerSpan,2);
 assert.throws(()=>project(v,'xy',1,'mip',11));assert.throws(()=>project(v,'xy',1,'invalid',1));assert.throws(()=>project(v,'xy',3,'mip',1));
+
+{
+const test=require('node:test');
+const spec={nx:2,ny:1,nz:3,indices:[0,1,2],modality:'CT'};
+const image=(values,extra={})=>({cols:2,rows:1,modality:'CT',inverted:false,values:Float64Array.from(values),...extra});
+function state(b){return [b.cursor,b.min,b.max,b.inverted,Array.from(b.values)];}
+for(const bad of [NaN,Infinity,-Infinity])test('rejected layer is atomic '+bad,()=>{const b=new Builder(spec);const before=state(b);assert.throws(()=>b.append(0,image([999,bad])));assert.deepEqual(state(b),before);});
+test('rejected later layer preserves prior min',()=>{const b=new Builder(spec);b.append(0,image([4,8]));const before=state(b);assert.throws(()=>b.append(1,image([-999,NaN])));assert.deepEqual(state(b),before);});
+test('rejected later layer preserves prior max',()=>{const b=new Builder(spec);b.append(0,image([4,8]));const before=state(b);assert.throws(()=>b.append(1,image([999,NaN])));assert.deepEqual(state(b),before);});
+test('retry after rejection uses only accepted values',()=>{const b=new Builder(spec);assert.throws(()=>b.append(0,image([999,NaN])));b.append(0,image([1,2]));b.append(1,image([3,4]));b.append(2,image([5,6]));const v=b.finish();assert.deepEqual(Array.from(v.values),[1,2,3,4,5,6]);assert.equal(v.center,3.5);assert.equal(v.width,6);});
+test('wrong index leaves state unchanged',()=>{const b=new Builder(spec);const before=state(b);assert.throws(()=>b.append(1,image([2,4])));assert.deepEqual(state(b),before);});
+test('inversion mismatch leaves state unchanged',()=>{const b=new Builder(spec);b.append(0,image([1,2]));const before=state(b);assert.throws(()=>b.append(1,image([3,4],{inverted:true})));assert.deepEqual(state(b),before);});
+test('incomplete volume remains rejected',()=>{const b=new Builder(spec);b.append(0,image([1,2]));assert.throws(()=>b.finish());});
+test('ordinary accepted layers retain extrema',()=>{const b=new Builder(spec);b.append(0,image([-1,1]));b.append(1,image([2,4]));b.append(2,image([0,5]));const v=b.finish();assert.equal(v.center,2);assert.equal(v.width,7);});
+}
