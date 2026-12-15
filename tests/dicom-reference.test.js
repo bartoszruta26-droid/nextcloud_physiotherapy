@@ -69,3 +69,18 @@ sparseTest('segment distance rejects sparse coordinates',()=>assert.equal(segmen
 sparseTest('valid geometry preserved',()=>assert.deepEqual(orientationLabels(axial.geometry),{left:'R',right:'L',top:'A',bottom:'P'}));
 sparseTest('valid projection preserved',()=>assert.deepEqual(projectPoint({point:[50,10,20],study:axial.study,frame:axial.geometry.frame},coronal),{x:50.5,y:10.5,distance:0}));
 }
+
+{
+const nearestTest=require('node:test');
+const layer=z=>make([1,0,0,0,1,0],[0,0,z]);
+nearestTest('large candidate list does not exceed call argument limit',()=>{const many=Array(150000).fill(axial);assert.deepEqual(nearestPlane(axial,[0,0,20],many),{index:0,distance:0});});
+nearestTest('unsorted layers select original index',()=>assert.deepEqual(nearestPlane(axial,[0,0,31],[layer(40),layer(20),layer(30)]),{index:2,distance:1}));
+nearestTest('ties preserve first candidate',()=>assert.deepEqual(nearestPlane(axial,[0,0,25],[layer(30),layer(20)]),{index:0,distance:5}));
+nearestTest('outside lower range rejected',()=>assert.equal(nearestPlane(axial,[0,0,19],[layer(20),layer(30)]),null));
+nearestTest('outside upper range rejected',()=>assert.equal(nearestPlane(axial,[0,0,31],[layer(20),layer(30)]),null));
+nearestTest('boundary tolerance preserved',()=>assert.ok(nearestPlane(axial,[0,0,19.9995],[layer(20),layer(30)]).distance<0.001));
+nearestTest('incompatible last layer rejected despite earlier match',()=>assert.equal(nearestPlane(axial,[0,0,20],[axial,coronal]),null));
+nearestTest('empty stack rejected',()=>assert.equal(nearestPlane(axial,[0,0,20],[]),null));
+nearestTest('sparse stack rejected',()=>assert.equal(nearestPlane(axial,[0,0,20],[axial,,layer(30)]),null));
+nearestTest('reversed stack retains position',()=>assert.deepEqual(nearestPlane(axial,[0,0,20],[layer(40),layer(30),axial]),{index:2,distance:0}));
+}
