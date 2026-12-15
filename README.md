@@ -1,22 +1,64 @@
-# Nextcloud Physiotherapy Suite – trzy aplikacje Nextcloud
+# 🏥 Nextcloud Physiotherapy Suite
 
-**Wersja aplikacji Physiotherapy:** zobacz pole `version` w [manifeście aplikacji](appinfo/info.xml). Natywna aplikacja Nextcloud, której celem jest tworzenie, porządkowanie, edytowanie i udostępnianie materiałów z gimnastyki, fitnessu, rehabilitacji ruchowej i edukacji zdrowotnej.
+![License MIT](https://img.shields.io/badge/license-MIT-blue)
+![PHP](https://img.shields.io/badge/PHP-8.1%2B-777BB4)
+![Nextcloud](https://img.shields.io/badge/Nextcloud-27–35-0082C9)
+![Status](https://img.shields.io/badge/status-prototype-orange)
+[![GitHub Actions](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF)](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions)
 
-## 1. Zakres i granice
-- Biblioteka ćwiczeń, materiałów instruktażowych i konspektów zajęć.
-- Konspekt to uporządkowany zestaw ćwiczeń wraz z dawkowaniem, przerwami, kolejnością, instrukcją i czasem trwania; może być ogólny lub przekazany konkretnemu odbiorcy bez wpisywania jego danych do treści.
-- **W aplikacji Physiotherapy nie tworzymy dokumentacji medycznej pacjentów:** bez kartotek, rozpoznań, historii chorób, wyników badań, opisów wizyt, PESEL, recept, ocen stanu zdrowia ani dzienników wykonywania ćwiczeń powiązanych z pacjentem. Nazwa „pacjent” oznacza tryb odbiorcy materiałów, nie encję w bazie.
-- Brak automatycznej diagnozy, doboru terapii lub zastępowania konsultacji specjalisty. Materiały tworzy i zatwierdza człowiek.
+**Trzy niezależne aplikacje Nextcloud oraz klienci Android i Linux.** Biblioteka rehabilitacji, prywatna kartoteka i techniczna przeglądarka obrazów medycznych.
 
-## 2. Zgodność i instalacja
-- Wymagany cel podstawowy: **Nextcloud Server 27.1.11**. Następne wersje główne 28–35 są celem macierzy kompatybilności, nie deklaracją zaliczonych testów. Każda kolejna wersja wymaga ponownego testu i aktualizacji metadanych.
-- PHP od 8.1, publiczne interfejsy OCP, migracje AppFramework, brak zależności od prywatnych klas OC na serwerze.
-- Wersje pozostałych aplikacji mają własne numery w manifestach: [Patients](apps/nextcloud_patients/appinfo/info.xml) i [DICOM Plus](apps/nextcloud_dicomplus/appinfo/info.xml). Nie stosuj numeru jednej aplikacji do wszystkich trzech.
-- Zakres `min-version`–`max-version` w sekcji `dependencies` manifestu to deklaracja zgodności na użytek Nextcloud, a nie wynik testów. Skrócona próba na atrapach sprawdza przebieg aktywacji; nie potwierdza działania na żadnej rzeczywistej wersji serwera. Dla każdej testowanej wersji osobno zapisz wersję serwera i PHP, pełny SHA kodu oraz wynik [izolowanej próby instalacji](docs/NEXTCLOUD-INSTALL-SMOKE.md). Zobacz także [dokumentację metadanych Nextcloud](https://docs.nextcloud.com/server/stable/developer_manual/app_development/info.html).
-- Bazy danych: SQLite, MariaDB/MySQL, PostgreSQL – do testów integracyjnych.
-- Szczegółowa instrukcja instalacji wszystkich trzech aplikacji, aktualizacji i awaryjnej deinstalacji: sekcje 2.1–2.5 poniżej.
-- Nextcloud 27 utracił standardowe wsparcie bezpieczeństwa. Testy można wykonywać lokalnie; przed publicznym udostępnianiem należy przejść na wspierany serwer.
-- Licencja MIT istniejącego repozytorium pozostaje zachowana; żadnego kopiowania kodu bez przeglądu licencji.
+> ⚠️ Projekt rozwojowy, bez walidacji klinicznej. Nie używaj rzeczywistych danych medycznych przed odbiorem bezpieczeństwa i ochrony danych.
+
+## 📑 Spis treści
+
+- [Aplikacje](#-aplikacje)
+- [Architektura](#-architektura)
+- [Instalacja](#-instalacja)
+- [Awaryjna deinstalacja](#24-awaria-ręczne-wyłączenie-i-odinstalowanie-z-zachowaniem-danych)
+- [Klienci i rozwój](#-klienci-i-rozwój)
+
+## 🧩 Aplikacje
+
+| Moduł | Wersja | Zakres |
+|---|---|---|
+| 🏃 Physiotherapy | [0.6.0](appinfo/info.xml) | Katalog ćwiczeń, konspekty, migawki, przydziały dla zalogowanych odbiorców |
+| 🗂️ Patients | [0.3.0](apps/nextcloud_patients/appinfo/info.xml) | Kartoteki, wpisy, sprostowania, pomiary, audyt |
+| 🩻 DICOM Viewer Plus | [0.1.0](apps/nextcloud_dicomplus/appinfo/info.xml) | Techniczny podgląd obrazów i serii, narzędzia obrazowania |
+
+Numery wersji odnoszą się do manifestów na etapie redakcji. Aktualne wartości sprawdzaj w manifestach. Anonimowe linki, pełne zespoły terapeutyczne i diagnostyczna walidacja pozostają zadaniami rozwojowymi.
+
+## 🏗️ Architektura
+
+```mermaid
+flowchart TD
+    U[Użytkownik] --> N[Nextcloud]
+    N --> P[Physiotherapy]
+    N --> R[Patients]
+    N --> D[DICOM Plus]
+    P --> C[(Katalog i konspekty)]
+    R --> M[(Prywatna dokumentacja)]
+    D --> V[Techniczny podgląd obrazów]
+    A[Android i Linux] -. rozwijana integracja .-> P
+```
+
+Physiotherapy nie przechowuje kartotek. Patients wymaga odrębnych uprawnień; DICOM nie zastępuje zwalidowanego stanowiska diagnostycznego.
+
+## 📦 Instalacja
+
+PHP 8.1 lub nowszy zgodny z serwerem; deklarowany zakres Nextcloud 27–35. Nextcloud 27 nie ma standardowego wsparcia bezpieczeństwa. Zakres manifestu nie jest gwarancją kompatybilności. SQLite objęto próbami instalacyjnymi; MariaDB i PostgreSQL wymagają osobnego potwierdzenia.
+
+```mermaid
+flowchart TD
+    A[Pobierz zweryfikowany pakiet] --> B[Sprawdź wersję i apps_paths]
+    B --> C[Wykonaj spójną kopię]
+    C --> D[Rozpakuj poza WWW]
+    D --> E[Skopiuj do właściwego katalogu aplikacji]
+    E --> F[Aktywuj przez OCC]
+    F --> G{Test poprawny?}
+    G -->|Tak| H[Przywróć ruch]
+    G -->|Nie| I[Wyłącz lub przenieś kod do kwarantanny]
+```
 
 ### 2.1. Ręczna instalacja trzech aplikacji (bez App Store)
 
@@ -147,6 +189,13 @@ occ config:system:get logfile
 Sprawdź log Nextcloud (domyślnie `nextcloud.log` w katalogu danych przy logowaniu do pliku), log PHP i serwera WWW lub `docker compose logs --tail=100 app`. Ścieżki i sposób logowania zależą od wdrożenia. Sprawdź wersję PHP, manifest, uprawnienia odczytu, wolne miejsce i stan bazy. Nie publikuj logów zawierających tokeny, dane osobowe, identyfikatory pacjentów lub hasła; do zgłoszenia błędu dołącz zanonimizowany komunikat, wersję serwera i aplikacji, pełny SHA pakietu oraz etap awarii.
 
 Dokumentacja odniesienia: [zarządzanie aplikacjami](https://docs.nextcloud.com/server/stable/admin_manual/apps_management.html), [polecenia OCC](https://docs.nextcloud.com/server/stable/admin_manual/occ_command.html), [polecenia aplikacji](https://docs.nextcloud.com/server/stable/admin_manual/occ_apps.html), [kopie zapasowe](https://docs.nextcloud.com/server/stable/admin_manual/maintenance/backup.html). Sprawdź dokumentację swojej wersji serwera. Projekt ma próby instalacji, dezaktywacji i ponownej aktywacji w izolowanym Nextcloud z SQLite; niniejsza instrukcja nie oznacza przetestowania wszystkich wariantów hostingu, odtwarzania kopii ani walidacji klinicznej.
+
+
+## 💻 Klienci i rozwój
+
+[Architektura](docs/ARCHITECTURE.md) · [Plan rozwoju](docs/ROADMAP.md) · [Testy](docs/TESTING.md) · [GitHub Issues](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/issues)
+
+Poniżej szczegółowy opis funkcji, historii implementacji i założeń rozwojowych. Starsze opisy wersji mają charakter historyczny.
 
 ## 3. Biblioteka ćwiczeń
 Karta obejmuje: nazwę, kategorię (gimnastyka/fitness/rehabilitacja), opis, technikę, środki ostrożności, obszar ciała, sprzęt, poziom trudności, serie, powtórzenia, czas wysiłku, czas przerwy oraz odniesienie do materiału. W przyszłości: tagi, płaszczyzna ruchu, pozycja wyjściowa, warianty i progresje, autor i licencja materiału, miniatura, zdjęcia oraz film. Wyszukiwanie i filtrowanie, duplikowanie, archiwizacja i eksport. Domyślna prywatność; edycja przez właściciela, udostępnienie tylko do odczytu wskazanemu użytkownikowi oraz cofnięcie dostępu.
