@@ -15,6 +15,8 @@ on:
       - 'apps/**/lib/Migration/**'
       - 'lib/Service/**'
       - 'apps/**/lib/Service/**'
+      - 'lib/Controller/**'
+      - 'apps/**/lib/Controller/**'
       - 'lib/AppInfo/**'
       - 'apps/**/lib/AppInfo/**'
 permissions:
