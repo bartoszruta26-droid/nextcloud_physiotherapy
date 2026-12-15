@@ -1,0 +1,1417 @@
+{
+  "schemaVersion": 1,
+  "sourceIssue": 317,
+  "policy": "No task is complete without reviewed implementation and passing evidence. Synthetic data only.",
+  "streams": [
+    {
+      "id": "1A",
+      "title": "Physiotherapy — katalog (P-05, P-07)",
+      "tasks": [
+        {
+          "id": "1A-01",
+          "title": "Porównać istniejące pola ćwiczeń z ROADMAP; zapisać brakujące pola i zgodność migracji.",
+          "dependsOn": [],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "1A-02",
+          "title": "Zweryfikować polskie i angielskie aliasy obszarów na syntetycznych rekordach.",
+          "dependsOn": [
+            "1A-01"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "1A-03",
+          "title": "Dodać brakujące przypadki filtrów łączonych z paginacją.",
+          "dependsOn": [
+            "1A-02"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "1A-04",
+          "title": "Zweryfikować stabilność sortowania przy jednakowych tytułach.",
+          "dependsOn": [
+            "1A-03"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "1A-05",
+          "title": "Sprawdzić zachowanie filtrów po odświeżeniu katalogu.",
+          "dependsOn": [
+            "1A-04"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "1A-06",
+          "title": "Uzupełnić przypadki graniczne importu CSV.",
+          "dependsOn": [
+            "1A-05"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "1A-07",
+          "title": "Uzupełnić przypadki graniczne importu JSON.",
+          "dependsOn": [
+            "1A-06"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "1A-08",
+          "title": "Zweryfikować zachowanie po częściowym niepowodzeniu importu.",
+          "dependsOn": [
+            "1A-07"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "1A-09",
+          "title": "Zaplanować deduplikację serwerową bez niejawnego scalania różnych rekordów; dodać test kontraktu.",
+          "dependsOn": [
+            "1A-08"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "1A-10",
+          "title": "Zintegrować wyłącznie zielone zmiany i zaktualizować kryteria P-05/P-07.",
+          "dependsOn": [
+            "1A-09"
+          ],
+          "state": "unverified",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "1B",
+      "title": "Physiotherapy — konspekty (P-03, P-08, P-10)",
+      "tasks": [
+        {
+          "id": "1B-01",
+          "title": "Zweryfikować migawki po zmianie oraz usunięciu źródła.",
+          "dependsOn": [],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "1B-02",
+          "title": "Sprawdzić zapisy przy równoległej zmianie rewizji.",
+          "dependsOn": [
+            "1B-01"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "1B-03",
+          "title": "Dodać brakujące scenariusze edycji przy zmienionym katalogu.",
+          "dependsOn": [
+            "1B-02"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "1B-04",
+          "title": "Sprawdzić powtarzanie ćwiczeń w różnych sekcjach.",
+          "dependsOn": [
+            "1B-03"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "1B-05",
+          "title": "Zweryfikować kolejność po klawiaturowej zmianie pozycji.",
+          "dependsOn": [
+            "1B-04"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "1B-06",
+          "title": "Uzupełnić test sumy czasu i przerw dla wartości granicznych.",
+          "dependsOn": [
+            "1B-05"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "1B-07",
+          "title": "Sprawdzić eksport i import tej samej syntetycznej migawki.",
+          "dependsOn": [
+            "1B-06"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "1B-08",
+          "title": "Zaprojektować minimalny format szablonu wielodniowego z wersją schematu.",
+          "dependsOn": [
+            "1B-07"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "1B-09",
+          "title": "Zweryfikować wydruk długiego konspektu oraz dostępność przycisków.",
+          "dependsOn": [
+            "1B-08"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "1B-10",
+          "title": "Uruchomić regresję konspektów i udokumentować potwierdzone funkcje.",
+          "dependsOn": [
+            "1B-09"
+          ],
+          "state": "unverified",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "1C",
+      "title": "Physiotherapy — publikacja, pliki i odtwarzacz (P-04, P-06, P-09)",
+      "tasks": [
+        {
+          "id": "1C-01",
+          "title": "Uzgodnić zakres publikacji kontowej oraz odrębny etap dostępu anonimowego.",
+          "dependsOn": [],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "1C-02",
+          "title": "Sprawdzić ważność przydziałów na zegarze testowym.",
+          "dependsOn": [
+            "1C-01"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "1C-03",
+          "title": "Zweryfikować zachowanie skrzynki po cofnięciu przydziału.",
+          "dependsOn": [
+            "1C-02"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "1C-04",
+          "title": "Uzupełnić scenariusze stronicowania prywatnej skrzynki.",
+          "dependsOn": [
+            "1C-03"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "1C-05",
+          "title": "Przygotować kontrakt odnośnika do pliku Nextcloud bez publicznego ujawniania danych.",
+          "dependsOn": [
+            "1C-04"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "1C-06",
+          "title": "Dodać testy odczytu dozwolonych plików na syntetycznych kontach.",
+          "dependsOn": [
+            "1C-05"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "1C-07",
+          "title": "Zweryfikować niedostępny plik i czytelny komunikat.",
+          "dependsOn": [
+            "1C-06"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "1C-08",
+          "title": "Sprawdzić odtwarzacz po zmianie aktywnego konspektu.",
+          "dependsOn": [
+            "1C-07"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "1C-09",
+          "title": "Zweryfikować pauzę, wznowienie i awarię lokalnego TTS.",
+          "dependsOn": [
+            "1C-08"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "1C-10",
+          "title": "Przeprowadzić odbiór dostępności i prywatności; nie włączać anonimowych linków bez odrębnej akceptacji.",
+          "dependsOn": [
+            "1C-09"
+          ],
+          "state": "unverified",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "2A",
+      "title": "Patients — kartoteki (PT-01, PT-05, PT-07–09)",
+      "tasks": [
+        {
+          "id": "2A-01",
+          "title": "Sprawdzić kontrakt danych demograficznych i opcjonalnych pól.",
+          "dependsOn": [],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "2A-02",
+          "title": "Dodać brakujące graniczne przypadki dat i UTF-8.",
+          "dependsOn": [
+            "2A-01"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "2A-03",
+          "title": "Zweryfikować zachowanie wyszukiwania po zmianie strony.",
+          "dependsOn": [
+            "2A-02"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "2A-04",
+          "title": "Sprawdzić filtrowanie aktywnych i archiwalnych rekordów.",
+          "dependsOn": [
+            "2A-03"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "2A-05",
+          "title": "Zweryfikować aktualizację po konflikcie rewizji.",
+          "dependsOn": [
+            "2A-04"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "2A-06",
+          "title": "Uzupełnić testy przełączenia edytowanego rekordu podczas zapisu.",
+          "dependsOn": [
+            "2A-05"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "2A-07",
+          "title": "Sprawdzić zachowanie szkicu po błędzie przywracania.",
+          "dependsOn": [
+            "2A-06"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "2A-08",
+          "title": "Zaprojektować wyszukiwanie serwerowe z paginacją i ograniczeniem do uprawnionych rekordów.",
+          "dependsOn": [
+            "2A-07"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "2A-09",
+          "title": "Przygotować propozycje wykrywania duplikatów bez automatycznego scalania.",
+          "dependsOn": [
+            "2A-08"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "2A-10",
+          "title": "Wykonać odbiór z fikcyjnymi kartotekami i aktualizację dokumentacji.",
+          "dependsOn": [
+            "2A-09"
+          ],
+          "state": "unverified",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "2B",
+      "title": "Patients — wpisy medyczne (PT-03, PT-06, PT-11)",
+      "tasks": [
+        {
+          "id": "2B-01",
+          "title": "Sporządzić inwentarz już obsługiwanych rodzajów wpisów.",
+          "dependsOn": [],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "2B-02",
+          "title": "Zweryfikować granice długości i wymaganych pól.",
+          "dependsOn": [
+            "2B-01"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "2B-03",
+          "title": "Sprawdzić chronologię wpisów o identycznym czasie.",
+          "dependsOn": [
+            "2B-02"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "2B-04",
+          "title": "Zweryfikować sprostowania bez utraty oryginału.",
+          "dependsOn": [
+            "2B-03"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "2B-05",
+          "title": "Uzupełnić testy konfliktów równoległych operacji.",
+          "dependsOn": [
+            "2B-04"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "2B-06",
+          "title": "Sprawdzić widok długiej historii i stronicowanie.",
+          "dependsOn": [
+            "2B-05"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "2B-07",
+          "title": "Zweryfikować zachowanie niezatwierdzonego szkicu przy zmianie kartoteki.",
+          "dependsOn": [
+            "2B-06"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "2B-08",
+          "title": "Zaprojektować kontrolowany eksport wyłącznie syntetycznych danych w testach.",
+          "dependsOn": [
+            "2B-07"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "2B-09",
+          "title": "Udokumentować ograniczenia prototypu, retencję i wymagania odbioru klinicznego.",
+          "dependsOn": [
+            "2B-08"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "2B-10",
+          "title": "Przeprowadzić regresję wpisów i migracji na izolowanej bazie.",
+          "dependsOn": [
+            "2B-09"
+          ],
+          "state": "unverified",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "2C",
+      "title": "Patients — pomiary, audyt, trwałość (PT-03, PT-04, PT-06)",
+      "tasks": [
+        {
+          "id": "2C-01",
+          "title": "Zinwentaryzować jednostki i formaty pomiarów już obsługiwane.",
+          "dependsOn": [],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "2C-02",
+          "title": "Sprawdzić wartości graniczne i odrzucanie niepoprawnych jednostek.",
+          "dependsOn": [
+            "2C-01"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "2C-03",
+          "title": "Zweryfikować chronologię pomiarów w tej samej chwili.",
+          "dependsOn": [
+            "2C-02"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "2C-04",
+          "title": "Sprawdzić historię przy sprostowaniu wpisu.",
+          "dependsOn": [
+            "2C-03"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "2C-05",
+          "title": "Uzupełnić testy pustej i wielostronicowej historii.",
+          "dependsOn": [
+            "2C-04"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "2C-06",
+          "title": "Zweryfikować kompletność zdarzeń audytu po zmianach kartoteki.",
+          "dependsOn": [
+            "2C-05"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "2C-07",
+          "title": "Sprawdzić trwałość audytu po restarcie na kolejnych wspieranych wersjach.",
+          "dependsOn": [
+            "2C-06"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "2C-08",
+          "title": "Przygotować test migracji z poprzedniego schematu na danych syntetycznych.",
+          "dependsOn": [
+            "2C-07"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "2C-09",
+          "title": "Przygotować próbę odtwarzania kopii w odizolowanym środowisku.",
+          "dependsOn": [
+            "2C-08"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "2C-10",
+          "title": "Oddzielnie udokumentować wyniki techniczne i brak walidacji klinicznej.",
+          "dependsOn": [
+            "2C-09"
+          ],
+          "state": "unverified",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "3A",
+      "title": "DICOM Plus — odczyt, geometria i serie (D-03–10)",
+      "tasks": [
+        {
+          "id": "3A-01",
+          "title": "Zinwentaryzować obsługiwane składnie transferu i kodeki.",
+          "dependsOn": [],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "3A-02",
+          "title": "Sprawdzić odmowę formatu nieobsługiwanego na fikcyjnych danych.",
+          "dependsOn": [
+            "3A-01"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "3A-03",
+          "title": "Uzupełnić testy limitów liczby i rozmiaru plików.",
+          "dependsOn": [
+            "3A-02"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "3A-04",
+          "title": "Sprawdzić porządkowanie serii przy niepełnych metadanych.",
+          "dependsOn": [
+            "3A-03"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "3A-05",
+          "title": "Zweryfikować duplikaty UID i izolację badań.",
+          "dependsOn": [
+            "3A-04"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "3A-06",
+          "title": "Uzupełnić testy orientacji oraz rozstawu warstw.",
+          "dependsOn": [
+            "3A-05"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "3A-07",
+          "title": "Zweryfikować nieregularne odstępy na syntetycznej geometrii.",
+          "dependsOn": [
+            "3A-06"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "3A-08",
+          "title": "Przygotować referencyjne dane wieloklatkowe i kolorowe.",
+          "dependsOn": [
+            "3A-07"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "3A-09",
+          "title": "Porównać obsługiwany rendering z udokumentowanym wzorcem.",
+          "dependsOn": [
+            "3A-08"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "3A-10",
+          "title": "Opisać zgodność i ograniczenia bez deklaracji gotowości diagnostycznej.",
+          "dependsOn": [
+            "3A-09"
+          ],
+          "state": "unverified",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "3B",
+      "title": "DICOM Plus — pomiary i rekonstrukcja (D-19–28)",
+      "tasks": [
+        {
+          "id": "3B-01",
+          "title": "Uzgodnić jednostki, źródła kalibracji oraz kryteria odmowy wyniku.",
+          "dependsOn": [],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "3B-02",
+          "title": "Zweryfikować długość na syntetycznej siatce o znanym rozstawie.",
+          "dependsOn": [
+            "3B-01"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "3B-03",
+          "title": "Uzupełnić przypadki kątów dla zdegenerowanych wektorów.",
+          "dependsOn": [
+            "3B-02"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "3B-04",
+          "title": "Zweryfikować pole ROI na sztucznym obrazie.",
+          "dependsOn": [
+            "3B-03"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "3B-05",
+          "title": "Sprawdzić wpływ odwrócenia oraz powiększenia na współrzędne.",
+          "dependsOn": [
+            "3B-04"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "3B-06",
+          "title": "Zweryfikować zachowanie po zmianie aktywnego okna.",
+          "dependsOn": [
+            "3B-05"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "3B-07",
+          "title": "Sprawdzić limity siatki technicznego wolumenu.",
+          "dependsOn": [
+            "3B-06"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "3B-08",
+          "title": "Przygotować testy osiowych, czołowych i strzałkowych przekrojów fantomu.",
+          "dependsOn": [
+            "3B-07"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "3B-09",
+          "title": "Opracować kryteria porównania projekcji MIP i MinIP przed implementacją.",
+          "dependsOn": [
+            "3B-08"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "3B-10",
+          "title": "Udokumentować bramkę niezależnej walidacji przed zastosowaniem klinicznym.",
+          "dependsOn": [
+            "3B-09"
+          ],
+          "state": "unverified",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "3C",
+      "title": "DICOM Plus — przeglądarka i dostępność (D-11–18, D-22–23)",
+      "tasks": [
+        {
+          "id": "3C-01",
+          "title": "Sprawdzić kolejność aktywacji okien 1–4.",
+          "dependsOn": [],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "3C-02",
+          "title": "Uzupełnić scenariusze nawigacji klawiaturą przy zmianie układu.",
+          "dependsOn": [
+            "3C-01"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "3C-03",
+          "title": "Zweryfikować zoom i panoramowanie dla małego ekranu.",
+          "dependsOn": [
+            "3C-02"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "3C-04",
+          "title": "Sprawdzić reset po przełączeniu serii.",
+          "dependsOn": [
+            "3C-03"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "3C-05",
+          "title": "Uzupełnić testy CINE po zmianie tempa i pauzie.",
+          "dependsOn": [
+            "3C-04"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "3C-06",
+          "title": "Zweryfikować nakładki orientacji na sztucznych danych.",
+          "dependsOn": [
+            "3C-05"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "3C-07",
+          "title": "Sprawdzić spójność linii odniesienia po obrocie okna.",
+          "dependsOn": [
+            "3C-06"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "3C-08",
+          "title": "Opracować oddzielną warstwę nietrwałych adnotacji.",
+          "dependsOn": [
+            "3C-07"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "3C-09",
+          "title": "Sprawdzić wydruk i eksport technicznego podglądu bez modyfikacji oryginału.",
+          "dependsOn": [
+            "3C-08"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "3C-10",
+          "title": "Wykonać odbiór przeglądarkowy i dostępności bez prawdziwych badań.",
+          "dependsOn": [
+            "3C-09"
+          ],
+          "state": "unverified",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "4A",
+      "title": "Android administrator (C-05)",
+      "tasks": [
+        {
+          "id": "4A-01",
+          "title": "Potwierdzić stan wariantu admin na emulatorze.",
+          "dependsOn": [],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "4A-02",
+          "title": "Sprawdzić uruchomienie przy pustej i większej bibliotece.",
+          "dependsOn": [
+            "4A-01"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "4A-03",
+          "title": "Uzupełnić testy edycji tytułu i walidacji lokalnych ćwiczeń.",
+          "dependsOn": [
+            "4A-02"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "4A-04",
+          "title": "Zaprojektować lokalny edytor konspektu z zachowaniem migawek.",
+          "dependsOn": [
+            "4A-03"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "4A-05",
+          "title": "Dodać testy kolejności i powtórzonych pozycji.",
+          "dependsOn": [
+            "4A-04"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "4A-06",
+          "title": "Sprawdzić zachowanie po odtworzeniu aktywności.",
+          "dependsOn": [
+            "4A-05"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "4A-07",
+          "title": "Przygotować kontrakt klienta Nextcloud Login Flow v2 bez prawdziwych poświadczeń.",
+          "dependsOn": [
+            "4A-06"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "4A-08",
+          "title": "Zaprojektować przechowywanie tokenów w Keystore i jawne wylogowanie.",
+          "dependsOn": [
+            "4A-07"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "4A-09",
+          "title": "Przetestować atrapy odpowiedzi sieciowych i błędy synchronizacji.",
+          "dependsOn": [
+            "4A-08"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "4A-10",
+          "title": "Zbudować adminDebug i wykonać odbiór na emulatorze.",
+          "dependsOn": [
+            "4A-09"
+          ],
+          "state": "unverified",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "4B",
+      "title": "Android odbiorca (C-06)",
+      "tasks": [
+        {
+          "id": "4B-01",
+          "title": "Potwierdzić stan wariantu recipient na emulatorze.",
+          "dependsOn": [],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "4B-02",
+          "title": "Sprawdzić wyszukiwanie i szczegóły lokalnych konspektów.",
+          "dependsOn": [
+            "4B-01"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "4B-03",
+          "title": "Uzupełnić testy zachowania przy zmianie orientacji.",
+          "dependsOn": [
+            "4B-02"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "4B-04",
+          "title": "Zweryfikować brak lokalnej edycji w wariancie odbiorcy.",
+          "dependsOn": [
+            "4B-03"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "4B-05",
+          "title": "Zaprojektować odczyt przydzielonych konspektów zgodnie z kontraktem serwera.",
+          "dependsOn": [
+            "4B-04"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "4B-06",
+          "title": "Przygotować testy z atrapą skrzynki odbiorcy.",
+          "dependsOn": [
+            "4B-05"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "4B-07",
+          "title": "Opracować lokalny odtwarzacz z ręcznym potwierdzaniem kroków.",
+          "dependsOn": [
+            "4B-06"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "4B-08",
+          "title": "Sprawdzić pauzę i wznowienie po zmianie aktywności.",
+          "dependsOn": [
+            "4B-07"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "4B-09",
+          "title": "Przygotować kryteria dostępności TalkBack i dużych czcionek.",
+          "dependsOn": [
+            "4B-08"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "4B-10",
+          "title": "Zbudować recipientDebug i wykonać odbiór na emulatorze.",
+          "dependsOn": [
+            "4B-09"
+          ],
+          "state": "unverified",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "4C",
+      "title": "Linux GTK/TUI i wspólny format (C-01, C-03–04)",
+      "tasks": [
+        {
+          "id": "4C-01",
+          "title": "Zweryfikować aktualny kontrakt kodów wyjścia TUI po #308.",
+          "dependsOn": [],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "4C-02",
+          "title": "Uzupełnić testy przerwania interaktywnych formularzy.",
+          "dependsOn": [
+            "4C-01"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "4C-03",
+          "title": "Sprawdzić CLI przy pustej i wieloelementowej bibliotece.",
+          "dependsOn": [
+            "4C-02"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "4C-04",
+          "title": "Zweryfikować zachowanie kolejności migawek przy edycji GTK.",
+          "dependsOn": [
+            "4C-03"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "4C-05",
+          "title": "Sprawdzić wartości graniczne parametrów zapisanych pozycji.",
+          "dependsOn": [
+            "4C-04"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "4C-06",
+          "title": "Uzupełnić przypadki równoległej zmiany biblioteki lokalnej.",
+          "dependsOn": [
+            "4C-05"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "4C-07",
+          "title": "Porównać interpretację schemaVersion w Kotlin i C++.",
+          "dependsOn": [
+            "4C-06"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "4C-08",
+          "title": "Sprawdzić przenoszenie syntetycznego JSON pomiędzy klientami.",
+          "dependsOn": [
+            "4C-07"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "4C-09",
+          "title": "Zaprojektować synchronizację z jawnym rozwiązywaniem konfliktów.",
+          "dependsOn": [
+            "4C-08"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "4C-10",
+          "title": "Wykonać CTest, próby TUI i manualny odbiór GTK.",
+          "dependsOn": [
+            "4C-09"
+          ],
+          "state": "unverified",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "5A",
+      "title": "Infrastruktura — CI i wydajność (C-07–08)",
+      "tasks": [
+        {
+          "id": "5A-01",
+          "title": "Zmierzyć czas kompilacji przed i po #309 na porównywalnych przebiegach.",
+          "dependsOn": [],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "5A-02",
+          "title": "Potwierdzić kompletność trzech archiwów z jednego SHA.",
+          "dependsOn": [
+            "5A-01"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "5A-03",
+          "title": "Sprawdzić spójność sum kontrolnych we wszystkich dziewięciu zadaniach.",
+          "dependsOn": [
+            "5A-02"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "5A-04",
+          "title": "Zmierzć czas kolejki osobno od wykonania.",
+          "dependsOn": [
+            "5A-03"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "5A-05",
+          "title": "Zidentyfikować dominujące etapy kompilacji natywnej.",
+          "dependsOn": [
+            "5A-04"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "5A-06",
+          "title": "Ocenić wykorzystanie bezpiecznej pamięci podręcznej zależności.",
+          "dependsOn": [
+            "5A-05"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "5A-07",
+          "title": "Sprawdzić równoległość zadań bez dublowania pracy.",
+          "dependsOn": [
+            "5A-06"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "5A-08",
+          "title": "Przygotować raport powtarzalności pakowania.",
+          "dependsOn": [
+            "5A-07"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "5A-09",
+          "title": "Zweryfikować zachowanie po kontrolowanym błędzie budowania.",
+          "dependsOn": [
+            "5A-08"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "5A-10",
+          "title": "Porównać wyniki i wprowadzić tylko zmierzone optymalizacje.",
+          "dependsOn": [
+            "5A-09"
+          ],
+          "state": "unverified",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "5B",
+      "title": "Infrastruktura — integracja i bazy (P-01, PT-03, C-08)",
+      "tasks": [
+        {
+          "id": "5B-01",
+          "title": "Uruchomić aktualną macierz SQLite 27–35 na jednym SHA.",
+          "dependsOn": [],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "5B-02",
+          "title": "Zweryfikować wyniki każdej wersji oddzielnie.",
+          "dependsOn": [
+            "5B-01"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "5B-03",
+          "title": "Przygotować izolowaną próbę MariaDB na wspieranej wersji.",
+          "dependsOn": [
+            "5B-02"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "5B-04",
+          "title": "Przygotować analogiczną próbę PostgreSQL.",
+          "dependsOn": [
+            "5B-03"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "5B-05",
+          "title": "Sprawdzić świeżą instalację wszystkich trzech aplikacji.",
+          "dependsOn": [
+            "5B-04"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "5B-06",
+          "title": "Zweryfikować ścieżkę aktualizacji ze starszych manifestów.",
+          "dependsOn": [
+            "5B-05"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "5B-07",
+          "title": "Sprawdzić trwałość po restarcie każdej aplikacji.",
+          "dependsOn": [
+            "5B-06"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "5B-08",
+          "title": "Zweryfikować odtwarzanie syntetycznych danych po kopii.",
+          "dependsOn": [
+            "5B-07"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "5B-09",
+          "title": "Porównać wyniki na ARM64 i x86_64 tam, gdzie dostępne.",
+          "dependsOn": [
+            "5B-08"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "5B-10",
+          "title": "Zapisać macierz faktycznie potwierdzonych kombinacji.",
+          "dependsOn": [
+            "5B-09"
+          ],
+          "state": "unverified",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "5C",
+      "title": "Infrastruktura — wydania i dokumentacja (C-09–10)",
+      "tasks": [
+        {
+          "id": "5C-01",
+          "title": "Uzgodnić aktualne wersje wszystkich trzech manifestów.",
+          "dependsOn": [],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "5C-02",
+          "title": "Porównać README z kodem i usunąć nieaktualne twierdzenia.",
+          "dependsOn": [
+            "5C-01"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "5C-03",
+          "title": "Zweryfikować listę licencji i źródeł komponentów.",
+          "dependsOn": [
+            "5C-02"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "5C-04",
+          "title": "Zaktualizować mapowanie kryteriów ROADMAP do dowodów testowych.",
+          "dependsOn": [
+            "5C-03"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "5C-05",
+          "title": "Przygotować notatki wydania z rozróżnieniem prototypów.",
+          "dependsOn": [
+            "5C-04"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "5C-06",
+          "title": "Przygotować instrukcję instalacji i aktualizacji.",
+          "dependsOn": [
+            "5C-05"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "5C-07",
+          "title": "Udokumentować procedurę odtworzenia poprzedniej wersji.",
+          "dependsOn": [
+            "5C-06"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "5C-08",
+          "title": "Zebrać wyniki CI aktualnego SHA i listę niezamkniętych ryzyk.",
+          "dependsOn": [
+            "5C-07"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "5C-09",
+          "title": "Przeprowadzić przegląd bramki głównego PR #1.",
+          "dependsOn": [
+            "5C-08"
+          ],
+          "state": "unverified",
+          "evidence": null
+        },
+        {
+          "id": "5C-10",
+          "title": "Po spełnieniu bramki przygotować zweryfikowane artefakty wydania.",
+          "dependsOn": [
+            "5C-09"
+          ],
+          "state": "unverified",
+          "evidence": null
+        }
+      ]
+    }
+  ]
+}
