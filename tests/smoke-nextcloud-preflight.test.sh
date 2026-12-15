@@ -5,14 +5,15 @@ set -euo pipefail
 root="$(cd -- "$(dirname -- "$0")/.." && pwd -P)"
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
-mkdir -p "$tmp/bin" "$tmp/packages" "$tmp/tree"
+packages="$tmp/paczki próbne"
+mkdir -p "$tmp/bin" "$packages" "$tmp/tree"
 for app in nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus; do
  d="$tmp/tree/$app"
  mkdir -p "$d"/{appinfo,lib/AppInfo,templates,js/vendor}
  printf '<info><id>%s</id></info>\n' "$app" > "$d/appinfo/info.xml"
  touch "$d/appinfo/routes.php" "$d/lib/AppInfo/Application.php" "$d/templates/main.php" "$d/LICENSE"
  touch "$d/js/vendor/dicomParser.min.js" "$d/js/vendor/dicom-parser.LICENSE"
- tar -C "$tmp/tree" -czf "$tmp/packages/$app.tar.gz" "$app"
+ tar -C "$tmp/tree" -czf "$packages/$app.tar.gz" "$app"
 done
 cat > "$tmp/bin/docker" <<'FIXTURE'
 #!/usr/bin/env bash
@@ -25,15 +26,15 @@ chmod +x "$tmp/bin/docker"
 export PATH="$tmp/bin:$PATH" MOCK_LOG="$tmp/commands"
 script="$root/scripts/smoke-nextcloud-install.sh"
 control=0
-bash "$script" "$tmp/packages" > "$tmp/control" 2>&1 || control=$?
+bash "$script" "$packages" > "$tmp/control" 2>&1 || control=$?
 [[ "$control" == 73 ]]
 [[ "$(cat "$MOCK_LOG")" == $'image\nrun' ]]
 app=nextcloud_dicomplus
 printf '<info><id>wrong_fixture</id></info>\n' > "$tmp/tree/$app/appinfo/info.xml"
-tar -C "$tmp/tree" -czf "$tmp/packages/$app.tar.gz" "$app"
+tar -C "$tmp/tree" -czf "$packages/$app.tar.gz" "$app"
 : > "$MOCK_LOG"
-if bash "$script" "$tmp/packages" > "$tmp/failure" 2>&1; then exit 1; fi
+if bash "$script" "$packages" > "$tmp/failure" 2>&1; then exit 1; fi
 [[ "$(cat "$MOCK_LOG")" == image ]]
 grep -Fq 'Mismatched application ID' "$tmp/failure"
 if grep -Fq 'PASS:' "$tmp/failure"; then exit 1; fi
-echo 'Invalid third package stops preflight before container creation (mock only).'
+echo 'Preflight handles a package directory with spaces and Polish text; invalid third package still stops before creation (mock only).'
