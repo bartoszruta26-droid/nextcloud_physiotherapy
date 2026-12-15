@@ -30,3 +30,18 @@ console.log('DICOM multiview state tests OK');
  for(const index of [-1,3,0.5,NaN,'0'])assert.equal(navigate(index,3,'next'),null);
  const original=layout(4,3);assert.deepEqual(layout(2,original.active),{count:2,active:1,columns:2});assert.equal(original.active,3);
  console.log('Additional layout and navigation state regressions OK');
+
+{
+const test=require('node:test');
+const unsafe=Number.MAX_SAFE_INTEGER+1;
+test('unsafe active panel rejected',()=>assert.throws(()=>layout(4,unsafe)));
+test('unsafe series length rejected',()=>assert.equal(navigate(0,unsafe,'next'),null));
+test('unsafe last target rejected',()=>assert.equal(navigate(0,unsafe,'last'),null));
+test('unsafe numeric index rejected',()=>assert.equal(navigate(unsafe,unsafe+2,'previous'),null));
+test('unsafe explicit target rejected',()=>assert.equal(navigate(0,unsafe+2,unsafe),null));
+test('maximum safe length permits last',()=>assert.equal(navigate(0,Number.MAX_SAFE_INTEGER,'last'),Number.MAX_SAFE_INTEGER-1));
+test('safe active index clamped',()=>assert.deepEqual(layout(2,Number.MAX_SAFE_INTEGER),{count:2,active:1,columns:2}));
+test('empty series unchanged',()=>assert.equal(navigate(0,0,'next'),null));
+test('last slice cannot advance',()=>assert.equal(navigate(3,4,'next'),null));
+test('layout shrink retains valid active panel',()=>assert.deepEqual(layout(1,3),{count:1,active:0,columns:1}));
+}
