@@ -1,0 +1,97 @@
+<?php
+declare(strict_types=1);
+namespace OCA\NextcloudPatients\Service;
+use OCP\IDBConnection;
+use OCP\DB\QueryBuilder\IQueryBuilder;
+final class PatientStore {
+ public function __construct(private IDBConnection $db){}
+ private function audit(string $uid,string $action,?string $id=null):void{
+  $q=$this->db->getQueryBuilder();
+  $q->insert('physio_patient_audit')->values(['id'=>$q->createNamedParameter(bin2hex(random_bytes(16))),'actor'=>$q->createNamedParameter($uid),'record_id'=>$q->createNamedParameter($id),'action'=>$q->createNamedParameter($action),'occurred_at'=>$q->createNamedParameter(time(),IQueryBuilder::PARAM_INT)])->executeStatement();
+ }
+ public function list(string $uid,int $offset):array{
+  $q=$this->db->getQueryBuilder();
+  $q->select('id','payload','revision','archived','updated_at')->from('physio_patients')->where($q->expr()->eq('owner',$q->createNamedParameter($uid)))->orderBy('updated_at','DESC')->addOrderBy('id','ASC')->setFirstResult($offset)->setMaxResults(100);
+  $r=$q->executeQuery();$rows=[];
+  try{while($x=$r->fetch(\PDO::FETCH_ASSOC))$rows[]=array_merge(json_decode($x['payload'],true,512,JSON_THROW_ON_ERROR),['id'=>$x['id'],'revision'=>(int)$x['revision'],'archived'=>in_array($x['archived'],[true,1,'1','t'],true),'updatedAt'=>(int)$x['updated_at']]);}finally{$r->closeCursor();}
+  $this->audit($uid,'list');return $rows;
+ }
+ public function create(string $uid,array $data):string{
+  $id=bin2hex(random_bytes(16));$this->db->beginTransaction();
+  try{$q=$this->db->getQueryBuilder();$q->insert('physio_patients')->values(['id'=>$q->createNamedParameter($id),'owner'=>$q->createNamedParameter($uid),'payload'=>$q->createNamedParameter(json_encode($data,JSON_THROW_ON_ERROR)),'revision'=>$q->createNamedParameter(1,IQueryBuilder::PARAM_INT),'archived'=>$q->createNamedParameter(0,IQueryBuilder::PARAM_INT),'updated_at'=>$q->createNamedParameter(time(),IQueryBuilder::PARAM_INT)])->executeStatement();$this->audit($uid,'create',$id);$this->db->commit();return $id;}catch(\Throwable $e){$this->db->rollBack();throw $e;}
+ }
+ public function change(string $uid,string $id,int $revision,?array $data,bool $archive):bool{
+  $this->db->beginTransaction();
+  try{
+   $q=$this->db->getQueryBuilder();$q->update('physio_patients')->set('revision',$q->createNamedParameter($revision+1,IQueryBuilder::PARAM_INT))->set('updated_at',$q->createNamedParameter(time(),IQueryBuilder::PARAM_INT))->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)))->andWhere($q->expr()->eq('revision',$q->createNamedParameter($revision,IQueryBuilder::PARAM_INT)))->andWhere($q->expr()->eq('archived',$q->createNamedParameter(0,IQueryBuilder::PARAM_INT)));
+   if($archive)$q->set('archived',$q->createNamedParameter(1,IQueryBuilder::PARAM_INT));
+   else $q->set('payload',$q->createNamedParameter(json_encode($data,JSON_THROW_ON_ERROR)));
+   $ok=$q->executeStatement()===1;
+   if($ok)$this->audit($uid,$archive?'archive':'update',$id);
+   $this->db->commit();return $ok;
+  }catch(\Throwable $e){$this->db->rollBack();throw $e;}
+ }
+ public function restore(string $uid,string $id,int $revision):bool{
+  $this->db->beginTransaction();
+  try{
+   $q=$this->db->getQueryBuilder();
+   $ok=$q->update('physio_patients')->set('archived',$q->createNamedParameter(0,IQueryBuilder::PARAM_INT))->set('revision',$q->createNamedParameter($revision+1,IQueryBuilder::PARAM_INT))->set('updated_at',$q->createNamedParameter(time(),IQueryBuilder::PARAM_INT))->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)))->andWhere($q->expr()->eq('revision',$q->createNamedParameter($revision,IQueryBuilder::PARAM_INT)))->andWhere($q->expr()->eq('archived',$q->createNamedParameter(1,IQueryBuilder::PARAM_INT)))->executeStatement()===1;
+   if($ok)$this->audit($uid,'restore',$id);
+   $this->db->commit();return $ok;
+  }catch(\Throwable $e){$this->db->rollBack();throw $e;}
+ }
+ public function auditHistory(string $uid,string $id,int $offset):?array {
+  $q=$this->db->getQueryBuilder();
+  $q->select('id')->from('physio_patients')->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)));
+  $r=$q->executeQuery();try{$allowed=$r->fetch(\PDO::FETCH_ASSOC)!==false;}finally{$r->closeCursor();}
+  if(!$allowed)return null;
+  $q=$this->db->getQueryBuilder();
+  $q->select('action','actor','occurred_at')->from('physio_patient_audit')->where($q->expr()->eq('record_id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('actor',$q->createNamedParameter($uid)))->andWhere($q->expr()->neq('action',$q->createNamedParameter('audit_read')))->orderBy('occurred_at','DESC')->addOrderBy('id','DESC')->setFirstResult($offset)->setMaxResults(51);
+  $r=$q->executeQuery();$rows=[];
+  try{while($x=$r->fetch(\PDO::FETCH_ASSOC))$rows[]=['action'=>$x['action'],'actor'=>$x['actor'],'occurredAt'=>(int)$x['occurred_at']];}finally{$r->closeCursor();}
+  $this->audit($uid,'audit_read',$id);
+  return ['items'=>array_slice($rows,0,50),'hasMore'=>count($rows)>50];
+ }
+ public function entries(string $uid,string $id,int $offset):?array {
+  $q=$this->db->getQueryBuilder();
+  $q->select('id')->from('physio_patients')->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)));
+  $r=$q->executeQuery();try{$allowed=$r->fetch(\PDO::FETCH_ASSOC)!==false;}finally{$r->closeCursor();}
+  if(!$allowed)return null;
+  $q=$this->db->getQueryBuilder();
+  $q->select('id','payload','created_at','seq','owner')->from('physio_medical_entries')->where($q->expr()->eq('patient_id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)))->orderBy('seq','DESC')->setFirstResult($offset)->setMaxResults(50);
+  $r=$q->executeQuery();$rows=[];
+  try{while($x=$r->fetch(\PDO::FETCH_ASSOC))$rows[]=array_merge(json_decode($x['payload'],true,512,JSON_THROW_ON_ERROR),['id'=>$x['id'],'createdAt'=>(int)$x['created_at'],'sequence'=>(int)$x['seq'],'createdBy'=>$x['owner']]);}finally{$r->closeCursor();}
+  $this->audit($uid,'medical_read',$id);return $rows;
+ }
+ public function measurementHistory(string $uid,string $id):?array {
+  $q=$this->db->getQueryBuilder();
+  $q->select('id')->from('physio_patients')->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)));
+  $r=$q->executeQuery();try{$allowed=$r->fetch(\PDO::FETCH_ASSOC)!==false;}finally{$r->closeCursor();}
+  if(!$allowed)return null;
+  $q=$this->db->getQueryBuilder();
+  $q->select('id','payload','seq')->from('physio_medical_entries')->where($q->expr()->eq('patient_id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)))->orderBy('seq','DESC')->setMaxResults(MeasurementHistory::LIMIT+1);
+  $r=$q->executeQuery();
+  try{
+   $entries=(function()use($r){while($x=$r->fetch(\PDO::FETCH_ASSOC))yield array_merge(json_decode($x['payload'],true,512,JSON_THROW_ON_ERROR),['id'=>$x['id'],'sequence'=>(int)$x['seq']]);})();
+   $result=MeasurementHistory::summarize($entries);
+  }finally{$r->closeCursor();}
+  $this->audit($uid,'medical_read',$id);return $result;
+ }
+ public function appendEntry(string $uid,string $id,int $revision,array $data):?array {
+  $this->db->beginTransaction();
+  try{
+   $q=$this->db->getQueryBuilder();
+   $ok=$q->update('physio_patients')->set('revision',$q->createNamedParameter($revision+1,IQueryBuilder::PARAM_INT))->set('updated_at',$q->createNamedParameter(time(),IQueryBuilder::PARAM_INT))->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)))->andWhere($q->expr()->eq('revision',$q->createNamedParameter($revision,IQueryBuilder::PARAM_INT)))->andWhere($q->expr()->eq('archived',$q->createNamedParameter(0,IQueryBuilder::PARAM_INT)))->executeStatement()===1;
+   if(!$ok){$this->db->rollBack();return null;}
+   if($data['corrects']!==null){
+    $q=$this->db->getQueryBuilder();
+    $q->select('id')->from('physio_medical_entries')->where($q->expr()->eq('id',$q->createNamedParameter($data['corrects'])))->andWhere($q->expr()->eq('patient_id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)));
+    $r=$q->executeQuery();try{$exists=$r->fetch(\PDO::FETCH_ASSOC)!==false;}finally{$r->closeCursor();}
+    if(!$exists)throw new \InvalidArgumentException('Correction target unavailable');
+   }
+   $entry=bin2hex(random_bytes(16));$q=$this->db->getQueryBuilder();
+   $q->insert('physio_medical_entries')->values(['id'=>$q->createNamedParameter($entry),'patient_id'=>$q->createNamedParameter($id),'owner'=>$q->createNamedParameter($uid),'payload'=>$q->createNamedParameter(json_encode($data,JSON_THROW_ON_ERROR)),'created_at'=>$q->createNamedParameter(time(),IQueryBuilder::PARAM_INT),'seq'=>$q->createNamedParameter($revision+1,IQueryBuilder::PARAM_INT)])->executeStatement();
+   $this->audit($uid,'medical_append',$id);$this->db->commit();return ['id'=>$entry,'revision'=>$revision+1];
+  }catch(\Throwable $e){$this->db->rollBack();throw $e;}
+ }
+}

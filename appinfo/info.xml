@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<info>
+ <id>nextcloud_physiotherapy</id>
+ <name>Physiotherapy</name>
+ <summary>Exercise catalogue and sharing</summary>
+ <description>Catalogue of gymnastics, fitness and rehabilitation exercises.</description>
+ <version>0.6.0</version>
+ <licence>mit</licence>
+ <author>bartoszruta26-droid</author>
+ <namespace>NextcloudPhysiotherapy</namespace>
+ <category>organization</category>
+ <repository type="git">https://github.com/bartoszruta26-droid/nextcloud_physiotherapy</repository>
+ <dependencies><php min-version="8.1"/><nextcloud min-version="27" max-version="35"/></dependencies>
+ <navigations><navigation><name>Physiotherapy</name><route>nextcloud_physiotherapy.page.index</route><icon>app.svg</icon><order>45</order></navigation></navigations>
+</info>

@@ -1,0 +1,61 @@
+name: Static checks
+on: [push, pull_request]
+concurrency:
+  group: static-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  php:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.1', '8.2', '8.3', '8.4', '8.5']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring
+      - run: find appinfo lib templates tests apps -name '*.php' -print0 | xargs -0 -n1 php -l
+      - run: php tests/ExerciseDataTest.php
+      - run: php tests/PlanDataTest.php
+      - run: php tests/PlanShareDataTest.php
+      - run: php tests/PatientDataTest.php
+      - run: php tests/MedicalEntryDataTest.php
+      - run: php tests/MeasurementHistoryTest.php
+  native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y cmake pkg-config libsqlite3-dev nlohmann-json3-dev libgtk-3-dev php-cli
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel 2
+      - run: ctest --test-dir build --output-on-failure
+      - run: bash tests/native-tui-incomplete-input.test.sh
+      - run: bash tests/native-tui-plan-order.test.sh
+      - run: bash tests/native-tui-detail-kind.test.sh
+      - run: |
+          if git ls-files | grep -E '\.(py|pyw|pyc)$'; then
+            echo 'Disallowed project files'; exit 1
+          fi
+  js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: find js apps -name '*.js' -print0 | xargs -0 -n1 node --check
+      - run: bash apps/nextcloud_dicomplus/build-assets.sh
+      - name: Run all JavaScript regression suites
+        run: node --test tests/*.test.js
+      - name: Validate packaging shell scripts individually
+        run: |
+          for script in scripts/package-nextcloud.sh scripts/verify-nextcloud-package.sh tests/package-verification.test.sh tests/package-staging.test.sh; do
+            bash -n "$script" || exit 1
+          done
+      - run: bash tests/package-staging.test.sh
+      - run: bash tests/package-verification.test.sh
+      - run: bash -n tests/package-assets-failure.test.sh
+      - run: bash tests/package-assets-failure.test.sh
+      - run: bash -n tests/package-local-boundary.test.sh
+      - run: bash tests/package-local-boundary.test.sh

@@ -1,0 +1,41 @@
+<?php script('nextcloud_patients','patients');style('nextcloud_patients','patients'); ?>
+<main id="patient-app" data-api="<?php p($_['api']); ?>">
+<h1>Kartoteka pacjentów</h1><p>Prototyp — używaj wyłącznie danych testowych do czasu walidacji.</p>
+<p id="patient-status" role="status"></p>
+<form id="patient-form" autocomplete="off" aria-describedby="patient-form-required">
+ <p id="patient-form-required">Pola wymagane: imię i nazwisko.</p>
+ <input type="hidden" name="id"><input type="hidden" name="revision">
+ <label>Imię <input name="givenName" required maxlength="100"></label>
+ <label>Nazwisko <input name="familyName" required maxlength="100"></label>
+ <fieldset>
+  <legend>Dane dodatkowe (opcjonalne)</legend>
+  <label>Data urodzenia <input name="birthDate" type="date"></label>
+  <label>Telefon <input name="phone" type="tel" maxlength="40"></label>
+  <label>E-mail <input name="email" type="email" maxlength="254"></label>
+ </fieldset>
+ <button type="submit" class="primary">Zapisz</button><button type="reset">Nowy rekord</button>
+</form>
+<label>Szukaj na tej stronie <input id="patient-search" aria-controls="patient-list" type="search"></label>
+<label><input id="patient-search-fold" aria-controls="patient-list" type="checkbox"> Uwzględnij pisownię bez znaków diakrytycznych</label>
+<label>Stan rekordu <select id="patient-state" aria-controls="patient-list"><option value="all">Wszystkie</option><option value="active">Aktywne</option><option value="archived">Archiwalne</option></select></label>
+<nav aria-label="Strony kartoteki pacjentów">
+ <button id="patient-prev" type="button" aria-controls="patient-list" disabled>Poprzednia</button>
+ <button id="patient-next" type="button" aria-controls="patient-list" disabled>Następna</button>
+</nav>
+<div id="patient-list"></div>
+<section id="medical-panel" hidden>
+<h2>Dokumentacja medyczna — <span id="medical-title"></span></h2>
+<p>Prototyp wpisów chronologicznych. Nie używać rzeczywistych danych przed audytem i walidacją.</p>
+<button id="medical-close" type="button">Zamknij</button><p id="medical-status" role="status"></p>
+<form id="medical-form" autocomplete="off" aria-describedby="medical-form-required">
+<p id="medical-form-required">Pola wymagane: data zdarzenia i treść.</p>
+<label>Rodzaj <select name="kind"><option value="visit">Wizyta</option><option value="assessment">Ocena</option><option value="treatment">Postępowanie</option><option value="history">Wywiad</option><option value="examination">Badanie przedmiotowe</option><option value="diagnosis">Rozpoznanie (wpis specjalisty)</option><option value="recommendation">Zalecenia</option><option value="result">Wynik badania</option><option value="measurement">Pomiar</option><option value="functional_scale">Skala funkcjonalna (wynik ręczny)</option><option value="correction">Sprostowanie</option></select></label>
+<label>Data zdarzenia <input name="eventDate" type="date" required></label>
+<label>ID sprostowanego wpisu (tylko sprostowanie) <input name="corrects" readonly></label>
+<fieldset><legend>Pola uzupełniające (opcjonalne)</legend><div id="medical-details"></div></fieldset><label>Treść <textarea name="body" required maxlength="8000" rows="6"></textarea></label>
+<button type="submit" class="primary">Dodaj wpis</button><button type="button" id="medical-new">Nowy wpis</button></form>
+<nav aria-label="Strony dokumentacji medycznej">
+<button type="button" id="medical-prev" aria-controls="medical-list" disabled>Poprzednie</button><button type="button" id="medical-next" aria-controls="medical-list" disabled>Następne</button>
+</nav>
+<label>Rodzaj wpisu na stronie <select id="medical-filter" aria-controls="medical-list"><option value="">Wszystkie</option><option value="visit">Wizyta</option><option value="assessment">Ocena</option><option value="treatment">Postępowanie</option><option value="history">Wywiad</option><option value="examination">Badanie przedmiotowe</option><option value="diagnosis">Rozpoznanie</option><option value="recommendation">Zalecenia</option><option value="result">Wynik badania</option><option value="measurement">Pomiar</option><option value="functional_scale">Skala funkcjonalna (wynik ręczny)</option><option value="correction">Sprostowanie</option></select></label><div id="medical-list"></div><details><summary>Historia pomiarów i skal funkcjonalnych</summary><p>Porównywane są wyłącznie pomiary o identycznej nazwie, metodzie, jednostce, obszarze i stronie oraz skale o identycznej nazwie, wersji, metodzie, zakresie i kontekście. Sprostowane pomiary są pomijane, bez automatycznego zastępowania ich treścią sprostowania. Wykres nie stanowi oceny klinicznej.</p><button id="medical-history-load" type="button">Pobierz historię</button><p id="medical-history-status" role="status"></p><label>Grupa <select id="medical-history-group" disabled></select></label><div id="medical-history-body"></div></details><details><summary>Historia operacji na kartotece</summary><p>Widok ograniczony do własnych operacji na tym rekordzie; nie jest kompletnym audytem systemu.</p><button id="medical-audit-load" type="button">Pobierz audyt</button><button id="medical-audit-prev" type="button" disabled>Poprzednia</button><button id="medical-audit-next" type="button" disabled>Następna</button><p id="medical-audit-status" role="status"></p><div id="medical-audit-list"></div></details></section>
+</main>

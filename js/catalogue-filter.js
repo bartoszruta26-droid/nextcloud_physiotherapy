@@ -1,0 +1,50 @@
+/* SPDX-License-Identifier: MIT */
+(function(root){
+ 'use strict';
+ const collator=new Intl.Collator('pl',{sensitivity:'base',numeric:true});
+ const normalize=v=>String(v??'').normalize('NFD').toLocaleLowerCase('pl').replace(/\p{M}/gu,'').replace(/ł/g,'l').replace(/\s+/gu,' ').trim();
+ const areas={
+  head:['glowa','szyja','kark','head','neck','odcinek szyjny','glowa i szyja','head and neck'],
+  shoulder:['bark','barki','staw barkowy','obrecz barkowa','shoulders','shoulder','stawy barkowe','shoulder girdle'],
+  arm:['ramie','lokiec','przedramie','nadgarstek','dlon','rece','arms','forearms','elbow','wrist','hand','konczyna gorna','konczyny gorne','upper limb','upper limbs'],
+  torso:['klatka piersiowa','brzuch','plecy','kregoslup','odcinek piersiowy','odcinek ledzwiowy','chest','abdominals','lower back','middle back','back','tulow','trunk','torso'],
+  hip:['biodro','biodra','miednica','posladki','hip','hips','glutes','biodra i miednica','pelvis'],
+  leg:['udo','uda','kolano','kolana','staw kolanowy','podudzie','lydka','lydki','quadriceps','hamstrings','calves','knee','leg','uda, kolana i podudzia','thigh','thighs','knees','lower leg'],
+  foot:['stopa','stopy','staw skokowy','kostka','foot','ankle','stopy i stawy skokowe','feet','ankles']
+ };
+ function matchesArea(region,area){
+  if(!area)return true;
+  if(!Object.hasOwn(areas,area))return false;
+  const whole=normalize(region);
+  const tokens=String(region??'').split(/[,;\/\n\r|]+/).map(normalize).filter(Boolean);
+  return areas[area].includes(whole)||tokens.some(t=>areas[area].includes(t));
+ }
+ function timestamp(value){if(typeof value!=='number'&&typeof value!=='string')return 0;const n=Number(value);return Number.isFinite(n)&&n>=0?n:0;}
+ function filterRows(rows,options={}){
+  const words=normalize(options.search).split(/\s+/).filter(Boolean);
+  return rows.filter(r=>{
+   if(options.category&&r.category!==options.category)return false;
+   if(options.difficulty&&r.difficulty!==options.difficulty)return false;
+   if(options.region&&normalize(r.bodyRegion)!==normalize(options.region))return false;
+   if(!matchesArea(r.bodyRegion,options.area))return false;
+   if(options.scope==='own'&&r.editable!==true||options.scope==='shared'&&r.editable===true)return false;
+   if(options.noEquipment&&normalize(r.equipment)!=='')return false;
+   const content=normalize([r.title,r.description,r.instructions,r.bodyRegion,r.equipment,r.precautions,r.mediaReference].filter(v=>typeof v==='string').join(' '));
+   return words.every(w=>content.includes(w));
+  }).sort((a,b)=>{
+   const diff=options.sort==='recent'?timestamp(b.updatedAt)-timestamp(a.updatedAt):0;
+   return diff||collator.compare(a.title??'',b.title??'')||String(a.id).localeCompare(String(b.id));
+  });
+ }
+ function regions(rows){
+  const seen=new Map();
+  for(const r of rows){const value=String(r.bodyRegion??'').trim(),key=normalize(value);if(key&&!seen.has(key))seen.set(key,value);}
+  return [...seen.values()].sort(collator.compare);
+ }
+ function page(rows,index,size=25){
+  if(!Number.isInteger(size)||size<1||size>100)throw Error('Invalid page size');
+  const pages=Math.max(1,Math.ceil(rows.length/size)),current=Math.max(0,Math.min(pages-1,Number.isInteger(index)?index:0));
+  return {rows:rows.slice(current*size,(current+1)*size),current,pages,total:rows.length};
+ }
+ const api={normalize,filterRows,regions,page,matchesArea};if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioCatalogueFilter=api;
+})(globalThis);

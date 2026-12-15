@@ -1,0 +1,96 @@
+name: Nextcloud real installation smoke
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main, feature/physiotherapy-mvp]
+    paths:
+      - '.github/workflows/real-install.yml'
+      - 'scripts/smoke-nextcloud-install.sh'
+      - 'tests/nextcloud-real-patient-lifecycle.php'
+      - 'tests/nextcloud-real-restart.php'
+      - 'scripts/package-nextcloud.sh'
+      - 'scripts/verify-nextcloud-package.sh'
+      - 'appinfo/**'
+      - 'apps/**/appinfo/**'
+      - 'lib/Migration/**'
+      - 'apps/**/lib/Migration/**'
+      - 'lib/Service/**'
+      - 'apps/**/lib/Service/**'
+      - 'lib/Controller/**'
+      - 'apps/**/lib/Controller/**'
+      - 'lib/AppInfo/**'
+      - 'apps/**/lib/AppInfo/**'
+concurrency:
+  group: real-install-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build candidates from the checked-out commit
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/nc-install-packages"
+          bash scripts/package-nextcloud.sh "$out"
+          git rev-parse HEAD > "$out/SOURCE_SHA"
+          cd "$out"
+          sha256sum ./*.tar.gz > SHA256SUMS
+          sha256sum --strict -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nc-install-packages-${{ github.sha }}
+          path: ${{ runner.temp }}/nc-install-packages/
+          if-no-files-found: error
+          retention-days: 7
+  compatibility:
+    needs: package
+    name: Nextcloud ${{ matrix.version }} SQLite
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        version: ['27.1.11', '28.0.14', '29.0.16', '30.0.17', '31.0.14', '32.0.15', '33.0.12', '34.0.7', '35.0.4']
+    env:
+      NEXTCLOUD_IMAGE: docker.io/library/nextcloud:${{ matrix.version }}-apache
+      NEXTCLOUD_VERSION: ${{ matrix.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: nc-install-packages-${{ github.sha }}
+          path: ${{ runner.temp }}/nc-install-packages
+      - name: Obtain official exact-version image for this disposable runner
+        run: |
+          set -euo pipefail
+          docker pull "$NEXTCLOUD_IMAGE"
+          docker image inspect --format '{{.Id}} {{json .RepoDigests}}' "$NEXTCLOUD_IMAGE"
+          docker run --rm --pull=never --network none --entrypoint php "$NEXTCLOUD_IMAGE" -v
+      - name: Install and activate all three apps without network or host mounts
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/nc-install-packages"
+          test "$(cat "$out/SOURCE_SHA")" = "$(git rev-parse HEAD)"
+          (cd "$out" && sha256sum --strict -c SHA256SUMS)
+          PHYSIO_REAL_RESTART_TEST=1 PHYSIO_REAL_HTTP_TEST=1 PHYSIO_REAL_DB_TEST=1 bash scripts/smoke-nextcloud-install.sh "$out" "$NEXTCLOUD_IMAGE" "$NEXTCLOUD_VERSION"
+      - name: Record installation scope
+        run: |
+          {
+            echo 'Real disposable Nextcloud SQLite installation, activation, database lifecycle, restart persistence and local HTTP status/login passed.'
+            echo 'Not a production deployment, authenticated application API test, migration test or clinical validation.'
+            git rev-parse HEAD
+            docker image inspect --format '{{.Id}} {{json .RepoDigests}}' "$NEXTCLOUD_IMAGE"
+            cat "$RUNNER_TEMP/nc-install-packages/SHA256SUMS"
+          } >> "$GITHUB_STEP_SUMMARY"

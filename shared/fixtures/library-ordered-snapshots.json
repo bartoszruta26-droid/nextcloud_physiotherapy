@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "exercises": [
+    {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "title": "Ćwiczenie A — bieżąca nazwa",
+      "category": "gymnastics",
+      "updatedAt": 3
+    },
+    {
+      "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "title": "Ćwiczenie B",
+      "category": "gymnastics",
+      "updatedAt": 2
+    }
+  ],
+  "plans": [
+    {
+      "id": "cccccccccccccccccccccccccccccccc",
+      "title": "Fikcyjny konspekt A/B/A",
+      "description": "Dane testowe. Bez wskazań terapeutycznych.",
+      "updatedAt": 2,
+      "items": [
+        {
+          "exerciseId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "title": "Ćwiczenie A — migawka",
+          "section": "Próba 1",
+          "notes": "Pierwsze wystąpienie"
+        },
+        {
+          "exerciseId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "title": "Ćwiczenie B",
+          "section": "Próba 2"
+        },
+        {
+          "exerciseId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "title": "Ćwiczenie A — migawka",
+          "section": "Próba 3",
+          "notes": "Powtórzone wystąpienie"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+/* SPDX-License-Identifier: MIT */
+(function(root){
+ 'use strict';
+ function number(value,max){if(!Number.isInteger(value)||value<0||value>max)throw Error('Nieprawidłowy parametr konspektu');return value;}
+ function queue(plan){
+  if(!plan||!Array.isArray(plan.items)||plan.items.length<1||plan.items.length>100)throw Error('Nieprawidłowy konspekt');
+  const result=[];
+  for(const [itemIndex,item] of plan.items.entries()){
+   if(!item||typeof item.title!=='string'||!item.title.trim())throw Error('Brak nazwy ćwiczenia');
+   const sets=number(item.sets??0,100)||1,reps=number(item.repetitions??0,1000),seconds=number(item.durationSeconds??0,86400),rest=number(item.restSeconds??0,3600);
+   const text=value=>typeof value==='string'?value:'';
+   const detail={title:item.title,section:text(item.section),instructions:text(item.instructions),precautions:text(item.precautions),notes:text(item.notes),repetitions:reps,sets};
+   for(let s=1;s<=sets;s++){
+    result.push({...detail,kind:'exercise',set:s,seconds});
+    if(rest&&(s<sets||itemIndex<plan.items.length-1))result.push({kind:'rest',title:'Odpoczynek',seconds:rest,set:s,sets});
+   }
+  }
+  return result;
+ }
+ class Player{
+  constructor(steps,now){if(!Array.isArray(steps)||!steps.length||typeof now!=='function')throw Error('Brak kroków');this.steps=Array.from(steps,step=>{if(!step||!Number.isInteger(step.seconds)||step.seconds<0||step.seconds>86400)throw Error('Nieprawidłowy czas kroku');return {...step};});this.now=now;this.reset();}
+  reset(){this.index=0;this.remaining=this.steps[0].seconds*1000;this.deadline=null;this.state='ready';}
+  current(){return this.steps[this.index]??null;}
+  tick(){if(this.state==='running'){const now=this.now();if(!Number.isFinite(now))return this.remaining;this.remaining=Math.min(this.remaining,Math.max(0,this.deadline-now));if(this.remaining===0){this.deadline=null;this.state='elapsed';}}return this.remaining;}
+  start(){if(!['ready','paused'].includes(this.state))return;if(this.remaining===0){this.state='manual';return;}const now=this.now(),deadline=now+this.remaining;if(!Number.isFinite(now)||!Number.isFinite(deadline)||deadline<=now)return;this.deadline=deadline;this.state='running';}
+  pause(){this.tick();if(this.state==='running'){this.deadline=null;this.state='paused';}}
+  seek(index){if(!Number.isInteger(index)||index<0||index>=this.steps.length)return false;this.index=index;this.deadline=null;this.remaining=this.current().seconds*1000;this.state='ready';return true;}
+  previous(){return this.index>0?this.seek(this.index-1):false;}
+  restart(){return this.seek(this.index);}
+  progress(){this.tick();const s=this.current();let remainingTimedMs=s?this.remaining:0,manualRemaining=s&&s.seconds===0?1:0;for(let i=this.index+1;i<this.steps.length;i++){const seconds=this.steps[i].seconds;remainingTimedMs+=seconds*1000;if(seconds===0)manualRemaining++;}return {completed:Math.min(this.index,this.steps.length),total:this.steps.length,remainingTimedMs,manualRemaining};}
+  next(){if(this.state==='finished')return;if(!this.seek(this.index+1)){this.index=this.steps.length;this.deadline=null;this.remaining=0;this.state='finished';}}
+ }
+ const api={queue,Player};if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioPlanPlayer=api;
+})(globalThis);

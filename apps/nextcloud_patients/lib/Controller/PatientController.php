@@ -1,0 +1,80 @@
+<?php
+declare(strict_types=1);
+namespace OCA\NextcloudPatients\Controller;
+use InvalidArgumentException;
+use OCA\NextcloudPatients\Service\Access;
+use OCA\NextcloudPatients\Service\PatientData;
+use OCA\NextcloudPatients\Service\MedicalEntryData;
+use OCA\NextcloudPatients\Service\PatientStore;
+use OCP\AppFramework\Controller;
+use OCP\AppFramework\Http\JSONResponse;
+use OCP\AppFramework\Http\Attribute\NoAdminRequired;
+use OCP\IRequest;
+final class PatientController extends Controller{
+ public function __construct(IRequest $request,private Access $access,private PatientStore $store){parent::__construct('nextcloud_patients',$request);}
+ private function reply(array $data,int $status=200):JSONResponse{$r=new JSONResponse($data,$status);$r->addHeader('Cache-Control','no-store');return $r;}
+ #[NoAdminRequired]
+ public function index(int $offset=0):JSONResponse{
+  if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
+  if($offset<0||$offset>100000)return $this->reply(['error'=>'Invalid offset'],400);
+  return $this->reply($this->store->list($uid,$offset));
+ }
+ #[NoAdminRequired]
+ public function create(array $patient):JSONResponse{
+  if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
+  try{$data=PatientData::validate($patient);}catch(InvalidArgumentException $e){return $this->reply(['error'=>$e->getMessage()],400);}
+  return $this->reply(['id'=>$this->store->create($uid,$data)],201);
+ }
+ #[NoAdminRequired]
+ public function update(string $id,int $revision,array $patient):JSONResponse{
+  if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
+  if(!preg_match('/^[a-f0-9]{32}$/D',$id)||$revision<1||$revision>=2147483647)return $this->reply(['error'=>'Invalid revision or ID'],400);
+  try{$data=PatientData::validate($patient);}catch(InvalidArgumentException $e){return $this->reply(['error'=>$e->getMessage()],400);}
+  return $this->store->change($uid,$id,$revision,$data,false)?$this->reply(['ok'=>true]):$this->reply(['error'=>'Record unavailable or revision conflict'],409);
+ }
+ #[NoAdminRequired]
+ public function archive(string $id,int $revision):JSONResponse{
+  if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
+  if(!preg_match('/^[a-f0-9]{32}$/D',$id)||$revision<1||$revision>=2147483647)return $this->reply(['error'=>'Invalid revision or ID'],400);
+  return $this->store->change($uid,$id,$revision,null,true)?$this->reply(['ok'=>true]):$this->reply(['error'=>'Record unavailable or revision conflict'],409);
+ }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
+ public function restore(string $id,int $revision):JSONResponse{
+  if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
+  if(!preg_match('/^[a-f0-9]{32}$/D',$id)||$revision<1||$revision>=2147483647)return $this->reply(['error'=>'Invalid revision or ID'],400);
+  return $this->store->restore($uid,$id,$revision)?$this->reply(['ok'=>true]):$this->reply(['error'=>'Record unavailable or revision conflict'],409);
+ }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
+ public function auditHistory(string $id,int $offset=0):JSONResponse{
+  if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
+  if(!preg_match('/^[a-f0-9]{32}$/D',$id)||$offset<0||$offset>100000)return $this->reply(['error'=>'Invalid parameters'],400);
+  $data=$this->store->auditHistory($uid,$id,$offset);
+  return $data===null?$this->reply(['error'=>'Not found'],404):$this->reply($data);
+ }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
+ public function medicalIndex(string $id,int $offset=0):JSONResponse {
+  if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
+  if(!preg_match('/^[a-f0-9]{32}$/D',$id)||$offset<0||$offset>100000)return $this->reply(['error'=>'Invalid parameters'],400);
+  $rows=$this->store->entries($uid,$id,$offset);
+  return $rows===null?$this->reply(['error'=>'Not found'],404):$this->reply($rows);
+ }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
+ public function measurementHistory(string $id):JSONResponse {
+  if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
+  if(!preg_match('/^[a-f0-9]{32}$/D',$id))return $this->reply(['error'=>'Invalid ID'],400);
+  $data=$this->store->measurementHistory($uid,$id);
+  return $data===null?$this->reply(['error'=>'Not found'],404):$this->reply($data);
+ }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
+ public function medicalAppend(string $id,int $revision,array $entry):JSONResponse {
+  if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
+  if(!preg_match('/^[a-f0-9]{32}$/D',$id)||$revision<1||$revision>=2147483647)return $this->reply(['error'=>'Invalid revision or ID'],400);
+  try{$data=MedicalEntryData::validate($entry);$r=$this->store->appendEntry($uid,$id,$revision,$data);}catch(InvalidArgumentException $e){return $this->reply(['error'=>'Invalid entry'],400);}
+  return $r===null?$this->reply(['error'=>'Record unavailable or revision conflict'],409):$this->reply($r,201);
+ }
+}

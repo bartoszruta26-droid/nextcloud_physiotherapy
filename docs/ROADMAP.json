@@ -1,0 +1,533 @@
+{
+  "version": "0.5.0",
+  "tasks": [
+    {
+      "id": "P-01",
+      "module": "Physiotherapy",
+      "priority": "P0",
+      "title": "Zgodność NC27.1.11",
+      "acceptance": "Instalacja, migracje, sesje i CSRF.",
+      "status": "open"
+    },
+    {
+      "id": "P-02",
+      "module": "Physiotherapy",
+      "priority": "P0",
+      "title": "Izolacja autorów i odbiorców",
+      "acceptance": "Testy dwóch kont i odmowa dostępu do obcych ćwiczeń.",
+      "status": "open"
+    },
+    {
+      "id": "P-03",
+      "module": "Physiotherapy",
+      "priority": "P0",
+      "title": "Migawki konspektów",
+      "acceptance": "Zmiana ćwiczenia nie zmienia opublikowanej migawki.",
+      "status": "open"
+    },
+    {
+      "id": "P-04",
+      "module": "Physiotherapy",
+      "priority": "P0",
+      "title": "Publiczne linki konspektów",
+      "acceptance": "Losowy token, wygaśnięcie, odwołanie, brak danych pacjentów.",
+      "status": "open"
+    },
+    {
+      "id": "P-05",
+      "module": "Physiotherapy",
+      "priority": "P1",
+      "title": "Atlas anatomiczny SVG",
+      "acceptance": "Filtry mięśni, stawów, okolic i płaszczyzn ruchu.",
+      "status": "open"
+    },
+    {
+      "id": "P-06",
+      "module": "Physiotherapy",
+      "priority": "P1",
+      "title": "Multimedia Nextcloud Files",
+      "acceptance": "ACL każdego pliku przed wyświetleniem.",
+      "status": "open"
+    },
+    {
+      "id": "P-07",
+      "module": "Physiotherapy",
+      "priority": "P1",
+      "title": "Import i deduplikacja",
+      "acceptance": "JSON Free Exercise DB, CSV; pochodzenie i licencja per rekord.",
+      "status": "open"
+    },
+    {
+      "id": "P-08",
+      "module": "Physiotherapy",
+      "priority": "P1",
+      "title": "Odtwarzacz konspektu",
+      "acceptance": "Sekwencja, czas wysiłku, odpoczynek, pauza.",
+      "status": "open"
+    },
+    {
+      "id": "P-09",
+      "module": "Physiotherapy",
+      "priority": "P1",
+      "title": "TTS i dostępność",
+      "acceptance": "Instrukcje głosowe, klawiatura, TalkBack.",
+      "status": "open"
+    },
+    {
+      "id": "P-10",
+      "module": "Physiotherapy",
+      "priority": "P2",
+      "title": "Eksport i programy",
+      "acceptance": "PDF, JSON, wielodniowe programy i szablony.",
+      "status": "open"
+    },
+    {
+      "id": "PT-01",
+      "module": "Patients",
+      "priority": "P0",
+      "title": "Minimalny model demograficzny",
+      "acceptance": "Walidacja imienia, nazwiska, opcjonalnej daty urodzenia i kontaktów.",
+      "status": "open"
+    },
+    {
+      "id": "PT-02",
+      "module": "Patients",
+      "priority": "P0",
+      "title": "Kontrola dostępu",
+      "acceptance": "Grupa kliniczna, właściciel, testy 403 oraz izolacji kont.",
+      "status": "open"
+    },
+    {
+      "id": "PT-03",
+      "module": "Patients",
+      "priority": "P0",
+      "title": "Migracje i indeksy",
+      "acceptance": "SQLite/MariaDB/PostgreSQL oraz aktualizacja bez utraty rekordów.",
+      "status": "open"
+    },
+    {
+      "id": "PT-04",
+      "module": "Patients",
+      "priority": "P0",
+      "title": "Audyt odczytu i zapisu",
+      "acceptance": "Zdarzenia bez treści osobowych; kontrola dostępu do logów i retencja.",
+      "status": "open"
+    },
+    {
+      "id": "PT-05",
+      "module": "Patients",
+      "priority": "P0",
+      "title": "Konflikty rewizji",
+      "acceptance": "Dwie równoległe edycje: jedna zatwierdzona, druga 409.",
+      "status": "open"
+    },
+    {
+      "id": "PT-06",
+      "module": "Patients",
+      "priority": "P0",
+      "title": "Bezpieczeństwo wdrożenia",
+      "acceptance": "Analiza ryzyka, szyfrowanie kopii, odtwarzanie, upoważnienia i retencja.",
+      "status": "open"
+    },
+    {
+      "id": "PT-07",
+      "module": "Patients",
+      "priority": "P1",
+      "title": "Wyszukiwanie i stronicowanie",
+      "acceptance": "Wyszukiwanie serwerowe wyłącznie w dozwolonych rekordach.",
+      "status": "open"
+    },
+    {
+      "id": "PT-08",
+      "module": "Patients",
+      "priority": "P1",
+      "title": "Widok kartoteki",
+      "acceptance": "Szczegóły, edycja, archiwizacja i jawna procedura przywracania.",
+      "status": "open"
+    },
+    {
+      "id": "PT-09",
+      "module": "Patients",
+      "priority": "P1",
+      "title": "Wykrywanie duplikatów",
+      "acceptance": "Propozycje na podstawie minimalnych danych; scalanie po akceptacji.",
+      "status": "open"
+    },
+    {
+      "id": "PT-10",
+      "module": "Patients",
+      "priority": "P1",
+      "title": "Uprawnienia zespołowe",
+      "acceptance": "Jawny przydział opiekuna, role i cofnięcie dostępu, audyt.",
+      "status": "open"
+    },
+    {
+      "id": "PT-11",
+      "module": "Patients",
+      "priority": "P2",
+      "title": "Eksport kontrolowany",
+      "acceptance": "Eksport dla uprawnionego użytkownika, rejestr operacji, bez publicznych linków.",
+      "status": "open"
+    },
+    {
+      "id": "PT-12",
+      "module": "Patients",
+      "priority": "P2",
+      "title": "Powiązanie z DICOM",
+      "acceptance": "Jawna weryfikacja osoby i badania, bez automatycznego łączenia po nazwisku.",
+      "status": "open"
+    },
+    {
+      "id": "PT-13",
+      "module": "Patients",
+      "priority": "P2",
+      "title": "Powiązanie z konspektem",
+      "acceptance": "Wewnętrzne powiązanie z migawką; publiczna treść bez danych osobowych.",
+      "status": "open"
+    },
+    {
+      "id": "D-01",
+      "module": "DICOM Plus",
+      "priority": "P0",
+      "title": "Weryfikacja upstream",
+      "acceptance": "DICOM Viewer 1.2.5: kod, kompatybilność NC27, AGPL, strategia adaptera lub forka; zachowanie autorstwa.",
+      "status": "open"
+    },
+    {
+      "id": "D-02",
+      "module": "DICOM Plus",
+      "priority": "P0",
+      "title": "Referencja RadiAnt",
+      "acceptance": "Macierz oficjalnych funkcji Medixant i repo harsh1d; audyt MIT, port tylko do JS/C++.",
+      "status": "open"
+    },
+    {
+      "id": "D-03",
+      "module": "DICOM Plus",
+      "priority": "P0",
+      "title": "Dystrybucja parsera",
+      "acceptance": "Lokalny pin, lockfile, LICENSE, brak CDN i test offline.",
+      "status": "open"
+    },
+    {
+      "id": "D-04",
+      "module": "DICOM Plus",
+      "priority": "P0",
+      "title": "Odczyt Part 10",
+      "acceptance": "Testy syntetycznych plików, odmowa nieobsługiwanych formatów, limity pamięci.",
+      "status": "open"
+    },
+    {
+      "id": "D-05",
+      "module": "DICOM Plus",
+      "priority": "P0",
+      "title": "Integracja Files",
+      "acceptance": "Każdy dostęp do pliku po sprawdzeniu ACL; brak publicznego endpointu.",
+      "status": "open"
+    },
+    {
+      "id": "D-06",
+      "module": "DICOM Plus",
+      "priority": "P0",
+      "title": "Import folderu/DICOMDIR",
+      "acceptance": "Wieloplikowy wybór, bezpieczne sortowanie, limity rozmiaru.",
+      "status": "open"
+    },
+    {
+      "id": "D-07",
+      "module": "DICOM Plus",
+      "priority": "P0",
+      "title": "Indeks badań i serii",
+      "acceptance": "StudyInstanceUID/SeriesInstanceUID/SOPInstanceUID; spójna geometria.",
+      "status": "open"
+    },
+    {
+      "id": "D-08",
+      "module": "DICOM Plus",
+      "priority": "P0",
+      "title": "Silnik renderowania",
+      "acceptance": "Cornerstone3D lub zweryfikowany komponent, test referencyjny renderingu.",
+      "status": "open"
+    },
+    {
+      "id": "D-09",
+      "module": "DICOM Plus",
+      "priority": "P0",
+      "title": "Transfer syntax i kodeki",
+      "acceptance": "Implicit/Explicit LE, Big Endian według wsparcia, RLE, JPEG, JPEG-LS, JPEG2000; brak cichej degradacji.",
+      "status": "open"
+    },
+    {
+      "id": "D-10",
+      "module": "DICOM Plus",
+      "priority": "P0",
+      "title": "Multi-frame i kolor",
+      "acceptance": "RGB/YBR, palety, fotometria, VOI LUT, rescale, padding i orientacja.",
+      "status": "open"
+    },
+    {
+      "id": "D-11",
+      "module": "DICOM Plus",
+      "priority": "P1",
+      "title": "Zoom i panoramowanie",
+      "acceptance": "Przesuwanie, zoom kursora, dopasowanie i reset.",
+      "status": "open"
+    },
+    {
+      "id": "D-12",
+      "module": "DICOM Plus",
+      "priority": "P1",
+      "title": "Window/level",
+      "acceptance": "Presety CT, ręczna regulacja, MONOCHROME1/2, porównanie wartości referencyjnych.",
+      "status": "open"
+    },
+    {
+      "id": "D-13",
+      "module": "DICOM Plus",
+      "priority": "P1",
+      "title": "Obrót i odbicie",
+      "acceptance": "90/180/270 stopni, H/V; kontrola oznaczeń orientacji.",
+      "status": "open"
+    },
+    {
+      "id": "D-14",
+      "module": "DICOM Plus",
+      "priority": "P1",
+      "title": "Nawigacja po stosie",
+      "acceptance": "Kółko myszy, klawiatura, suwak, sortowanie po geometrii.",
+      "status": "open"
+    },
+    {
+      "id": "D-15",
+      "module": "DICOM Plus",
+      "priority": "P1",
+      "title": "CINE",
+      "acceptance": "Wieloklatkowe sekwencje, pauza, FPS, zgodność czasu klatki.",
+      "status": "open"
+    },
+    {
+      "id": "D-16",
+      "module": "DICOM Plus",
+      "priority": "P1",
+      "title": "Układy porównawcze",
+      "acceptance": "1×1, 1×2, 2×2; niezależne viewporty.",
+      "status": "open"
+    },
+    {
+      "id": "D-17",
+      "module": "DICOM Plus",
+      "priority": "P1",
+      "title": "Synchronizacja serii",
+      "acceptance": "Jawny wybór synchronizacji; linie referencyjne na podstawie geometrii.",
+      "status": "open"
+    },
+    {
+      "id": "D-18",
+      "module": "DICOM Plus",
+      "priority": "P1",
+      "title": "Metadane i nakładki",
+      "acceptance": "Tagi, filtrowanie, orientacja, maskowanie danych identyfikujących.",
+      "status": "open"
+    },
+    {
+      "id": "D-19",
+      "module": "DICOM Plus",
+      "priority": "P1",
+      "title": "Pomiar długości",
+      "acceptance": "Wyłącznie po poprawnej kalibracji PixelSpacing; test fantomu i jednostek.",
+      "status": "open"
+    },
+    {
+      "id": "D-20",
+      "module": "DICOM Plus",
+      "priority": "P1",
+      "title": "Kąty i Cobb",
+      "acceptance": "Walidacja geometrii, punkty kontrolne, edycja i usuwanie.",
+      "status": "open"
+    },
+    {
+      "id": "D-21",
+      "module": "DICOM Plus",
+      "priority": "P1",
+      "title": "ROI",
+      "acceptance": "Elipsa, prostokąt, wielokąt; pole i statystyki przy właściwej kalibracji.",
+      "status": "open"
+    },
+    {
+      "id": "D-22",
+      "module": "DICOM Plus",
+      "priority": "P1",
+      "title": "Adnotacje",
+      "acceptance": "Warstwa oddzielna od oryginału, autoryzacja, jawne zapisywanie i reset.",
+      "status": "open"
+    },
+    {
+      "id": "D-23",
+      "module": "DICOM Plus",
+      "priority": "P1",
+      "title": "Eksport 2D i wydruk",
+      "acceptance": "PNG/JPEG, wydruk, ostrzeżenie o danych w obrazie; oryginał bez zmian.",
+      "status": "open"
+    },
+    {
+      "id": "D-24",
+      "module": "DICOM Plus",
+      "priority": "P2",
+      "title": "MPR 2D/3D",
+      "acceptance": "Osiowa, czołowa, strzałkowa i ukośna; testy geometrii i interpolacji.",
+      "status": "open"
+    },
+    {
+      "id": "D-25",
+      "module": "DICOM Plus",
+      "priority": "P2",
+      "title": "MIP/MinIP/Avg",
+      "acceptance": "Grubość slab, porównanie z referencyjnym rendererem.",
+      "status": "open"
+    },
+    {
+      "id": "D-26",
+      "module": "DICOM Plus",
+      "priority": "P2",
+      "title": "Volume Rendering",
+      "acceptance": "GPU, presety, clipping, limity pamięci, testy obciążenia.",
+      "status": "open"
+    },
+    {
+      "id": "D-27",
+      "module": "DICOM Plus",
+      "priority": "P2",
+      "title": "Fuzja PET/CT i MR",
+      "acceptance": "Weryfikacja FrameOfReference i rejestracji, jawne przesunięcie.",
+      "status": "open"
+    },
+    {
+      "id": "D-28",
+      "module": "DICOM Plus",
+      "priority": "P2",
+      "title": "SUV i TIC",
+      "acceptance": "Dopiero po walidacji danych ilościowych, jednostek i protokołów; brak wyniku przy niepełnych danych.",
+      "status": "open"
+    },
+    {
+      "id": "D-29",
+      "module": "DICOM Plus",
+      "priority": "P2",
+      "title": "DICOMweb",
+      "acceptance": "QIDO-RS/WADO-RS, STOW-RS po analizie uprawnień, konfiguracja zaufanego hosta.",
+      "status": "open"
+    },
+    {
+      "id": "D-30",
+      "module": "DICOM Plus",
+      "priority": "P2",
+      "title": "PACS",
+      "acceptance": "Opcjonalny adapter do Orthanc/DCMTK, kontrola hostów, TLS i audyt.",
+      "status": "open"
+    },
+    {
+      "id": "D-31",
+      "module": "DICOM Plus",
+      "priority": "P2",
+      "title": "Anonimizacja",
+      "acceptance": "Profil DICOM PS3.15, prywatne tagi, UID, dane wypalone w pikselach; potwierdzona walidacja.",
+      "status": "open"
+    },
+    {
+      "id": "D-32",
+      "module": "DICOM Plus",
+      "priority": "P2",
+      "title": "Eksport serii",
+      "acceptance": "Kontrolowane archiwa i film, jawny wybór zakresu i metadanych.",
+      "status": "open"
+    },
+    {
+      "id": "D-33",
+      "module": "DICOM Plus",
+      "priority": "P0",
+      "title": "Walidacja bezpieczeństwa i kliniczna",
+      "acceptance": "Nieufne pliki, limity i izolacja kodeków; porównanie fantomów i niezależna walidacja przed użyciem klinicznym.",
+      "status": "open"
+    },
+    {
+      "id": "C-01",
+      "module": "Klienci i wydania",
+      "priority": "P0",
+      "title": "Wspólny JSON/SQLite",
+      "acceptance": "Biblioteka ćwiczeń: trwały JSON, SQLite RAM, zgodność schemaVersion.",
+      "status": "open"
+    },
+    {
+      "id": "C-02",
+      "module": "Klienci i wydania",
+      "priority": "P0",
+      "title": "Synchronizacja Nextcloud",
+      "acceptance": "Rewizje, ETag, idempotencja, konflikty i kolejka offline.",
+      "status": "open"
+    },
+    {
+      "id": "C-03",
+      "module": "Klienci i wydania",
+      "priority": "P1",
+      "title": "TUI C++",
+      "acceptance": "CRUD ćwiczeń i konspektów, nawigacja klawiaturą.",
+      "status": "open"
+    },
+    {
+      "id": "C-04",
+      "module": "Klienci i wydania",
+      "priority": "P1",
+      "title": "Linux GUI C++",
+      "acceptance": "GTK3 obecnie; ocenić Qt5 z biofeedback po audycie licencji.",
+      "status": "open"
+    },
+    {
+      "id": "C-05",
+      "module": "Klienci i wydania",
+      "priority": "P1",
+      "title": "Android administrator",
+      "acceptance": "Kotlin, Login Flow v2, Keystore, katalog i konspekty.",
+      "status": "open"
+    },
+    {
+      "id": "C-06",
+      "module": "Klienci i wydania",
+      "priority": "P1",
+      "title": "Android odbiorca",
+      "acceptance": "Tylko udostępnione konspekty, odtwarzacz i lokalny minutnik.",
+      "status": "open"
+    },
+    {
+      "id": "C-07",
+      "module": "Klienci i wydania",
+      "priority": "P0",
+      "title": "Oddzielne pakiety",
+      "acceptance": "Trzy archiwa, poprawne identyfikatory, brak lokalnego WebUI.",
+      "status": "open"
+    },
+    {
+      "id": "C-08",
+      "module": "Klienci i wydania",
+      "priority": "P0",
+      "title": "Macierz zgodności",
+      "acceptance": "NC27.1.11 i nowsze; PHP, bazy, ARM64/x86_64; bez Pythona.",
+      "status": "open"
+    },
+    {
+      "id": "C-09",
+      "module": "Klienci i wydania",
+      "priority": "P0",
+      "title": "Weryfikacja źródeł",
+      "acceptance": "Manifest wersji, licencji, plików i zmian.",
+      "status": "open"
+    },
+    {
+      "id": "C-10",
+      "module": "Klienci i wydania",
+      "priority": "P0",
+      "title": "Bramka wydania",
+      "acceptance": "Testy integracyjne, audyt prywatności, instrukcje aktualizacji i rollback.",
+      "status": "open"
+    }
+  ]
+}

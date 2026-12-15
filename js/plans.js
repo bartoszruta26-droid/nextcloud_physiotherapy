@@ -1,0 +1,100 @@
+/* SPDX-License-Identifier: MIT */
+(() => {
+ 'use strict';
+ const root=document.getElementById('physio-app');if(!root)return;
+ const api=root.dataset.plansApi, exercises=root.dataset.api;
+ const form=document.getElementById('physio-plan-form'), items=document.getElementById('physio-plan-items'), chooser=document.getElementById('physio-plan-exercise'), output=document.getElementById('physio-plan-list'), status=document.getElementById('physio-plan-status');
+ let catalogue=[],draft=[],revision=0,loadTicket=0;
+ const searchLabel=document.createElement('label');searchLabel.textContent='Szukaj w konspektach ';
+ const planSearch=document.createElement('input');planSearch.type='search';planSearch.maxLength=160;planSearch.setAttribute('aria-controls',output.id);searchLabel.append(planSearch);
+ const planCount=document.createElement('p');planCount.setAttribute('role','status');
+ output.before(searchLabel,planCount);
+ function filterPlans(){const term=planSearch.value.normalize('NFKC').trim().toLocaleLowerCase('pl');let shown=0;for(const card of output.children){card.hidden=!(card.dataset.planSearch??'').includes(term);if(!card.hidden)shown++;}planCount.textContent='Konspekty: '+shown+' / '+output.children.length;}
+ planSearch.addEventListener('input',filterPlans);
+ const fields={sets:['Serie',100],repetitions:['Powtórzenia',1000],durationSeconds:['Czas (s)',86400],restSeconds:['Przerwa (s)',3600]};
+ function el(p,t,v=''){const e=document.createElement(t);e.textContent=v;p.append(e);return e;}
+ function button(p,v,action){const b=el(p,'button',v);b.type='button';b.addEventListener('click',async()=>{b.disabled=true;try{await action();}catch(e){status.textContent=e.message;}finally{b.disabled=false;}});return b;}
+ async function req(url,method='GET',data){const h={Accept:'application/json',requesttoken:OC.requestToken};if(data!==undefined)h['Content-Type']='application/json';const r=await fetch(url,{method,headers:h,credentials:'same-origin',body:data===undefined?undefined:JSON.stringify(data)});if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}
+ function editInput(p,label,value,cb,type='text',max=100){const l=el(p,'label',label+' '),i=el(l,'input');i.type=type;i.value=value;if(type==='number'){i.min=0;i.max=max;i.step=1;i.required=true;}else i.maxLength=max;i.addEventListener('input',()=>cb(type==='number'?Number(i.value):i.value));return i;}
+ function moveDraft(index,direction){
+  const next=index+direction;
+  if(next<0||next>=draft.length)return;
+  [draft[next],draft[index]]=[draft[index],draft[next]];
+  renderDraft(next,direction);
+ }
+ function renderDraft(focusIndex=-1,direction=0){
+  items.replaceChildren();
+  draft.forEach((v,i)=>{
+   const a=el(items,'article');a.className='physio-item';el(a,'h3',v.title);
+   const section=editInput(a,'Sekcja',v.section,x=>v.section=x);
+   editInput(a,'Uwagi',v.notes,x=>v.notes=x,'text',2000);
+   for(const [k,[label,max]] of Object.entries(fields))editInput(a,label,v[k],x=>v[k]=x,'number',max);
+   const up=button(a,'↑',()=>moveDraft(i,-1)),down=button(a,'↓',()=>moveDraft(i,1));
+   up.setAttribute('aria-label','Przenieś wyżej: '+v.title);
+   down.setAttribute('aria-label','Przenieś niżej: '+v.title);
+   up.disabled=i===0;down.disabled=i===draft.length-1;
+   button(a,'Usuń z konspektu',()=>{
+    draft.splice(i,1);
+    renderDraft(Math.min(i,draft.length-1));
+    if(!draft.length)form.elements.title.focus();
+   });
+   if(i===focusIndex){
+    if(direction===0){section.focus();return;}
+    const preferred=direction<0?up:down;
+    (preferred.disabled?(direction<0?down:up):preferred).focus();
+   }
+  });
+ }
+ async function refreshCatalogue(){
+  const received=await req(exercises);
+  if(!Array.isArray(received)||Array.from(received).some(x=>!x||typeof x!=='object'||Array.isArray(x)||typeof x.id!=='string'||typeof x.title!=='string'||typeof x.editable!=='boolean'))throw Error('Nieprawidłowa odpowiedź katalogu ćwiczeń');
+  catalogue=received.filter(x=>x.editable);
+  const selected=chooser.value;
+  chooser.replaceChildren();
+  for(const x of catalogue){const o=el(chooser,'option',x.title);o.value=x.id;}
+  if(catalogue.some(x=>x.id===selected))chooser.value=selected;
+ }
+ function reset(){form.reset();form.elements.id.value='';draft=[];revision=0;renderDraft();}
+ button(document.getElementById('physio-plan-actions'),'Odśwież katalog',refreshCatalogue);
+ button(document.getElementById('physio-plan-actions'),'Dodaj ćwiczenie',()=>{const x=catalogue.find(x=>x.id===chooser.value);if(!x)return;if(draft.length>=100)throw new Error('Limit 100 ćwiczeń');draft.push({exerciseId:x.id,title:x.title,section:'Część główna',notes:'',...Object.fromEntries(Object.keys(fields).map(k=>[k,x[k]??0]))});renderDraft();});
+ function downloadText(plan){
+  if(!confirm('Zapisać lokalny plik tekstowy? Sprawdź, czy konspekt nie zawiera danych identyfikujących pacjenta.'))return;
+  const content=PhysioPlanText.format(plan),blob=new Blob([content],{type:'text/plain;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  try{const a=document.createElement('a');a.href=url;a.download='konspekt.txt';a.click();}finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}
+  status.textContent='Przygotowano lokalny plik tekstowy';
+ }
+ function download(plan){const {id,updatedAt,revision,...data}=plan;const blob=new Blob([JSON.stringify({format:'nextcloud-physiotherapy-plan',version:1,plan:data},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);try{const a=document.createElement('a');a.href=url;a.download='konspekt.json';a.click();}finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}}
+ async function load(){const ticket=++loadTicket;const plans=await req(api);if(ticket!==loadTicket)return;output.replaceChildren();for(const p of plans){const a=el(output,'article');a.className='physio-item';a.dataset.planSearch=[p.title,p.description,...p.items.map(v=>v.title)].map(v=>String(v??'')).join(' ').normalize('NFKC').toLocaleLowerCase('pl');el(a,'h3',p.title);el(a,'p',p.description);for(const v of p.items){el(a,'h4',v.section+' – '+v.title);el(a,'p',v.instructions);if(v.precautions)el(a,'p','Ostrożność: '+v.precautions);el(a,'p',v.sets+' serii / '+v.repetitions+' powt. / '+v.durationSeconds+' s / przerwa '+v.restSeconds+' s');if(v.notes)el(a,'p',v.notes);}
+ const controls=el(a,'div');controls.className='physio-plan-controls';button(controls,'Edytuj',()=>{form.elements.id.value=p.id;form.elements.title.value=p.title;form.elements.description.value=p.description;revision=p.revision;draft=p.items.map((x,sourceIndex)=>({...x,sourceIndex}));renderDraft();form.elements.title.focus();});button(controls,'Utwórz kopię',async()=>{await req(api+'/'+encodeURIComponent(p.id)+'/duplicate','POST',{});await load();status.textContent='Utworzono kopię konspektu';});button(controls,'Udostępnij kontu',()=>window.PhysioPlanGrants.open(p));button(controls,'Odtwórz',()=>window.PhysioPlayerUI.open(p));button(controls,'JSON',()=>download(p));button(controls,'TXT',()=>downloadText(p));button(controls,'Drukuj / PDF',()=>{a.classList.add('physio-print-target');document.body.classList.add('physio-printing');try{window.print();}finally{a.classList.remove('physio-print-target');document.body.classList.remove('physio-printing');}});button(controls,'Usuń',async()=>{if(confirm('Usunąć konspekt?')){await req(api+'/'+encodeURIComponent(p.id),'DELETE');await load();}});
+ }filterPlans();}
+ form.addEventListener('submit',async e=>{e.preventDefault();const b=form.querySelector('button[type=submit]');b.disabled=true;try{const id=form.elements.id.value;await req(api+(id?'/'+encodeURIComponent(id):''),id?'PUT':'POST',{revision,plan:{title:form.elements.title.value,description:form.elements.description.value,items:draft}});reset();try{await load();status.textContent='Zapisano konspekt';}catch(e){status.textContent='Zapisano konspekt, ale nie udało się odświeżyć listy. Odśwież widok przed kolejną edycją.';}}catch(e){status.textContent=e.message;}finally{b.disabled=false;}});
+ const file=document.getElementById('physio-plan-import-file'),preview=document.getElementById('physio-plan-import-preview'),save=document.getElementById('physio-plan-import-save');
+ let imported=null,importTicket=0,importBusy=false;
+ file.addEventListener('change',async()=>{
+  const ticket=++importTicket;imported=null;save.disabled=true;preview.replaceChildren();
+  try{
+   const selected=file.files[0];if(!selected)return;
+   if(selected.size>1000000)throw Error('Limit pliku: 1 MB');
+   const doc=JSON.parse(await selected.text());if(ticket!==importTicket)return;
+   const p=doc?.plan;
+   if(doc?.format!=='nextcloud-physiotherapy-plan'||doc.version!==1||typeof p?.title!=='string'||!Array.isArray(p.items)||p.items.length<1||p.items.length>100)throw Error('Nieobsługiwany format konspektu');
+   el(preview,'h3',p.title.slice(0,160));el(preview,'p',typeof p.description==='string'?p.description.slice(0,6000):'');
+   for(const item of p.items){
+    if(!item||typeof item.title!=='string')throw Error('Nieprawidłowa pozycja');
+    el(preview,'h4',item.title.slice(0,160));
+    for(const k of ['instructions','precautions','equipment','notes'])if(typeof item[k]==='string'&&item[k])el(preview,'p',item[k].slice(0,16000));
+    el(preview,'p', ['sets','repetitions','durationSeconds','restSeconds'].map(k=>Number.isSafeInteger(item[k])?String(item[k]):'—').join(' / '));
+   }
+   imported=doc;save.disabled=importBusy;
+  }catch(e){if(ticket===importTicket){preview.replaceChildren();el(preview,'p',e.message);}}
+ });
+ save.addEventListener('click',async()=>{
+  if(!imported||importBusy||!confirm('Utworzyć nowy prywatny konspekt z tych danych? Zweryfikuj instrukcje i upewnij się, że nie zawierają danych pacjenta.'))return;
+  importBusy=true;save.disabled=true;file.disabled=true;
+  try{await req(api+'/import-snapshot','POST',{document:imported});imported=null;file.value='';preview.replaceChildren();try{await load();status.textContent='Zaimportowano nowy prywatny konspekt';}catch(e){status.textContent='Zaimportowano nowy prywatny konspekt, ale nie udało się odświeżyć listy. Odśwież widok zamiast ponawiać import.';}}
+  catch(e){status.textContent=e.message;}finally{importBusy=false;file.disabled=false;save.disabled=!imported;}
+ });
+ button(form,'Nowy konspekt',reset);
+ Promise.all([refreshCatalogue(),load()]).catch(e=>status.textContent=e.message);
+})();

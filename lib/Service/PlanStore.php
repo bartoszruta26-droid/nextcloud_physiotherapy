@@ -1,0 +1,37 @@
+<?php
+declare(strict_types=1);
+namespace OCA\NextcloudPhysiotherapy\Service;
+use OCP\IDBConnection;
+final class PlanStore {
+ public function __construct(private IDBConnection $db) {}
+ public function list(string $uid): array {
+  $q=$this->db->getQueryBuilder();
+  $q->select('id','payload','updated_at','revision')->from('physio_plans')->where($q->expr()->eq('owner',$q->createNamedParameter($uid)))->orderBy('updated_at','DESC')->addOrderBy('id','ASC');
+  $r=$q->executeQuery(); $rows=[];
+  try {while ($row=$r->fetch(\PDO::FETCH_ASSOC)) $rows[]=array_merge(json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR),['id'=>$row['id'],'updatedAt'=>(int)$row['updated_at'],'revision'=>(int)$row['revision']]);}
+  finally {$r->closeCursor();}
+  return $rows;
+ }
+ public function create(string $uid,array $data): string {
+  $id=bin2hex(random_bytes(16)); $q=$this->db->getQueryBuilder();
+  $q->insert('physio_plans')->values(['id'=>$q->createNamedParameter($id),'owner'=>$q->createNamedParameter($uid),'payload'=>$q->createNamedParameter(json_encode($data,JSON_THROW_ON_ERROR)),'updated_at'=>$q->createNamedParameter(time()),'revision'=>$q->createNamedParameter(1)])->executeStatement();
+  return $id;
+ }
+ public function owns(string $uid,string $id): bool {
+  $q=$this->db->getQueryBuilder();$q->select('id')->from('physio_plans')->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)));
+  $r=$q->executeQuery();try{return $r->fetch(\PDO::FETCH_ASSOC)!==false;}finally{$r->closeCursor();}
+ }
+ public function find(string $uid,string $id): ?array {
+  $q=$this->db->getQueryBuilder();
+  $q->select('payload','revision')->from('physio_plans')->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)));
+  $r=$q->executeQuery();try{$row=$r->fetch(\PDO::FETCH_ASSOC);return $row===false?null:['data'=>json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR),'revision'=>(int)$row['revision']];}finally{$r->closeCursor();}
+ }
+ public function update(string $uid,string $id,array $data,int $revision): bool {
+  $q=$this->db->getQueryBuilder();
+  return $q->update('physio_plans')->set('payload',$q->createNamedParameter(json_encode($data,JSON_THROW_ON_ERROR)))->set('updated_at',$q->createNamedParameter(time()))->set('revision',$q->createNamedParameter($revision+1))->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)))->andWhere($q->expr()->eq('revision',$q->createNamedParameter($revision)))->executeStatement()===1;
+ }
+ public function delete(string $uid,string $id): bool {
+  $q=$this->db->getQueryBuilder();
+  $this->db->beginTransaction();try{$ok=$q->delete('physio_plans')->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)))->executeStatement()>0;if($ok){$q=$this->db->getQueryBuilder();$q->delete('physio_plan_grants')->where($q->expr()->eq('plan_id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)))->executeStatement();}$this->db->commit();return $ok;}catch(\Throwable $e){$this->db->rollBack();throw $e;}
+ }
+}
