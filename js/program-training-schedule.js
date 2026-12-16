@@ -29,6 +29,14 @@
     if(start>end)throw new RangeError('Invalid range');
     return Array.from(entries.values()).filter(x=>x.date>=start&&x.date<=end).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start)||a.id.localeCompare(b.id));
    },
+   filter:({patientId,therapistId,start,end}={})=>{
+    if(patientId!==undefined&&(typeof patientId!=='string'||!patientId.trim()))throw new RangeError('Invalid patient');
+    if(therapistId!==undefined&&(typeof therapistId!=='string'||!therapistId.trim()))throw new RangeError('Invalid therapist');
+    if(start!==undefined)dates.addDays(start,0);
+    if(end!==undefined)dates.addDays(end,0);
+    if(start!==undefined&&end!==undefined&&start>end)throw new RangeError('Invalid range');
+    return Array.from(entries.values()).filter(x=>(patientId===undefined||x.patientId===patientId)&&(therapistId===undefined||x.therapistId===therapistId)&&(start===undefined||x.date>=start)&&(end===undefined||x.date<=end)).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start)||a.id.localeCompare(b.id));
+   },
    conflicts:()=>{
     const days=new Map(),result=[];
     for(const item of entries.values()){
