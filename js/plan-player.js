@@ -5,7 +5,7 @@
  const get=id=>document.getElementById('physio-player-'+id),status=get('status'),title=get('title'),detail=get('detail'),clock=get('clock'),voice=get('voice');
  let player=null,timer=null,lastStatus='',lastStep=null,opener=null;
  const voiceStatus=get('voice-status'),progress=get('progress'),remaining=get('remaining');
- const cancelVoice=()=>{try{window.speechSynthesis?.cancel();}catch(e){/* Timer controls remain independent of speech. */}};
+ const cancelVoice=()=>{try{window.speechSynthesis?.cancel();return true;}catch(e){return false;/* Timer controls remain independent of speech. */}};
  function localVoice(){
   if(!window.speechSynthesis||typeof window.SpeechSynthesisUtterance!=='function')return null;
   return window.speechSynthesis.getVoices().find(v=>v.localService===true&&typeof v.lang==='string'&&/^pl(?:-|$)/i.test(v.lang))??null;
@@ -21,7 +21,7 @@
   // Do not speak free-text notes or use an external TTS service.
   try{
    const selected=localVoice();if(!selected){updateVoiceStatus();return;}
-   cancelVoice();const utterance=new window.SpeechSynthesisUtterance(step.title);utterance.voice=selected;utterance.lang=selected.lang;
+   if(!cancelVoice()){voiceStatus.textContent='Nie można zatrzymać poprzedniego głosu.';return;}const utterance=new window.SpeechSynthesisUtterance(step.title);utterance.voice=selected;utterance.lang=selected.lang;
    window.speechSynthesis.speak(utterance);voiceStatus.textContent='';
   }catch(e){voiceStatus.textContent='Nie można odtworzyć lokalnego głosu.';}
  }
@@ -64,11 +64,12 @@
   if(wasFocused&&get('next').disabled)title.focus();
  });
  get('previous').addEventListener('click',()=>{
+  if(!player||player.index===0)return;
   const wasFocused=document.activeElement===get('previous');
   stop();cancelVoice();player?.previous();render();
   if(wasFocused&&get('previous').disabled)title.focus();
  });
- get('restart').addEventListener('click',()=>{stop();cancelVoice();player?.restart();render();});
+ get('restart').addEventListener('click',()=>{if(!player?.current())return;stop();cancelVoice();player?.restart();render();});
  get('reset').addEventListener('click',()=>{stop();cancelVoice();player?.reset();render();});
  get('close').addEventListener('click',()=>{
   stop();cancelVoice();player=null;root.hidden=true;
