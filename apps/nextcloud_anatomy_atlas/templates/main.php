@@ -26,7 +26,7 @@
  <figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1536" width="240" height="360" aria-label="<?php p($l->t('Muscle illustrations')); ?>">
  <?php foreach ($_['musclePaths'] as $shape): $id=$shape['catalogueId']; $label=$labels[$id??'']??null; $selected=$label!==null && $_['query']===$label; ?>
  <?php if ($label!==null): ?><a href="<?php p('?'.http_build_query(['q'=>$label,'sex'=>$_['muscleSelection']['sex'],'view'=>$_['muscleSelection']['view']])); ?>" aria-label="<?php p($l->t($label)); ?>" <?php if ($selected): ?>aria-current="true"<?php endif; ?>><?php endif; ?>
- <path d="<?php p($shape['d']); ?>" fill="<?php p($selected?'#e8b44d':$shape['fill']); ?>" stroke="#555" stroke-width="<?php p($selected?'5':'1'); ?>"/>
+ <path d="<?php p($shape['d']); ?>" fill="<?php p($selected?'#e8b44d':$shape['fill']); ?>" stroke="<?php p($selected?'#222':'#555'); ?>" stroke-width="<?php p($selected?'5':'1'); ?>"/>
  <?php if ($label!==null): ?></a><?php endif; ?>
  <?php endforeach; ?></svg></figure>
  <?php endif; ?>
