@@ -151,7 +151,9 @@
     "Male back": "Mężczyzna – tył",
     "Female front": "Kobieta – przód",
     "Female back": "Kobieta – tył",
-    "Illustrations derived from MuscleMap (MIT).": "Ilustracje pochodzą z MuscleMap (MIT)."
+    "Illustrations derived from MuscleMap (MIT).": "Ilustracje pochodzą z MuscleMap (MIT).",
+    "3D anatomy demonstration": "Demonstracyjny atlas anatomii 3D",
+    "Synthetic demonstration model, not clinically validated.": "Syntetyczny model demonstracyjny, bez walidacji klinicznej."
   },
   "pluralForm": "nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);"
 }
