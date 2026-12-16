@@ -72,6 +72,20 @@ jobs:
         with:
           name: nc-install-packages-${{ github.sha }}
           path: ${{ runner.temp }}/nc-install-packages
+      - name: Authenticate to Docker Hub when credentials are configured
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$DOCKERHUB_USERNAME" && -z "$DOCKERHUB_TOKEN" ]]; then
+            echo "::notice::Docker Hub credentials unavailable; using anonymous pulls."
+          elif [[ -z "$DOCKERHUB_USERNAME" || -z "$DOCKERHUB_TOKEN" ]]; then
+            echo "::error::Configure both DOCKERHUB_USERNAME and DOCKERHUB_TOKEN."
+            exit 1
+          else
+            printf '%s' "$DOCKERHUB_TOKEN" | docker login docker.io --username "$DOCKERHUB_USERNAME" --password-stdin
+          fi
       - name: Obtain official exact-version image for this disposable runner
         run: |
           set -euo pipefail
