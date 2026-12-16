@@ -25,3 +25,16 @@ foreach([str_repeat('a',31),str_repeat('a',33),str_repeat('A',32),str_repeat('a'
  if(S::validId($id))throw new RuntimeException('Invalid grant ID accepted');
 }
 echo "Grant recipient and identifier boundaries OK\n";
+
+require __DIR__.'/../lib/Service/PublicPlanData.php';
+$public=\OCA\NextcloudPhysiotherapy\Service\PublicPlanData::class;
+$a=$public::newToken();$b=$public::newToken();
+if(!$public::validToken($a)||!$public::validToken($b)||$a===$b)throw new RuntimeException('Invalid public token generation');
+if($public::digest($a)!==hash('sha256',$a)||$public::digest($a)===$public::digest($b))throw new RuntimeException('Invalid token digest');
+foreach(['',str_repeat('a',63),str_repeat('a',65),str_repeat('A',64),str_repeat('a',64)."\n"] as $invalid){
+ if($public::validToken($invalid))throw new RuntimeException('Invalid public token accepted');
+ try{$public::digest($invalid);}catch(InvalidArgumentException $e){continue;}throw new RuntimeException('Invalid token digested');
+}
+if(!$public::active(101,100,false)||$public::active(100,100,false)||$public::active(99,100,false)||$public::active(101,100,true)||$public::active(101,-1,false))throw new RuntimeException('Invalid public expiry state');
+if($public::expires(1,100)!==86500)throw new RuntimeException('Invalid public expiry');
+echo "Public plan metadata tests OK\n";
