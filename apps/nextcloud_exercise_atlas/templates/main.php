@@ -1,6 +1,6 @@
 <?php declare(strict_types=1); ?>
 <div id="app-content">
-<details><summary><?php p($l->t('Available companion apps')); ?></summary><ul><?php foreach ($_ ['optionalApps'] as $app => $enabled): if (!$enabled) continue; ?><li><?php p($app); ?></li><?php endforeach; ?></ul></details>
+<details><summary><?php p($l->t('Available companion apps')); ?></summary><ul><?php foreach ($_['optionalApps'] as $app => $url): ?><li><a href="<?php p($url); ?>"><?php p($app); ?></a></li><?php endforeach; ?></ul></details>
 <h2><?php p($l->t('Exercise Atlas')); ?></h2>
 <?php if (!$_['exercises']): ?><p><?php p($l->t('No exercises available.')); ?></p><?php endif; ?>
 <?php foreach ($_['exercises'] as $exercise): ?>
