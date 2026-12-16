@@ -28,6 +28,17 @@
   draft.splice(index+1,0,{...draft[index]});
   renderDraft(index+1);
  }
+ function copySection(index){
+  if(!Number.isInteger(index)||index<0||index>=draft.length)return;
+  const section=draft[index].section;
+  let first=index,last=index;
+  while(first>0&&draft[first-1].section===section)first--;
+  while(last+1<draft.length&&draft[last+1].section===section)last++;
+  const copies=draft.slice(first,last+1).map(v=>({...v}));
+  if(draft.length+copies.length>100)throw Error('Limit 100 ćwiczeń');
+  draft.splice(last+1,0,...copies);
+  renderDraft(last+1);
+ }
  function renderDraft(focusIndex=-1,direction=0){
   items.replaceChildren();
   draft.forEach((v,i)=>{
@@ -42,6 +53,11 @@
    const copy=button(a,'Kopiuj ćwiczenie',()=>copyDraft(i));
    copy.setAttribute('aria-label','Kopiuj ćwiczenie: '+v.title);
    copy.disabled=draft.length>=100;
+   if(i===0||draft[i-1].section!==v.section){
+    const groupCopy=button(a,'Kopiuj sekcję',()=>copySection(i));
+    groupCopy.setAttribute('aria-label','Kopiuj sekcję: '+v.section);
+    groupCopy.disabled=draft.length>=100;
+   }
    button(a,'Usuń z konspektu',()=>{
     draft.splice(i,1);
     renderDraft(Math.min(i,draft.length-1));
