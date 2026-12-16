@@ -85,6 +85,8 @@
  function draftSignature(){return JSON.stringify([form.elements.id.value,form.elements.title.value,form.elements.description.value,draft]);}
  let baseline=draftSignature();
  function mayDiscard(){return draftSignature()===baseline||confirm('Porzucić niezapisane zmiany konspektu?');}
+ function warnBeforeUnload(e){if(draftSignature()===baseline)return;e.preventDefault();e.returnValue='';}
+ window.addEventListener('beforeunload',warnBeforeUnload);
  function reset(){form.reset();form.elements.id.value='';draft=[];revision=0;renderDraft();baseline=draftSignature();}
  button(document.getElementById('physio-plan-actions'),'Odśwież katalog',refreshCatalogue);
  button(document.getElementById('physio-plan-actions'),'Dodaj ćwiczenie',()=>{const x=catalogue.find(x=>x.id===chooser.value);if(!x)return;if(draft.length>=100)throw new Error('Limit 100 ćwiczeń');draft.push({exerciseId:x.id,title:x.title,section:'Część główna',notes:'',...Object.fromEntries(Object.keys(fields).map(k=>[k,x[k]??0]))});renderDraft();});
