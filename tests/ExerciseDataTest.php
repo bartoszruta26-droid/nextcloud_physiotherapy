@@ -203,3 +203,10 @@ check($diagramClass::catalogueId('BICEPS_UNKNOWN')===null);
 
 // Accessible diagram controls use only explicit catalogue mappings.
 check($diagramClass::filterOptions()===['biceps-brachii'=>'Biceps brachii','trapezius'=>'Trapezius','triceps-brachii'=>'Triceps brachii']);
+
+// Every exposed diagram filter must resolve to an individual anatomical muscle.
+require_once __DIR__.'/../apps/nextcloud_anatomy_atlas/lib/Service/AnatomyCatalogue.php';
+foreach ($diagramClass::filterOptions() as $id=>$label) {
+ $record=\OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::find($id);
+ check($record!==null && $record['group']==='Muscular system' && $record['name']===$label);
+}
