@@ -151,3 +151,15 @@ test('player rendering keeps countdown and progress on one clock snapshot',()=>{
  });
 
 require('node:test')('cached progress uses immutable step snapshots',()=>{const input=[{seconds:5},{seconds:0}];const p=new Player(input,()=>0);input[0].seconds=99;assert.equal(Reflect.set(p.steps[0],'seconds',99),false);assert.equal(Reflect.set(p,'steps',[]),false);assert.equal(p.progress().remainingTimedMs,5000);assert.equal(p.progress().manualRemaining,1);});
+
+
+{
+const regression=require('node:test');
+regression('maximum legal plan produces 19999 steps',()=>assert.equal(queue({items:Array.from({length:100},()=>({title:'Synthetic',sets:100,restSeconds:1}))}).length,19999));
+regression('oversized direct player queue rejected',()=>assert.throws(()=>new Player(Array.from({length:20000},()=>({seconds:1})),()=>0)));
+regression('timed progress cache cannot be replaced',()=>{const p=new Player([{seconds:1}],()=>0);assert.equal(Reflect.set(p,'timedSuffix',[999]),false);assert.equal(p.progress().remainingTimedMs,1000);});
+regression('manual progress cache cannot be replaced',()=>{const p=new Player([{seconds:0}],()=>0);assert.equal(Reflect.set(p,'manualSuffix',[999]),false);assert.equal(p.progress().manualRemaining,1);});
+regression('timed cache entries immutable',()=>{const p=new Player([{seconds:1},{seconds:2}],()=>0);assert.equal(Reflect.set(p.timedSuffix,1,999),false);assert.equal(p.progress().remainingTimedMs,3000);});
+regression('manual cache entries immutable',()=>{const p=new Player([{seconds:1},{seconds:0}],()=>0);assert.equal(Reflect.set(p.manualSuffix,1,999),false);assert.equal(p.progress().manualRemaining,1);});
+regression('reset preserves progress caches',()=>{const p=new Player([{seconds:1},{seconds:0}],()=>0);p.next();p.next();p.reset();assert.deepEqual(p.progress(),{completed:0,total:2,remainingTimedMs:1000,manualRemaining:1});});
+}
