@@ -58,6 +58,7 @@
   const save=document.getElementById('physio-public-review-save'),print=document.getElementById('physio-public-review-print'),close=document.getElementById('physio-public-review-close');
   if(!panel||!status||!body||!confirm||!save||!close||!root.PhysioPlanText)return;
   const file=document.getElementById('physio-public-review-file'),fileLink=document.getElementById('physio-public-review-file-link');
+  const fileStatus=document.getElementById('physio-public-review-file-status')||status;
   let ready=false,opener=null,canSave=false,fileBusy=false,fileSaved=false,fileTicket=0;
   async function fetchPreview(planId,revision){
    const response=await fetch(app.dataset.publicPreviewApi,{
@@ -73,12 +74,13 @@
    ready=state==='ready';confirm.disabled=!ready;save.disabled=true;if(print)print.disabled=true;
    fileTicket++;fileBusy=false;fileSaved=false;canSave=available&&!!app.dataset.publicFileApi;if(file)file.disabled=true;
    if(fileLink){fileLink.hidden=true;fileLink.removeAttribute?.('href');}
+   if(fileStatus!==status)fileStatus.textContent='';
    status.textContent={closed:'',loading:'Pobieranie zapisanej wersji…',ready:'Sprawdź każdą instrukcję i usuń dane identyfikujące pacjenta przed eksportem.',error:'Nie udało się przygotować podglądu. Odśwież konspekt i spróbuj ponownie.'}[state];
   });
   confirm.addEventListener('change',()=>{save.disabled=!ready||!confirm.checked;if(print)print.disabled=save.disabled||!root.PhysioPublicPrint;if(file)file.disabled=save.disabled||!canSave||fileBusy||fileSaved;});
   if(file)file.addEventListener('click',async()=>{
    if(fileBusy||fileSaved||!canSave||!confirm.checked)return;
-   const current=fileTicket;fileBusy=true;file.disabled=true;
+   const current=fileTicket;fileBusy=true;file.disabled=true;fileStatus.textContent='Zapisywanie kopii w Plikach Nextcloud…';
    try{
     const request=review.exportFile(confirm.checked);
     const response=await fetch(app.dataset.publicFileApi,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json','Content-Type':'application/json',requesttoken:OC.requestToken},body:JSON.stringify(request)});
@@ -86,10 +88,10 @@
     const result=await response.json();
     if(current!==fileTicket)return;
     if(result.shared!==false||result.revision!==request.revision||typeof result.name!=='string')throw Error('Nieznany wynik zapisu');
-    fileSaved=true;status.textContent='Zapisano plik w Plikach Nextcloud: '+result.name+'. Udostępnij go osobno w aplikacji Pliki.';
+    fileSaved=true;fileStatus.textContent='Zapisano plik w Plikach Nextcloud: '+result.name+'. Udostępnij go osobno w aplikacji Pliki.';
     const url=nativeFileUrl(result.fileUrl,root.location?.href);
     if(fileLink&&url){fileLink.href=url;fileLink.hidden=false;}
-   }catch(e){if(current===fileTicket){fileSaved=true;status.textContent='Nie potwierdzono zapisu. Sprawdź Pliki Nextcloud przed ponowieniem.';}}
+   }catch(e){if(current===fileTicket){fileSaved=true;fileStatus.textContent='Nie potwierdzono zapisu. Sprawdź Pliki Nextcloud przed ponowieniem.';}}
    finally{if(current===fileTicket){fileBusy=false;file.disabled=!canSave||!confirm.checked||fileSaved;}}
   });
   if(print)print.addEventListener('click',()=>{
@@ -117,3 +119,4 @@
  else if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
  else init();
 })(globalThis);
+

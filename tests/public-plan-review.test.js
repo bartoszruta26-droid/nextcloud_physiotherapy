@@ -98,7 +98,7 @@ test('browser submits one explicit native Files save and no patient text or path
  const saving=button.click();await button.click();assert.equal(writes.length,1);
  assert.deepEqual(writes[0],{planId:ID,revision:1,reviewDigest:p.reviewDigest,reviewed:true});
  resolve({ok:true,json:async()=>({name:'konspekt-fixture.txt',revision:1,shared:false,fileUrl:'/index.php/f/42'})});await saving;
- assert.equal(button.disabled,true);assert.match(get('physio-public-review-status').textContent,/Zapisano plik/);
+ assert.equal(button.disabled,true);assert.match(get('physio-public-review-file-status').textContent,/Zapisano plik/);
  const link=get('physio-public-review-file-link');assert.equal(link.hidden,false);assert.equal(link.href,'https://example.invalid/index.php/f/42');
  await button.click();assert.equal(writes.length,1);get('physio-public-review-close').click();assert.equal(link.hidden,true);
 });
@@ -107,4 +107,71 @@ test('native file handoff accepts only same-origin HTTP(S) navigation',()=>{
  const base='https://example.invalid/apps/physio';
  assert.equal(nativeFileUrl('/index.php/f/42',base),'https://example.invalid/index.php/f/42');
  for(const url of ['https://other.invalid/f/42','//other.invalid/f/42','javascript:void(0)','https://user:pass@example.invalid/f/42','data:text/plain,x',''])assert.equal(nativeFileUrl(url,base),null);
+});
+
+
+function nativeReviewFixture(){
+ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+ const source=fs.readFileSync(path.join(__dirname,'../js/public-plan-review.js'),'utf8');
+ const nodes=new Map();
+ function get(id){
+  if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,checked:false,disabled:false,isConnected:true,dataset:{},focus(){},removeAttribute(key){delete this[key];},addEventListener(type,fn){this[type]=fn;}});
+  return nodes.get(id);
+ }
+ get('physio-app').dataset={publicPreviewApi:'/fixture-preview',publicFileApi:'/fixture-file'};
+ const writes=[];
+ const context={URL,location:{href:'https://example.invalid/apps/physio'},document:{readyState:'complete',getElementById:get,activeElement:get('fixture-opener')},OC:{requestToken:'fixture-token'},PhysioPlanText:{format},PhysioPublicPrint:{open(){}},
+  fetch:async(url,request)=>{
+   if(url==='/fixture-preview'){
+    const {revision}=JSON.parse(request.body);const p=payload(revision);
+    p.text=formatReview(p,revision,format);p.reviewDigest='b'.repeat(64);
+    return {ok:true,json:async()=>p};
+   }
+   assert.equal(url,'/fixture-file');
+   return new Promise((resolve,reject)=>writes.push({resolve,reject,request}));
+  }};
+ vm.runInNewContext(source,context);
+ const open=revision=>context.PhysioPublicReview.open({id:ID,revision});
+ const approve=()=>{const confirm=get('physio-public-review-confirm');confirm.checked=true;confirm.change();};
+ const button=get('physio-public-review-file'),link=get('physio-public-review-file-link'),status=get('physio-public-review-file-status');
+ const success=(revision,url='/index.php/f/42')=>({ok:true,json:async()=>({name:'fixture.txt',revision,shared:false,fileUrl:url})});
+ return {get,open,approve,button,link,status,writes,success};
+}
+
+test('native Files reports progress and retains its own saved-file status after print',async()=>{
+ const f=nativeReviewFixture();await f.open(1);f.approve();
+ const pending=f.button.click();
+ assert.match(f.status.textContent,/Zapisywanie/);assert.equal(f.button.disabled,true);
+ f.writes[0].resolve(f.success(1));await pending;
+ assert.match(f.status.textContent,/fixture.txt/);
+ f.get('physio-public-review-print').click();
+ assert.match(f.status.textContent,/fixture.txt/);assert.equal(f.link.hidden,false);
+});
+
+test('native Files ignores late success from a closed review',async()=>{
+ const f=nativeReviewFixture();await f.open(1);f.approve();const pending=f.button.click();
+ f.get('physio-public-review-close').click();f.writes[0].resolve(f.success(1));await pending;
+ assert.equal(f.link.hidden,true);assert.equal(f.status.textContent,'');assert.equal(f.button.disabled,true);
+});
+
+test('native Files ignores late failure from a replaced review',async()=>{
+ const f=nativeReviewFixture();await f.open(1);f.approve();const old=f.button.click();
+ await f.open(2);f.approve();const current=f.button.click();
+ f.writes[1].resolve(f.success(2));await current;const result=f.status.textContent;
+ f.writes[0].reject(Error('fixture'));await old;
+ assert.match(result,/fixture.txt/);assert.equal(f.status.textContent,result);assert.equal(f.link.hidden,false);
+});
+
+test('native Files keeps uncertain save distinct and does not retry implicitly',async()=>{
+ const f=nativeReviewFixture();await f.open(1);f.approve();const pending=f.button.click();
+ f.writes[0].reject(Error('fixture'));await pending;
+ assert.match(f.status.textContent,/Nie potwierdzono/);assert.equal(f.link.hidden,true);
+ f.approve();await f.button.click();assert.equal(f.writes.length,1);assert.equal(f.button.disabled,true);
+});
+
+test('native Files retains saved filename even when native navigation is unavailable',async()=>{
+ const f=nativeReviewFixture();await f.open(1);f.approve();const pending=f.button.click();
+ f.writes[0].resolve(f.success(1,'https://other.invalid/file'));await pending;
+ assert.match(f.status.textContent,/fixture.txt/);assert.match(f.status.textContent,/Plikach Nextcloud/);
+ assert.equal(f.link.hidden,true);
 });
