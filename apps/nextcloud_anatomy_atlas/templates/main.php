@@ -16,4 +16,10 @@
  <dt><?php p($l->t($name)); ?></dt><dd lang="la"><?php p($latin); ?></dd>
  <?php endforeach; ?>
  </dl>
+ <h3><?php p($l->t('Muscular system')); ?></h3>
+ <dl>
+ <?php foreach (['Deltoid'=>'Musculus deltoideus','Biceps brachii'=>'Musculus biceps brachii','Triceps brachii'=>'Musculus triceps brachii','Trapezius'=>'Musculus trapezius','Gluteus maximus'=>'Musculus gluteus maximus','Rectus femoris'=>'Musculus rectus femoris','Gastrocnemius'=>'Musculus gastrocnemius'] as $name=>$latin): ?>
+ <dt><?php p($l->t($name)); ?></dt><dd lang="la"><?php p($latin); ?></dd>
+ <?php endforeach; ?>
+ </dl>
 </div>
