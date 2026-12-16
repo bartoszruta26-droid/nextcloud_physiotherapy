@@ -20,8 +20,9 @@ test('a confirmed snapshot import is not presented as a failed import when list 
     return elements.get(id);
   }
   get('physio-app').dataset = {plansApi:'/fake-plans', api:'/fake-catalogue'};
+  get('physio-plan-form').elements={id:{value:''},title:{value:''},description:{value:''}};
   vm.runInNewContext(source, {
-    document:{getElementById:get, createElement:element}, window:{},
+    document:{getElementById:get, createElement:element}, window:{addEventListener(){}},
     OC:{requestToken:'offline-fixture'}, confirm:()=>true,
     fetch:async (url, req) => {
       if (req.method === 'POST') {
