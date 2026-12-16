@@ -32,7 +32,7 @@ done
 for app in nextcloud_anatomy_atlas nextcloud_exercise_atlas; do
  mkdir -p "$stage/$app"
  for part in appinfo lib templates img; do cp -a "apps/$app/$part" "$stage/$app/"; done
- for part in js css README.md; do
+ for part in js css l10n third_party README.md; do
   if [[ -e "apps/$app/$part" ]]; then cp -a "apps/$app/$part" "$stage/$app/"; fi
  done
  cp LICENSE "$stage/$app/"
