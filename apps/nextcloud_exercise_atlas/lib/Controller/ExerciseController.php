@@ -15,10 +15,10 @@ final class ExerciseController extends Controller {
  private function uid(): string {return $this->session->getUser()->getUID();}
  private function missing(): JSONResponse {return new JSONResponse(['error'=>'Not found'],404);}
  #[NoAdminRequired]
- public function index(string $q='',string $category='',string $muscle='',string $difficulty='',string $equipment='',int $offset=0,int $limit=0): JSONResponse {
+ public function index(string $q='',string $category='',string $muscle='',string $difficulty='',string $equipment='',int $offset=0,int $limit=0,string $ordering=''): JSONResponse {
   $equipment=mb_substr(trim($equipment),0,100,'UTF-8');
   $muscle=mb_substr(trim($muscle),0,100,'UTF-8');
-  return new JSONResponse(ExerciseData::page(ExerciseData::filter($this->store->list($this->uid()),$q,$category,$muscle,$difficulty,$equipment),$offset,$limit));
+  return new JSONResponse(ExerciseData::page(ExerciseData::order(ExerciseData::filter($this->store->list($this->uid()),$q,$category,$muscle,$difficulty,$equipment),$ordering),$offset,$limit));
  }
  #[NoAdminRequired]
  public function create(array $exercise): JSONResponse {
