@@ -53,7 +53,7 @@
  async function loadMedical(requestedOffset=medicalOffset){
   if(!medicalPatient)return;
   const id=medicalPatient.id,ticket=++medicalTicket;
-  const previousDisabled=[mp.disabled,mn.disabled];
+  const previousDisabled=[medicalOffset===0,medicalRows.length<50];
   ms.textContent='Wczytywanie…';
   mp.disabled=mn.disabled=true;
   let entries;
