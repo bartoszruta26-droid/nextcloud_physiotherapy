@@ -160,10 +160,13 @@ function discardFixture(answer=false){
  const start=source.indexOf(' function draftSignature('),end=source.indexOf(' function reset(',start);
  assert.ok(start>=0&&end>start);
  const elements={id:{value:''},title:{value:''},description:{value:''}},draft=[];
- let prompts=0;
- const api=vm.runInNewContext(source.slice(start,end)+';({mayDiscard,markSaved:()=>{baseline=draftSignature();}})',{form:{elements},draft,window:{addEventListener(){}},confirm:()=>{prompts++;return answer;}});
- return {elements,draft,api,prompts:()=>prompts};
+ let prompts=0;const submit={disabled:false},status={textContent:''};
+ const api=vm.runInNewContext(source.slice(start,end)+';({mayDiscard,markSaved:()=>{baseline=draftSignature();}})',{form:{elements,querySelector:()=>submit},status,draft,window:{addEventListener(){}},confirm:()=>{prompts++;return answer;}});
+ return {elements,draft,api,submit,status,prompts:()=>prompts};
 }
+test('active save blocks clean draft navigation',()=>{const h=discardFixture();h.submit.disabled=true;assert.equal(h.api.mayDiscard(),false);assert.equal(h.prompts(),0);assert.match(h.status.textContent,/Poczekaj/);});
+test('active save blocks dirty draft navigation even with confirmation allowed',()=>{const h=discardFixture(true);h.elements.title.value='changed';h.submit.disabled=true;assert.equal(h.api.mayDiscard(),false);assert.equal(h.prompts(),0);});
+test('navigation resumes after save unlock',()=>{const h=discardFixture();h.submit.disabled=true;assert.equal(h.api.mayDiscard(),false);h.submit.disabled=false;assert.equal(h.api.mayDiscard(),true);});
 test('clean draft needs no confirmation',()=>{const h=discardFixture();assert.equal(h.api.mayDiscard(),true);assert.equal(h.prompts(),0);});
 for(const key of ['id','title','description'])test('changed '+key+' requires confirmation',()=>{const h=discardFixture();h.elements[key].value='changed';assert.equal(h.api.mayDiscard(),false);assert.equal(h.prompts(),1);});
 test('exercise changes require confirmation',()=>{const h=discardFixture();h.draft.push({title:'Synthetic'});assert.equal(h.api.mayDiscard(),false);});
