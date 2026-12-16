@@ -11,6 +11,7 @@ script('nextcloud_physiotherapy','public-plan-print');
 script('nextcloud_physiotherapy','public-plan-review');
 script('nextcloud_physiotherapy','plan-section-templates');
 script('nextcloud_physiotherapy','plan-copy');
+script('nextcloud_physiotherapy','program-planner');
 script('nextcloud_physiotherapy','plans');
 script('nextcloud_physiotherapy','qrcode-vendor');
 script('nextcloud_physiotherapy','grant-qr');
@@ -72,7 +73,12 @@ script('nextcloud_physiotherapy','session-timer');
  <div><button type="button" id="physio-template-save" disabled>Zapisz szablon</button><button type="button" id="physio-template-load" disabled>Wczytaj do schowka</button><button type="button" id="physio-template-rename" disabled>Zmień nazwę</button><button type="button" id="physio-template-delete" disabled>Usuń szablon</button><button type="button" id="physio-template-clear" disabled>Usuń wszystkie</button></div>
  <div><button type="button" id="physio-template-preview" disabled>Podgląd schowka</button><button type="button" id="physio-template-paste" disabled>Wklej sekcję</button><button type="button" id="physio-template-clipboard-clear" disabled>Wyczyść schowek</button></div>
  </details><div id="physio-plan-items"></div><button type="submit" class="primary">Zapisz konspekt</button></form>
- <details><summary>Import prywatnego konspektu JSON</summary><p>Import tworzy nowy konspekt z zapisanymi migawkami; nie zmienia katalogu ćwiczeń. Nie importuj danych medycznych ani identyfikujących pacjenta. Sprawdź instrukcje i parametry.</p><input type="file" id="physio-plan-import-file" accept=".json,application/json"><div id="physio-plan-import-preview"></div><button type="button" id="physio-plan-import-save" disabled>Importuj jako nowy</button></details><div id="physio-plan-list"></div></section>
+ <details><summary>Import prywatnego konspektu JSON</summary><p>Import tworzy nowy konspekt z zapisanymi migawkami; nie zmienia katalogu ćwiczeń. Nie importuj danych medycznych ani identyfikujących pacjenta. Sprawdź instrukcje i parametry.</p><input type="file" id="physio-plan-import-file" accept=".json,application/json"><div id="physio-plan-import-preview"></div><button type="button" id="physio-plan-import-save" disabled>Importuj jako nowy</button></details><details id="physio-program"><summary>Program wielodniowy — bieżąca sesja</summary>
+ <p>Ręcznie przypisz jeden zapisany konspekt do każdego wybranego dnia (1–30). Program nie jest zapisywany ani udostępniany pacjentom.</p>
+ <label for="physio-program-day">Dzień</label> <input type="number" id="physio-program-day" min="1" max="30" step="1" value="1">
+ <label for="physio-program-plan">Konspekt</label> <select id="physio-program-plan" disabled><option value="">Wybierz konspekt</option></select>
+ <button type="button" id="physio-program-add" disabled>Przypisz do dnia</button><button type="button" id="physio-program-refresh" disabled>Odśwież konspekty</button><button type="button" id="physio-program-clear" disabled>Wyczyść program</button>
+ <p id="physio-program-status" role="status"></p><ol id="physio-program-list"></ol></details><div id="physio-plan-list"></div></section>
  <section id="physio-public-review" hidden aria-labelledby="physio-public-review-heading">
  <h2 id="physio-public-review-heading">Kopia konspektu dla pacjenta</h2>
  <p id="physio-public-review-status" role="status" tabindex="-1"></p>
