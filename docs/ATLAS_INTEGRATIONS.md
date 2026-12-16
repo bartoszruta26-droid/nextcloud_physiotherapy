@@ -31,3 +31,9 @@ Provider names are candidates, not verified installed apps or API contracts. Ver
 - Verify standalone installation, enabled integration and disabled integration before beta release.
 
 External reference for evaluation: https://gitlab.com/DuarteSantos8/opengym/-/blob/main/catalogue/README.md (permanent exercise identifiers and separate localization). No external code or media imported.
+
+## Exercise catalogue API filters
+
+Authenticated GET `/api/v1/exercises` accepts optional `q`, `category`, `muscle`, `difficulty` and `equipment` query parameters. Filters are combined with AND; muscle matches either primary or secondary muscle identifiers. Equipment uses case-insensitive substring matching. Omitting all parameters preserves the original list response. Results remain limited to exercises visible to the current user. Example: `?category=strength&muscle=deltoid&difficulty=beginner`.
+
+Reference implementations: [wger filters](https://github.com/wger-project/wger/blob/master/wger/exercises/api/filtersets.py) and [openGym catalogue](https://gitlab.com/DuarteSantos8/opengym/-/blob/main/catalogue/README.md). No external code or media copied.
