@@ -18,6 +18,7 @@ script('nextcloud_physiotherapy','program-training-schedule');
 script('nextcloud_physiotherapy','program-calendar-timezone');
 script('nextcloud_physiotherapy','program-calendar-event');
 script('nextcloud_physiotherapy','program-calendar-export');
+script('nextcloud_physiotherapy','program-day-timing');
 script('nextcloud_physiotherapy','program-planner');
 script('nextcloud_physiotherapy','plans');
 script('nextcloud_physiotherapy','qrcode-vendor');
