@@ -88,3 +88,21 @@ test('submit guard remains active during write and refresh',async()=>{
  const second=fire();assert.equal(writes,2);writeDone();await new Promise(setImmediate);loadDone();await second;
  assert.equal(status.textContent,'Zapisano konspekt');
 });
+
+
+for(const [name,startMarker,endMarker,ticket] of [
+ ['catalogue',' async function refreshCatalogue(){',' function reset()', 'catalogueTicket'],
+ ['plans',' async function load(){',"\n form.addEventListener('submit'",'loadTicket']
+]){
+ function harness(){
+  const start=source.indexOf(startMarker),end=source.indexOf(endMarker,start);
+  assert.ok(start>=0&&end>start);
+  const pending=[];
+  const node={value:'',children:[],replaceChildren(){this.children=[];}};
+  const fn=vm.runInNewContext('let '+ticket+'=0,catalogue=[];'+source.slice(start,end)+';'+(name==='catalogue'?'refreshCatalogue':'load'),{req:()=>new Promise((resolve,reject)=>pending.push({resolve,reject})),api:'/plans',exercises:'/catalogue',chooser:node,output:node,filterPlans(){}});
+  return {fn,pending};
+ }
+ test(name+' ignores obsolete request failure',async()=>{const h=harness();const a=h.fn(),b=h.fn();h.pending[1].resolve([]);await b;h.pending[0].reject(Error('obsolete'));await a;});
+ test(name+' propagates current request failure',async()=>{const h=harness();const a=h.fn();h.pending[0].reject(Error('current'));await assert.rejects(a,/current/);});
+ test(name+' ignores obsolete malformed response',async()=>{const h=harness();const a=h.fn(),b=h.fn();h.pending[1].resolve([]);await b;h.pending[0].resolve(null);await a;});
+}
