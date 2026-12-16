@@ -95,6 +95,19 @@
   status.textContent='Zapisano szablon sesji: '+name;
   return true;
  }
+ function deleteNamedTemplate(name){
+  if(!namedTemplates.has(name)||!confirm('Usunąć szablon sesji: '+name+'?'))return false;
+  namedTemplates.delete(name);status.textContent='Usunięto szablon sesji.';return true;
+ }
+ function renameNamedTemplate(oldName,newName){
+  if(!namedTemplates.has(oldName)||typeof newName!=='string')return false;
+  newName=newName.trim();
+  if(!newName||newName.length>100||newName===oldName)return false;
+  if(namedTemplates.has(newName))throw Error('Szablon o tej nazwie już istnieje.');
+  const items=namedTemplates.get(oldName);
+  namedTemplates.set(newName,items);namedTemplates.delete(oldName);
+  status.textContent='Zmieniono nazwę szablonu: '+newName;return true;
+ }
  function restoreNamedTemplate(name){
   if(!namedTemplates.has(name))return false;
   sectionTemplate=namedTemplates.get(name).map(item=>({...item}));
@@ -175,6 +188,8 @@
  button(document.getElementById('physio-plan-actions'),'Wklej sekcję ze schowka',pasteSection);
  button(document.getElementById('physio-plan-actions'),'Zapisz szablon sesji',()=>saveNamedTemplate(window.prompt('Nazwa szablonu')));
  button(document.getElementById('physio-plan-actions'),'Wczytaj szablon sesji',()=>{const name=window.prompt('Wybierz nazwę szablonu:\\n'+Array.from(namedTemplates.keys()).join('\\n'));if(name!==null&&!restoreNamedTemplate(name))status.textContent='Nie znaleziono szablonu.';});
+ button(document.getElementById('physio-plan-actions'),'Usuń szablon sesji',()=>deleteNamedTemplate(window.prompt('Nazwa szablonu do usunięcia')));
+ button(document.getElementById('physio-plan-actions'),'Zmień nazwę szablonu',()=>{const name=window.prompt('Obecna nazwa szablonu');if(namedTemplates.has(name))renameNamedTemplate(name,window.prompt('Nowa nazwa szablonu'));});
  button(document.getElementById('physio-plan-actions'),'Podgląd schowka sekcji',previewSectionClipboard);
  button(document.getElementById('physio-plan-actions'),'Wyczyść schowek sekcji',clearSectionClipboard);
  button(document.getElementById('physio-plan-actions'),'Odśwież katalog',refreshCatalogue);
