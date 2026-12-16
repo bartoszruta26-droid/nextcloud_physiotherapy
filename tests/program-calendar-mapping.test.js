@@ -21,3 +21,6 @@ test('uid replacement rejected',()=>{const m=create([base]);assert.equal(m.put({
 test('sequence rollback rejected',()=>{const m=create([{...base,sequence:2}]);assert.equal(m.put(base,base.etag),false);});
 test('conditional removal scoped to calendar',()=>{const m=create([base,{...base,calendarId:'c2'}]);assert.equal(m.remove('c1','s1','"old"'),false);assert.equal(m.remove('c1','s1',base.etag),true);assert.equal(m.list().length,1);assert.equal(m.list()[0].calendarId,'c2');});
 test('duplicate uid update leaves snapshot unchanged',()=>{const m=create([base]);assert.throws(()=>m.put({...base,sessionId:'s2'}));assert.deepEqual(m.list(),[base]);});
+
+test('calendar snapshot excludes other calendars',()=>{const m=create([base,{...base,calendarId:'c2'}]);assert.deepEqual(m.forCalendar('c1'),[base]);assert.deepEqual(m.forCalendar('unknown'),[]);});
+test('calendar snapshot immutable and independent of later writes',()=>{const m=create([base]);const before=m.forCalendar('c1');assert.equal(Object.isFrozen(before),true);m.remove('c1','s1',base.etag);assert.equal(before.length,1);assert.equal(m.forCalendar('c1').length,0);});
