@@ -22,6 +22,7 @@ final class AnatomyCatalogue {
    'Muscular system'=>['Deltoid'=>'Musculus deltoideus','Biceps brachii'=>'Musculus biceps brachii','Triceps brachii'=>'Musculus triceps brachii','Trapezius'=>'Musculus trapezius','Gluteus maximus'=>'Musculus gluteus maximus','Rectus femoris'=>'Musculus rectus femoris','Gastrocnemius'=>'Musculus gastrocnemius'],
    'Joints'=>['Shoulder joint'=>'Articulatio humeri','Elbow joint'=>'Articulatio cubiti','Hip joint'=>'Articulatio coxae','Knee joint'=>'Articulatio genus','Wrist joint'=>'Articulatio radiocarpalis','Ankle joint'=>'Articulatio talocruralis'],
    'Nervous system'=>['Brain'=>'Encephalon','Spinal cord'=>'Medulla spinalis','Sciatic nerve'=>'Nervus ischiadicus','Median nerve'=>'Nervus medianus','Ulnar nerve'=>'Nervus ulnaris','Radial nerve'=>'Nervus radialis'],
+   'Cardiovascular system'=>['Heart'=>'Cor','Aorta'=>'Aorta','Superior vena cava'=>'Vena cava superior','Inferior vena cava'=>'Vena cava inferior','Femoral artery'=>'Arteria femoralis'],
   ];
  }
 }
