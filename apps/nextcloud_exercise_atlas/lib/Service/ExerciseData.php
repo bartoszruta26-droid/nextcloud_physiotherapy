@@ -32,6 +32,13 @@ final class ExerciseData {
   $offset=max(0,$offset);
   return array_slice($exercises,$offset,$limit>0?min(200,$limit):null);
  }
+ public static function pageInfo(int $total,int $offset=0,int $limit=20): array {
+  $total=max(0,$total);
+  $limit=$limit>0?min(200,$limit):20;
+  $last=$total>0?intdiv($total-1,$limit)*$limit:0;
+  $offset=min($last,intdiv(max(0,$offset),$limit)*$limit);
+  return ['total'=>$total,'offset'=>$offset,'limit'=>$limit,'previous'=>$offset>0?$offset-$limit:null,'next'=>$offset<$last?$offset+$limit:null];
+ }
  public static function muscleOptions(array $exercises): array {
   $ids=[];
   foreach ($exercises as $e) foreach (['primaryMuscles','secondaryMuscles'] as $field) foreach (($e[$field]??[]) as $id) $ids[$id]=$id;

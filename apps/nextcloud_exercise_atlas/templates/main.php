@@ -33,8 +33,9 @@
 <?php endforeach; ?>
 </select>
 <button type="submit"><?php p($l->t('Filter')); ?></button>
+<input type="hidden" name="limit" value="<?php p((string)$_['page']['limit']); ?>">
 </form>
-<p><?php p($l->t('Exercises available')); ?>: <?php p((string)count($_['exercises'])); ?></p>
+<p><?php p($l->t('Exercises available')); ?>: <?php p((string)($_['page']['total'] ?? count($_['exercises']))); ?></p>
 <?php if (!$_['exercises']): ?><p><?php p(($_['query'] ?? '') !== '' || ($_['category'] ?? '') !== '' || ($_['muscle'] ?? '') !== '' || ($_['difficulty'] ?? '') !== '' || ($_['equipment'] ?? '') !== '' ? $l->t('No matching exercises.') : $l->t('No exercises available.')); ?></p><?php endif; ?>
 <?php foreach ($_['exercises'] as $exercise): ?>
 <article><p><?php p(!empty($exercise['editable']) ? $l->t('Own exercise') : $l->t('Shared exercise (read only)')); ?></p><h3><?php p($exercise['title'] ?? ''); ?></h3>
@@ -61,4 +62,12 @@
 <?php endforeach; ?>
 </dl></article>
 <?php endforeach; ?>
+<?php $page=$_['page']; $params=['q'=>$_['query'],'category'=>$_['category'],'muscle'=>$_['muscle'],'difficulty'=>$_['difficulty'],'equipment'=>$_['equipment'],'ordering'=>$_['ordering'],'limit'=>$page['limit']]; ?>
+<?php if ($page['previous']!==null || $page['next']!==null): ?>
+<nav aria-label="<?php p($l->t('Catalogue pages')); ?>">
+<?php if ($page['previous']!==null): ?><a rel="prev" href="<?php p('?'.http_build_query($params+['offset'=>$page['previous']])); ?>"><?php p($l->t('Previous page')); ?></a><?php endif; ?>
+<span><?php p((string)($page['offset']+1)); ?>–<?php p((string)min($page['total'],$page['offset']+$page['limit'])); ?> / <?php p((string)$page['total']); ?></span>
+<?php if ($page['next']!==null): ?><a rel="next" href="<?php p('?'.http_build_query($params+['offset'=>$page['next']])); ?>"><?php p($l->t('Next page')); ?></a><?php endif; ?>
+</nav>
+<?php endif; ?>
 </div>
