@@ -101,3 +101,19 @@ check(isset($anatomy::filter('shoulder blade')['Skeletal system']['Scapula']));
 check(isset($anatomy::filter('sciegno achillesa')['Connective structures']['Achilles tendon']));
 check(in_array('kneecap',$anatomy::find('patella')['synonyms'],true));
 check($anatomy::find('not-a-structure')===null);
+
+// Anatomy references are optional, bounded local identifiers, not patient data.
+$exercise=['title'=>'Test','category'=>'strength'];
+check($atlasClass::validate($exercise)['primaryMuscles']===[]);
+check($atlasClass::validate($exercise)['secondaryMuscles']===[]);
+check($atlasClass::validate($exercise+['primaryMuscles'=>['deltoid']])['primaryMuscles']===['deltoid']);
+check($atlasClass::validate($exercise+['secondaryMuscles'=>['triceps-brachii']])['secondaryMuscles']===['triceps-brachii']);
+check($atlasClass::validate($exercise+['primaryMuscles'=>['deltoid','deltoid']])['primaryMuscles']===['deltoid']);
+foreach (['primaryMuscles','secondaryMuscles'] as $field) {
+ foreach (['deltoid', [42], [''], ['../deltoid'], ['UPPER'], array_fill(0,33,'deltoid'), ['x'=> 'deltoid']] as $invalid) {
+  $failed=false;
+  try {$atlasClass::validate($exercise+[$field=>$invalid]);} catch (InvalidArgumentException $e) {$failed=true;}
+  check($failed);
+ }
+}
+check($atlasClass::validate($exercise+['primaryMuscles'=>['deltoid'],'secondaryMuscles'=>['deltoid','triceps-brachii']])['secondaryMuscles']===['triceps-brachii']);
