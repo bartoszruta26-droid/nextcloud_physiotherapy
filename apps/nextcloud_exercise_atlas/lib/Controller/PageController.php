@@ -26,12 +26,13 @@ final class PageController extends Controller {
   if (!in_array($difficulty,['beginner','intermediate','advanced'],true)) $difficulty='';
   $equipment=mb_substr(trim($equipment),0,100,'UTF-8');
   $exercises=\OCA\NextcloudExerciseAtlas\Service\ExerciseData::filter($exercises,$q,$category,$muscle,$difficulty,$equipment);
+  $muscleCounts=\OCA\NextcloudExerciseAtlas\Service\ExerciseData::muscleCounts($exercises);
   $exercises=\OCA\NextcloudExerciseAtlas\Service\ExerciseData::order($exercises,$ordering);
   $page=\OCA\NextcloudExerciseAtlas\Service\ExerciseData::pageInfo(count($exercises),$offset,$limit);
   $exercises=\OCA\NextcloudExerciseAtlas\Service\ExerciseData::page($exercises,$page['offset'],$page['limit']);
   $diagram=MuscleDiagram::selection($sex,$view);
   $diagram['paths']=MuscleDiagram::paths($diagram['sex'],$diagram['view']);
   $diagram['url']=$this->urls->imagePath('nextcloud_exercise_atlas',$diagram['file']);
-  return new TemplateResponse('nextcloud_exercise_atlas','main',['optionalApps'=>$this->optionalApps->links(),'exercises'=>$exercises,'query'=>$q,'category'=>$category,'categories'=>$categories,'muscles'=>$muscles,'muscle'=>$muscle,'difficulty'=>$difficulty,'equipment'=>$equipment,'ordering'=>$ordering,'page'=>$page,'diagram'=>$diagram,'mappedMuscles'=>MuscleDiagram::filterOptions()]);
+  return new TemplateResponse('nextcloud_exercise_atlas','main',['optionalApps'=>$this->optionalApps->links(),'exercises'=>$exercises,'query'=>$q,'category'=>$category,'categories'=>$categories,'muscles'=>$muscles,'muscle'=>$muscle,'difficulty'=>$difficulty,'equipment'=>$equipment,'ordering'=>$ordering,'page'=>$page,'diagram'=>$diagram,'muscleCounts'=>$muscleCounts,'mappedMuscles'=>MuscleDiagram::filterOptions()]);
  }
 }
