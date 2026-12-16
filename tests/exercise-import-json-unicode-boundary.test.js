@@ -29,3 +29,10 @@ test('supplementary characters count once at the JSON title boundary', () => {
   assert.equal(result.items[0].title, title);
   assert.equal(result.rejectionReasons.nameTooLong, 1);
 });
+
+test('JSON boundary rejection preserves surrounding records and their order',()=>{
+ const result=load([{name:'First'},{name:'ą'.repeat(161)},{name:'Last'}]);
+ assert.equal(result.rejected,1);
+ assert.deepEqual(result.items.map(x=>x.title),['First','Last']);
+ assert.equal(result.duplicates,0);
+});

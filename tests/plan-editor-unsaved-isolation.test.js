@@ -71,4 +71,3 @@ test('unsaved editor changes do not leak into opening a saved plan', async () =>
   assert.equal(notes(draft.children[0]).value, 'Pierwotna notatka');
   assert.deepEqual(requests, [['/fixture/catalogue','GET'],['/fixture/plans','GET']]);
 });
-

@@ -75,4 +75,3 @@ test('a confirmed snapshot import is not presented as a failed import when list 
   assert.equal(status.textContent,'Zaimportowano nowy prywatny konspekt');
   assert.deepEqual(writes,['Próba A','Próba A','Próba B']);
 });
-

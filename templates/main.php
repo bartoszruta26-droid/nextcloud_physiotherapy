@@ -21,6 +21,7 @@ script('nextcloud_physiotherapy','program-calendar-export');
 script('nextcloud_physiotherapy','program-day-timing');
 script('nextcloud_physiotherapy','program-planner');
 script('nextcloud_physiotherapy','plans');
+script('nextcloud_physiotherapy','program-template');
 script('nextcloud_physiotherapy','qrcode-vendor');
 script('nextcloud_physiotherapy','grant-qr');
 script('nextcloud_physiotherapy','plan-grants');
@@ -94,6 +95,12 @@ script('nextcloud_physiotherapy','session-timer');
  <label><input id="physio-public-review-confirm" type="checkbox" disabled> Sprawdziłem treść; nie zawiera danych identyfikujących pacjenta.</label>
  <button id="physio-public-review-save" type="button" disabled>Pobierz TXT</button><button id="physio-public-review-print" type="button" disabled>Drukuj / PDF</button><button id="physio-public-review-file" type="button" disabled>Zapisz w Plikach Nextcloud</button><p id="physio-public-review-file-status" role="status"></p><a id="physio-public-review-file-link" hidden>Otwórz plik w Nextcloud</a><button id="physio-public-review-close" type="button">Zamknij</button>
  </section>
+ <details><summary>Szablon programu wielodniowego</summary>
+ <p>Szkic zniknie po odświeżeniu strony. Sprawdzenie wysyła szkic na serwer bez zapisu. Nie wpisuj danych pacjenta.</p>
+ <form id="physio-template"><label>Nazwa programu <input name="title" maxlength="240" required></label>
+ <label>Własne ćwiczenie <select name="exercise"></select></label>
+ <div data-days></div><button type="button" data-add-day>Dodaj dzień</button>
+ <button type="submit">Sprawdź szkic</button><p role="status"></p></form></details>
  <section id="physio-grants" hidden><h2>Udostępnianie konspektu</h2><p>Odbiorca musi zalogować się na wskazane konto Nextcloud. Nie umieszczaj danych pacjenta w konspekcie.</p><p id="physio-grant-status" role="status"></p><form id="physio-grant-form"><label>UID odbiorcy <input name="recipient" maxlength="64" required></label><label>Ważność (dni) <input name="days" type="number" min="1" max="30" value="7" required></label><label><input name="confirmed" type="checkbox" required> Sprawdziłem treść konspektu i odbiorcę</label><button type="submit">Utwórz link</button></form><div id="physio-grant-list"></div><button id="physio-grant-close" type="button">Zamknij</button></section>
  <section id="physio-inbox"><h2>Otrzymane konspekty</h2><p id="physio-inbox-status" role="status"></p><button id="physio-inbox-refresh" type="button">Odśwież</button><button id="physio-inbox-prev" type="button" disabled>Poprzednia</button><button id="physio-inbox-next" type="button" disabled>Następna</button><div id="physio-inbox-list"></div></section>
  <section id="physio-grant-received" hidden><h2>Otrzymany konspekt (tylko odczyt)</h2><p id="physio-grant-received-status" role="status"></p><div id="physio-grant-received-body"></div><button id="physio-grant-play" type="button" disabled>Odtwórz</button></section>
@@ -101,6 +108,7 @@ script('nextcloud_physiotherapy','session-timer');
  <h2>Odtwarzacz konspektu</h2><p>Przejścia między ćwiczeniami wymagają potwierdzenia. Wykonuj tylko wcześniej dobrany konspekt; w razie potrzeby przerwij.</p>
  <h3 id="physio-player-title" tabindex="-1"></h3><p id="physio-player-detail"></p><output id="physio-player-clock" role="timer" aria-label="Czas pozostały w kroku"></output><p id="physio-player-upcoming"></p>
  <p id="physio-player-status" role="status"></p><label>Przebyte kroki <progress id="physio-player-progress" max="1" value="0"></progress></label><p id="physio-player-remaining"></p><p id="physio-player-voice-status" role="status"></p><label><input id="physio-player-voice" type="checkbox"> Czytaj nazwy lokalnym głosem (opcjonalnie)</label>
+ <button type="button" id="physio-player-repeat-voice" disabled>Powtórz nazwę głosem</button>
  <div><label for="physio-player-voice-rate">Tempo mowy</label> <select id="physio-player-voice-rate" disabled><option value="0.75">Wolniej</option><option value="1" selected>Normalnie</option><option value="1.25">Szybciej</option></select> <button type="button" id="physio-player-read-instruction" disabled>Odczytaj instrukcję</button> <button type="button" id="physio-player-stop-voice" disabled>Zatrzymaj głos</button></div>
  <div><button type="button" id="physio-player-start">Start / Wznów</button><button type="button" id="physio-player-pause">Pauza</button><button type="button" id="physio-player-previous">Wstecz</button><button type="button" id="physio-player-restart">Powtórz krok</button><button type="button" id="physio-player-next">Dalej</button><button type="button" id="physio-player-reset">Od początku</button><button type="button" id="physio-player-close">Zamknij</button></div></section>
  <section id="physio-session-timer"><h2>Minutnik lokalny</h2><label>Czas (sekundy) <input type="number" min="1" max="86400" value="30"></label><output role="timer"></output>

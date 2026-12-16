@@ -13,3 +13,9 @@ Trwałe programy, niezależne migawki wielodniowe, wersjonowanie i kontrolowane 
 
 ## Lokalny podgląd kalendarza
 Wybierz datę i zakres tygodnia (poniedziałek–niedziela) lub miesiąca. Dzień programu oznacza pozycję w wybranym zakresie. Podgląd pokazuje wyłącznie potwierdzone rewizje, a pozostałe zlicza jako zablokowane lub poza zakresem. Program obsługuje 31 dni; krótsze miesiące pokazują nadmiarowe dni jako poza zakresem. Podgląd nie zapisuje zdarzeń ani danych pacjentów. Testy: `node --test tests/program-planner.test.js tests/program-calendar-dates.test.js tests/program-calendar-preview.test.js`.
+
+## Szkic z pojedynczych ćwiczeń
+
+W sekcji „Szablon programu wielodniowego” wybierz własne ćwiczenie, dodaj je do dnia i ustaw kolejność przyciskami „W górę” i „W dół”. Pusty dzień oznacza odpoczynek. Można przygotować do 90 dni po maksymalnie 100 pozycji. Nazwa może zajmować do 240 bajtów UTF-8. „Sprawdź szkic” potwierdza dostęp do ćwiczeń na serwerze. Po zmianie szkicu sprawdź go ponownie. Odświeżenie strony usuwa szkic.
+
+Planer zapisanych konspektów pracuje na rewizjach i ma zakres 1–31. Sprawdzenie szkicu nie przenosi go automatycznie do planera.

@@ -5,10 +5,12 @@
  const get=id=>document.getElementById('physio-player-'+id),status=get('status'),title=get('title'),detail=get('detail'),clock=get('clock'),voice=get('voice');
  let player=null,timer=null,lastStatus='',lastStep=null,opener=null,lastState=null,voiceTicket=0,voiceAvailable=false,utteranceActive=false;
  const voiceStatus=get('voice-status'),progress=get('progress'),remaining=get('remaining'),upcoming=get('upcoming');
+ const repeat=get('repeat-voice');
  const instructionButton=get('read-instruction'),stopVoiceButton=get('stop-voice'),rate=get('voice-rate');
  function instructionText(){return PhysioPlanPlayer.spokenInstruction?.(player?.current())??'';}
  function refreshSpeechControls(){
   const enabled=!!player&&!root.hidden&&voice.checked&&voiceAvailable;
+  if(repeat)repeat.disabled=!enabled||document.hidden||!player?.current();
   if(instructionButton)instructionButton.disabled=!enabled||!instructionText();
   if(stopVoiceButton)stopVoiceButton.disabled=!voice.checked||!player||root.hidden;
   if(rate)rate.disabled=!enabled;
@@ -72,7 +74,7 @@
   const elapsed=lastState==='running'&&state==='elapsed';
   const pauseFocused=elapsed&&document.activeElement===get('pause');
   if(state!=='running')stop();
-  if(elapsed)cancelVoice();
+  if(elapsed&&voice.checked)cancelVoice();
   get('start').disabled=!['ready','paused'].includes(player?.state);
   get('pause').disabled=player?.state!=='running';
   get('next').disabled=!s;get('previous').disabled=!player||player.index===0;get('restart').disabled=!s;
@@ -118,10 +120,11 @@
   const target=opener;opener=null;
   if(target?.isConnected&&typeof target.focus==='function')target.focus();
  });
+ repeat?.addEventListener('click',()=>speak());
  instructionButton?.addEventListener('click',()=>speak('instruction'));
  stopVoiceButton?.addEventListener('click',()=>{if(player&&!root.hidden&&voice.checked)cancelVoice();});
  voice.addEventListener('change',()=>{if(!voice.checked)cancelVoice();updateVoiceStatus();});
  window.speechSynthesis?.addEventListener?.('voiceschanged',()=>{if(!root.hidden)updateVoiceStatus();});
- function pauseOnHide(){if(player?.state==='running'){player.pause();stop();render();}cancelVoice();}
- document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseOnHide();});window.addEventListener('pagehide',pauseOnHide);
+ function pauseOnHide(){if(repeat)repeat.disabled=true;if(player?.state==='running'){player.pause();stop();render();}cancelVoice();}
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseOnHide();else updateVoiceStatus();});window.addEventListener('pagehide',pauseOnHide);
 })();

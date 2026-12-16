@@ -43,3 +43,18 @@ test('99 results end pagination, 100 allow a next page, and an empty next page a
     }
     assert.deepEqual(requests, ['?offset=0', '?offset=0', '?offset=100']);
 });
+
+test('pagination remains available on later full pages even with zero local matches',async()=>{
+ const list={children:[],replaceChildren(){this.children=[];}},prev={},next={},status={};
+ const requests=[];
+ const scope=vm.runInNewContext('let rows=[],offset=200,loadTicket=0,pageLoaded=false;\n'+source.slice(start,end)+'\n({load})',{
+ list,prev,next,status,search:{value:'absent'},state:{value:'all'},button(){},
+ el(parent,tag,text){const child={tag,text,children:[]};parent.children.push(child);return child;},
+ req:async url=>{requests.push(url);return Array.from({length:100},(_,i)=>({id:'synthetic-'+i,givenName:'Próba',familyName:'Wpis',archived:false}));}
+ });
+ await scope.load();
+ assert.equal(prev.disabled,false);
+ assert.equal(next.disabled,false);
+ assert.equal(list.children.length,1);
+ assert.deepEqual(requests,['?offset=200']);
+});

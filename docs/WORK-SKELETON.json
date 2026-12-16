@@ -1,0 +1,368 @@
+{
+  "schemaVersion": 1,
+  "status": "design-only",
+  "features": [
+    {
+      "id": "P-TEMPLATE",
+      "module": "Physiotherapy",
+      "path": "lib/Service",
+      "priority": "Wysoki",
+      "title": "Szablony programów rehabilitacyjnych",
+      "contract": "ProgramTemplateService",
+      "fields": [
+        "template",
+        "template_version",
+        "day",
+        "item"
+      ],
+      "operations": "list/create/revise/instantiate",
+      "design": "Wersjonowane prywatne szablony; instancja kopiuje migawkę; bez automatycznego doboru terapii.",
+      "acceptance": "Zmiana szablonu nie zmienia instancji; obcy autor nie ma dostępu.",
+      "enabled": false
+    },
+    {
+      "id": "P-PLAYER",
+      "module": "Physiotherapy",
+      "path": "lib/Service",
+      "priority": "Wysoki",
+      "title": "Odtwarzacz ćwiczeń",
+      "contract": "PlayerState",
+      "fields": [
+        "step",
+        "repetition",
+        "phase",
+        "remainingMs"
+      ],
+      "operations": "local start/pause/resume/skip/reset",
+      "design": "Maszyna stanów ready/work/rest/paused/finished; zegar monotoniczny; brak zapisu aktywności pacjenta na serwerze.",
+      "acceptance": "Pauza nie nalicza czasu; przejścia i zero czasu deterministyczne.",
+      "enabled": false
+    },
+    {
+      "id": "P-TTS",
+      "module": "Physiotherapy",
+      "path": "lib/Service",
+      "priority": "Średni",
+      "title": "Instrukcje głosowe",
+      "contract": "SpeechAdapter",
+      "fields": [
+        "locale",
+        "rate",
+        "enabled"
+      ],
+      "operations": "local speak/cancel",
+      "design": "Synteza lokalna jeśli dostępna; bez wysyłania tekstu do usług zewnętrznych; fallback tekstowy.",
+      "acceptance": "Anulowanie przy zmianie kroku; brak głosu nie blokuje odtwarzacza.",
+      "enabled": false
+    },
+    {
+      "id": "P-PDF",
+      "module": "Physiotherapy",
+      "path": "lib/Service",
+      "priority": "Średni",
+      "title": "Eksport PDF",
+      "contract": "PlanPdfService",
+      "fields": [
+        "snapshot",
+        "locale",
+        "layout"
+      ],
+      "operations": "export authorized snapshot",
+      "design": "Renderowanie bez zewnętrznych zasobów; polskie znaki; brak danych pacjenta.",
+      "acceptance": "Eksport odpowiada rewizji; test polskich znaków i odmowy dostępu.",
+      "enabled": false
+    },
+    {
+      "id": "P-PUBLIC",
+      "module": "Physiotherapy",
+      "path": "lib/Service",
+      "priority": "Wysoki",
+      "title": "Anonimowe linki",
+      "contract": "PublicPlanShareService",
+      "fields": [
+        "token_digest",
+        "password_hash",
+        "expires_at",
+        "revoked_at",
+        "snapshot_id"
+      ],
+      "operations": "create/revoke/resolve",
+      "design": "Domyślnie wyłączone; losowy token, hasło haszowane, ograniczenie prób, tylko oczyszczona migawka; brak dostępu do plików i kartotek.",
+      "acceptance": "Wygasły/cofnięty link niedostępny; brak wycieku danych; testy przed rejestracją tras.",
+      "enabled": false
+    },
+    {
+      "id": "P-ACL",
+      "module": "Physiotherapy",
+      "path": "lib/Service",
+      "priority": "Krytyczny",
+      "title": "Izolacja użytkowników",
+      "contract": "PlanAuthorizationPolicy",
+      "fields": [
+        "actor",
+        "resource",
+        "action"
+      ],
+      "operations": "authorize",
+      "design": "Odmowa domyślna; kontrola właściciela i przydziału przy każdej operacji.",
+      "acceptance": "Dwa konta, próby dostępu do obcych rekordów, cofnięcie przydziału.",
+      "enabled": false
+    },
+    {
+      "id": "PT-DEMO",
+      "module": "Patients",
+      "path": "apps/nextcloud_patients/lib/Service",
+      "priority": "Wysoki",
+      "title": "Dane demograficzne",
+      "contract": "DemographicsService",
+      "fields": [
+        "patient_id",
+        "contact",
+        "optional_birth_date",
+        "revision"
+      ],
+      "operations": "read/update",
+      "design": "Minimalizacja pól, walidacja, brak obowiązkowych nadmiarowych identyfikatorów.",
+      "acceptance": "Niepoprawna data odrzucona; konflikt rewizji.",
+      "enabled": false
+    },
+    {
+      "id": "PT-SEARCH",
+      "module": "Patients",
+      "path": "apps/nextcloud_patients/lib/Service",
+      "priority": "Wysoki",
+      "title": "Wyszukiwanie kartotek",
+      "contract": "PatientSearchService",
+      "fields": [
+        "query",
+        "cursor",
+        "limit",
+        "status"
+      ],
+      "operations": "search",
+      "design": "Filtrowanie ACL przed stronicowaniem; zapytania parametryzowane; ograniczony limit.",
+      "acceptance": "Brak obcych rekordów także w liczniku; stabilne strony.",
+      "enabled": false
+    },
+    {
+      "id": "PT-VISIT",
+      "module": "Patients",
+      "path": "apps/nextcloud_patients/lib/Service",
+      "priority": "Wysoki",
+      "title": "Historia wizyt i wpisów",
+      "contract": "VisitHistoryService",
+      "fields": [
+        "patient_id",
+        "author",
+        "occurred_at",
+        "entry_type",
+        "revision"
+      ],
+      "operations": "append/list",
+      "design": "Chronologia i autorstwo; nie nadpisywać zatwierdzonych wpisów.",
+      "acceptance": "Kolejność, autoryzacja, niezmienność wpisu.",
+      "enabled": false
+    },
+    {
+      "id": "PT-MEASURE",
+      "module": "Patients",
+      "path": "apps/nextcloud_patients/lib/Service",
+      "priority": "Wysoki",
+      "title": "Pomiary i wyniki badań",
+      "contract": "MeasurementService",
+      "fields": [
+        "patient_id",
+        "type",
+        "value",
+        "unit",
+        "measured_at",
+        "source"
+      ],
+      "operations": "append/list",
+      "design": "Jawne jednostki i źródło; brak automatycznej interpretacji klinicznej.",
+      "acceptance": "Walidacja jednostek, dat, wartości i uprawnień.",
+      "enabled": false
+    },
+    {
+      "id": "PT-CORRECT",
+      "module": "Patients",
+      "path": "apps/nextcloud_patients/lib/Service",
+      "priority": "Krytyczny",
+      "title": "Sprostowania",
+      "contract": "CorrectionService",
+      "fields": [
+        "entry_id",
+        "correction_id",
+        "reason",
+        "author",
+        "timestamp"
+      ],
+      "operations": "append/list",
+      "design": "Sprostowanie jako nowy wpis powiązany z oryginałem; transakcja i audyt.",
+      "acceptance": "Oryginał zachowany; brak cichej edycji.",
+      "enabled": false
+    },
+    {
+      "id": "PT-TEAM",
+      "module": "Patients",
+      "path": "apps/nextcloud_patients/lib/Service",
+      "priority": "Krytyczny",
+      "title": "Uprawnienia zespołowe",
+      "contract": "CareTeamPolicy",
+      "fields": [
+        "team_id",
+        "member_id",
+        "role",
+        "patient_id"
+      ],
+      "operations": "authorize/grant/revoke",
+      "design": "Najmniejsze uprawnienia; członkostwo i zakres kartoteki sprawdzane na serwerze.",
+      "acceptance": "Cofnięcie dostępu działa natychmiast dla nowych żądań.",
+      "enabled": false
+    },
+    {
+      "id": "PT-ASSIGN",
+      "module": "Patients",
+      "path": "apps/nextcloud_patients/lib/Service",
+      "priority": "Wysoki",
+      "title": "Przydział pacjentów",
+      "contract": "PatientAssignmentService",
+      "fields": [
+        "patient_id",
+        "clinician_id",
+        "granted_by",
+        "revoked_at"
+      ],
+      "operations": "assign/revoke/list",
+      "design": "Jawny przydział przez upoważnionego użytkownika; audyt.",
+      "acceptance": "Brak samodzielnego nadawania sobie dostępu.",
+      "enabled": false
+    },
+    {
+      "id": "PT-DUP",
+      "module": "Patients",
+      "path": "apps/nextcloud_patients/lib/Service",
+      "priority": "Średni",
+      "title": "Powielone kartoteki",
+      "contract": "DuplicateReviewService",
+      "fields": [
+        "candidate_ids",
+        "review_status"
+      ],
+      "operations": "suggest/review",
+      "design": "Tylko w zakresie uprawnień; bez automatycznego scalania.",
+      "acceptance": "Podobne nazwiska nie powodują automatycznego połączenia.",
+      "enabled": false
+    },
+    {
+      "id": "PT-EXPORT",
+      "module": "Patients",
+      "path": "apps/nextcloud_patients/lib/Service",
+      "priority": "Wysoki",
+      "title": "Kontrolowany eksport",
+      "contract": "PatientExportService",
+      "fields": [
+        "patient_id",
+        "scope",
+        "format",
+        "actor"
+      ],
+      "operations": "export",
+      "design": "Jawny zakres, ponowna autoryzacja, audyt, brak publicznych linków.",
+      "acceptance": "Odmowa dla nieuprawnionego; brak danych spoza zakresu.",
+      "enabled": false
+    },
+    {
+      "id": "PT-PLAN",
+      "module": "Patients",
+      "path": "apps/nextcloud_patients/lib/Service",
+      "priority": "Wysoki",
+      "title": "Powiązanie z konspektem",
+      "contract": "PatientPlanLinkService",
+      "fields": [
+        "patient_id",
+        "snapshot_id",
+        "created_by"
+      ],
+      "operations": "link/unlink/list",
+      "design": "Prywatne powiązanie; kontrola dostępu do obu obiektów; bez identyfikatora pacjenta w publicznej treści.",
+      "acceptance": "Brak dostępu po cofnięciu uprawnienia.",
+      "enabled": false
+    },
+    {
+      "id": "PT-DICOM",
+      "module": "Patients",
+      "path": "apps/nextcloud_patients/lib/Service",
+      "priority": "Wysoki",
+      "title": "Powiązanie z DICOM",
+      "contract": "PatientStudyLinkService",
+      "fields": [
+        "patient_id",
+        "study_uid",
+        "file_reference",
+        "verified_by"
+      ],
+      "operations": "link/unlink/list",
+      "design": "Jawne potwierdzenie tożsamości i ACL pliku; bez dopasowania automatycznego po nazwisku.",
+      "acceptance": "Nieprawidłowe lub niedostępne badanie nie jest łączone.",
+      "enabled": false
+    },
+    {
+      "id": "PT-AUDIT",
+      "module": "Patients",
+      "path": "apps/nextcloud_patients/lib/Service",
+      "priority": "Krytyczny",
+      "title": "Audyt i retencja",
+      "contract": "ClinicalAuditService",
+      "fields": [
+        "actor",
+        "action",
+        "opaque_resource_id",
+        "timestamp",
+        "outcome"
+      ],
+      "operations": "record/review",
+      "design": "Bez treści medycznej w logach; ograniczony dostęp; retencja zatwierdzona przez administratora danych.",
+      "acceptance": "Audyt odczytu i zapisu; brak sekretów; test trwałości.",
+      "enabled": false
+    },
+    {
+      "id": "PT-BACKUP",
+      "module": "Patients",
+      "path": "apps/nextcloud_patients/lib/Service",
+      "priority": "Krytyczny",
+      "title": "Kopie i odtwarzanie",
+      "contract": "RecoveryVerification",
+      "fields": [
+        "backup_id",
+        "source_version",
+        "verified_at"
+      ],
+      "operations": "operator checklist",
+      "design": "Spójna kopia bazy, danych i konfiguracji; szyfrowanie; odtwarzanie w izolacji; bez endpointu do pobierania bazy.",
+      "acceptance": "Próba odtworzenia syntetycznych kartotek, audytu i uprawnień.",
+      "enabled": false
+    },
+    {
+      "id": "D-VIEWPORT",
+      "module": "DICOM Plus",
+      "path": "apps/nextcloud_dicomplus/js",
+      "priority": "Wysoki",
+      "title": "Przeglądarka wielookienkowa",
+      "contract": "ViewportWorkspace",
+      "fields": [
+        "layout",
+        "activeViewport",
+        "series",
+        "slice",
+        "window",
+        "level",
+        "syncGroup"
+      ],
+      "operations": "local layout/select/scroll/preset/sync",
+      "design": "1/2/4 okna, niezależne stany, synchronizacja jawna tylko przy zgodnej geometrii; linie odniesienia z IOP/IPP; presety techniczne, nie diagnostyczne.",
+      "acceptance": "Zmiana aktywnego okna nie modyfikuje innych bez synchronizacji; niezgodna geometria odrzucana; testy syntetyczne.",
+      "enabled": false
+    }
+  ]
+}

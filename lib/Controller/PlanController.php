@@ -39,6 +39,21 @@ final class PlanController extends Controller {
   try{$data=PlanData::importSnapshot($document);}catch(InvalidArgumentException $e){return new JSONResponse(['error'=>$e->getMessage()],400);}
   return new JSONResponse(['id'=>$this->plans->create($this->uid(),$data)],201);
  }
+ /** Validate a multi-day draft against the current author's exercise catalogue. */
+ #[NoAdminRequired]
+ public function validateTemplate(string $title,array $days): JSONResponse {
+  try {
+   $draft=\OCA\NextcloudPhysiotherapy\Service\ProgramTemplateDraft::normalize($title,$days);
+   $owned=[];
+   foreach($this->exercises->list($this->uid()) as $exercise) {
+    if($exercise['editable']===true)$owned[(string)$exercise['id']]=true;
+   }
+   foreach($draft['days'] as $day)foreach($day as $id) {
+    if(!isset($owned[$id]))return $this->missing();
+   }
+   return new JSONResponse($draft);
+  }catch(InvalidArgumentException $e){return new JSONResponse(['error'=>'Invalid template'],400);}
+ }
  #[NoAdminRequired]
  public function duplicate(string $id): JSONResponse {
   $saved=$this->plans->find($this->uid(),$id);if($saved===null)return $this->missing();

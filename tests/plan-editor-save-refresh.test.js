@@ -374,4 +374,3 @@ test('unchanged name preserves the single template',()=>{const h=clipboardFixtur
 test('rename rejects collision',()=>{const h=clipboardFixture();h.captureSection(0);h.saveNamedTemplate('A');h.saveNamedTemplate('B');assert.throws(()=>h.renameNamedTemplate('A','B'),/istnieje/);assert.equal(h.restoreNamedTemplate('A'),true);});
 test('rename missing template is inert',()=>{const h=clipboardFixture();assert.equal(h.renameNamedTemplate('missing','B'),false);});
 }
-

@@ -75,6 +75,8 @@ test('optional speech never blocks the player and uses only local Polish voices'
  get('voice').checked=true;window.PhysioPlayerUI.open(plan);assert.match(get('voice-status').textContent,/Brak/);
  voices=[{localService:false,lang:'pl-PL'},{localService:true,lang:'en-US'},{localService:true,lang:'pl-PL'}];events.voiceschanged();
  assert.match(get('voice-status').textContent,/Dostępny/);get('start').click();assert.equal(spoken.length,1);assert.equal(spoken[0].text,'Synthetic exercise');assert.equal(spoken[0].voice,voices[2]);assert.equal(timers,1);
+ spoken[0].onerror();assert.match(get('voice-status').textContent,/Nie można/);
+ get('reset').click();get('voice').change();spoken[0].onerror();assert.match(get('voice-status').textContent,/Dostępny/);
  get('reset').click();failure=true;get('start').click();assert.match(get('voice-status').textContent,/Nie można/);assert.equal(timers,2);
  cancelFailure=true;get('pause').click();assert.match(get('status').textContent,/Pauza/);
  get('voice').checked=false;get('voice').change();assert.equal(get('voice-status').textContent,'');get('close').click();
@@ -142,6 +144,35 @@ test('player rendering keeps countdown and progress on one clock snapshot',()=>{
  assert.equal(get('clock').textContent,'0:00');
  assert.equal(get('pause').disabled,true);
  assert.match(get('status').textContent,/Czas minął/);
+});
+
+test('repeat reads only the title and expiry cancels once',()=>{
+ const nodes=new Map(),spoken=[];
+ let now=0,tick,cancels=0,voices=[{lang:'pl',localService:false}];
+ const document={hidden:false,addEventListener(k,f){this[k]=f;},getElementById(id){
+  if(!nodes.has(id))nodes.set(id,{addEventListener(k,f){this[k]=f;},focus(){}});
+  return nodes.get(id);
+ }};
+ const speechSynthesis={getVoices:()=>voices,speak:u=>spoken.push(u),cancel(){cancels++;},addEventListener(k,f){this[k]=f;}};
+ const window={speechSynthesis,SpeechSynthesisUtterance:class{constructor(text){this.text=text;}},addEventListener(){}};
+ vm.runInNewContext(uiScript,{document,window,PhysioPlanPlayer:{queue,Player},performance:{now:()=>now},setInterval(f){tick=f;return 1;},clearInterval(){}});
+ const get=id=>document.getElementById('physio-player-'+id),repeat=get('repeat-voice');
+ window.PhysioPlayerUI.open({items:[{title:'Marsz',notes:'private',durationSeconds:2}]});
+ assert.equal(repeat.disabled,true);
+ get('voice').checked=true;get('voice').change();
+ assert.equal(repeat.disabled,true);repeat.click();assert.equal(spoken.length,0);
+ voices=[{lang:'pl-PL',localService:true}];speechSynthesis.voiceschanged();
+ assert.equal(repeat.disabled,false);
+ get('start').click();now=1000;tick();repeat.click();
+ assert.deepEqual(spoken.map(u=>u.text),['Marsz','Marsz']);
+ spoken[0].onerror();assert.equal(get('voice-status').textContent,'Odczytywanie…');
+ const before=cancels;now=2000;tick();tick();
+ assert.equal(cancels,before+1);assert.equal(get('clock').textContent,'0:00');
+ spoken[1].onerror();assert.equal(get('voice-status').textContent,'Odczyt zatrzymany.');
+ document.hidden=true;document.visibilitychange();assert.equal(repeat.disabled,true);
+ repeat.click();assert.equal(spoken.length,2);
+ document.hidden=false;document.visibilitychange();assert.equal(repeat.disabled,false);
+ get('next').click();assert.equal(repeat.disabled,true);
 });
 
  test('cached progress matches reference totals at every seek position',()=>{
@@ -214,8 +245,8 @@ test('manual step is not displayed as a running zero timer',()=>{
 test('elapsed timer moves focus only from the now disabled pause control',()=>{
  const h=playerPreviewFixture();h.open({items:[{title:'A',durationSeconds:2}]});
  h.get('start').focus();h.get('start').click();assert.equal(h.doc.activeElement,h.get('pause'));
- const old=h.cancels();h.advance(2000);assert.equal(h.doc.activeElement,h.get('next'));assert.equal(h.cancels(),old+1);
- assert.match(h.get('status').textContent,/Czas minął/);h.advance(1000);assert.equal(h.cancels(),old+1);
+ const old=h.cancels();h.advance(2000);assert.equal(h.doc.activeElement,h.get('next'));assert.equal(h.cancels(),old);
+ assert.match(h.get('status').textContent,/Czas minął/);h.advance(1000);assert.equal(h.cancels(),old);
 });
 test('elapsed timer never steals focus from another control',()=>{
  const h=playerPreviewFixture();h.open({items:[{title:'A',durationSeconds:1}]});h.get('start').click();h.get('close').focus();h.advance(1000);assert.equal(h.doc.activeElement,h.get('close'));

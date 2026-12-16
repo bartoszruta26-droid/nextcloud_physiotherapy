@@ -200,6 +200,21 @@ typeTest('valid multilingual text remains searchable',()=>assert.deepEqual(find(
 typeTest('title search works despite malformed description',()=>assert.deepEqual(find('description',{value:'other'},'synthetic'),['fixture']));
 }
 
+test('combined filters preserve complete, unique pagination after source refresh',()=>{
+ const fixtures=Array.from({length:13},(_,i)=>Object.freeze({id:String(i),title:'Próba '+i,category:'fitness',difficulty:'beginner',bodyRegion:'Łokieć',equipment:'',editable:true}));
+ const excluded=[{...fixtures[0],id:'shared',editable:false},{...fixtures[0],id:'equipment',equipment:'Piłka'},{...fixtures[0],id:'region',bodyRegion:'Kolano'},{...fixtures[0],id:'difficulty',difficulty:'advanced'},{...fixtures[0],id:'category',category:'rehabilitation'}];
+ const opts={search:'proba',category:'fitness',difficulty:'beginner',region:'lokiec',area:'arm',scope:'own',noEquipment:true,sort:'title'};
+ for(const source of [[...fixtures,...excluded],[...excluded,...fixtures.slice().reverse()]]){
+  const filtered=filterRows(Object.freeze(source),opts);
+  assert.deepEqual(filtered.map(r=>r.id),fixtures.map(r=>r.id));
+  for(const size of [1,2,5,13,20]){
+   const ids=[];
+   for(let p=0;p<Math.ceil(fixtures.length/size);p++)ids.push(...page(filtered,p,size).rows.map(r=>r.id));
+   assert.deepEqual(ids,fixtures.map(r=>r.id));
+  }
+ }
+});
+
 
 {
 const regression=require('node:test');
