@@ -76,6 +76,7 @@
   if(!draft.length)form.elements.title.focus();
  }
  let sectionTemplate=null;
+ const namedTemplates=new Map();
  function captureSection(index){
   if(!Number.isInteger(index)||index<0||index>=draft.length)return;
   const name=draft[index].section;
@@ -84,6 +85,20 @@
   while(last+1<draft.length&&draft[last+1].section===name)last++;
   sectionTemplate=draft.slice(first,last+1).map(({sourceIndex,...item})=>({...item}));
   status.textContent='Skopiowano sekcję do schowka bieżącej sesji.';
+ }
+ function saveNamedTemplate(name){
+  if(typeof name!=='string'||!name.trim()||name.trim().length>100||!sectionTemplate?.length)return false;
+  name=name.trim();
+  if(namedTemplates.has(name))throw Error('Szablon o tej nazwie już istnieje.');
+  if(namedTemplates.size>=20)throw Error('Limit 20 szablonów sesji');
+  namedTemplates.set(name,sectionTemplate.map(item=>({...item})));
+  status.textContent='Zapisano szablon sesji: '+name;
+  return true;
+ }
+ function restoreNamedTemplate(name){
+  if(!namedTemplates.has(name))return false;
+  sectionTemplate=namedTemplates.get(name).map(item=>({...item}));
+  previewSectionClipboard();return true;
  }
  function previewSectionClipboard(){
   if(!sectionTemplate?.length){status.textContent='Schowek sekcji jest pusty.';return;}
@@ -158,6 +173,8 @@
  window.addEventListener('beforeunload',warnBeforeUnload);
  function reset(){form.reset();form.elements.id.value='';draft=[];revision=0;renderDraft();baseline=draftSignature();}
  button(document.getElementById('physio-plan-actions'),'Wklej sekcję ze schowka',pasteSection);
+ button(document.getElementById('physio-plan-actions'),'Zapisz szablon sesji',()=>saveNamedTemplate(window.prompt('Nazwa szablonu')));
+ button(document.getElementById('physio-plan-actions'),'Wczytaj szablon sesji',()=>{const name=window.prompt('Wybierz nazwę szablonu:\\n'+Array.from(namedTemplates.keys()).join('\\n'));if(name!==null&&!restoreNamedTemplate(name))status.textContent='Nie znaleziono szablonu.';});
  button(document.getElementById('physio-plan-actions'),'Podgląd schowka sekcji',previewSectionClipboard);
  button(document.getElementById('physio-plan-actions'),'Wyczyść schowek sekcji',clearSectionClipboard);
  button(document.getElementById('physio-plan-actions'),'Odśwież katalog',refreshCatalogue);
