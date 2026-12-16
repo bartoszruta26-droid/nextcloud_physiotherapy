@@ -34,8 +34,8 @@ script('nextcloud_dicomplus','multiview');
 <button id="dicom-clear" type="button">Wyczyść</button><p id="dicom-status" role="status"></p>
 <label>Badanie i seria <select id="dicom-series" disabled></select></label><p id="dicom-index-summary" role="status"></p><p id="dicom-series-note"></p>
 <div id="dicom-toolbar">
-<div role="group" aria-label="Przewijanie widoku pojedynczego"><button id="dicom-first" type="button" disabled>Pierwszy</button><button id="dicom-prev" type="button" disabled>Poprzedni</button><button id="dicom-next" type="button" disabled>Następny</button><button id="dicom-last" type="button" disabled>Ostatni</button></div>
-<span><label for="dicom-slice">Numer pliku</label> <input id="dicom-slice" type="range" min="1" max="1" value="1" step="1" disabled> <output id="dicom-slice-label" for="dicom-slice">0 / 0</output></span>
+<div role="group" aria-label="Przewijanie widoku pojedynczego"><button id="dicom-first" aria-controls="dicom-viewport" type="button" disabled>Pierwszy</button><button id="dicom-prev" aria-controls="dicom-viewport" type="button" disabled>Poprzedni</button><button id="dicom-next" aria-controls="dicom-viewport" type="button" disabled>Następny</button><button id="dicom-last" aria-controls="dicom-viewport" type="button" disabled>Ostatni</button></div>
+<span><label for="dicom-slice">Numer pliku</label> <input id="dicom-slice" aria-controls="dicom-viewport" type="range" min="1" max="1" value="1" step="1" disabled> <output id="dicom-slice-label" for="dicom-slice">0 / 0</output></span>
 <div role="group" aria-label="Odtwarzanie serii w widoku pojedynczym">
 <button id="dicom-cine-start" type="button" aria-controls="dicom-viewport" disabled>Odtwórz serię</button><button id="dicom-cine-stop" type="button" aria-controls="dicom-viewport" disabled>Zatrzymaj</button>
 <label>Tempo maks. <select id="dicom-cine-fps"><option value="1">1 kl./s</option><option value="2">2 kl./s</option><option value="5" selected>5 kl./s</option><option value="10">10 kl./s</option></select></label><label><input id="dicom-cine-loop" type="checkbox"> Powtarzaj</label>

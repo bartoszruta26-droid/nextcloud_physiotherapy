@@ -19,9 +19,9 @@ for (const switched of [false, true]) {
   const id = {value: 'fixture-a'};
   const draft = {value: 'Fikcyjny szkic A'};
   const context = {
-   r: {id: 'fixture-a', revision: 4}, a: {},
+   r: {id: 'fixture-a', revision: 4, givenName: draft.value}, fields: ['givenName'], a: {},
    medicalPatient: {id: 'fixture-a'},
-   form: {elements: {id, givenName: draft}, reset(){resets++; id.value=''; draft.value='';}},
+   form: {elements: {id, revision: {value:'4'}, givenName: draft}, reset(){resets++; id.value=''; draft.value='';}},
    confirm: () => true,
    req(url, method, data) { calls.push([url,method,data.revision]); return request; },
    closeMedical() { closes++; context.medicalPatient=null; },

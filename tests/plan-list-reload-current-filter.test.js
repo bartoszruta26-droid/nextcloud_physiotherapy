@@ -37,7 +37,7 @@ test('reloading plans applies the current filter and ignores an older response',
  const stale = load();
  const fresh = load();
  search.value = 'bursztyn';
- const fixture = title => ({title, description: '', items: []});
+ const fixture = title => ({id: 'fixture-'+title, title, description: '', items: []});
  requests[1]([fixture('Granat'), fixture('Bursztyn')]);
  await fresh;
  const cards = () => output.children.map(card => [card.children[0].textContent, card.hidden]);

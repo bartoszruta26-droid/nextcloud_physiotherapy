@@ -13,10 +13,11 @@ for(const [initial,selected,resetExpected] of [['fixture-A','fixture-A',1],['fix
  test('archive preserves unrelated draft '+JSON.stringify([initial,selected]),async()=>{
   let finish,resets=0,loads=0,closes=0;
   const calls=[];
-  const form={elements:{id:{value:initial}},reset(){resets++;}};
+  const fields=['givenName','familyName','birthDate','phone','email'];
+  const form={elements:{id:{value:initial},revision:{value:'4'},...Object.fromEntries(fields.map(k=>[k,{value:''}]))},reset(){resets++;}};
   const archive=vm.runInNewContext('('+action+')',{
    r:{id:'fixture-A',revision:4},
-   form,medicalPatient:{id:'fixture-A'},
+   fields,form,medicalPatient:{id:'fixture-A'},
    confirm:()=>true,
    req:(...args)=>{calls.push(JSON.parse(JSON.stringify(args)));return new Promise(resolve=>finish=resolve);},
    closeMedical(){closes++;},load:async()=>{loads++;}

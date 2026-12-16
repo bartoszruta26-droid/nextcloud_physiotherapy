@@ -38,7 +38,7 @@ final class MeasurementHistory {
    $labels=['metric'=>$d['metric'],'unit'=>$d['unit'],'method'=>$d['method'],'bodyRegion'=>$d['bodyRegion']??'','side'=>$d['side']??''];
    $value=$d['value'];
    }
-   foreach($labels as $label)if(!is_string($label)){++$excluded;continue 2;}
+   foreach($labels as $label)if(!is_string($label)||!preg_match('//u',$label)){++$excluded;continue 2;}
    try{$key=json_encode($labels,JSON_THROW_ON_ERROR);}catch(\JsonException $error){++$excluded;continue;}
    if(!isset($groups[$key]))$groups[$key]=$labels+['points'=>[]];
    $groups[$key]['points'][]=['date'=>$e['eventDate'],'value'=>$value,'sequence'=>$e['sequence']];

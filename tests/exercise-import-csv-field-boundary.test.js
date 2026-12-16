@@ -23,3 +23,10 @@ test('the CSV parser field limit is separate from rejecting a mapped row', () =>
     assert.deepEqual(parsed.items, []);
     assert.throws(() => prepareCsv(fixture('a'.repeat(64001))), /Zbyt długie pole CSV/);
 });
+
+test('oversized CSV row does not discard valid surrounding rows',()=>{
+ const input='title,category,instructions\r\nFirst,fitness,OK\r\nToo long,fitness,'+'ą'.repeat(16001)+'\r\nLast,fitness,OK\r\n';
+ const result=prepareCsv(input);
+ assert.equal(result.rejected,1);
+ assert.deepEqual(result.items.map(x=>x.title),['First','Last']);
+});

@@ -16,7 +16,7 @@ test('local print marks only the selected plan and clears both markers on failur
   }
   const body = node(), first = node(), second = node();
   let calls = 0, selected = first, fail = true;
-  const sandbox = vm.createContext({document:{body}, window:{print(){
+  const sandbox = vm.createContext({confirm:()=>true, document:{body}, window:{print(){
     ++calls;
     assert.deepEqual([...body.classes], ['physio-printing']);
     assert.deepEqual([...selected.classes], ['physio-print-target']);

@@ -23,8 +23,8 @@
  <button id="patient-next" type="button" aria-controls="patient-list" disabled>Następna</button>
 </nav>
 <div id="patient-list"></div>
-<section id="medical-panel" hidden>
-<h2>Dokumentacja medyczna — <span id="medical-title"></span></h2>
+<section id="medical-panel" aria-labelledby="medical-section-label" hidden>
+<h2><span id="medical-section-label">Dokumentacja medyczna</span> — <span id="medical-title"></span></h2>
 <p>Prototyp wpisów chronologicznych. Nie używać rzeczywistych danych przed audytem i walidacją.</p>
 <button id="medical-close" type="button">Zamknij</button><p id="medical-status" role="status"></p>
 <form id="medical-form" autocomplete="off" aria-describedby="medical-form-required">

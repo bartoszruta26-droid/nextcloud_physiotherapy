@@ -148,3 +148,16 @@ for(const [name,response] of [
 test('audit renders valid entries',async()=>{const h=auditFixture({items:[row],hasMore:true});await h.load();assert.equal(h.auditList.children[0].children[0].text,'Utworzenie');assert.equal(h.auditNext.disabled,false);});
 test('audit unknown action displays literal label',async()=>{const h=auditFixture({items:[{...row,action:'toString'}],hasMore:false});await h.load();assert.equal(h.auditList.children[0].children[0].text,'toString');});
 }
+
+test('three overlapping page requests retain only the newest confirmed result',async()=>{
+ for(const order of [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]]){
+  const h=harness(),promises=[];
+  for(const offset of [0,100,200]){h.setOffset(offset);promises.push(h.load());}
+  const latest=[{id:'synthetic-latest'}];
+  for(const i of order){h.pending[i].resolve(i===2?latest:[{id:'obsolete-'+i}]);await promises[i];}
+  assert.equal(h.seen(),latest);
+  assert.equal(h.renderCount(),1);
+  assert.equal(h.prev.disabled,false);
+  assert.equal(h.next.disabled,true);
+ }
+});

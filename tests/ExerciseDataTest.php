@@ -34,3 +34,18 @@ foreach(['sets'=>100,'repetitions'=>1000,'durationSeconds'=>86400,'restSeconds'=
 foreach(['beginner','intermediate','advanced'] as $difficulty)check(ExerciseData::validate(array_replace($base,['difficulty'=>$difficulty]))['difficulty']===$difficulty);
 foreach(['', 'expert', 1, []] as $difficulty)rejected(array_replace($base,['difficulty'=>$difficulty]));
 echo "Exercise dosage and difficulty boundaries OK\n";
+
+foreach(['title','description','instructions','precautions','equipment','bodyRegion','mediaReference'] as $field){
+ foreach(["A\x00B","A\x1BB","A\x7FB"] as $bad)rejected(array_replace($base,[$field=>$bad]));
+}
+check(ExerciseData::validate(array_replace($base,['instructions'=>"A\nB\tC"]))['instructions']==="A\nB\tC");
+echo "Exercise control character regressions OK\n";
+
+// #317 1A-01: every persisted text field has an explicit Unicode boundary.
+foreach (['title'=>160,'description'=>12000,'instructions'=>16000,'precautions'=>6000,'equipment'=>1000,'bodyRegion'=>160,'mediaReference'=>1000] as $field=>$limit) {
+ $value=str_repeat('ą',$limit);
+ check(ExerciseData::validate(array_replace($base,[$field=>$value]))[$field]===$value);
+ rejected(array_replace($base,[$field=>$value.'ą']));
+ foreach ([true,42,[],new stdClass()] as $invalid) rejected(array_replace($base,[$field=>$invalid]));
+}
+echo "Exercise text field boundaries OK\n";
