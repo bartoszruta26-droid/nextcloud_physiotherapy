@@ -12,3 +12,12 @@ test('duplicate session in calendar rejected',()=>assert.throws(()=>snapshot([ba
 test('duplicate uid in calendar rejected',()=>assert.throws(()=>snapshot([base,{...base,sessionId:'s2'}])));
 test('same session across separate calendars allowed',()=>assert.equal(snapshot([base,{...base,calendarId:'c2'}]).length,2));
 test('invalid snapshot rejected',()=>assert.throws(()=>snapshot(null)));
+
+const {create}=require('../js/program-calendar-mapping.js');
+test('conditional insert and lookup',()=>{const m=create();assert.equal(m.put(base),true);assert.deepEqual(m.find('c1','s1'),base);assert.equal(m.put(base),false);});
+test('stale update rejected',()=>{const m=create([base]);assert.equal(m.put({...base,etag:'"v2"'},'"old"'),false);assert.deepEqual(m.list(),[base]);});
+test('matching update accepted',()=>{const m=create([base]);assert.equal(m.put({...base,etag:'"v2"',sequence:1},base.etag),true);assert.equal(m.find('c1','s1').sequence,1);});
+test('uid replacement rejected',()=>{const m=create([base]);assert.equal(m.put({...base,uid:'physio-'+'b'.repeat(32)},base.etag),false);});
+test('sequence rollback rejected',()=>{const m=create([{...base,sequence:2}]);assert.equal(m.put(base,base.etag),false);});
+test('conditional removal scoped to calendar',()=>{const m=create([base,{...base,calendarId:'c2'}]);assert.equal(m.remove('c1','s1','"old"'),false);assert.equal(m.remove('c1','s1',base.etag),true);assert.equal(m.list().length,1);assert.equal(m.list()[0].calendarId,'c2');});
+test('duplicate uid update leaves snapshot unchanged',()=>{const m=create([base]);assert.throws(()=>m.put({...base,sessionId:'s2'}));assert.deepEqual(m.list(),[base]);});
