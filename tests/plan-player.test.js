@@ -163,3 +163,21 @@ regression('timed cache entries immutable',()=>{const p=new Player([{seconds:1},
 regression('manual cache entries immutable',()=>{const p=new Player([{seconds:1},{seconds:0}],()=>0);assert.equal(Reflect.set(p.manualSuffix,1,999),false);assert.equal(p.progress().manualRemaining,1);});
 regression('reset preserves progress caches',()=>{const p=new Player([{seconds:1},{seconds:0}],()=>0);p.next();p.next();p.reset();assert.deepEqual(p.progress(),{completed:0,total:2,remainingTimedMs:1000,manualRemaining:1});});
 }
+
+
+{
+function navigationFixture(){
+ const nodes=new Map();let now=0,stops=0,spoken=0,fail=false;
+ const doc={hidden:false,activeElement:null,addEventListener(){},getElementById(id){if(!nodes.has(id))nodes.set(id,{checked:false,hidden:true,textContent:'',addEventListener(type,fn){this[type]=fn;},focus(){},contains(){return false;}});return nodes.get(id);}};
+ const window={addEventListener(){},speechSynthesis:{getVoices:()=>[{localService:true,lang:'pl-PL'}],cancel(){if(fail)throw Error('fixture');},speak(){spoken++;}},SpeechSynthesisUtterance:class{}};
+ vm.runInNewContext(uiScript,{document:doc,window,PhysioPlanPlayer:{queue,Player},performance:{now:()=>now},setInterval:()=>1,clearInterval(){stops++;}});
+ const get=id=>doc.getElementById('physio-player-'+id);
+ return {get,open(){window.PhysioPlayerUI.open({items:[{title:'Synthetic',durationSeconds:5}]});},fail(){fail=true;},spoken:()=>spoken,stops:()=>stops};
+}
+test('failed speech cancellation prevents overlapping utterance',()=>{const h=navigationFixture();h.open();h.get('voice').checked=true;h.fail();h.get('start').click();assert.equal(h.spoken(),0);assert.match(h.get('voice-status').textContent,/Nie można zatrzymać/);assert.match(h.get('status').textContent,/Odliczanie/);});
+test('successful cancellation permits local speech',()=>{const h=navigationFixture();h.open();h.get('voice').checked=true;h.get('start').click();assert.equal(h.spoken(),1);});
+test('invalid previous does not stop running timer',()=>{const h=navigationFixture();h.open();h.get('start').click();h.get('previous').click();assert.equal(h.stops(),0);assert.match(h.get('status').textContent,/Odliczanie/);});
+test('restart before opening is inert',()=>{const h=navigationFixture();h.get('restart').click();assert.equal(h.stops(),0);assert.equal(h.get('status').textContent,'');});
+test('restart after completion preserves finished state',()=>{const h=navigationFixture();h.open();h.get('next').click();h.get('restart').click();assert.match(h.get('status').textContent,/Zakończono/);});
+test('valid restart returns to ready state',()=>{const h=navigationFixture();h.open();h.get('start').click();h.get('restart').click();assert.equal(h.stops(),1);assert.match(h.get('status').textContent,/Gotowe/);});
+}
