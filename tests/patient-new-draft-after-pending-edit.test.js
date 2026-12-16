@@ -11,7 +11,7 @@ const start = source.indexOf(" form.addEventListener('submit'");
 const end = source.indexOf('\n function closeMedical', start);
 const fieldLine = source.match(/ const fields=\[[^\n]+/);
 assert.ok(start >= 0 && end > start && fieldLine);
-const sameText = {givenName:'Fikcyjna',familyName:'Próba',birthDate:'',phone:'',email:''};
+const sameText = {givenName:'Fikcyjna',familyName:'Próba',birthDate:'',phone:'',email:'',preferredName:'Polka',preferredLanguage:'polski',preferredContact:'in_person'};
 
 for (const fail of [false,true]) {
   test('a new draft stays a create after the earlier edit ' + (fail?'conflicts':'succeeds'), async () => {

@@ -13,6 +13,20 @@
   <label>Telefon <input name="phone" type="tel" maxlength="40"></label>
   <label>E-mail <input name="email" type="email" maxlength="254"></label>
  </fieldset>
+ <fieldset>
+  <legend>Preferencje (opcjonalne)</legend>
+  <label>Preferowane imię <input name="preferredName" maxlength="100"></label>
+  <label>Preferowany język <input name="preferredLanguage" maxlength="60"></label>
+  <label>Preferowana forma kontaktu
+   <select name="preferredContact" aria-describedby="patient-contact-note">
+    <option value="">Nie podano</option>
+    <option value="phone">Telefon</option>
+    <option value="email">E-mail</option>
+    <option value="in_person">Osobiście</option>
+   </select>
+  </label>
+  <p id="patient-contact-note">Wybór formy kontaktu nie oznacza zgody na kontakt.</p>
+ </fieldset>
  <button type="submit" class="primary">Zapisz</button><button type="reset">Nowy rekord</button>
 </form>
 <label>Szukaj na tej stronie <input id="patient-search" aria-controls="patient-list" type="search"></label>

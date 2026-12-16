@@ -93,7 +93,7 @@ test('a fresh attempt for the same offset owns the result even if it fails',asyn
 });
 
 {
-const historyStart=source.indexOf(" document.getElementById('medical-history-load').addEventListener");
+const historyStart=source.indexOf(" function validHistory(");
 const historyEnd=source.indexOf("\n historySelect.addEventListener",historyStart);
 assert.ok(historyStart>=0&&historyEnd>historyStart,'missing history loader');
 function historyFixture(response){
@@ -122,7 +122,24 @@ for(const [name,response,message] of [
  const h=historyFixture(response);await h.click();assert.equal(h.historyStatus.textContent,message);assert.equal(h.historySelect.disabled,true);assert.equal(h.historySelect.children.length,0);assert.equal(h.renders(),0);assert.equal(h.requests(),1);
 });
 test('history response: valid empty result',async()=>{const h=historyFixture({complete:true,groups:[],excluded:0});await h.click();assert.equal(h.renders(),1);assert.equal(h.historySelect.disabled,true);assert.equal(h.historyStatus.textContent,'Porównywalne grupy: 0; wyłączone wpisy: 0. Bez interpretacji klinicznej.');});
-test('history response: valid synthetic group',async()=>{const h=historyFixture({complete:true,groups:[{metric:'Synthetic',unit:'deg',method:'Fixture'}],excluded:1});await h.click();assert.equal(h.renders(),1);assert.equal(h.historySelect.disabled,false);assert.equal(h.historySelect.children.length,1);assert.equal(h.historyStatus.textContent,'Porównywalne grupy: 1; wyłączone wpisy: 1. Bez interpretacji klinicznej.');});
+test('history response: valid synthetic group',async()=>{const h=historyFixture({complete:true,groups:[syntheticGroup()],excluded:1});await h.click();assert.equal(h.renders(),1);assert.equal(h.historySelect.disabled,false);assert.equal(h.historySelect.children.length,1);assert.equal(h.historyStatus.textContent,'Porównywalne grupy: 1; wyłączone wpisy: 1. Bez interpretacji klinicznej.');});
+
+function syntheticGroup(){
+ return {metric:'Synthetic',unit:'deg',method:'Fixture',side:'',bodyRegion:'',
+  points:[{date:'2024-02-29',value:'2',sequence:0},{date:'2024-02-29',value:'4',sequence:1}],
+  summary:{count:2,first:'2',last:'4',difference:2,minimum:2,maximum:4,mean:3,median:3,sampleSd:Math.sqrt(2)}};
+}
+for(const [name,change] of Object.entries({
+ date:g=>g.points[0].date='2023-02-29',decimal:g=>g.points[0].value='2e0',
+ sequence:g=>g.points[1].sequence=0,order:g=>g.points.reverse(),
+ statistics:g=>g.summary.mean=4,missing:g=>delete g.summary,
+ duplicate:(_,groups)=>groups.push(syntheticGroup()),crossGroup:(_,groups)=>groups.push({...syntheticGroup(),side:'L'}),
+ scale:g=>{delete g.side;delete g.bodyRegion;Object.assign(g,{kind:'functional_scale',version:'1',unit:'pkt',minimum:'0',maximum:'3',context:''});}
+}))test('history rejects '+name,async()=>{
+ const groups=[syntheticGroup()];change(groups[0],groups);
+ const h=historyFixture({complete:true,groups,excluded:0});await h.click();
+ assert.equal(h.historyStatus.textContent,failureMessage);assert.equal(h.renders(),0);assert.equal(h.historySelect.children.length,0);
+});
 }
 
 {

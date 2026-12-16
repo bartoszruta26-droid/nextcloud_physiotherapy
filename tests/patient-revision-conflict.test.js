@@ -16,7 +16,7 @@ async function submit(http, afterFirst){
  const submitButton={disabled:false};
  const form={
   elements:Object.fromEntries(Object.entries({
-   id:'fixture a',revision:'7',givenName:'Testowy',familyName:'Alfa',birthDate:'',phone:'',email:'',
+   id:'fixture a',revision:'7',givenName:'Testowy',familyName:'Alfa',birthDate:'',phone:'',email:'',preferredName:'Polka',preferredLanguage:'polski',preferredContact:'in_person',
   }).map(([k,value])=>[k,{value}])),
   addEventListener(_type,fn){run=fn;},
   querySelector(){return submitButton;},

@@ -7,7 +7,7 @@
   const result=[];
   for(const [itemIndex,item] of plan.items.entries()){
    if(!item||typeof item.title!=='string'||!item.title.trim())throw Error('Brak nazwy ćwiczenia');
-   const sets=number(item.sets??0,100)||1,reps=number(item.repetitions??0,1000),seconds=number(item.durationSeconds??0,86400),rest=number(item.restSeconds??0,3600);
+   const sets=number(item.sets===undefined?0:item.sets,100)||1,reps=number(item.repetitions===undefined?0:item.repetitions,1000),seconds=number(item.durationSeconds===undefined?0:item.durationSeconds,86400),rest=number(item.restSeconds===undefined?0:item.restSeconds,3600);
    const text=value=>typeof value==='string'?value:'';
    const detail={title:item.title,section:text(item.section),instructions:text(item.instructions),precautions:text(item.precautions),notes:text(item.notes),repetitions:reps,sets};
    for(let s=1;s<=sets;s++){

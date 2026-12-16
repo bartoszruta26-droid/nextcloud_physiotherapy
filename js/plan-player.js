@@ -4,6 +4,7 @@
  const root=document.getElementById('physio-plan-player');if(!root)return;
  const get=id=>document.getElementById('physio-player-'+id),status=get('status'),title=get('title'),detail=get('detail'),clock=get('clock'),voice=get('voice');
  let player=null,timer=null,lastStatus='',lastStep=null,opener=null,voiceGeneration=0;
+ const repeat=get('repeat-voice');
  const voiceStatus=get('voice-status'),progress=get('progress'),remaining=get('remaining');
  const cancelVoice=()=>{voiceGeneration++;try{window.speechSynthesis?.cancel();}catch(e){/* Timer controls remain independent of speech. */}};
  function localVoice(){
@@ -11,12 +12,13 @@
   return window.speechSynthesis.getVoices().find(v=>v.localService===true&&typeof v.lang==='string'&&/^pl(?:-|$)/i.test(v.lang))??null;
  }
  function updateVoiceStatus(){
-  if(!voice.checked){voiceStatus.textContent='';return;}
-  try{voiceStatus.textContent=localVoice()?'Dostępny lokalny polski głos.':'Brak lokalnego polskiego głosu.';}
+  repeat.disabled=true;
+  if(!voice.checked||root.hidden||document.hidden||!player?.current()){voiceStatus.textContent='';return;}
+  try{repeat.disabled=!localVoice();voiceStatus.textContent=!repeat.disabled?'Dostępny lokalny polski głos.':'Brak lokalnego polskiego głosu.';}
   catch(e){voiceStatus.textContent='Nie można odczytać dostępnych głosów.';}
  }
  function speak(){
-  if(!voice.checked)return;
+  if(!voice.checked||root.hidden||document.hidden)return;
   const step=player?.current();if(!step)return;
   // Do not speak free-text notes or use an external TTS service.
   try{
@@ -28,8 +30,10 @@
  }
  function stop(){if(timer!==null){clearInterval(timer);timer=null;}}
  function render(){
+  const running=player?.state==='running';
   const s=player?.current(),p=player?.progress();
-  if(s!==lastStep){title.textContent=s?.title??'Zakończono konspekt';
+  if(running&&voice.checked&&player.state==='elapsed')cancelVoice();
+  if(s!==lastStep){updateVoiceStatus();title.textContent=s?.title??'Zakończono konspekt';
   detail.textContent=s?.kind==='exercise'?[s.section,'Seria '+s.set+' / '+s.sets,s.repetitions?'Powtórzenia: '+s.repetitions:'',s.instructions,s.precautions?'Ostrożność: '+s.precautions:'',s.notes].filter(Boolean).join('\n'):'';lastStep=s;}
   const sec=Math.ceil((player?.remaining??0)/1000);
   clock.textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
@@ -41,7 +45,7 @@
   const labels={ready:'Gotowe do rozpoczęcia',running:'Odliczanie',paused:'Pauza',manual:'Krok bez czasu — zakończ ręcznie',elapsed:'Czas minął — przejdź dalej ręcznie',finished:'Zakończono'};
   const message=(s?'Krok '+(player.index+1)+' z '+player.steps.length+' — ':'')+(labels[player?.state]??'');if(message!==lastStatus){status.textContent=message;lastStatus=message;}
  }
- window.PhysioPlayerUI={open(plan){const next=new PhysioPlanPlayer.Player(PhysioPlanPlayer.queue(plan),()=>performance.now());const active=document.activeElement;if(active&&!root.contains(active))opener=active;stop();cancelVoice();player=next;lastStep=null;lastStatus='';voiceStatus.textContent='';root.hidden=false;render();updateVoiceStatus();title.focus();}};
+ window.PhysioPlayerUI={open(plan){const next=new PhysioPlanPlayer.Player(PhysioPlanPlayer.queue(plan),()=>performance.now());const active=document.activeElement;if(active&&!root.contains(active))opener=active;stop();cancelVoice();player=next;lastStep=null;lastStatus='';voiceStatus.textContent='';root.hidden=false;render();title.focus();}};
  function moveFocusAfterAction(wasFocused,from,to){
   const target=get(to);
   if(wasFocused&&get(from).disabled&&!target.disabled)target.focus();
@@ -72,12 +76,13 @@
  get('restart').addEventListener('click',()=>{stop();cancelVoice();player?.restart();render();});
  get('reset').addEventListener('click',()=>{stop();cancelVoice();player?.reset();render();});
  get('close').addEventListener('click',()=>{
-  stop();cancelVoice();player=null;root.hidden=true;
+  stop();cancelVoice();player=null;root.hidden=true;repeat.disabled=true;
   const target=opener;opener=null;
   if(target?.isConnected&&typeof target.focus==='function')target.focus();
  });
+ repeat.addEventListener('click',speak);
  voice.addEventListener('change',()=>{if(!voice.checked)cancelVoice();updateVoiceStatus();});
  window.speechSynthesis?.addEventListener?.('voiceschanged',()=>{if(!root.hidden)updateVoiceStatus();});
- function pauseOnHide(){if(player?.state==='running'){player.pause();stop();render();}cancelVoice();}
- document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseOnHide();});window.addEventListener('pagehide',pauseOnHide);
+ function pauseOnHide(){repeat.disabled=true;if(player?.state==='running'){player.pause();stop();render();}cancelVoice();}
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseOnHide();else updateVoiceStatus();});window.addEventListener('pageshow',updateVoiceStatus);window.addEventListener('pagehide',pauseOnHide);
 })();

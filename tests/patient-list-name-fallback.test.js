@@ -13,3 +13,16 @@ for(const [row,expected] of [[{givenName:'Fixture'},'Fixture'],[{familyName:'Exa
   render();assert.equal(list.children[0].children[0].text,expected);
  });
 }
+
+test('preferred name matches in either order without exposing contact or language',()=>{
+ const list={children:[],replaceChildren(){this.children=[];}};
+ const rows=[{givenName:'Ewa',familyName:'Próba',preferredName:'Łucja',preferredLanguage:'polski',preferredContact:'phone',archived:true}];
+ const search={dataset:{foldDiacritics:'true'}};
+ const render=vm.runInNewContext(source.slice(start,end)+'\nrender',{rows,list,search,state:{value:'all'},pageLoaded:true,button(){},el(parent,tag,text){const child={tag,text,children:[]};parent.children.push(child);return child;}});
+ for(search.value of ['lucja proba','Próba Łucja','Ewa Próba','Próba Ewa']){
+  render();assert.equal(list.children[0].children[0].text,'Ewa Próba');
+ }
+ for(search.value of ['phone','polski']){
+  render();assert.equal(list.children[0].tag,'p');
+ }
+});

@@ -18,6 +18,7 @@ try{
  $entry=\OCA\NextcloudPatients\Service\MedicalEntryData::validate(['kind'=>'visit','eventDate'=>'2020-01-01','body'=>'Synthetic restart']);
  $exercise=\OCA\NextcloudPhysiotherapy\Service\ExerciseData::validate(['title'=>'Synthetic restart exercise','category'=>'fitness']);
  $check=static function(bool $ok,string $label):void{if(!$ok)throw new RuntimeException($label);echo "PASS ".$label."\n";};
+ $other='smoke_restart_other';
  if($argv[1]==='seed'){
   $check($patients->list($owner,0)===[]&&$exercises->list($owner)===[]&&$plans->list($owner)===[],'restart fixture starts empty');
   $id=$patients->create($owner,$data);
@@ -27,6 +28,11 @@ try{
   $plan=\OCA\NextcloudPhysiotherapy\Service\PlanData::validate(['title'=>'Synthetic restart plan','items'=>[['exerciseId'=>$eid]]],$exercises->list($owner));
   $pid=$plans->create($owner,$plan);
   $check($grants->create($owner,$pid,$recipient,1,1)!==null,'seed persistent plan grant');
+  // Simulate the 0.3.0 payload, before communication preferences existed.
+  $legacy=['givenName'=>'Synthetic','familyName'=>'Other','birthDate'=>'2000-02-29','phone'=>'','email'=>''];
+  $patients->create($other,$legacy);
+  $otherExercise=$exercises->create($other,array_replace($exercise,['title'=>'Other exercise']));
+  $plans->create($other,\OCA\NextcloudPhysiotherapy\Service\PlanData::validate(['title'=>'Other plan','items'=>[['exerciseId'=>$otherExercise]]],$exercises->list($other)));
   echo "PASS restart fixture seeded\n";
  }else{
   $rows=$patients->list($owner,0);
@@ -53,6 +59,17 @@ try{
   $check(count($saved)===1&&$saved[0]['title']==='Synthetic restart plan'&&$saved[0]['revision']===1,'plan persisted across restart');
   $incoming=$grants->incoming($recipient,0)['items'];
   $check(count($incoming)===1&&$incoming[0]['title']===$saved[0]['title'],'plan grant persisted across restart');
+  $check(array_column($patients->list($other,0),'familyName')===['Other']&&$patients->entries($other,$rows[0]['id'],0)===null,'patient isolation after restart');
+  $legacy=$patients->list($other,0)[0];
+  $upgraded=\OCA\NextcloudPatients\Service\PatientData::validate($legacy);
+  $check($upgraded['preferredName']===''&&$upgraded['preferredLanguage']===''&&$upgraded['preferredContact']==='','legacy preferences not inferred');
+  $upgraded['preferredContact']='in_person';
+  $check($patients->change($other,$legacy['id'],1,$upgraded,false),'edit legacy payload');
+  $updated=$patients->list($other,0)[0];
+  $check($updated['id']===$legacy['id']&&$updated['birthDate']==='2000-02-29'&&$updated['preferredContact']==='in_person'&&$updated['revision']===2,'legacy upgrade preserves identity and increments revision');
+  $check(array_column($exercises->list($other),'title')===['Other exercise'],'exercise isolation after restart');
+  $check(array_column($plans->list($other),'title')===['Other plan']&&$plans->find($other,$saved[0]['id'])===null,'plan isolation after restart');
+  $check($grants->incoming($other,0)['items']===[]&&$grants->outgoing($other,$saved[0]['id'])===[],'grant isolation after restart');
   $check($patients->appendEntry($owner,$rows[0]['id'],2,$entry)!==null,'write after restart');
   $check(count($patients->entries($owner,$rows[0]['id'],0))===2,'new entry persisted after restart');
   echo "PASS restart fixture verified\n";
