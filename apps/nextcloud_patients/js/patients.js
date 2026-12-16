@@ -74,10 +74,10 @@
   const labels={visit:'Wizyta',assessment:'Ocena',treatment:'Postępowanie',history:'Wywiad',examination:'Badanie przedmiotowe',diagnosis:'Rozpoznanie',recommendation:'Zalecenia',result:'Wynik badania',measurement:'Pomiar',functional_scale:'Skala funkcjonalna',correction:'Sprostowanie'};
   const visible=medicalRows.filter(entry=>!medicalFilter.value||entry.kind===medicalFilter.value);
   for(const entry of visible){
-   const a=el(ml,'article');el(a,'h3',(labels[entry.kind]??'Wpis')+' · '+entry.eventDate);
+   const a=el(ml,'article');el(a,'h3',(Object.hasOwn(labels,entry.kind)?labels[entry.kind]:'Wpis')+' · '+entry.eventDate);
    el(a,'p','Zapis: '+new Date(entry.createdAt*1000).toLocaleString()+' · nr '+entry.sequence);
    if(entry.createdBy)el(a,'p','Konto autora: '+entry.createdBy);
-   el(a,'p',entry.body).className='medical-body';for(const [key,[label]] of Object.entries(detailFields[entry.kind]??{})){if(typeof entry.details?.[key]==='string'&&entry.details[key]){el(a,'strong',label);el(a,'p',entry.details[key]).className='medical-body';}}if(entry.corrects)el(a,'p','Sprostowanie wpisu: '+entry.corrects);el(a,'small','ID: '+entry.id);
+   el(a,'p',entry.body).className='medical-body';for(const [key,[label]] of Object.entries(Object.hasOwn(detailFields,entry.kind)?detailFields[entry.kind]:{})){if(typeof entry.details?.[key]==='string'&&entry.details[key]){el(a,'strong',label);el(a,'p',entry.details[key]).className='medical-body';}}if(entry.corrects)el(a,'p','Sprostowanie wpisu: '+entry.corrects);el(a,'small','ID: '+entry.id);
    if(!medicalPatient.archived)button(a,'Sprostuj',()=>{resetEntry();mf.elements.kind.value='correction';renderDetailInputs();mf.elements.corrects.value=entry.id;mf.elements.body.focus();});
   }
   ms.textContent='Widoczne wpisy: '+visible.length+' / '+medicalRows.length+' na stronie';
