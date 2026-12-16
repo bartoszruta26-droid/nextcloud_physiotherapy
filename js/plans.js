@@ -76,42 +76,45 @@
   if(!draft.length)form.elements.title.focus();
  }
  let sectionTemplate=null;
- const namedTemplates=new Map();
+ const templates=window.PhysioSectionTemplates.create();
+ const templateSelect=document.getElementById('physio-template-select'),templateName=document.getElementById('physio-template-name'),templateInfo=document.getElementById('physio-template-info');
+ const templateSave=document.getElementById('physio-template-save'),templateLoad=document.getElementById('physio-template-load'),templateRename=document.getElementById('physio-template-rename'),templateDelete=document.getElementById('physio-template-delete'),templateClear=document.getElementById('physio-template-clear'),templatePaste=document.getElementById('physio-template-paste'),clipboardClear=document.getElementById('physio-template-clipboard-clear'),clipboardPreview=document.getElementById('physio-template-preview');
+ function refreshTemplateControls(selection=templateSelect.value){
+  const names=templates.list();templateSelect.replaceChildren();
+  const placeholder=el(templateSelect,'option','Wybierz szablon');placeholder.value='';
+  for(const entry of names){const option=el(templateSelect,'option',entry.name+' ('+entry.count+')');option.value=entry.name;}
+  templateSelect.value=names.some(x=>x.name===selection)?selection:'';
+  const selected=!!templateSelect.value,validName=templateName.value.trim().length>0&&templateName.value.trim().length<=100;
+  const info=window.PhysioSectionTemplates.inspect(sectionTemplate,catalogue,draft.length);
+  templateSelect.disabled=!names.length;templateSave.disabled=!validName||!info.count||names.length>=window.PhysioSectionTemplates.MAX_TEMPLATES;
+  templateLoad.disabled=!selected;templateRename.disabled=!selected||!validName;templateDelete.disabled=!selected;templateClear.disabled=!names.length;
+  templatePaste.disabled=!info.canPaste;clipboardClear.disabled=!info.count;clipboardPreview.disabled=!info.count;
+  templateInfo.textContent='Szablony sesji: '+names.length+' / 20. Schowek: '+info.count+' ćwiczeń; niedostępne: '+info.missing+'.'+(info.count&&draft.length+info.count>100?' Przekroczono limit 100 pozycji.':'');
+ }
+ function templateAction(fn){return ()=>{try{fn();}catch(e){status.textContent=e.message;}finally{refreshTemplateControls();}};}
  function captureSection(index){
   if(!Number.isInteger(index)||index<0||index>=draft.length)return;
   const name=draft[index].section;
   let first=index,last=index;
   while(first>0&&draft[first-1].section===name)first--;
   while(last+1<draft.length&&draft[last+1].section===name)last++;
-  sectionTemplate=draft.slice(first,last+1).map(({sourceIndex,...item})=>({...item}));
+  sectionTemplate=window.PhysioSectionTemplates.copyItems(draft.slice(first,last+1));
+  refreshTemplateControls();
   status.textContent='Skopiowano sekcję do schowka bieżącej sesji.';
  }
- function saveNamedTemplate(name){
-  if(typeof name!=='string'||!name.trim()||name.trim().length>100||!sectionTemplate?.length)return false;
-  name=name.trim();
-  if(namedTemplates.has(name))throw Error('Szablon o tej nazwie już istnieje.');
-  if(namedTemplates.size>=20)throw Error('Limit 20 szablonów sesji');
-  namedTemplates.set(name,sectionTemplate.map(item=>({...item})));
-  status.textContent='Zapisano szablon sesji: '+name;
-  return true;
+ function saveNamedTemplate(){
+  const name=templates.save(templateName.value,sectionTemplate);templateName.value='';refreshTemplateControls(name);status.textContent='Zapisano szablon sesji: '+name;
  }
- function deleteNamedTemplate(name){
-  if(!namedTemplates.has(name)||!confirm('Usunąć szablon sesji: '+name+'?'))return false;
-  namedTemplates.delete(name);status.textContent='Usunięto szablon sesji.';return true;
+ function restoreNamedTemplate(){
+  if(!templateSelect.value)return;
+  sectionTemplate=templates.load(templateSelect.value);previewSectionClipboard();
  }
- function renameNamedTemplate(oldName,newName){
-  if(!namedTemplates.has(oldName)||typeof newName!=='string')return false;
-  newName=newName.trim();
-  if(!newName||newName.length>100||newName===oldName)return false;
-  if(namedTemplates.has(newName))throw Error('Szablon o tej nazwie już istnieje.');
-  const items=namedTemplates.get(oldName);
-  namedTemplates.set(newName,items);namedTemplates.delete(oldName);
-  status.textContent='Zmieniono nazwę szablonu: '+newName;return true;
+ function renameNamedTemplate(){
+  if(!templateSelect.value)return;
+  const name=templates.rename(templateSelect.value,templateName.value);templateName.value='';refreshTemplateControls(name);status.textContent='Zmieniono nazwę szablonu: '+name;
  }
- function restoreNamedTemplate(name){
-  if(!namedTemplates.has(name))return false;
-  sectionTemplate=namedTemplates.get(name).map(item=>({...item}));
-  previewSectionClipboard();return true;
+ function deleteNamedTemplate(){
+  if(templateSelect.value&&confirm('Usunąć wybrany szablon sesji?')){templates.remove(templateSelect.value);status.textContent='Usunięto szablon sesji.';}
  }
  function previewSectionClipboard(){
   if(!sectionTemplate?.length){status.textContent='Schowek sekcji jest pusty.';return;}
@@ -165,6 +168,7 @@
     (preferred.disabled?(direction<0?down:up):preferred).focus();
    }
   });
+  refreshTemplateControls();
  }
  async function refreshCatalogue(){
   const ticket=++catalogueTicket;
@@ -177,6 +181,7 @@
   chooser.replaceChildren();
   for(const x of catalogue){const o=el(chooser,'option',x.title);o.value=x.id;}
   if(catalogue.some(x=>x.id===selected))chooser.value=selected;
+  refreshTemplateControls();
  }
 
  function draftSignature(){return JSON.stringify([form.elements.id.value,form.elements.title.value,form.elements.description.value,draft]);}
@@ -185,13 +190,18 @@
  function warnBeforeUnload(e){if(draftSignature()===baseline)return;e.preventDefault();e.returnValue='';}
  window.addEventListener('beforeunload',warnBeforeUnload);
  function reset(){form.reset();form.elements.id.value='';draft=[];revision=0;renderDraft();baseline=draftSignature();}
- button(document.getElementById('physio-plan-actions'),'Wklej sekcję ze schowka',pasteSection);
- button(document.getElementById('physio-plan-actions'),'Zapisz szablon sesji',()=>saveNamedTemplate(window.prompt('Nazwa szablonu')));
- button(document.getElementById('physio-plan-actions'),'Wczytaj szablon sesji',()=>{const name=window.prompt('Wybierz nazwę szablonu:\\n'+Array.from(namedTemplates.keys()).join('\\n'));if(name!==null&&!restoreNamedTemplate(name))status.textContent='Nie znaleziono szablonu.';});
- button(document.getElementById('physio-plan-actions'),'Usuń szablon sesji',()=>deleteNamedTemplate(window.prompt('Nazwa szablonu do usunięcia')));
- button(document.getElementById('physio-plan-actions'),'Zmień nazwę szablonu',()=>{const name=window.prompt('Obecna nazwa szablonu');if(namedTemplates.has(name))renameNamedTemplate(name,window.prompt('Nowa nazwa szablonu'));});
- button(document.getElementById('physio-plan-actions'),'Podgląd schowka sekcji',previewSectionClipboard);
- button(document.getElementById('physio-plan-actions'),'Wyczyść schowek sekcji',clearSectionClipboard);
+ templateName.addEventListener('input',()=>refreshTemplateControls());
+ templateName.addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault();});
+ templateSelect.addEventListener('change',()=>refreshTemplateControls());
+ templateSave.addEventListener('click',templateAction(saveNamedTemplate));
+ templateLoad.addEventListener('click',templateAction(restoreNamedTemplate));
+ templateRename.addEventListener('click',templateAction(renameNamedTemplate));
+ templateDelete.addEventListener('click',templateAction(deleteNamedTemplate));
+ templateClear.addEventListener('click',templateAction(()=>{if(confirm('Usunąć wszystkie szablony sesji i schowek?')){templates.clear();clearSectionClipboard();}}));
+ templatePaste.addEventListener('click',templateAction(pasteSection));
+ clipboardClear.addEventListener('click',templateAction(clearSectionClipboard));
+ clipboardPreview.addEventListener('click',templateAction(previewSectionClipboard));
+ refreshTemplateControls();
  button(document.getElementById('physio-plan-actions'),'Odśwież katalog',refreshCatalogue);
  button(document.getElementById('physio-plan-actions'),'Dodaj ćwiczenie',()=>{const x=catalogue.find(x=>x.id===chooser.value);if(!x)return;if(draft.length>=100)throw new Error('Limit 100 ćwiczeń');draft.push({exerciseId:x.id,title:x.title,section:'Część główna',notes:'',...Object.fromEntries(Object.keys(fields).map(k=>[k,x[k]??0]))});renderDraft();});
  function downloadText(plan){
