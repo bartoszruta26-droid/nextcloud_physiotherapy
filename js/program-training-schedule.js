@@ -29,6 +29,14 @@
     if(start>end)throw new RangeError('Invalid range');
     return Array.from(entries.values()).filter(x=>x.date>=start&&x.date<=end).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start)||a.id.localeCompare(b.id));
    },
+   conflicts:()=>{
+    const items=Array.from(entries.values()).sort((a,b)=>a.id.localeCompare(b.id));
+    const result=[];
+    for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){
+     for(const kind of time.warnings(items[i],items[j]))result.push({firstId:items[i].id,secondId:items[j].id,kind});
+    }
+    return result;
+   },
    clear:()=>entries.clear()
   });
  }
