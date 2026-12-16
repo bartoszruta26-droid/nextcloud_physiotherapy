@@ -101,4 +101,5 @@ namespace {
  if($policy->expiry('fixture-owner',false,7,100)!==604900)throw new \RuntimeException('Valid app maximum rejected');
  echo "Native policy adapter tests OK (isolated doubles)\n";
  require __DIR__.'/NativeAccountPlanPolicyCases.php';
+ require __DIR__.'/PublicPlanFileExportCases.php';
 }
