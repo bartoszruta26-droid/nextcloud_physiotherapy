@@ -70,14 +70,20 @@
      const id=session.date+':'+session.planId;
      schedule.add({id,date:session.date,start:config.start,duration:config.duration,mode:config.mode,patientId:'local-draft',therapistId:'local-author',groupId:'local-group',planId:session.planId,revision:session.revision});
     }
+    const pending=new Map(exportIds);
+    const sessions=new Map(schedule.list().map(item=>[item.id,item]));
     const exporter=window.PhysioProgramCalendarExport.create(schedule,window.PhysioProgramCalendarTimezone,window.PhysioProgramCalendarEvent);
     const bundle=exporter.bundle({start:result.start,end:result.end,audience:'therapist',stamp:new Date().toISOString().replace(/\.\d{3}Z$/,'Z'),identity:id=>{
-     if(!exportIds.has(id)){const bytes=window.crypto.getRandomValues(new Uint8Array(16));exportIds.set(id,'physio-'+Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join(''));}
-     return {uid:exportIds.get(id),sequence:0};
+     const item=sessions.get(id),signature=JSON.stringify([item.start,item.duration,item.mode,item.revision]);
+     const old=pending.get(id);
+     if(!old){const bytes=window.crypto.getRandomValues(new Uint8Array(16));pending.set(id,{uid:'physio-'+Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join(''),sequence:0,signature});}
+     else if(old.signature!==signature)pending.set(id,{...old,signature,sequence:old.sequence+1});
+     return pending.get(id);
     }});
     if(!bundle.ics)throw Error('Nie można wyeksportować wszystkich treningów.');
     const url=window.URL.createObjectURL(new window.Blob([bundle.ics],{type:'text/calendar;charset=utf-8'}));
     try{const link=document.createElement('a');link.href=url;link.download='physiotherapy-'+result.start+'.ics';link.click();}finally{window.setTimeout(()=>window.URL.revokeObjectURL(url),1000);}
+    for(const [id,value] of pending)exportIds.set(id,value);
     exportStatus.textContent='Przygotowano plik kalendarza. Zaimportuj go ręcznie do prywatnego kalendarza.';
    }catch(e){exportStatus.textContent='Eksport niedostępny. Sprawdź daty, godziny i aktualność konspektów.';}
   });
