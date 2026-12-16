@@ -31,6 +31,6 @@ final class PageController extends Controller {
   $exercises=\OCA\NextcloudExerciseAtlas\Service\ExerciseData::page($exercises,$page['offset'],$page['limit']);
   $diagram=MuscleDiagram::selection($sex,$view);
   $diagram['url']=$this->urls->imagePath('nextcloud_exercise_atlas',$diagram['file']);
-  return new TemplateResponse('nextcloud_exercise_atlas','main',['optionalApps'=>$this->optionalApps->links(),'exercises'=>$exercises,'query'=>$q,'category'=>$category,'categories'=>$categories,'muscles'=>$muscles,'muscle'=>$muscle,'difficulty'=>$difficulty,'equipment'=>$equipment,'ordering'=>$ordering,'page'=>$page,'diagram'=>$diagram]);
+  return new TemplateResponse('nextcloud_exercise_atlas','main',['optionalApps'=>$this->optionalApps->links(),'exercises'=>$exercises,'query'=>$q,'category'=>$category,'categories'=>$categories,'muscles'=>$muscles,'muscle'=>$muscle,'difficulty'=>$difficulty,'equipment'=>$equipment,'ordering'=>$ordering,'page'=>$page,'diagram'=>$diagram,'mappedMuscles'=>MuscleDiagram::filterOptions()]);
  }
 }
