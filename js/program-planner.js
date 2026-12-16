@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 (function(root){
  'use strict';
- const MAX_DAY=30,idPattern=/^[a-f0-9]{32}$/;
+ const MAX_DAY=31,idPattern=/^[a-f0-9]{32}$/;
  const validDay=day=>Number.isSafeInteger(day)&&day>=1&&day<=MAX_DAY;
  function create(){
   const days=new Map();
@@ -29,7 +29,7 @@
    unavailable(){plans=new Map();ready=false;},
    available(){return ready?Array.from(plans.values(),p=>({id:p.id,title:p.title,revision:p.revision})):[];},
    assign(day,id){
-    if(!validDay(day))throw Error('Wybierz dzień od 1 do 30.');
+    if(!validDay(day))throw Error('Wybierz dzień od 1 do 31.');
     if(!ready||!plans.has(id))throw Error('Konspekt niedostępny. Odśwież listę.');
     const plan=plans.get(id);days.set(day,{id,revision:plan.revision,title:plan.title});
    },
@@ -70,7 +70,7 @@
    select.value=available.some(p=>p.id===selected)?selected:'';
    select.disabled=!available.length;add.disabled=!select.value||!validDay(Number(day.value));clear.disabled=!entries.length;refresh.disabled=loading||!reload;
    list.replaceChildren();
-   if(summary){const counts=planner.summary();summary.textContent='Przypisane dni: '+counts.total+' / 30; gotowe: '+counts.ready+'; wymagają sprawdzenia: '+counts.unavailable+'.';}
+   if(summary){const counts=planner.summary();summary.textContent='Przypisane dni: '+counts.total+' / '+MAX_DAY+'; gotowe: '+counts.ready+'; wymagają sprawdzenia: '+counts.unavailable+'.';}
    const labels={ready:'Gotowy',changed:'Zmieniona wersja — przypisz ponownie',missing:'Konspekt niedostępny',unavailable:'Lista niepotwierdzona'};
    for(const entry of entries){
     const row=element(list,'li','');
