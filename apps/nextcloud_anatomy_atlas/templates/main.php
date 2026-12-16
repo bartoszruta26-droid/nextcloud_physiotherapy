@@ -7,8 +7,16 @@
  <form method="get">
  <label for="anatomy-query"><?php p($l->t('Search anatomy')); ?></label>
  <input id="anatomy-query" name="q" maxlength="160" value="<?php p($_['query']); ?>">
+ <label for="anatomy-group"><?php p($l->t('Anatomical group')); ?></label>
+ <select id="anatomy-group" name="group">
+ <option value=""><?php p($l->t('All groups')); ?></option>
+ <?php foreach ($_['groupNames'] as $name): ?>
+ <option value="<?php p($name); ?>" <?php if ($name === $_['group']): ?>selected<?php endif; ?>><?php p($l->t($name)); ?></option>
+ <?php endforeach; ?>
+ </select>
  <button type="submit"><?php p($l->t('Search')); ?></button>
  </form>
+ <p><?php p($l->t('Matching structures')); ?>: <?php p((string)array_sum(array_map('count',$_['groups']))); ?></p>
  <?php if (!$_['groups']): ?><p><?php p($l->t('No matching structures.')); ?></p><?php endif; ?>
  <?php foreach ($_['groups'] as $group => $entries): ?>
  <h3><?php p($l->t($group)); ?></h3>

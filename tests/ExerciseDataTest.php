@@ -74,3 +74,15 @@ check($atlasClass::filter($catalogue,'missing','')===[]);
 check($atlasClass::filter($catalogue,'','unknown')===$catalogue);
 check($atlasClass::filter([],'','')===[]);
 echo "Independent atlas filtering regressions OK\n";
+
+require __DIR__.'/../apps/nextcloud_anatomy_atlas/lib/Service/AnatomyCatalogue.php';
+$anatomy=\OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::class;
+check($anatomy::filter('')===$anatomy::groups());
+check(array_keys($anatomy::filter('','Joints'))===['Joints']);
+check($anatomy::filter('','unknown')===[]);
+check(isset($anatomy::filter('humeri','Joints')['Joints']['Shoulder joint']));
+check($anatomy::filter('humeri','Urinary system')===[]);
+check($anatomy::find('shoulder-joint')['latin']==='Articulatio humeri');
+check($anatomy::find('unknown')===null);
+check(count($anatomy::records())===array_sum(array_map('count',$anatomy::groups())));
+echo "Anatomy catalogue regressions OK\n";

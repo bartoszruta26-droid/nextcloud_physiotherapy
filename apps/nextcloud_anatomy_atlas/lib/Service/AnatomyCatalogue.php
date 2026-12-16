@@ -3,9 +3,10 @@ declare(strict_types=1);
 namespace OCA\NextcloudAnatomyAtlas\Service;
 
 final class AnatomyCatalogue {
- public static function filter(string $query): array {
+ public static function filter(string $query, string $group = ''): array {
   $query=mb_substr(trim($query),0,160,'UTF-8');
   $groups=self::groups();
+  if ($group !== '') $groups = isset($groups[$group]) ? [$group => $groups[$group]] : [];
   if ($query==='') return $groups;
   foreach ($groups as $group=>$entries) {
    if (mb_stripos($group,$query,0,'UTF-8')!==false) continue;
