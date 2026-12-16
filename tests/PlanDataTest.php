@@ -127,3 +127,24 @@ foreach(['sets'=>100,'repetitions'=>1000,'durationSeconds'=>86400,'restSeconds'=
  }
 }
 echo "Plan authoring and portable dosage boundary checks OK\n";
+
+ // A portable snapshot must preserve the authored plan through JSON transport.
+ $id=str_repeat('b',32);
+ $authored=PlanData::validate(['title'=>'Próba','description'=>'Opis','items'=>[
+  ['exerciseId'=>$id,'section'=>'Rozgrzewka','notes'=>'Notatka','sets'=>3,'restSeconds'=>20],
+  ['exerciseId'=>$id,'section'=>'Zakończenie','repetitions'=>8]
+ ]],[['id'=>$id,'title'=>'Ćwiczenie','instructions'=>'Instrukcja','precautions'=>'Uwaga','equipment'=>'Mata']]);
+ $document=['format'=>'nextcloud-physiotherapy-plan','version'=>1,'plan'=>$authored];
+ $decoded=json_decode(json_encode($document,JSON_THROW_ON_ERROR),true,512,JSON_THROW_ON_ERROR);
+ $restored=PlanData::importSnapshot($decoded);
+ if($restored!=$authored)throw new RuntimeException('Portable plan changed during transport');
+ if(array_column($restored['items'],'section')!==['Rozgrzewka','Zakończenie'])throw new RuntimeException('Section order changed');
+ if(array_column($restored['items'],'sets')!==[3,0])throw new RuntimeException('Dose changed');
+ echo "Portable plan round-trip regressions OK\n";
+foreach(['sets','repetitions','durationSeconds','restSeconds'] as $field){
+ $p=$fixturePortable;$p['plan']['items'][0][$field]=null;
+ foreach([fn()=>PlanData::validate(['title'=>'Fixture','items'=>[['exerciseId'=>'a',$field=>null]]],$fixtureCatalogue),fn()=>PlanData::importSnapshot($p)] as $attempt){
+  try{$attempt();}catch(InvalidArgumentException $e){continue;}throw new RuntimeException('Null dosage accepted');
+ }
+}
+echo "Explicit null dosage regressions OK\n";

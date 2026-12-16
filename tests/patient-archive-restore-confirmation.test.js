@@ -25,7 +25,8 @@ for (const [label, target, revision] of [
     let approved = false, reloads = 0, asks = 0, resets = 0;
     vm.runInNewContext(source.slice(start, end) + '\nrender();', {
       list, rows, pageLoaded:true, search:{value:'Fikcyjna'}, state:{value:'all'},
-      medicalPatient:null, form:{elements:{id:{value:'fixture-active'}},reset(){resets++;}},
+      fields:['givenName','familyName','birthDate','phone','email'],
+      medicalPatient:null, form:{elements:{id:{value:'fixture-active'},revision:{value:'3'},givenName:{value:name.givenName},familyName:{value:name.familyName},birthDate:{value:''},phone:{value:''},email:{value:''}},reset(){resets++;}},
       el(node, tag, text){const child={tag,text,children:[],buttons:{}};node.children.push(child);return child;},
       button(node, title, action){node.buttons[title]=action;},
       confirm(){asks++;return approved;},

@@ -75,6 +75,8 @@ test('optional speech never blocks the player and uses only local Polish voices'
  get('voice').checked=true;window.PhysioPlayerUI.open(plan);assert.match(get('voice-status').textContent,/Brak/);
  voices=[{localService:false,lang:'pl-PL'},{localService:true,lang:'en-US'},{localService:true,lang:'pl-PL'}];events.voiceschanged();
  assert.match(get('voice-status').textContent,/Dostępny/);get('start').click();assert.equal(spoken.length,1);assert.equal(spoken[0].text,'Synthetic exercise');assert.equal(spoken[0].voice,voices[2]);assert.equal(timers,1);
+ spoken[0].onerror();assert.match(get('voice-status').textContent,/Nie można/);
+ get('reset').click();get('voice').change();spoken[0].onerror();assert.match(get('voice-status').textContent,/Dostępny/);
  get('reset').click();failure=true;get('start').click();assert.match(get('voice-status').textContent,/Nie można/);assert.equal(timers,2);
  cancelFailure=true;get('pause').click();assert.match(get('status').textContent,/Pauza/);
  get('voice').checked=false;get('voice').change();assert.equal(get('voice-status').textContent,'');get('close').click();

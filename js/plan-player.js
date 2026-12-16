@@ -3,9 +3,9 @@
  'use strict';
  const root=document.getElementById('physio-plan-player');if(!root)return;
  const get=id=>document.getElementById('physio-player-'+id),status=get('status'),title=get('title'),detail=get('detail'),clock=get('clock'),voice=get('voice');
- let player=null,timer=null,lastStatus='',lastStep=null,opener=null;
+ let player=null,timer=null,lastStatus='',lastStep=null,opener=null,voiceGeneration=0;
  const voiceStatus=get('voice-status'),progress=get('progress'),remaining=get('remaining');
- const cancelVoice=()=>{try{window.speechSynthesis?.cancel();}catch(e){/* Timer controls remain independent of speech. */}};
+ const cancelVoice=()=>{voiceGeneration++;try{window.speechSynthesis?.cancel();}catch(e){/* Timer controls remain independent of speech. */}};
  function localVoice(){
   if(!window.speechSynthesis||typeof window.SpeechSynthesisUtterance!=='function')return null;
   return window.speechSynthesis.getVoices().find(v=>v.localService===true&&typeof v.lang==='string'&&/^pl(?:-|$)/i.test(v.lang))??null;
@@ -22,7 +22,8 @@
   try{
    const selected=localVoice();if(!selected){updateVoiceStatus();return;}
    cancelVoice();const utterance=new window.SpeechSynthesisUtterance(step.title);utterance.voice=selected;utterance.lang=selected.lang;
-   window.speechSynthesis.speak(utterance);voiceStatus.textContent='';
+   const generation=voiceGeneration;utterance.onerror=()=>{if(generation===voiceGeneration&&voice.checked&&!root.hidden)voiceStatus.textContent='Nie można odtworzyć lokalnego głosu.';};
+   voiceStatus.textContent='';window.speechSynthesis.speak(utterance);
   }catch(e){voiceStatus.textContent='Nie można odtworzyć lokalnego głosu.';}
  }
  function stop(){if(timer!==null){clearInterval(timer);timer=null;}}

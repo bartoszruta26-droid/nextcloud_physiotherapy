@@ -27,7 +27,7 @@ final class PlanData {
    $entry=['exerciseId'=>$item['exerciseId'],'section'=>$section,'notes'=>self::text($item['notes']??'',2000),
     'title'=>$exercise['title'],'instructions'=>$exercise['instructions']??'','precautions'=>$exercise['precautions']??'','equipment'=>$exercise['equipment']??''];
    foreach (['sets'=>100,'repetitions'=>1000,'durationSeconds'=>86400,'restSeconds'=>3600] as $k=>$max) {
-    $v=$item[$k]??$exercise[$k]??0;
+    $v=array_key_exists($k,$item)?$item[$k]:($exercise[$k]??0);
     if (!is_int($v)||$v<0||$v>$max) throw new InvalidArgumentException('Invalid '.$k);
     $entry[$k]=$v;
    }
@@ -52,7 +52,7 @@ final class PlanData {
    foreach(['title'=>160,'section'=>100,'notes'=>2000,'instructions'=>16000,'precautions'=>6000,'equipment'=>1000] as $k=>$max)$out[$k]=self::text($item[$k]??'',$max);
    if($out['title']==='')throw new InvalidArgumentException('Missing exercise title');
    foreach(['sets'=>100,'repetitions'=>1000,'durationSeconds'=>86400,'restSeconds'=>3600] as $k=>$max){
-    $v=$item[$k]??0;if(!is_int($v)||$v<0||$v>$max)throw new InvalidArgumentException('Invalid dose');
+    $v=array_key_exists($k,$item)?$item[$k]:0;if(!is_int($v)||$v<0||$v>$max)throw new InvalidArgumentException('Invalid dose');
     $out[$k]=$v;
    }
    $result['items'][]=$out;
