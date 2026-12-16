@@ -28,7 +28,7 @@ test('distinguish a confirmed save followed by a failed list refresh from a fail
     for (const field of Object.values(form.elements)) field.value = '';
   };
   vm.runInNewContext(source, {
-    document:{getElementById:get, createElement:element}, window:{addEventListener(){}},
+    document:{getElementById:get, createElement:element}, window:{PhysioSectionTemplates:require('../js/plan-section-templates.js'),addEventListener(){}},
     OC:{requestToken:'offline-fixture'},
     fetch:async (url, req) => {
       if (req.method === 'POST') {
@@ -99,7 +99,7 @@ for(const [name,startMarker,endMarker,ticket] of [
   assert.ok(start>=0&&end>start);
   const pending=[];
   const node={value:'',children:[],replaceChildren(){this.children=[];}};
-  const fn=vm.runInNewContext('let '+ticket+'=0,catalogue=[];'+source.slice(start,end)+';'+(name==='catalogue'?'refreshCatalogue':'load'),{req:()=>new Promise((resolve,reject)=>pending.push({resolve,reject})),api:'/plans',exercises:'/catalogue',chooser:node,output:node,filterPlans(){}});
+  const fn=vm.runInNewContext('let '+ticket+'=0,catalogue=[];'+source.slice(start,end)+';'+(name==='catalogue'?'refreshCatalogue':'load'),{req:()=>new Promise((resolve,reject)=>pending.push({resolve,reject})),api:'/plans',exercises:'/catalogue',chooser:node,output:node,filterPlans(){},refreshTemplateControls(){},window:{}});
   return {fn,pending};
  }
  test(name+' ignores obsolete request failure',async()=>{const h=harness();const a=h.fn(),b=h.fn();h.pending[1].resolve([]);await b;h.pending[0].reject(Error('obsolete'));await a;});
@@ -133,7 +133,7 @@ for(const [name,value] of [['null',null],['object',{}],['null record',[null]],['
   const start=source.indexOf(' async function load(){'),end=source.indexOf("\n form.addEventListener('submit'",start);
   assert.ok(start>=0&&end>start);
   let clears=0;const output={replaceChildren(){clears++;}};
-  const run=vm.runInNewContext('let loadTicket=0;'+source.slice(start,end)+';load',{api:'/fixture',req:async()=>value,output});
+  const run=vm.runInNewContext('let loadTicket=0;'+source.slice(start,end)+';load',{api:'/fixture',req:async()=>value,output,window:{}});
   await assert.rejects(run(),/Nieprawidłowa odpowiedź listy konspektów/);
   assert.equal(clears,0);
  });
@@ -142,7 +142,7 @@ for(const [name,value] of [['null',null],['object',{}],['null record',[null]],['
 
 {
 function sectionFixture(draft){
- const start=source.indexOf(' function copySection('),end=source.indexOf(' function renderDraft(',start);
+ const start=source.indexOf(' function copySection('),end=source.indexOf(' let sectionTemplate=',start);
  const focus=[];const copy=vm.runInNewContext(source.slice(start,end)+';copySection',{draft,renderDraft:i=>focus.push(i)});
  return {draft,copy,focus};
 }
@@ -161,7 +161,7 @@ function discardFixture(answer=false){
  assert.ok(start>=0&&end>start);
  const elements={id:{value:''},title:{value:''},description:{value:''}},draft=[];
  let prompts=0;const submit={disabled:false},status={textContent:''};
- const api=vm.runInNewContext(source.slice(start,end)+';({mayDiscard,markSaved:()=>{baseline=draftSignature();}})',{form:{elements,querySelector:()=>submit},status,draft,window:{addEventListener(){}},confirm:()=>{prompts++;return answer;}});
+ const api=vm.runInNewContext(source.slice(start,end)+';({mayDiscard,markSaved:()=>{baseline=draftSignature();}})',{form:{elements,querySelector:()=>submit},status,draft,window:{PhysioSectionTemplates:require('../js/plan-section-templates.js'),addEventListener(){}},confirm:()=>{prompts++;return answer;}});
  return {elements,draft,api,submit,status,prompts:()=>prompts};
 }
 test('active save blocks clean draft navigation',()=>{const h=discardFixture();h.submit.disabled=true;assert.equal(h.api.mayDiscard(),false);assert.equal(h.prompts(),0);assert.match(h.status.textContent,/Poczekaj/);});
@@ -249,7 +249,7 @@ test('valid move preserves exercise identity and focuses destination',()=>{const
 
 {
 function sectionMoveFixture(){
- const start=source.indexOf(' function moveSection('),end=source.indexOf(' function renderDraft(',start);
+ const start=source.indexOf(' function moveSection('),end=source.indexOf(' let sectionTemplate=',start);
  assert.ok(start>=0&&end>start);
  const draft=['X','X','Y','Z','Z'].map((section,i)=>({section,title:String(i),sets:i+1})),focus=[];
  const move=vm.runInNewContext(source.slice(start,end)+';moveSection',{draft,renderDraft:i=>focus.push(i)});
@@ -265,7 +265,7 @@ for(const [index,direction] of [[0,-1],[4,1],[-1,1],[5,-1],[1,0],[1.5,1]]){
 
 {
 function renameFixture(){
- const start=source.indexOf(' function renameSection('),end=source.indexOf(' function renderDraft(',start);
+ const start=source.indexOf(' function renameSection('),end=source.indexOf(' let sectionTemplate=',start);
  assert.ok(start>=0&&end>start);
  const draft=['A','A','B','A'].map((section,i)=>({section,title:String(i),sets:i+1})),focus=[];
  const rename=vm.runInNewContext(source.slice(start,end)+';renameSection',{draft,renderDraft:i=>focus.push(i)});
@@ -281,7 +281,7 @@ for(const [index,name] of [[-1,'New'],[4,'New'],[0.5,'New'],[0,null],[0,42],[0,'
 
 {
 function removeSectionFixture(sections=['A','A','B','A'],answer=true){
- const start=source.indexOf(' function removeSection('),end=source.indexOf(' function renderDraft(',start);
+ const start=source.indexOf(' function removeSection('),end=source.indexOf(' let sectionTemplate=',start);
  assert.ok(start>=0&&end>start);
  const draft=sections.map((section,i)=>({section,title:String(i)})),focus=[],prompts=[];
  let titleFocus=0;
@@ -302,10 +302,31 @@ test('removing final section focuses plan title',()=>{const h=removeSectionFixtu
 function clipboardFixture(answer=true){
  const start=source.indexOf(' let sectionTemplate='),end=source.indexOf(' function renderDraft(',start);
  assert.ok(start>=0&&end>start);
- const draft=['A','A','B'].map((section,i)=>({section,title:String(i),exerciseId:'e'+i,sourceIndex:i,sets:i+1})),catalogue=draft.map(x=>({id:x.exerciseId})),focus=[],status={textContent:''};
- const api=vm.runInNewContext(source.slice(start,end)+';({captureSection,pasteSection,clearSectionClipboard,previewSectionClipboard,saveNamedTemplate,restoreNamedTemplate,deleteNamedTemplate,renameNamedTemplate})',{draft,catalogue,status,confirm:()=>answer,renderDraft:i=>focus.push(i)});
- return {draft,catalogue,focus,status,...api};
+ const draft=['A','A','B'].map((section,i)=>({section,title:String(i),exerciseId:'e'+i,sourceIndex:i,sets:i+1,notes:'',repetitions:0,durationSeconds:0,restSeconds:0})),catalogue=draft.map(x=>({id:x.exerciseId})),focus=[],status={textContent:''};
+ const nodes=new Map();
+ function get(id){
+  if(!nodes.has(id)){
+   const node={children:[],textContent:'',disabled:false,replaceChildren(){this.children=[];this.value='';}};
+   let value='';Object.defineProperty(node,'value',{get(){return value;},set(v){value=id==='physio-template-select'&&v!==''&&!node.children.some(c=>c.value===v)?'':v;}});
+   nodes.set(id,node);
+  }
+  return nodes.get(id);
+ }
+ const api=vm.runInNewContext(source.slice(start,end)+';({captureSection,pasteSection,clearSectionClipboard,previewSectionClipboard,saveNamedTemplate,restoreNamedTemplate,deleteNamedTemplate,renameNamedTemplate,refreshTemplateControls,list:()=>templates.list()})',{
+  draft,catalogue,status,confirm:()=>answer,renderDraft:i=>focus.push(i),
+  window:{PhysioSectionTemplates:require('../js/plan-section-templates.js')},
+  document:{getElementById:get},el(parent,tag,text){const node={textContent:text,value:''};parent.children.push(node);return node;}
+ });
+ const name=get('physio-template-name'),select=get('physio-template-select');
+ api.refreshTemplateControls();
+ return {draft,catalogue,focus,status,...api,
+  saveNamedTemplate(value){name.value=value;const before=api.list().length;api.saveNamedTemplate();return api.list().length===before+1;},
+  restoreNamedTemplate(value){select.value=value;const selected=select.value;api.restoreNamedTemplate();return !!selected;},
+  deleteNamedTemplate(value){select.value=value;const before=api.list().length;api.deleteNamedTemplate();api.refreshTemplateControls();return api.list().length===before-1;},
+  renameNamedTemplate(oldName,newName){select.value=oldName;const selected=select.value;name.value=newName;api.renameNamedTemplate();return !!selected&&api.list().some(r=>r.name===String(newName).trim());}
+ };
 }
+
 test('empty section clipboard is inert',()=>{const h=clipboardFixture();h.pasteSection();assert.equal(h.draft.length,3);assert.equal(h.focus.length,0);});
 test('clipboard captures contiguous section',()=>{const h=clipboardFixture();h.captureSection(1);h.pasteSection();assert.equal(h.draft.map(x=>x.title).join(''),'01201');assert.deepEqual(h.focus,[3]);});
 test('clipboard removes old snapshot indices',()=>{const h=clipboardFixture();h.captureSection(0);h.pasteSection();assert.equal('sourceIndex' in h.draft[3],false);assert.equal(h.draft[0].sourceIndex,0);});
@@ -332,9 +353,9 @@ test('preview reports no missing entries',()=>{const h=clipboardFixture();h.capt
 test('preview preserves draft and focus',()=>{const h=clipboardFixture();h.captureSection(0);const before=JSON.stringify(h.draft);h.previewSectionClipboard();assert.equal(JSON.stringify(h.draft),before);assert.equal(h.focus.length,0);});
 test('preview after clear is empty',()=>{const h=clipboardFixture();h.captureSection(0);h.clearSectionClipboard();h.previewSectionClipboard();assert.match(h.status.textContent,/pusty/);});
 
-test('cannot save empty template',()=>{const h=clipboardFixture();assert.equal(h.saveNamedTemplate('A'),false);});
+test('cannot save empty template',()=>{const h=clipboardFixture();assert.throws(()=>h.saveNamedTemplate('A'));});
 for(const name of ['', '   ', null, 42, 'x'.repeat(101)]){
- test('reject invalid template name '+String(name),()=>{const h=clipboardFixture();h.captureSection(0);assert.equal(h.saveNamedTemplate(name),false);});
+ test('reject invalid template name '+String(name),()=>{const h=clipboardFixture();h.captureSection(0);assert.throws(()=>h.saveNamedTemplate(name));});
 }
 test('named template survives clipboard clearing',()=>{const h=clipboardFixture();h.captureSection(0);assert.equal(h.saveNamedTemplate(' A '),true);h.clearSectionClipboard();assert.equal(h.restoreNamedTemplate('A'),true);h.pasteSection();assert.equal(h.draft.length,5);});
 test('duplicate template names rejected',()=>{const h=clipboardFixture();h.captureSection(0);h.saveNamedTemplate('A');assert.throws(()=>h.saveNamedTemplate('A'),/istnieje/);});
@@ -346,9 +367,11 @@ test('delete named template after confirmation',()=>{const h=clipboardFixture();
 test('cancel template deletion',()=>{const h=clipboardFixture(false);h.captureSection(0);h.saveNamedTemplate('A');assert.equal(h.deleteNamedTemplate('A'),false);assert.equal(h.restoreNamedTemplate('A'),true);});
 test('delete missing template is inert',()=>{const h=clipboardFixture();assert.equal(h.deleteNamedTemplate('missing'),false);});
 test('rename template preserves snapshot',()=>{const h=clipboardFixture();h.captureSection(0);h.saveNamedTemplate('A');assert.equal(h.renameNamedTemplate('A',' B '),true);assert.equal(h.restoreNamedTemplate('A'),false);assert.equal(h.restoreNamedTemplate('B'),true);h.pasteSection();assert.equal(h.draft.length,5);});
-for(const name of ['', ' ', null, 42, 'x'.repeat(101), 'A']){
- test('reject invalid rename '+String(name),()=>{const h=clipboardFixture();h.captureSection(0);h.saveNamedTemplate('A');assert.equal(h.renameNamedTemplate('A',name),false);assert.equal(h.restoreNamedTemplate('A'),true);});
+for(const name of ['', ' ', null, 42, 'x'.repeat(101)]){
+ test('reject invalid rename '+String(name),()=>{const h=clipboardFixture();h.captureSection(0);h.saveNamedTemplate('A');assert.throws(()=>h.renameNamedTemplate('A',name));assert.equal(h.restoreNamedTemplate('A'),true);});
 }
+test('unchanged name preserves the single template',()=>{const h=clipboardFixture();h.captureSection(0);h.saveNamedTemplate('A');assert.equal(h.renameNamedTemplate('A','A'),true);assert.equal(h.list().length,1);assert.equal(h.restoreNamedTemplate('A'),true);});
 test('rename rejects collision',()=>{const h=clipboardFixture();h.captureSection(0);h.saveNamedTemplate('A');h.saveNamedTemplate('B');assert.throws(()=>h.renameNamedTemplate('A','B'),/istnieje/);assert.equal(h.restoreNamedTemplate('A'),true);});
 test('rename missing template is inert',()=>{const h=clipboardFixture();assert.equal(h.renameNamedTemplate('missing','B'),false);});
 }
+

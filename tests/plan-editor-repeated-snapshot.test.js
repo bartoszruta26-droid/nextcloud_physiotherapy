@@ -27,7 +27,7 @@ test('reordering duplicate exercise IDs keeps each saved snapshot index on submi
            {exerciseId:'same', title:'Migawka B', notes:'Notatka B'}]};
   const source = fs.readFileSync(path.join(__dirname, '../js/plans.js'), 'utf8');
   vm.runInNewContext(source, {
-    document:{getElementById:get, createElement:element}, confirm:()=>true,window:{addEventListener(){}},
+    document:{getElementById:get, createElement:element}, confirm:()=>true,window:{PhysioSectionTemplates:require('../js/plan-section-templates.js'),addEventListener(){}},
     OC:{requestToken:'offline-fixture'},
     fetch:async (url, req) => {
       if (req.method === 'PUT') writes.push([url, JSON.parse(req.body)]);
@@ -50,3 +50,4 @@ test('reordering duplicate exercise IDs keeps each saved snapshot index on submi
   ]);
   assert.deepEqual(plan.items.map(x => [x.title,x.sourceIndex]), [['Migawka A',undefined],['Migawka B',undefined]]);
 });
+
