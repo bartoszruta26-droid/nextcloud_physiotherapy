@@ -107,6 +107,21 @@ class Atlas {
     return path.length > 6 ? path.slice(-6) : path;
   }
 
+  studyViews() {
+    if (!this.index.searchAliases || this.concepts[0]?.id !== 'arm-r') return [];
+    const byId = new Map(this.elements.map((e, i) => [e.k, i]));
+    const resolve = ids => ids.map(id => byId.get('FMA' + id));
+    return [
+      ['Stożek rotatorów', [32544,32547,32553,13414], [13395,23130]],
+      ['Mięsień naramienny', [34680,34682,34684], [13322,13395,23130]],
+      ['Mięsień dwugłowy ramienia', [37686,37684], [13395,23130,23464]],
+      ['Mięsień trójgłowy ramienia', [37697,37699,37695], [13395,23130,23467]],
+      ['Ramienny i ramienno-promieniowy', [37668,38486], [23130,23464,23467]],
+      ['Naczynia podobojczykowe', [3953,4755], [13322]],
+    ].map(([label, focus, bones]) => ({label, focus:resolve(focus), bones:resolve(bones)}))
+      .filter(view => [...view.focus, ...view.bones].every(Number.isInteger));
+  }
+
   search(q, limit = 60) {
     if (this.index.searchAliases) {
       const fold = text => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ł/g, 'l');

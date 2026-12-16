@@ -84,3 +84,43 @@ test('selecting a bundled mesh shows its source without a Wikipedia request',asy
   await context.window.inspect(atlas,0);
   assert.equal(nodes['#wikiLink'].hidden,true);
 });
+
+test('six study views resolve complete FMA sets, optionally with bone context',()=>{
+  const views=atlas.studyViews();
+  assert.equal(views.length,6);
+  assert.deepEqual(Array.from(views,v=>v.focus.length),[4,3,2,3,2,2]);
+  assert.deepEqual(Array.from(views[0].focus,i=>index.elements[i].k),
+    ['FMA32544','FMA32547','FMA32553','FMA13414']);
+  for(const view of views){
+    assert.ok(view.bones.every(i=>index.elements[i].t==='bone'));
+    assert.ok(view.focus.every(i=>index.elements[i].t!=='bone'));
+    assert.ok(atlas.bbox(view.focus.concat(view.bones)).every(Number.isFinite));
+  }
+  assert.equal(new Atlas({...index,searchAliases:false}).studyViews().length,0);
+  assert.equal(new Atlas({...index,elements:index.elements.filter(e=>e.k!=='FMA32544')}).studyViews().length,5);
+});
+
+test('study buttons isolate, frame, remove bone context and restore the whole model',()=>{
+  const nodes={};
+  function node(){return {children:[],setAttribute(){},addEventListener(k,f){this[k]=f;},
+    appendChild(n){this.children.push(n);},remove(){}};}
+  const document={createElement:node,createTextNode:s=>s,querySelectorAll:()=>[],
+    querySelector:key=>nodes[key]??=node()};
+  const renderer={selected:new Uint8Array(23),visible:new Uint8Array(23),clip:{on:true},
+    camera:{},requestRender(){},frame(b){this.box=b;}};
+  const context={window:{},document,location:{protocol:'https:'}};
+  const src=text('app.js').replace('  boot();',
+    '  window.init=(a,r,list)=>{atlas=a; renderer=r; userHidden=new Uint8Array(23); buildStudyViews(list);};');
+  vm.runInNewContext(src,context);
+  let panel;
+  context.window.init(atlas,renderer,{after:n=>{panel=n;}});
+  panel.children[2].click();
+  assert.equal(renderer.visible.filter(Boolean).length,6);
+  assert.equal(renderer.clip.on,false);
+  panel.children[1].children[0].checked=false;
+  panel.children[2].click();
+  assert.equal(renderer.visible.filter(Boolean).length,4);
+  assert.deepEqual(renderer.box,atlas.bbox(atlas.studyViews()[0].focus));
+  panel.children.at(-1).click();
+  assert.equal(renderer.visible.filter(Boolean).length,23);
+});

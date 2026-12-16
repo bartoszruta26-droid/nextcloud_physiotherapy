@@ -187,8 +187,36 @@
     for (const e of els) { userHidden[e] = 0; catOn[atlas.elements[e].t] = true; }
   }
 
+  function buildStudyViews(list) {
+    $('#studyViews')?.remove();
+    const views = atlas.studyViews();
+    if (!views.length) return;
+    const panel = el('section', {id:'studyViews', class:'pane-foot'});
+    panel.hidden = mode !== 'explore';
+    const bones = el('input', {type:'checkbox', class:'toggle'});
+    bones.checked = true;
+    panel.appendChild(el('strong', {text:'Widoki do nauki'}));
+    panel.appendChild(el('label', {class:'check'}, [bones, document.createTextNode(' Dołącz kości przy wyborze')]));
+    for (const view of views) {
+      panel.appendChild(el('button', {type:'button', text:view.label, onclick:() => {
+        if (mode !== 'explore') return;
+        const keep = bones.checked ? view.focus.concat(view.bones) : view.focus;
+        clearSelection();
+        setPlane('none');
+        setXray(false);
+        userHidden.fill(1);
+        ensureVisible(keep);
+        applyVisibility();
+        renderer.frame(atlas.bbox(keep));
+      }}));
+    }
+    panel.appendChild(el('button', {type:'button', class:'text-btn', text:'Przywróć cały model', onclick:resetAll}));
+    list.after(panel);
+  }
+
   function buildLayers() {
     const list = $('#layerList');
+    buildStudyViews(list);
     list.innerHTML = '';
     for (const [k, cat] of Object.entries(atlas.categories)) {
       const n = atlas.catCount[k] || 0;
@@ -615,6 +643,8 @@
 
   function setMode(m) {
     mode = m;
+    const views = $('#studyViews');
+    if (views) views.hidden = mode !== 'explore';
     $('#modeExplore').classList.toggle('on', m === 'explore');
     $('#modeQuiz').classList.toggle('on', m === 'quiz');
     $('#modeExplore').setAttribute('aria-selected', m === 'explore');
