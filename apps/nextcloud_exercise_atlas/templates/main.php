@@ -26,6 +26,12 @@
 </select>
 <label for="atlas-equipment"><?php p($l->t('Equipment')); ?></label>
 <input id="atlas-equipment" name="equipment" type="search" maxlength="100" value="<?php p($_['equipment']??''); ?>">
+<label for="atlas-ordering"><?php p($l->t('Sort by')); ?></label>
+<select id="atlas-ordering" name="ordering">
+<?php foreach ([''=>'Recently updated','title'=>'Title ascending','-title'=>'Title descending','difficulty'=>'Difficulty ascending','-difficulty'=>'Difficulty descending'] as $value=>$label): ?>
+<option value="<?php p($value); ?>" <?php if ($value===($_['ordering']??'')): ?>selected<?php endif; ?>><?php p($l->t($label)); ?></option>
+<?php endforeach; ?>
+</select>
 <button type="submit"><?php p($l->t('Filter')); ?></button>
 </form>
 <p><?php p($l->t('Exercises available')); ?>: <?php p((string)count($_['exercises'])); ?></p>
