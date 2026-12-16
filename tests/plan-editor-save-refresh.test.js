@@ -124,3 +124,18 @@ test('copy focuses new exercise',()=>{const h=copyFixture([sample()]);h.copy(0);
 test('copy rejects invalid indexes',()=>{const h=copyFixture([sample()]);for(const i of [-1,1,0.5,NaN])h.copy(i);assert.equal(h.draft.length,1);assert.equal(h.focus.length,0);});
 test('copy respects limit',()=>{const h=copyFixture(Array.from({length:99},sample));h.copy(0);assert.equal(h.draft.length,100);assert.throws(()=>h.copy(0),/Limit 100/);assert.equal(h.draft.length,100);});
 }
+
+
+{
+const valid={id:'fixture',title:'Synthetic',items:[]};
+for(const [name,value] of [['null',null],['object',{}],['null record',[null]],['missing id',[{...valid,id:undefined}]],['numeric title',[{...valid,title:42}]],['missing items',[{...valid,items:undefined}]],['null exercise',[{...valid,items:[null]}]],['invalid exercise title',[{...valid,items:[{title:42}]}]],['sparse records',Array(1)],['sparse exercises',[{...valid,items:Array(1)}]]]){
+ test('invalid plan list preserves existing cards: '+name,async()=>{
+  const start=source.indexOf(' async function load(){'),end=source.indexOf("\n form.addEventListener('submit'",start);
+  assert.ok(start>=0&&end>start);
+  let clears=0;const output={replaceChildren(){clears++;}};
+  const run=vm.runInNewContext('let loadTicket=0;'+source.slice(start,end)+';load',{api:'/fixture',req:async()=>value,output});
+  await assert.rejects(run(),/Nieprawidłowa odpowiedź listy konspektów/);
+  assert.equal(clears,0);
+ });
+}
+}
