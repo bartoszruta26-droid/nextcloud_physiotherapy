@@ -143,3 +143,14 @@ check($atlasClass::filter($gear,'','','','','TAŚMA')===[$gear[0]]);
 check($atlasClass::filter($gear,'','mobility','','','taśma')===[]);
 check($atlasClass::filter($gear,'','','','','')===$gear);
 check($atlasClass::filter($gear,'','','','','missing')===[]);
+
+// Optional pagination preserves legacy responses and bounds explicit pages.
+$pages=array_map(static fn(int $i): array=>['id'=>$i],range(1,250));
+check($atlasClass::page($pages)===$pages);
+check($atlasClass::page($pages,0,2)===array_slice($pages,0,2));
+check($atlasClass::page($pages,2,2)===array_slice($pages,2,2));
+check($atlasClass::page($pages,-1,2)===array_slice($pages,0,2));
+check(count($atlasClass::page($pages,0,500))===200);
+check($atlasClass::page($pages,250,10)===[]);
+check($atlasClass::page([],0,10)===[]);
+check($atlasClass::page($pages,249,0)===[['id'=>250]]);
