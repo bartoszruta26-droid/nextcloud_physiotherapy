@@ -96,3 +96,8 @@ foreach ($anatomy::groups() as $group=>$entries) {
  check(isset($anatomy::polishLabels()[$group]));
  foreach ($entries as $name=>$latin) check(isset($anatomy::polishLabels()[$name]));
 }
+
+check(isset($anatomy::filter('shoulder blade')['Skeletal system']['Scapula']));
+check(isset($anatomy::filter('sciegno achillesa')['Connective structures']['Achilles tendon']));
+check(in_array('kneecap',$anatomy::find('patella')['synonyms'],true));
+check($anatomy::find('not-a-structure')===null);

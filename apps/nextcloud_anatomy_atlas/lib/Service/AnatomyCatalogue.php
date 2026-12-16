@@ -132,6 +132,9 @@ final class AnatomyCatalogue {
    'Connective structures'=>'Struktury łącznotkankowe',
   ];
  }
+ public static function synonyms(): array {
+  return ['Scapula'=>['shoulder blade'],'Patella'=>['kneecap'],'Clavicle'=>['collarbone'],'Vertebral column'=>['spine','backbone'],'Achilles tendon'=>['calcaneal tendon','ścięgno Achillesa'],'Tibia'=>['shinbone'],'Femur'=>['thigh bone']];
+ }
  public static function normalize(string $value): string {
   return strtr(mb_strtolower($value,'UTF-8'),['ą'=>'a','ć'=>'c','ę'=>'e','ł'=>'l','ń'=>'n','ó'=>'o','ś'=>'s','ź'=>'z','ż'=>'z']);
  }
@@ -145,7 +148,7 @@ final class AnatomyCatalogue {
   foreach ($groups as $group=>$entries) {
    if (str_contains(self::normalize($group.' '.($labels[$group]??'')),$query)) continue;
    $groups[$group]=array_filter($entries,static fn(string $latin,string $name): bool =>
-    str_contains(self::normalize($name.' '.$latin.' '.($labels[$name]??'')),$query),ARRAY_FILTER_USE_BOTH);
+    str_contains(self::normalize($name.' '.$latin.' '.($labels[$name]??'').' '.implode(' ',self::synonyms()[$name]??[])),$query),ARRAY_FILTER_USE_BOTH);
    if (!$groups[$group]) unset($groups[$group]);
   }
   return $groups;
@@ -156,7 +159,7 @@ final class AnatomyCatalogue {
   foreach (self::groups() as $group=>$entries) {
    foreach ($entries as $name=>$latin) {
     $id=strtolower(str_replace(' ','-',$name));
-    $records[$id]=['id'=>$id,'group'=>$group,'name'=>$name,'latin'=>$latin,'polish'=>self::polishLabels()[$name]??$name];
+    $records[$id]=['id'=>$id,'group'=>$group,'name'=>$name,'latin'=>$latin,'polish'=>self::polishLabels()[$name]??$name,'synonyms'=>self::synonyms()[$name]??[]];
    }
   }
   return $records;
