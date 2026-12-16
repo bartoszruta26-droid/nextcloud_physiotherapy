@@ -3,6 +3,18 @@ declare(strict_types=1);
 namespace OCA\NextcloudAnatomyAtlas\Service;
 
 final class AnatomyCatalogue {
+ public static function filter(string $query): array {
+  $query=mb_substr(trim($query),0,160,'UTF-8');
+  $groups=self::groups();
+  if ($query==='') return $groups;
+  foreach ($groups as $group=>$entries) {
+   if (mb_stripos($group,$query,0,'UTF-8')!==false) continue;
+   $groups[$group]=array_filter($entries,static fn(string $latin,string $name): bool =>
+    mb_stripos($name,$query,0,'UTF-8')!==false || mb_stripos($latin,$query,0,'UTF-8')!==false,ARRAY_FILTER_USE_BOTH);
+   if (!$groups[$group]) unset($groups[$group]);
+  }
+  return $groups;
+ }
  public static function groups(): array {
   return [
    'Body regions'=>['Head'=>'Caput','Neck'=>'Collum','Thorax'=>'Thorax','Abdomen'=>'Abdomen','Pelvis'=>'Pelvis','Back'=>'Dorsum','Upper limb'=>'Membrum superius','Lower limb'=>'Membrum inferius'],
