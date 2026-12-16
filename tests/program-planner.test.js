@@ -160,7 +160,9 @@ test('calendar export UI downloads private ICS and blocks invalid or stale draft
  assert.equal(get('calendar-export').disabled,false);exportFile();assert.equal(downloads.length,1);assert.equal(downloads[0].name,'physiotherapy-2026-12-14.ics');
  assert.match(blobs[0].text,/DTSTART:20261215T080000Z/);assert.match(blobs[0].text,/TRANSP:TRANSPARENT/);assert.doesNotMatch(blobs[0].text,/Example|local-draft|local-author/);
  exportFile();assert.equal(downloads.length,2);assert.equal(blobs[0].text.match(/UID:[^\r]+/)[0],blobs[1].text.match(/UID:[^\r]+/)[0]);
- assert.equal(revoked.length,0);timers.forEach(fn=>fn());assert.deepEqual(revoked,['blob:test1','blob:test2']);
- get('training-duration').value='0';get('training-duration').events.change();assert.equal(get('calendar-export').disabled,true);exportFile();assert.equal(downloads.length,2);
- get('training-duration').value='60';ui.update([plan({revision:2})]);assert.equal(get('calendar-export').disabled,true);exportFile();assert.equal(downloads.length,2);
+ assert.match(blobs[0].text,/SEQUENCE:0/);assert.match(blobs[1].text,/SEQUENCE:0/);
+ get('training-duration').value='90';get('training-duration').events.change();exportFile();assert.equal(downloads.length,3);assert.match(blobs[2].text,/SEQUENCE:1/);assert.equal(blobs[2].text.match(/UID:[^\r\n]+/)[0],blobs[0].text.match(/UID:[^\r\n]+/)[0]);
+ assert.equal(revoked.length,0);timers.forEach(fn=>fn());assert.deepEqual(revoked,['blob:test1','blob:test2','blob:test3']);
+ get('training-duration').value='0';get('training-duration').events.change();assert.equal(get('calendar-export').disabled,true);exportFile();assert.equal(downloads.length,3);
+ get('training-duration').value='60';ui.update([plan({revision:2})]);assert.equal(get('calendar-export').disabled,true);exportFile();assert.equal(downloads.length,3);
 });
