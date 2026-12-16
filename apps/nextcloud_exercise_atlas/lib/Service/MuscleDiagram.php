@@ -1,0 +1,11 @@
+<?php
+declare(strict_types=1);
+namespace OCA\NextcloudExerciseAtlas\Service;
+
+final class MuscleDiagram {
+ public static function selection(string $sex='male', string $view='front'): array {
+  $sex=in_array($sex,['male','female'],true)?$sex:'male';
+  $view=in_array($view,['front','back'],true)?$view:'front';
+  return ['sex'=>$sex,'view'=>$view,'file'=>$sex.'-'.$view.'.svg'];
+ }
+}
