@@ -7,12 +7,13 @@ use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\IRequest;
 use OCP\IUserSession;
+use OCP\IURLGenerator;
 use OCA\NextcloudPhysiotherapy\Service\PublicPlanPreview;
 use OCA\NextcloudPhysiotherapy\Service\PublicPlanFileExport;
 use OCP\Files\NotPermittedException;
 
 final class PublicPlanController extends Controller {
- public function __construct(IRequest $request, private IUserSession $session, private PublicPlanPreview $preview, private PublicPlanFileExport $fileExport) {
+ public function __construct(IRequest $request, private IUserSession $session, private PublicPlanPreview $preview, private PublicPlanFileExport $fileExport, private IURLGenerator $urls) {
   parent::__construct('nextcloud_physiotherapy', $request);
  }
 
@@ -35,7 +36,9 @@ final class PublicPlanController extends Controller {
   $user=$this->session->getUser();
   if($user===null||!$user->isEnabled())return PublicPlanResponse::json([],403);
   try{
-   return PublicPlanResponse::json($this->fileExport->saveText($user->getUID(),$planId,$revision,$reviewDigest,$reviewed),201);
+   $saved=$this->fileExport->saveText($user->getUID(),$planId,$revision,$reviewDigest,$reviewed);
+   $saved['fileUrl']=$this->urls->linkToRoute('files.view.showFile',['fileid'=>$saved['fileId']]);
+   return PublicPlanResponse::json($saved,201);
   }catch(\InvalidArgumentException $e){
    return PublicPlanResponse::json(['error'=>'Review unavailable or changed'],400);
   }catch(NotPermittedException $e){
