@@ -140,3 +140,27 @@ test('calendar UI updates on date, range, assignment, refresh and removal',()=>{
  get('clear').click();assert.equal(get('calendar-list').children.length,0);
  get('anchor').value='2026-02-30';get('anchor').events.change();assert.match(get('calendar-status').textContent,/Nie można/);
 });
+
+test('calendar export UI downloads private ICS and blocks invalid or stale drafts',()=>{
+ const nodes=new Map(),downloads=[],blobs=[],revoked=[],timers=[];let serial=0;
+ class E{
+  constructor(tag){this.tag=tag;this.value='';this.children=[];this.events={};this.textContent='';this.disabled=false;}
+  append(...c){this.children.push(...c);}replaceChildren(){this.children=[];}
+  addEventListener(type,fn){this.events[type]=fn;}setAttribute(){}focus(){}
+  click(){if(this.tag==='a'){downloads.push({href:this.href,name:this.download});return;}if(!this.disabled)return this.events.click?.();}
+ }
+ const document={getElementById(id){if(!nodes.has(id))nodes.set(id,new E());return nodes.get(id);},createElement(tag){return new E(tag);}};
+ const get=id=>document.getElementById('physio-program-'+id);
+ const window={confirm:()=>true,PhysioProgramCalendarDates:require('../js/program-calendar-dates.js'),PhysioProgramCalendarPreview:require('../js/program-calendar-preview.js'),PhysioProgramTrainingTime:require('../js/program-training-time.js'),PhysioProgramDayTiming:require('../js/program-day-timing.js'),PhysioProgramTrainingSchedule:require('../js/program-training-schedule.js'),PhysioProgramCalendarTimezone:require('../js/program-calendar-timezone.js'),PhysioProgramCalendarEvent:require('../js/program-calendar-event.js'),PhysioProgramCalendarExport:require('../js/program-calendar-export.js'),crypto:{getRandomValues:b=>b.fill(++serial)},Blob:class{constructor(parts,options){this.text=parts.join('');this.type=options.type;}},URL:{createObjectURL:b=>{blobs.push(b);return 'blob:test'+blobs.length;},revokeObjectURL:u=>revoked.push(u)},setTimeout:fn=>timers.push(fn)};
+ get('training-time').value='09:00';get('training-duration').value='60';get('training-mode').value='home';
+ const ui=init(document,window),exportFile=()=>get('calendar-export').click();
+ exportFile();assert.equal(downloads.length,0);
+ get('anchor').value='2026-12-16';get('mode').value='week';ui.update([plan()]);
+ get('day').value='2';get('plan').value=id;get('plan').events.change();get('add').click();
+ exportFile();assert.equal(downloads.length,1);assert.equal(downloads[0].name,'physiotherapy-2026-12-14.ics');
+ assert.match(blobs[0].text,/DTSTART:20261215T080000Z/);assert.match(blobs[0].text,/TRANSP:TRANSPARENT/);assert.doesNotMatch(blobs[0].text,/Example|local-draft|local-author/);
+ exportFile();assert.equal(downloads.length,2);assert.equal(blobs[0].text.match(/UID:[^\r]+/)[0],blobs[1].text.match(/UID:[^\r]+/)[0]);
+ assert.equal(revoked.length,0);timers.forEach(fn=>fn());assert.deepEqual(revoked,['blob:test1','blob:test2']);
+ get('training-duration').value='0';exportFile();assert.equal(downloads.length,2);
+ get('training-duration').value='60';ui.update([plan({revision:2})]);exportFile();assert.equal(downloads.length,2);
+});
