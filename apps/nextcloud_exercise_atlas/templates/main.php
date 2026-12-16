@@ -4,6 +4,22 @@
 <h2><?php p($l->t('Exercise Atlas')); ?></h2>
 <p><?php p($l->t('Beta: educational catalogue, not a clinically validated treatment system.')); ?></p>
 <form method="get">
+<fieldset>
+<legend><?php p($l->t('Muscle diagram')); ?></legend>
+<label for="atlas-sex"><?php p($l->t('Body model')); ?></label>
+<select id="atlas-sex" name="sex">
+<?php foreach (['male'=>'Male','female'=>'Female'] as $value=>$label): ?>
+<option value="<?php p($value); ?>" <?php if ($value===$_['diagram']['sex']): ?>selected<?php endif; ?>><?php p($l->t($label)); ?></option>
+<?php endforeach; ?>
+</select>
+<label for="atlas-view"><?php p($l->t('Body view')); ?></label>
+<select id="atlas-view" name="view">
+<?php foreach (['front'=>'Front','back'=>'Back'] as $value=>$label): ?>
+<option value="<?php p($value); ?>" <?php if ($value===$_['diagram']['view']): ?>selected<?php endif; ?>><?php p($l->t($label)); ?></option>
+<?php endforeach; ?>
+</select>
+<figure><img src="<?php p($_['diagram']['url']); ?>" alt="<?php p($l->t('Educational muscle diagram')); ?>" width="240"></figure>
+</fieldset>
 <label for="atlas-query"><?php p($l->t('Search exercises')); ?></label>
 <input id="atlas-query" name="q" type="search" maxlength="160" value="<?php p($_['query'] ?? ''); ?>">
 <label for="atlas-category"><?php p($l->t('Category')); ?></label>
@@ -62,7 +78,7 @@
 <?php endforeach; ?>
 </dl></article>
 <?php endforeach; ?>
-<?php $page=$_['page']; $params=['q'=>$_['query'],'category'=>$_['category'],'muscle'=>$_['muscle'],'difficulty'=>$_['difficulty'],'equipment'=>$_['equipment'],'ordering'=>$_['ordering'],'limit'=>$page['limit']]; ?>
+<?php $page=$_['page']; $params=['q'=>$_['query'],'category'=>$_['category'],'muscle'=>$_['muscle'],'difficulty'=>$_['difficulty'],'equipment'=>$_['equipment'],'ordering'=>$_['ordering'],'limit'=>$page['limit'],'sex'=>$_['diagram']['sex'],'view'=>$_['diagram']['view']]; ?>
 <?php if ($page['previous']!==null || $page['next']!==null): ?>
 <nav aria-label="<?php p($l->t('Catalogue pages')); ?>">
 <?php if ($page['previous']!==null): ?><a rel="prev" href="<?php p('?'.http_build_query($params+['offset'=>$page['previous']])); ?>"><?php p($l->t('Previous page')); ?></a><?php endif; ?>
