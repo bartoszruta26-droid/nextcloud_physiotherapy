@@ -4,6 +4,7 @@ declare(strict_types=1);
 // Never load in a bootstrapped Nextcloud process.
 namespace OCP\Files {
  interface IRootFolder {public function getUserFolder(string $uid):object;}
+ interface File {public function getOwner():?\OCP\IUser;}
 }
 namespace OCA\NextcloudPhysiotherapy\Service {
  final class PlanStore {
@@ -23,10 +24,15 @@ namespace {
  use OCA\NextcloudPhysiotherapy\Service\PublicPlanFileExport;
  use OCA\NextcloudPhysiotherapy\Service\PublicPlanText;
 
+ final class FixtureNativeFile implements \OCP\Files\File {
+  public function __construct(private string $owner){}
+  public function getOwner():?\OCP\IUser{return new FixtureUser(true,$this->owner);}
+ }
  final class FixtureNativeFolder {
   public array $files=[];
+  public string $fileOwner='fixture-owner';
   public function getNonExistingName(string $name):string{return $name;}
-  public function newFile(string $name,string $text):void{$this->files[$name]=$text;}
+  public function newFile(string $name,string $text):\OCP\Files\File{$this->files[$name]=$text;return new FixtureNativeFile($this->fileOwner);}
  }
  final class FixtureNativeRoot implements \OCP\Files\IRootFolder {
   public array $owners=[];
