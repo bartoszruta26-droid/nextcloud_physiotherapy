@@ -30,12 +30,22 @@
     return Array.from(entries.values()).filter(x=>x.date>=start&&x.date<=end).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start)||a.id.localeCompare(b.id));
    },
    conflicts:()=>{
-    const items=Array.from(entries.values()).sort((a,b)=>a.id.localeCompare(b.id));
-    const result=[];
-    for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){
-     for(const kind of time.warnings(items[i],items[j]))result.push({firstId:items[i].id,secondId:items[j].id,kind});
+    const days=new Map(),result=[];
+    for(const item of entries.values()){
+     if(!days.has(item.date))days.set(item.date,[]);
+     days.get(item.date).push(item);
     }
-    return result;
+    for(const items of days.values()){
+     items.sort((a,b)=>a.start.localeCompare(b.start)||a.id.localeCompare(b.id));
+     for(let i=0;i<items.length;i++){
+      const end=time.slot(items[i].start,items[i].duration).end;
+      for(let j=i+1;j<items.length&&items[j].start<end;j++){
+       const [a,b]=items[i].id.localeCompare(items[j].id)<=0?[items[i],items[j]]:[items[j],items[i]];
+       for(const kind of time.warnings(a,b))result.push({firstId:a.id,secondId:b.id,kind});
+      }
+     }
+    }
+    return result.sort((a,b)=>a.firstId.localeCompare(b.firstId)||a.secondId.localeCompare(b.secondId)||a.kind.localeCompare(b.kind));
    },
    clear:()=>entries.clear()
   });
