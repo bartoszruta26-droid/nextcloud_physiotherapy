@@ -51,6 +51,10 @@
   if(!day||!select||!add||!clear||!refresh||!list||!status)return null;
   const planner=create(),summary=get('summary');let reload=null,loading=false;
   const anchor=get('anchor'),mode=get('mode'),calendarStatus=get('calendar-status'),calendarList=get('calendar-list');
+  const trainingTime=get('training-time'),trainingDuration=get('training-duration'),trainingMode=get('training-mode');
+  if(trainingTime&&trainingDuration&&trainingMode){
+   for(const field of [trainingTime,trainingDuration,trainingMode])field.addEventListener('change',renderCalendar);
+  }
   function renderCalendar(){
    if(!anchor||!mode||!calendarStatus||!calendarList)return;
    calendarList.replaceChildren();
@@ -58,7 +62,14 @@
    try{
     const result=window.PhysioProgramCalendarPreview.create(window.PhysioProgramCalendarDates,planner,anchor.value,mode.value);
     calendarStatus.textContent=result.start+' — '+result.end+'; gotowe: '+result.sessions.length+'; zablokowane: '+result.blocked.length+'; poza zakresem: '+result.outside.length;
-    for(const session of result.sessions){const plan=planner.open(session.day);element(calendarList,'li',session.date+' — '+plan.title+' (wersja '+session.revision+')');}
+    let timing='';
+    if(trainingTime&&trainingDuration&&trainingMode){
+     const slot=window.PhysioProgramTrainingTime.slot(trainingTime.value,Number(trainingDuration.value));
+     const labels={home:'domowy',individual:'indywidualny',group:'grupowy'};
+     if(!labels[trainingMode.value])throw Error('Nieprawidłowy rodzaj treningu');
+     timing=' — '+trainingTime.value+'–'+slot.end+' ('+labels[trainingMode.value]+')';
+    }
+    for(const session of result.sessions){const plan=planner.open(session.day);element(calendarList,'li',session.date+timing+' — '+plan.title+' (wersja '+session.revision+')');}
    }catch(e){calendarList.replaceChildren();calendarStatus.textContent='Nie można przygotować podglądu.';}
   }
   if(anchor&&mode){anchor.addEventListener('change',renderCalendar);mode.addEventListener('change',renderCalendar);}
