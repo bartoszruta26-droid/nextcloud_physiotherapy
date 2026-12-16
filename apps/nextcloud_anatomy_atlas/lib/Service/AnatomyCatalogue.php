@@ -23,6 +23,7 @@ final class AnatomyCatalogue {
    'Joints'=>['Shoulder joint'=>'Articulatio humeri','Elbow joint'=>'Articulatio cubiti','Hip joint'=>'Articulatio coxae','Knee joint'=>'Articulatio genus','Wrist joint'=>'Articulatio radiocarpalis','Ankle joint'=>'Articulatio talocruralis'],
    'Nervous system'=>['Brain'=>'Encephalon','Spinal cord'=>'Medulla spinalis','Sciatic nerve'=>'Nervus ischiadicus','Median nerve'=>'Nervus medianus','Ulnar nerve'=>'Nervus ulnaris','Radial nerve'=>'Nervus radialis'],
    'Cardiovascular system'=>['Heart'=>'Cor','Aorta'=>'Aorta','Superior vena cava'=>'Vena cava superior','Inferior vena cava'=>'Vena cava inferior','Femoral artery'=>'Arteria femoralis'],
+   'Respiratory system'=>['Nasal cavity'=>'Cavitas nasi','Larynx'=>'Larynx','Trachea'=>'Trachea','Lungs'=>'Pulmones','Diaphragm'=>'Diaphragma'],
   ];
  }
 }
