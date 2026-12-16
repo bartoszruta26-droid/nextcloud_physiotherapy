@@ -9,8 +9,14 @@
 <article><p><?php p(!empty($exercise['editable']) ? $l->t('Own exercise') : $l->t('Shared exercise (read only)')); ?></p><h3><?php p($exercise['title'] ?? ''); ?></h3>
 <p><?php p($exercise['category'] ?? ''); ?> — <?php p($exercise['bodyRegion'] ?? ''); ?></p>
 <p><?php p($exercise['description'] ?? ''); ?></p>
-<p><?php p($exercise['instructions'] ?? ''); ?></p>
-<p><?php p($exercise['precautions'] ?? ''); ?></p>
+<?php if (!empty($exercise['instructions'])): ?>
+<h4><?php p($l->t('Instructions')); ?></h4>
+<p><?php p($exercise['instructions']); ?></p>
+<?php endif; ?>
+<?php if (!empty($exercise['precautions'])): ?>
+<h4><?php p($l->t('Precautions')); ?></h4>
+<p><?php p($exercise['precautions']); ?></p>
+<?php endif; ?>
 <dl>
 <?php foreach (['difficulty'=>'Difficulty','equipment'=>'Equipment','sets'=>'Sets','repetitions'=>'Repetitions','durationSeconds'=>'Duration (seconds)','restSeconds'=>'Rest (seconds)'] as $key => $label): ?>
 <?php if (isset($exercise[$key]) && $exercise[$key] !== '' && $exercise[$key] !== 0): ?>
