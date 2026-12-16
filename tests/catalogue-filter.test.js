@@ -199,3 +199,20 @@ typeTest('ignore boolean description',()=>assert.deepEqual(find('description',tr
 typeTest('valid multilingual text remains searchable',()=>assert.deepEqual(find('description','Ćwiczenie łokcia','cwiczenie lokcia'),['fixture']));
 typeTest('title search works despite malformed description',()=>assert.deepEqual(find('description',{value:'other'},'synthetic'),['fixture']));
 }
+
+
+{
+const regression=require('node:test');
+const records=Array.from({length:31},(_,i)=>({id:String(i).padStart(2,'0'),title:'Ćwiczenie '+(i+1),bodyRegion:i%2?'Kolano':'Łokieć',category:'rehabilitation',difficulty:'beginner',editable:true,equipment:''}));
+const selected=()=>filterRows(records,{area:'arm',category:'rehabilitation',difficulty:'beginner',scope:'own',noEquipment:true});
+regression('combined filters precede pagination',()=>assert.equal(page(selected(),0,5).total,16));
+regression('combined filters preserve natural ordering',()=>assert.deepEqual(page(selected(),0,5).rows.map(r=>r.id),['00','02','04','06','08']));
+regression('combined filters second page',()=>assert.deepEqual(page(selected(),1,5).rows.map(r=>r.id),['10','12','14','16','18']));
+regression('combined filters final partial page',()=>assert.deepEqual(page(selected(),3,5).rows.map(r=>r.id),['30']));
+regression('combined filters clamp stale page',()=>assert.equal(page(selected(),99,5).current,3));
+regression('combined filters do not mutate source',()=>assert.equal(records.length,31));
+regression('equal titles use deterministic identifier order',()=>assert.deepEqual(filterRows([{id:'b',title:'Próba'},{id:'a',title:'Próba'}]).map(r=>r.id),['a','b']));
+regression('equal titles and timestamps use identifier order',()=>assert.deepEqual(filterRows([{id:'b',title:'Próba',updatedAt:2},{id:'a',title:'Próba',updatedAt:2}],{sort:'recent'}).map(r=>r.id),['a','b']));
+regression('fractional page index resets',()=>assert.equal(page(selected(),1.5,5).current,0));
+regression('fractional page size rejected',()=>assert.throws(()=>page(selected(),0,2.5)));
+}
