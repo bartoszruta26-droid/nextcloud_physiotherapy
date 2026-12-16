@@ -32,8 +32,8 @@
 <label for="atlas-muscle"><?php p($l->t('Muscle')); ?></label>
 <select id="atlas-muscle" name="muscle">
 <option value=""><?php p($l->t('All muscles')); ?></option>
-<?php foreach (array_unique(array_merge($_['muscles']??[],empty($_['muscle'])?[]:[$_['muscle']])) as $muscle): ?>
-<option value="<?php p($muscle); ?>" <?php if ($muscle === ($_['muscle']??'')): ?>selected<?php endif; ?>><?php p(str_replace('-',' ',$muscle)); ?></option>
+<?php foreach (array_unique(array_merge(array_keys($_['mappedMuscles']??[]),$_['muscles']??[],empty($_['muscle'])?[]:[$_['muscle']])) as $muscle): ?>
+<option value="<?php p($muscle); ?>" <?php if ($muscle === ($_['muscle']??'')): ?>selected<?php endif; ?>><?php p(isset($_['mappedMuscles'][$muscle])?$l->t($_['mappedMuscles'][$muscle]):str_replace('-',' ',$muscle)); ?></option>
 <?php endforeach; ?>
 </select>
 <label for="atlas-difficulty"><?php p($l->t('Difficulty')); ?></label>
