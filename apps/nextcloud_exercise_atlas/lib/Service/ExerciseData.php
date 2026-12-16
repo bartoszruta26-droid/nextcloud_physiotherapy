@@ -15,6 +15,10 @@ final class ExerciseData {
    return $q==='' || mb_stripos(implode(' ',[$e['title']??'',$e['bodyRegion']??'',$e['description']??'',$e['equipment']??'',$e['instructions']??'',$e['precautions']??'',implode(' ',$e['primaryMuscles']??[]),implode(' ',$e['secondaryMuscles']??[])]),$q,0,'UTF-8')!==false;
   }));
  }
+ public static function page(array $exercises,int $offset=0,int $limit=0): array {
+  $offset=max(0,$offset);
+  return array_slice($exercises,$offset,$limit>0?min(200,$limit):null);
+ }
  public static function muscleOptions(array $exercises): array {
   $ids=[];
   foreach ($exercises as $e) foreach (['primaryMuscles','secondaryMuscles'] as $field) foreach (($e[$field]??[]) as $id) $ids[$id]=$id;
