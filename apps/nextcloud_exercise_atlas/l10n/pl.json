@@ -48,7 +48,15 @@
     "advanced": "Zaawansowany",
     "Catalogue pages": "Strony katalogu",
     "Previous page": "Poprzednia strona",
-    "Next page": "Następna strona"
+    "Next page": "Następna strona",
+    "Muscle diagram": "Mapa mięśni",
+    "Body model": "Model sylwetki",
+    "Male": "Męska",
+    "Female": "Żeńska",
+    "Body view": "Widok sylwetki",
+    "Front": "Przód",
+    "Back": "Tył",
+    "Educational muscle diagram": "Edukacyjna mapa mięśni"
   },
   "pluralForm": "nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);"
 }
