@@ -86,6 +86,36 @@ final class CalendarMappingRepository {
   return $qb->executeStatement() === 1;
  }
 
+ public function afterId(string $calendarId, int $after = 0, int $limit = 100): array {
+  $owner = $this->owner();
+  $calendarId = $this->identifier($calendarId);
+  if ($after < 0 || $limit < 1 || $limit > 100) {
+   throw new InvalidArgumentException('Invalid cursor');
+  }
+  $qb = $this->db->getQueryBuilder();
+  $qb->select('id', 'calendar_id', 'session_id', 'event_uid', 'etag', 'sequence_no')
+   ->from('physio_cal_map')
+   ->where($qb->expr()->eq('owner_id', $qb->createNamedParameter($owner)))
+   ->andWhere($qb->expr()->eq('calendar_id', $qb->createNamedParameter($calendarId)))
+   ->andWhere($qb->expr()->gt('id', $qb->createNamedParameter($after, \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_INT)))
+   ->orderBy('id', 'ASC')->setMaxResults($limit);
+  $result = $qb->executeQuery();
+  $items = [];
+  $cursor = $after;
+  try {
+   while (($row = $result->fetchAssociative()) !== false) {
+    $cursor = (int)$row['id'];
+    if ($row['calendar_id'] !== $calendarId) {
+     continue;
+    }
+    $items[] = ['calendarId' => $row['calendar_id'], 'sessionId' => $row['session_id'], 'uid' => $row['event_uid'], 'etag' => $row['etag'], 'sequence' => (int)$row['sequence_no']];
+   }
+   return ['items' => $items, 'nextCursor' => $cursor === $after ? null : $cursor];
+  } finally {
+   $result->closeCursor();
+  }
+ }
+
  public function forCalendar(string $calendarId, int $limit = 100, int $offset = 0): array {
   $owner = $this->owner();
   $calendarId = $this->identifier($calendarId);
