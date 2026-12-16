@@ -15,7 +15,19 @@
   const x=slot(a.start,a.duration),y=slot(b.start,b.duration);
   return x.from<y.to&&y.from<x.to;
  }
- const api=Object.freeze({slot,overlaps});
+ function warnings(a,b){
+  const modes=['home','individual','group'];
+  if(!modes.includes(a.mode)||!modes.includes(b.mode))throw new RangeError('Invalid training mode');
+  if(typeof a.date!=='string'||typeof b.date!=='string'||!a.date||!b.date)throw new RangeError('Missing date');
+  if(a.date!==b.date||!overlaps(a,b))return [];
+  const same=(x,y)=>typeof x==='string'&&x.length>0&&x===y;
+  const result=[];
+  if(same(a.patientId,b.patientId))result.push('patient-overlap');
+  const sharedGroup=a.mode==='group'&&b.mode==='group'&&same(a.groupId,b.groupId);
+  if(a.mode!=='home'&&b.mode!=='home'&&same(a.therapistId,b.therapistId)&&!sharedGroup)result.push('therapist-overlap');
+  return result;
+ }
+ const api=Object.freeze({slot,overlaps,warnings});
  if(typeof module==='object'&&module.exports)module.exports=api;
  else root.PhysioProgramTrainingTime=api;
 })(globalThis);
