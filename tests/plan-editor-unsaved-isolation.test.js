@@ -31,7 +31,7 @@ test('unsaved editor changes do not leak into opening a saved plan', async () =>
   const requests = [], opened = [];
   vm.runInNewContext(source, {
     document:{getElementById:get,createElement:element},
-    window:{PhysioPlayerUI:{open(plan) { opened.push(structuredClone(plan)); }}},
+    confirm:()=>true,window:{addEventListener(){},PhysioPlayerUI:{open(plan) { opened.push(structuredClone(plan)); }}},
     OC:{requestToken:'fixture'},
     fetch:async (url, {method}) => {
       requests.push([url,method]);
