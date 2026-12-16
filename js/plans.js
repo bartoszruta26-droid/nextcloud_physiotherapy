@@ -54,6 +54,16 @@
   const destination=direction<0?target:target-group.length+1;
   draft.splice(destination,0,...group);renderDraft(destination);
  }
+ function renameSection(index,name){
+  if(!Number.isInteger(index)||index<0||index>=draft.length||typeof name!=='string'||name.length>100)return;
+  const previous=draft[index].section;
+  if(previous===name)return;
+  let first=index,last=index;
+  while(first>0&&draft[first-1].section===previous)first--;
+  while(last+1<draft.length&&draft[last+1].section===previous)last++;
+  for(let i=first;i<=last;i++)draft[i].section=name;
+  renderDraft(first);
+ }
  function renderDraft(focusIndex=-1,direction=0){
   items.replaceChildren();
   draft.forEach((v,i)=>{
@@ -72,6 +82,7 @@
     const groupCopy=button(a,'Kopiuj sekcję',()=>copySection(i));
     groupCopy.setAttribute('aria-label','Kopiuj sekcję: '+v.section);
     groupCopy.disabled=draft.length>=100;
+    button(a,'Zmień nazwę sekcji',()=>{const name=window.prompt('Nowa nazwa sekcji',v.section);if(name!==null)renameSection(i,name);});
     const groupUp=button(a,'Sekcja ↑',()=>moveSection(i,-1));groupUp.disabled=i===0;
     button(a,'Sekcja ↓',()=>moveSection(i,1)).disabled=!draft.slice(i+1).some(x=>x.section!==v.section);
    }
