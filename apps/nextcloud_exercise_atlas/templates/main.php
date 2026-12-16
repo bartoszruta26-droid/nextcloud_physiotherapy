@@ -8,6 +8,13 @@
 <p><?php p($exercise['category'] ?? ''); ?> — <?php p($exercise['bodyRegion'] ?? ''); ?></p>
 <p><?php p($exercise['description'] ?? ''); ?></p>
 <p><?php p($exercise['instructions'] ?? ''); ?></p>
-<p><?php p($exercise['precautions'] ?? ''); ?></p></article>
+<p><?php p($exercise['precautions'] ?? ''); ?></p>
+<dl>
+<?php foreach (['difficulty'=>'Difficulty','equipment'=>'Equipment','sets'=>'Sets','repetitions'=>'Repetitions','durationSeconds'=>'Duration (seconds)','restSeconds'=>'Rest (seconds)'] as $key => $label): ?>
+<?php if (isset($exercise[$key]) && $exercise[$key] !== '' && $exercise[$key] !== 0): ?>
+<dt><?php p($l->t($label)); ?></dt><dd><?php p((string)$exercise[$key]); ?></dd>
+<?php endif; ?>
+<?php endforeach; ?>
+</dl></article>
 <?php endforeach; ?>
 </div>
