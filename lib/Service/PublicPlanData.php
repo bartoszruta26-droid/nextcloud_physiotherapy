@@ -19,4 +19,13 @@ final class PublicPlanData {
  public static function active(int $expiresAt,int $now,bool $revoked):bool {
   return !$revoked&&$now>=0&&$expiresAt>$now;
  }
+ public static function snapshot(array $plan):array {
+  $validated=PlanData::importSnapshot(['format'=>'nextcloud-physiotherapy-plan','version'=>1,'plan'=>$plan]);
+  $items=[];
+  foreach($validated['items'] as $item){
+   unset($item['exerciseId'],$item['notes']);
+   $items[]=$item;
+  }
+  return ['title'=>$validated['title'],'items'=>$items];
+ }
 }
