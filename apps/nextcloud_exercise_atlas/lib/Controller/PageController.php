@@ -19,10 +19,7 @@ final class PageController extends Controller {
   $categories=\OCA\NextcloudExerciseAtlas\Service\ExerciseData::CATEGORIES;
   if (!in_array($category,$categories,true)) $category='';
   $exercises=$user===null?[]:$this->store->list($user->getUID());
-  $exercises=array_values(array_filter($exercises,static function(array $e) use ($q,$category): bool {
-   if ($category!=='' && ($e['category']??'')!==$category) return false;
-   return $q==='' || mb_stripos(implode(' ',[$e['title']??'',$e['bodyRegion']??'',$e['description']??'',$e['equipment']??'',$e['instructions']??'']),$q,0,'UTF-8')!==false;
-  }));
+  $exercises=\OCA\NextcloudExerciseAtlas\Service\ExerciseData::filter($exercises,$q,$category);
   return new TemplateResponse('nextcloud_exercise_atlas','main',['optionalApps'=>$this->optionalApps->links(),'exercises'=>$exercises,'query'=>$q,'category'=>$category,'categories'=>$categories]);
  }
 }
