@@ -8,6 +8,8 @@ final class PublicPlanPreview {
   if(!PlanShareData::validUid($owner)||!PlanShareData::validId($planId)||$revision<1)throw new InvalidArgumentException('Invalid plan reference');
   $saved=$this->plans->find($owner,$planId);
   if($saved===null||$saved['revision']!==$revision)throw new InvalidArgumentException('Plan unavailable or changed');
-  return ['revision'=>$revision,'plan'=>PublicPlanData::snapshot($saved['data']),'requiresReview'=>true];
+  $plan=PublicPlanData::snapshot($saved['data']);
+  $text=PublicPlanText::format($plan);
+  return ['revision'=>$revision,'plan'=>$plan,'text'=>$text,'reviewDigest'=>hash('sha256',$text),'requiresReview'=>true];
  }
 }
