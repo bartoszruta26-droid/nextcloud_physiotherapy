@@ -20,7 +20,7 @@
 </select>
 <?php $diagramParams=['q'=>$_['query'],'category'=>$_['category'],'difficulty'=>$_['difficulty'],'equipment'=>$_['equipment'],'ordering'=>$_['ordering'],'limit'=>$_['page']['limit'],'sex'=>$_['diagram']['sex'],'view'=>$_['diagram']['view']]; ?>
 <?php if (!empty($_['diagram']['paths'])): ?>
-<figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1536" width="240" aria-label="<?php p($l->t('Educational muscle diagram')); ?>">
+<figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1536" width="240" height="360" aria-label="<?php p($l->t('Educational muscle diagram')); ?>">
 <?php foreach ($_['diagram']['paths'] as $shape): $id=$shape['catalogueId']; $selected=$id!==null && $id===$_['muscle']; ?>
 <?php if ($id!==null): ?><a href="<?php p('?'.http_build_query($diagramParams+['muscle'=>$id])); ?>" aria-label="<?php p($l->t($_['mappedMuscles'][$id]).' ('.($_['muscleCounts'][$id]??0).')'); ?>" <?php if ($selected): ?>aria-current="true"<?php endif; ?>><?php endif; ?>
 <path d="<?php p($shape['d']); ?>" fill="<?php p($selected?'#e8b44d':$shape['fill']); ?>" stroke="<?php p($selected?'#222':'#555'); ?>" stroke-width="<?php p($selected?'5':'1'); ?>"/>
@@ -28,7 +28,7 @@
 <?php endforeach; ?>
 </svg></figure>
 <?php else: ?>
-<figure><img src="<?php p($_['diagram']['url']); ?>" alt="<?php p($l->t('Educational muscle diagram')); ?>" width="240"></figure>
+<figure><img src="<?php p($_['diagram']['url']); ?>" alt="<?php p($l->t('Educational muscle diagram')); ?>" width="240" height="360"></figure>
 <?php endif; ?>
 <nav aria-label="<?php p($l->t('Muscle')); ?>">
 
@@ -91,7 +91,7 @@
 <?php endforeach; ?>
 <?php foreach (['primaryMuscles'=>'Primary muscles','secondaryMuscles'=>'Secondary muscles'] as $field=>$label): ?>
 <?php if (!empty($exercise[$field])): ?>
-<dt><?php p($l->t($label)); ?></dt><dd><?php p(implode(', ',array_map(static fn(string $id): string => str_replace('-',' ',$id),$exercise[$field]))); ?></dd>
+<dt><?php p($l->t($label)); ?></dt><dd><?php p(implode(', ',array_map(static fn(string $id): string => isset($_['mappedMuscles'][$id]) ? $l->t($_['mappedMuscles'][$id]) : str_replace('-',' ',$id),$exercise[$field]))); ?></dd>
 <?php endif; ?>
 <?php endforeach; ?>
 </dl></article>
