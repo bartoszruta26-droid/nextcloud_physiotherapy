@@ -1,0 +1,13 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {resolve}=require('../js/program-calendar-timezone.js');
+test('winter',()=>assert.equal(resolve('2026-12-16','09:00'),'2026-12-16T08:00:00Z'));
+test('summer',()=>assert.equal(resolve('2026-07-16','09:00'),'2026-07-16T07:00:00Z'));
+test('midnight crosses UTC date',()=>assert.equal(resolve('2026-01-01','00:00'),'2025-12-31T23:00:00Z'));
+test('spring gap rejected',()=>assert.throws(()=>resolve('2026-03-29','02:30'),/Nonexistent/));
+test('autumn ambiguity rejected',()=>assert.throws(()=>resolve('2026-10-25','02:30'),/Ambiguous/));
+test('earlier occurrence',()=>assert.equal(resolve('2026-10-25','02:30','earlier'),'2026-10-25T00:30:00Z'));
+test('later occurrence',()=>assert.equal(resolve('2026-10-25','02:30','later'),'2026-10-25T01:30:00Z'));
+test('invalid civil date',()=>assert.throws(()=>resolve('2026-02-30','09:00')));
+test('invalid time',()=>assert.throws(()=>resolve('2026-01-01','24:00')));
+test('invalid choice',()=>assert.throws(()=>resolve('2026-01-01','09:00','guess')));
