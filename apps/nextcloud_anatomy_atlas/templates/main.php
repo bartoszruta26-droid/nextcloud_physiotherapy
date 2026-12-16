@@ -29,6 +29,8 @@
  <path d="<?php p($shape['d']); ?>" fill="<?php p($selected?'#e8b44d':$shape['fill']); ?>" stroke="<?php p($selected?'#222':'#555'); ?>" stroke-width="<?php p($selected?'5':'1'); ?>"/>
  <?php if ($label!==null): ?></a><?php endif; ?>
  <?php endforeach; ?></svg></figure>
+ <?php else: ?>
+ <figure><img src="<?php p($_['muscleDiagrams'][($_['muscleSelection']['sex']==='female'?2:0)+($_['muscleSelection']['view']==='back'?1:0)]); ?>" alt="<?php p($l->t('Muscle illustrations')); ?>" width="240" height="360"></figure>
  <?php endif; ?>
  <nav aria-label="<?php p($l->t('Muscle illustrations')); ?>">
  <?php foreach ($labels as $id=>$label): ?>
