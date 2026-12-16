@@ -30,3 +30,7 @@ test('bundle contains one calendar and multiple events',()=>{const {s,input,p,op
 test('bundle refuses partial export on duplicate UID',()=>{const {s,input,p,options}=setup();s.add({...input,id:'2'});const r=p.bundle({...options,identity:()=>({uid:'physio-'+'a'.repeat(32),sequence:0})});assert.equal(r.ics,null);assert.equal(r.blocked.length,1);});
 test('bundle respects patient scope',()=>{const {s,input,p,options}=setup();s.add({...input,id:'2',patientId:'B'});const r=p.bundle({...options,audience:'patient',patientId:'B'});assert.deepEqual(r.ready.map(x=>x.sessionId),['2']);assert.equal(r.ics.match(/BEGIN:VEVENT/g).length,1);});
 test('empty bundle does not produce invalid empty calendar',()=>{const {p,options}=setup();assert.equal(p.bundle({...options,end:'2026-12-15'}).ics,null);});
+
+test('therapist bundle excludes other therapists',()=>{const {s,input,p,options}=setup();s.add({...input,id:'2',therapistId:'U'});assert.deepEqual(p.bundle({...options,therapistId:'T'}).ready.map(x=>x.sessionId),['1']);});
+test('patient and therapist scopes intersect',()=>{const {s,input,p,options}=setup();s.add({...input,id:'2',therapistId:'U'});assert.deepEqual(p.bundle({...options,audience:'patient',patientId:'SECRET',therapistId:'U'}).ready.map(x=>x.sessionId),['2']);});
+test('invalid therapist scope rejected',()=>{const {p,options}=setup();assert.throws(()=>p.bundle({...options,therapistId:''}));});
