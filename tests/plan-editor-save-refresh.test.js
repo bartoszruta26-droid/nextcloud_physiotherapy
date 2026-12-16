@@ -297,3 +297,23 @@ for(const index of [-1,4,0.5,NaN]){
 test('cancel section removal preserves draft',()=>{const h=removeSectionFixture(undefined,false);h.remove(0);assert.equal(h.draft.length,4);assert.equal(h.focus.length,0);assert.match(h.prompts[0],/2 ćwiczeń/);});
 test('removing final section focuses plan title',()=>{const h=removeSectionFixture(['A','A']);h.remove(1);assert.equal(h.draft.length,0);assert.deepEqual(h.focus,[-1]);assert.equal(h.titleFocus(),1);});
 }
+
+{
+function clipboardFixture(){
+ const start=source.indexOf(' let sectionTemplate='),end=source.indexOf(' function renderDraft(',start);
+ assert.ok(start>=0&&end>start);
+ const draft=['A','A','B'].map((section,i)=>({section,title:String(i),exerciseId:'e'+i,sourceIndex:i,sets:i+1})),catalogue=draft.map(x=>({id:x.exerciseId})),focus=[],status={textContent:''};
+ const api=vm.runInNewContext(source.slice(start,end)+';({captureSection,pasteSection})',{draft,catalogue,status,renderDraft:i=>focus.push(i)});
+ return {draft,catalogue,focus,status,...api};
+}
+test('empty section clipboard is inert',()=>{const h=clipboardFixture();h.pasteSection();assert.equal(h.draft.length,3);assert.equal(h.focus.length,0);});
+test('clipboard captures contiguous section',()=>{const h=clipboardFixture();h.captureSection(1);h.pasteSection();assert.equal(h.draft.map(x=>x.title).join(''),'01201');assert.deepEqual(h.focus,[3]);});
+test('clipboard removes old snapshot indices',()=>{const h=clipboardFixture();h.captureSection(0);h.pasteSection();assert.equal('sourceIndex' in h.draft[3],false);assert.equal(h.draft[0].sourceIndex,0);});
+test('clipboard snapshot is independent of later edits',()=>{const h=clipboardFixture();h.captureSection(0);h.draft[0].sets=99;h.pasteSection();assert.equal(h.draft[3].sets,1);});
+test('repeated paste creates independent copies',()=>{const h=clipboardFixture();h.captureSection(0);h.pasteSection();h.draft[3].sets=99;h.pasteSection();assert.equal(h.draft[5].sets,1);});
+test('clipboard survives clearing the draft',()=>{const h=clipboardFixture();h.captureSection(0);h.draft.splice(0);h.pasteSection();assert.equal(h.draft.length,2);});
+test('missing catalogue exercise prevents atomic paste',()=>{const h=clipboardFixture();h.captureSection(0);h.catalogue.pop();h.catalogue.pop();assert.throws(()=>h.pasteSection(),/katalogu/);assert.equal(h.draft.length,3);});
+test('clipboard capacity rejects whole section',()=>{const h=clipboardFixture();h.captureSection(0);while(h.draft.length<99)h.draft.push({});assert.throws(()=>h.pasteSection(),/Limit/);assert.equal(h.draft.length,99);});
+test('clipboard accepts exact capacity',()=>{const h=clipboardFixture();h.captureSection(0);while(h.draft.length<98)h.draft.push({});h.pasteSection();assert.equal(h.draft.length,100);});
+test('invalid capture leaves previous clipboard intact',()=>{const h=clipboardFixture();h.captureSection(0);h.captureSection(-1);h.pasteSection();assert.equal(h.draft.length,5);});
+}
