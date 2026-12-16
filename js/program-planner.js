@@ -84,6 +84,8 @@
   function renderCalendar(){
    if(!anchor||!mode||!calendarStatus||!calendarList)return;
    calendarList.replaceChildren();
+   if(exportButton)exportButton.disabled=true;
+   if(exportStatus)exportStatus.textContent='';
    if(!anchor.value){calendarStatus.textContent='Wybierz datę podglądu.';return;}
    try{
     const result=window.PhysioProgramCalendarPreview.create(window.PhysioProgramCalendarDates,planner,anchor.value,mode.value);
@@ -98,6 +100,7 @@
      timing=' — '+config.start+'–'+slot.end+' ('+labels[config.mode]+')';
     }
     const plan=planner.open(session.day);element(calendarList,'li',session.date+timing+' — '+plan.title+' (wersja '+session.revision+')');}
+    if(exportButton)exportButton.disabled=loading||!result.sessions.length||!!result.blocked.length||!!result.outside.length;
    }catch(e){calendarList.replaceChildren();calendarStatus.textContent='Nie można przygotować podglądu.';}
   }
   if(anchor&&mode){anchor.addEventListener('change',renderCalendar);mode.addEventListener('change',renderCalendar);}
