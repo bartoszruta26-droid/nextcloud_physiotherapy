@@ -96,3 +96,10 @@ foreach ([['givenName'=>"\u{200B}"], ['familyName'=>"\u{200D}\u{00A0}"]] as $pat
  try { PatientData::validate(array_replace($base,$patch)); } catch (InvalidArgumentException $e) { continue; }
  throw new RuntimeException('Invisible name accepted');
 }
+
+foreach (['givenName','familyName','phone','email','birthDate'] as $field) {
+ foreach (["\u{0085}","\u{009F}"] as $control) {
+  try { PatientData::validate(array_replace($base,[$field=>$control])); } catch (InvalidArgumentException $e) { continue; }
+  throw new RuntimeException('Unicode control accepted: '.$field);
+ }
+}
