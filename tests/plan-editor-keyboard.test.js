@@ -20,6 +20,7 @@ test('moving or removing exercises leaves keyboard focus in the editor',async()=
  }
  const get=id=>{if(!nodes.has(id))nodes.set(id,Object.assign(element(),{id}));return nodes.get(id);};
  get('physio-app').dataset={plansApi:'/fake-plans',api:'/fake-exercises'};
+ const submitControl=element('button');get('physio-plan-form').querySelector=()=>submitControl;
  get('physio-plan-form').elements={id:element(),title:element(),description:element()};
  const groups=['A','B','C'].map(title=>({title,section:'Rozgrzewka',notes:'',sets:0,repetitions:0,durationSeconds:0,restSeconds:0}));
  const plan={id:'synthetic',title:'Konspekt próbny',description:'',revision:1,items:groups};
