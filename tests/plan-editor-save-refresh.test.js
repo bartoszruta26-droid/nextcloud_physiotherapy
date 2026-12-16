@@ -161,7 +161,7 @@ function discardFixture(answer=false){
  assert.ok(start>=0&&end>start);
  const elements={id:{value:''},title:{value:''},description:{value:''}},draft=[];
  let prompts=0;
- const api=vm.runInNewContext(source.slice(start,end)+';({mayDiscard,markSaved:()=>{baseline=draftSignature();}})',{form:{elements},draft,confirm:()=>{prompts++;return answer;}});
+ const api=vm.runInNewContext(source.slice(start,end)+';({mayDiscard,markSaved:()=>{baseline=draftSignature();}})',{form:{elements},draft,window:{addEventListener(){}},confirm:()=>{prompts++;return answer;}});
  return {elements,draft,api,prompts:()=>prompts};
 }
 test('clean draft needs no confirmation',()=>{const h=discardFixture();assert.equal(h.api.mayDiscard(),true);assert.equal(h.prompts(),0);});
@@ -170,4 +170,18 @@ test('exercise changes require confirmation',()=>{const h=discardFixture();h.dra
 test('accepted discard permits navigation',()=>{const h=discardFixture(true);h.elements.title.value='changed';assert.equal(h.api.mayDiscard(),true);});
 test('saved baseline clears dirty state',()=>{const h=discardFixture();h.elements.title.value='changed';h.api.markSaved();assert.equal(h.api.mayDiscard(),true);assert.equal(h.prompts(),0);});
 test('reverted changes need no confirmation',()=>{const h=discardFixture();h.elements.title.value='changed';h.elements.title.value='';assert.equal(h.api.mayDiscard(),true);});
+}
+
+{
+function unloadFixture(){
+ const start=source.indexOf(' function warnBeforeUnload('),end=source.indexOf('\n window.addEventListener',start);
+ assert.ok(start>=0&&end>start);
+ let signature='initial',calls=0;
+ const run=vm.runInNewContext(source.slice(start,end)+';warnBeforeUnload',{baseline:'initial',draftSignature:()=>signature});
+ const event={preventDefault(){calls++;}};
+ return {run,event,change:v=>signature=v,calls:()=>calls};
+}
+test('clean draft does not block page exit',()=>{const h=unloadFixture();h.run(h.event);assert.equal(h.calls(),0);assert.equal(h.event.returnValue,undefined);});
+test('dirty draft requests browser warning',()=>{const h=unloadFixture();h.change('edited');h.run(h.event);assert.equal(h.calls(),1);assert.equal(h.event.returnValue,'');});
+test('reverted draft permits page exit',()=>{const h=unloadFixture();h.change('edited');h.change('initial');h.run(h.event);assert.equal(h.calls(),0);});
 }
