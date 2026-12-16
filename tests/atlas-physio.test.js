@@ -31,3 +31,10 @@ for(const [hash,area,count] of [['#physio-area-arm','arm',1],['#physio-area-tors
   assert.ok(buttons.every(b=>b['aria-pressed']==='false'));
  });
 }
+test('Polish atlas labels work without matching longer unrelated descriptions',()=>{
+ for(const term of ['Grzbiet','  GRZBIET ','głowa / grzbiet'])assert.ok(filter.matchesArea(term,'torso'),term);
+ for(const term of ['ramiona','łokcie','przedramiona','nadgarstki','dłonie'])assert.ok(filter.matchesArea(term,'arm'),term);
+ assert.equal(filter.matchesArea('grzbiet dłoni','torso'),false);
+ assert.equal(filter.matchesArea('grzbiet stopy','torso'),false);
+ assert.equal(filter.matchesArea('barki','arm'),false);
+});
