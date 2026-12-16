@@ -22,6 +22,12 @@
   [draft[next],draft[index]]=[draft[index],draft[next]];
   renderDraft(next,direction);
  }
+ function copyDraft(index){
+  if(!Number.isInteger(index)||index<0||index>=draft.length)return;
+  if(draft.length>=100)throw Error('Limit 100 ćwiczeń');
+  draft.splice(index+1,0,{...draft[index]});
+  renderDraft(index+1);
+ }
  function renderDraft(focusIndex=-1,direction=0){
   items.replaceChildren();
   draft.forEach((v,i)=>{
@@ -33,6 +39,9 @@
    up.setAttribute('aria-label','Przenieś wyżej: '+v.title);
    down.setAttribute('aria-label','Przenieś niżej: '+v.title);
    up.disabled=i===0;down.disabled=i===draft.length-1;
+   const copy=button(a,'Kopiuj ćwiczenie',()=>copyDraft(i));
+   copy.setAttribute('aria-label','Kopiuj ćwiczenie: '+v.title);
+   copy.disabled=draft.length>=100;
    button(a,'Usuń z konspektu',()=>{
     draft.splice(i,1);
     renderDraft(Math.min(i,draft.length-1));
