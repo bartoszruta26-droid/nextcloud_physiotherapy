@@ -10,3 +10,6 @@ Panel w prywatnym katalogu Physiotherapy umożliwia ręczne przypisywanie jedneg
 - Testy: `node --test tests/program-planner.test.js tests/plan-copy.test.js tests/plan-section-templates.test.js`. Atrapy DOM testują wybór, odświeżenie, potwierdzanie zastąpienia, zmianę dnia, podsumowanie i przekazanie aktualnej rewizji do istniejącego podglądu; nie zastępują odbioru na serwerze. Odbiór integracyjny na Nextcloud wymaga dwóch syntetycznych planów, zmian i usunięcia jednego z nich, nieudanego odświeżenia, sprawdzenia klawiatury, prywatnego odtwarzacza oraz ponownego wejścia na stronę.
 
 Trwałe programy, niezależne migawki wielodniowe, wersjonowanie i kontrolowane udostępnianie pozostają odrębnymi zadaniami.
+
+## Lokalny podgląd kalendarza
+Wybierz datę i zakres tygodnia (poniedziałek–niedziela) lub miesiąca. Dzień programu oznacza pozycję w wybranym zakresie. Podgląd pokazuje wyłącznie potwierdzone rewizje, a pozostałe zlicza jako zablokowane lub poza zakresem. Nadal obowiązuje limit 30 dni programu; dzień 31 nie jest jeszcze przypisywalny. Podgląd nie zapisuje zdarzeń ani danych pacjentów. Testy: `node --test tests/program-planner.test.js tests/program-calendar-dates.test.js tests/program-calendar-preview.test.js`.
