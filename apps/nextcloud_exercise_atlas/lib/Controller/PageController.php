@@ -15,6 +15,6 @@ final class PageController extends Controller {
  #[NoCSRFRequired]
  public function index(): TemplateResponse {
   $user=$this->session->getUser();
-  return new TemplateResponse('nextcloud_exercise_atlas','main',['optionalApps'=>$this->optionalApps->available(),'exercises'=>$user===null?[]:$this->store->list($user->getUID())]);
+  return new TemplateResponse('nextcloud_exercise_atlas','main',['optionalApps'=>$this->optionalApps->links(),'exercises'=>$user===null?[]:$this->store->list($user->getUID())]);
  }
 }
