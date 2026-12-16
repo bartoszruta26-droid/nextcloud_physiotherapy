@@ -37,12 +37,12 @@ test('atlas and catalogue filters intersect and reset from a later page without 
   leg.dataset.area = 'leg';
   atlas.querySelectorAll = selector => selector.startsWith('button') ? [arm, leg] : [shape];
   atlas.contains = node => [arm, leg, shape].includes(node);
-  const row = (id, title, bodyRegion, equipment = '', editable = false) =>
-    Object.freeze({id, title, bodyRegion, equipment, editable, category: 'fitness'});
+  const row = (id, title, bodyRegion, equipment = '', editable = false, updatedAt = 0) =>
+    Object.freeze({id, title, bodyRegion, equipment, editable, updatedAt, difficulty: 'easy', category: 'fitness'});
   const rows = Object.freeze([
     ...Array.from({length:27}, (_, i) => row('l'+i, 'Zestaw '+i, 'Kolano')),
     row('a','Próba A','Łokieć'),
-    row('b','Próba B','Łokieć','Pasek'),
+    row('b','Próba B','Łokieć','Pasek',false,9),
     row('c','Próba C','Łokieć','',true),
   ]);
   get('app').dataset.api = '/synthetic/catalogue';
@@ -74,6 +74,14 @@ test('atlas and catalogue filters intersect and reset from a later page without 
   assert.equal(shape.classList.contains('selected'), true);
   assert.equal(count(), 'Wyniki: 3 / 30 · strona 1 z 1');
 
+  for (const [field, value] of [
+    ['filter','fitness'], ['region','Łokieć'], ['difficulty-filter','easy'], ['sort','recent']
+  ]) {
+    get(field).value = value;
+    get(field).emit('change');
+  }
+  assert.deepEqual(titles(), ['Próba B','Próba A','Próba C']);
+
   get('scope').value = 'shared';
   get('scope').emit('change');
   get('no-equipment').checked = true;
@@ -88,7 +96,11 @@ test('atlas and catalogue filters intersect and reset from a later page without 
   assert.equal(get('catalogue-next').disabled, false);
   assert.equal(arm.getAttribute('aria-pressed'), 'false');
   assert.equal(shape.classList.contains('selected'), false);
-  assert.equal(get('scope').value, '');
+  for (const field of ['filter','region','difficulty-filter','scope']) {
+    assert.equal(get(field).value, '', field);
+  }
+  assert.equal(get('sort').value, 'title');
+  assert.deepEqual(titles().slice(0,3), ['Próba A','Próba B','Próba C']);
   assert.equal(get('no-equipment').checked, false);
   assert.equal(get('search').value, '');
   assert.deepEqual(requests, [['/synthetic/catalogue','GET']]);
