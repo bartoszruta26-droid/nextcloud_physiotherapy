@@ -72,3 +72,9 @@ Reuse the four vendored MuscleMap SVGs (MIT, https://github.com/Jsplice/MuscleMa
 - Keep the existing dropdown functional without JavaScript.
 - Verify all four views, asset packaging, localization and empty results before release.
 - Educational illustration only; no patient information or clinical scoring in the map.
+
+### Exercise atlas diagram selection
+
+The catalogue accepts optional GET parameters `sex=male|female` and `view=front|back`. Invalid values fall back independently to male and front. The bundled SVG is resolved through Nextcloud's IURLGenerator, following the anatomy atlas controller pattern. Pagination preserves the selected diagram. The diagrams are educational, not diagnostic; interactive region selection is not implemented by this change. No external service receives catalogue or patient data.
+
+Reference implementations for future region selection: [MuscleMap](https://github.com/Jsplice/MuscleMap) (MIT; verify asset provenance before copying), [openGym muscle explorer](https://gitlab.com/DuarteSantos8/opengym/-/merge_requests/87). No additional third-party assets are imported by this change.
