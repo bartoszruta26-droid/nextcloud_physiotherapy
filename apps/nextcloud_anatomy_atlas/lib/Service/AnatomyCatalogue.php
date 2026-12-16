@@ -3,15 +3,149 @@ declare(strict_types=1);
 namespace OCA\NextcloudAnatomyAtlas\Service;
 
 final class AnatomyCatalogue {
+ public static function polishLabels(): array {
+  return [
+   'Head'=>'Głowa',
+   'Neck'=>'Szyja',
+   'Thorax'=>'Klatka piersiowa',
+   'Abdomen'=>'Brzuch',
+   'Pelvis'=>'Miednica',
+   'Back'=>'Grzbiet',
+   'Upper limb'=>'Kończyna górna',
+   'Lower limb'=>'Kończyna dolna',
+   'Skull'=>'Czaszka',
+   'Vertebral column'=>'Kręgosłup',
+   'Ribs'=>'Żebra',
+   'Sternum'=>'Mostek',
+   'Clavicle'=>'Obojczyk',
+   'Scapula'=>'Łopatka',
+   'Humerus'=>'Kość ramienna',
+   'Radius'=>'Kość promieniowa',
+   'Ulna'=>'Kość łokciowa',
+   'Femur'=>'Kość udowa',
+   'Patella'=>'Rzepka',
+   'Tibia'=>'Kość piszczelowa',
+   'Fibula'=>'Kość strzałkowa',
+   'Sacrum'=>'Kość krzyżowa',
+   'Coccyx'=>'Kość guziczna',
+   'Calcaneus'=>'Kość piętowa',
+   'Talus'=>'Kość skokowa',
+   'Deltoid'=>'Mięsień naramienny',
+   'Biceps brachii'=>'Mięsień dwugłowy ramienia',
+   'Triceps brachii'=>'Mięsień trójgłowy ramienia',
+   'Trapezius'=>'Mięsień czworoboczny',
+   'Gluteus maximus'=>'Mięsień pośladkowy wielki',
+   'Rectus femoris'=>'Mięsień prosty uda',
+   'Gastrocnemius'=>'Mięsień brzuchaty łydki',
+   'Soleus'=>'Mięsień płaszczkowaty',
+   'Tibialis anterior'=>'Mięsień piszczelowy przedni',
+   'Gluteus medius'=>'Mięsień pośladkowy średni',
+   'Supraspinatus'=>'Mięsień nadgrzebieniowy',
+   'Infraspinatus'=>'Mięsień podgrzebieniowy',
+   'Shoulder joint'=>'Staw ramienny',
+   'Elbow joint'=>'Staw łokciowy',
+   'Hip joint'=>'Staw biodrowy',
+   'Knee joint'=>'Staw kolanowy',
+   'Wrist joint'=>'Staw promieniowo-nadgarstkowy',
+   'Ankle joint'=>'Staw skokowy górny',
+   'Temporomandibular joint'=>'Staw skroniowo-żuchwowy',
+   'Sacroiliac joint'=>'Staw krzyżowo-biodrowy',
+   'Acromioclavicular joint'=>'Staw barkowo-obojczykowy',
+   'Brain'=>'Mózgowie',
+   'Spinal cord'=>'Rdzeń kręgowy',
+   'Sciatic nerve'=>'Nerw kulszowy',
+   'Median nerve'=>'Nerw pośrodkowy',
+   'Ulnar nerve'=>'Nerw łokciowy',
+   'Radial nerve'=>'Nerw promieniowy',
+   'Femoral nerve'=>'Nerw udowy',
+   'Tibial nerve'=>'Nerw piszczelowy',
+   'Obturator nerve'=>'Nerw zasłonowy',
+   'Heart'=>'Serce',
+   'Aorta'=>'Aorta',
+   'Superior vena cava'=>'Żyła główna górna',
+   'Inferior vena cava'=>'Żyła główna dolna',
+   'Femoral artery'=>'Tętnica udowa',
+   'Radial artery'=>'Tętnica promieniowa',
+   'Brachial artery'=>'Tętnica ramienna',
+   'Popliteal artery'=>'Tętnica podkolanowa',
+   'Nasal cavity'=>'Jama nosowa',
+   'Larynx'=>'Krtań',
+   'Trachea'=>'Tchawica',
+   'Lungs'=>'Płuca',
+   'Diaphragm'=>'Przepona',
+   'Bronchi'=>'Oskrzela',
+   'Pleura'=>'Opłucna',
+   'Thoracic duct'=>'Przewód piersiowy',
+   'Spleen'=>'Śledziona',
+   'Thymus'=>'Grasica',
+   'Lymph nodes'=>'Węzły chłonne',
+   'Esophagus'=>'Przełyk',
+   'Stomach'=>'Żołądek',
+   'Liver'=>'Wątroba',
+   'Pancreas'=>'Trzustka',
+   'Small intestine'=>'Jelito cienkie',
+   'Large intestine'=>'Jelito grube',
+   'Duodenum'=>'Dwunastnica',
+   'Jejunum'=>'Jelito czcze',
+   'Ileum'=>'Jelito kręte',
+   'Kidney'=>'Nerka',
+   'Ureter'=>'Moczowód',
+   'Urinary bladder'=>'Pęcherz moczowy',
+   'Urethra'=>'Cewka moczowa',
+   'Pituitary gland'=>'Przysadka mózgowa',
+   'Thyroid gland'=>'Tarczyca',
+   'Adrenal gland'=>'Nadnercze',
+   'Pineal gland'=>'Szyszynka',
+   'Parathyroid glands'=>'Przytarczyce',
+   'Eye'=>'Oko',
+   'Cornea'=>'Rogówka',
+   'Retina'=>'Siatkówka',
+   'Cochlea'=>'Ślimak',
+   'Vestibule'=>'Przedsionek',
+   'Lens'=>'Soczewka',
+   'Tympanic membrane'=>'Błona bębenkowa',
+   'Skin'=>'Skóra',
+   'Epidermis'=>'Naskórek',
+   'Dermis'=>'Skóra właściwa',
+   'Hair'=>'Włos',
+   'Nail'=>'Paznokieć',
+   'Achilles tendon'=>'Ścięgno piętowe',
+   'Plantar aponeurosis'=>'Rozcięgno podeszwowe',
+   'Thoracolumbar fascia'=>'Powięź piersiowo-lędźwiowa',
+   'Iliotibial tract'=>'Pasmo biodrowo-piszczelowe',
+   'Patellar ligament'=>'Więzadło rzepki',
+   'Anterior cruciate ligament'=>'Więzadło krzyżowe przednie',
+   'Posterior cruciate ligament'=>'Więzadło krzyżowe tylne',
+   'Body regions'=>'Okolice ciała',
+   'Skeletal system'=>'Układ kostny',
+   'Muscular system'=>'Układ mięśniowy',
+   'Joints'=>'Stawy',
+   'Nervous system'=>'Układ nerwowy',
+   'Cardiovascular system'=>'Układ sercowo-naczyniowy',
+   'Respiratory system'=>'Układ oddechowy',
+   'Lymphatic system'=>'Układ limfatyczny',
+   'Digestive system'=>'Układ pokarmowy',
+   'Urinary system'=>'Układ moczowy',
+   'Endocrine system'=>'Układ dokrewny',
+   'Sensory organs'=>'Narządy zmysłów',
+   'Integumentary system'=>'Powłoka wspólna',
+   'Connective structures'=>'Struktury łącznotkankowe',
+  ];
+ }
+ public static function normalize(string $value): string {
+  return strtr(mb_strtolower($value,'UTF-8'),['ą'=>'a','ć'=>'c','ę'=>'e','ł'=>'l','ń'=>'n','ó'=>'o','ś'=>'s','ź'=>'z','ż'=>'z']);
+ }
  public static function filter(string $query, string $group = ''): array {
   $query=mb_substr(trim($query),0,160,'UTF-8');
+  $query=self::normalize($query);
+  $labels=self::polishLabels();
   $groups=self::groups();
   if ($group !== '') $groups = isset($groups[$group]) ? [$group => $groups[$group]] : [];
   if ($query==='') return $groups;
   foreach ($groups as $group=>$entries) {
-   if (mb_stripos($group,$query,0,'UTF-8')!==false) continue;
+   if (str_contains(self::normalize($group.' '.($labels[$group]??'')),$query)) continue;
    $groups[$group]=array_filter($entries,static fn(string $latin,string $name): bool =>
-    mb_stripos($name,$query,0,'UTF-8')!==false || mb_stripos($latin,$query,0,'UTF-8')!==false,ARRAY_FILTER_USE_BOTH);
+    str_contains(self::normalize($name.' '.$latin.' '.($labels[$name]??'')),$query),ARRAY_FILTER_USE_BOTH);
    if (!$groups[$group]) unset($groups[$group]);
   }
   return $groups;
@@ -22,7 +156,7 @@ final class AnatomyCatalogue {
   foreach (self::groups() as $group=>$entries) {
    foreach ($entries as $name=>$latin) {
     $id=strtolower(str_replace(' ','-',$name));
-    $records[$id]=['id'=>$id,'group'=>$group,'name'=>$name,'latin'=>$latin];
+    $records[$id]=['id'=>$id,'group'=>$group,'name'=>$name,'latin'=>$latin,'polish'=>self::polishLabels()[$name]??$name];
    }
   }
   return $records;

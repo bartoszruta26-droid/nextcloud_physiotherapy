@@ -86,3 +86,13 @@ check($anatomy::find('shoulder-joint')['latin']==='Articulatio humeri');
 check($anatomy::find('unknown')===null);
 check(count($anatomy::records())===array_sum(array_map('count',$anatomy::groups())));
 echo "Anatomy catalogue regressions OK\n";
+
+check(isset($anatomy::filter('łopatka')['Skeletal system']['Scapula']));
+check(isset($anatomy::filter('LOPATKA')['Skeletal system']['Scapula']));
+check(isset($anatomy::filter('uklad nerwowy')['Nervous system']['Brain']));
+check($anatomy::find('scapula')['polish']==='Łopatka');
+check($anatomy::filter('łopatka','Joints')===[]);
+foreach ($anatomy::groups() as $group=>$entries) {
+ check(isset($anatomy::polishLabels()[$group]));
+ foreach ($entries as $name=>$latin) check(isset($anatomy::polishLabels()[$name]));
+}
