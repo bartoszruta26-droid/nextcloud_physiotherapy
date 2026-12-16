@@ -210,3 +210,15 @@ foreach ($diagramClass::filterOptions() as $id=>$label) {
  $record=\OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::find($id);
  check($record!==null && $record['group']==='Muscular system' && $record['name']===$label);
 }
+
+// Bundled diagrams expose only validated geometry and explicit catalogue IDs.
+foreach (['male','female'] as $sex) foreach (['front','back'] as $view) {
+ $paths=$diagramClass::paths($sex,$view);
+ check(count($paths)>20);
+ check(count(array_filter($paths,static fn(array $p): bool => $p['catalogueId']!==null))>0);
+ foreach ($paths as $p) {
+  check(preg_match('/^[Mm][0-9A-Za-z.,+\\s-]+$/D',$p['d'])===1);
+  check($p['catalogueId']===null || isset($diagramClass::filterOptions()[$p['catalogueId']]));
+ }
+}
+check($diagramClass::paths('../other','unknown')===$diagramClass::paths('male','front'));
