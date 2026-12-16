@@ -196,7 +196,7 @@
     const bones = el('input', {type:'checkbox', class:'toggle'});
     bones.checked = true;
     panel.appendChild(el('strong', {text:'Widoki do nauki'}));
-    panel.appendChild(el('label', {class:'check'}, [bones, document.createTextNode(' Dołącz kości przy wyborze')]));
+    panel.appendChild(el('label', {class:'check'}, [bones, document.createTextNode(' Dołącz sąsiednie kości')]));
     for (const view of views) {
       panel.appendChild(el('button', {type:'button', text:view.label, onclick:() => {
         if (mode !== 'explore') return;

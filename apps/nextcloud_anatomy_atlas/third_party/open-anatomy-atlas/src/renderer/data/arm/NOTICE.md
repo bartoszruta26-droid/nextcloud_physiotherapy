@@ -8,7 +8,7 @@ The adapted meshes and their index are distributed under [CC BY-SA 2.1 JP](https
 Each element k in index.json identifies its source file as k.stl. sourceSHA256 identifies the input bytes.
 [Archive](https://doi.org/10.18908/lsdba.nbdc00837-000) · [Mitsuhashi et al., 2009](https://doi.org/10.1093/nar/gkn613).
 
-Blender 4.3.2 removed duplicate triangles during import, simplified individual surfaces to approximately 2,000 triangles, and exported coordinates in metres (X,Z,-Y), smooth normals and triangle indices. Polish and Latin names were added. No mirroring. This educational subset omits most vessels, nerves, the metacarpals, fingers and surrounding tissues. Do not infer anatomical absence, reliable distances or treatment guidance from the model.
+Blender 4.3.2 removed duplicate triangles during import, simplified individual surfaces to approximately 2,000 triangles, and exported coordinates in metres (X,Z,-Y), smooth normals and triangle indices. Polish and Latin names were added. No mirroring. This educational subset omits most vessels, nerves, hand muscles and other soft tissues. Do not infer anatomical absence, reliable distances or treatment guidance from the model.
 
 ## Conversion notes
 
@@ -19,3 +19,5 @@ Blender 4.3.2 removed duplicate triangles during import, simplified individual s
 5. Update bounding boxes, element offsets, counts, buffer lengths and the SHA-256 digest in index.json. Run node --test tests/bodyparts-arm.test.js.
 
 The eight right carpal bones (elements 24–31) use the same pinned source and licence. These smaller meshes were imported without decimation in Blender 4.3.2 and appended in proximal then distal row order.
+
+Elements 32–50 add five right metacarpals and fourteen phalanges from the same pinned source under the same licence. Imported in Blender 4.3.2 without decimation, in order I–V for metacarpals, proximal and distal phalanges and II–V for middle phalanges. The 27 hand bones shown exclude accessory and sesamoid bones.

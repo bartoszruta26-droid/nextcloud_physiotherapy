@@ -44,7 +44,7 @@ test('bundled model matches manifest, source references and binary buffers',()=>
   assert.ok(index.bbox[3]<0);
 });
 test('four layers, Polish, Latin and FMA lookup refer to the same meshes',()=>{
-  assert.deepEqual({...atlas.catCount},{bone:13,muscle:16,artery:1,vein:1});
+  assert.deepEqual({...atlas.catCount},{bone:32,muscle:16,artery:1,vein:1});
   assert.equal(atlas.roots('isa').length,4);
   for(const e of index.elements){
     const c=index.concepts[e.c];
@@ -85,19 +85,19 @@ test('selecting a bundled mesh shows its source without a Wikipedia request',asy
   assert.equal(nodes['#wikiLink'].hidden,true);
 });
 
-test('six study views resolve complete FMA sets, optionally with bone context',()=>{
+test('ten study views resolve complete FMA sets, optionally with bone context',()=>{
   const views=atlas.studyViews();
-  assert.equal(views.length,6);
-  assert.deepEqual(Array.from(views,v=>v.focus.length),[4,3,2,3,2,2]);
+  assert.equal(views.length,10);
+  assert.deepEqual(Array.from(views,v=>v.focus.length),[4,3,2,3,2,2,27,8,5,14]);
   assert.deepEqual(Array.from(views[0].focus,i=>index.elements[i].k),
     ['FMA32544','FMA32547','FMA32553','FMA13414']);
-  for(const view of views){
+  for(const [v,view] of views.entries()){
     assert.ok(view.bones.every(i=>index.elements[i].t==='bone'));
-    assert.ok(view.focus.every(i=>index.elements[i].t!=='bone'));
+    assert.ok(view.focus.every(i=>(index.elements[i].t==='bone')===(v>=6)));
     assert.ok(atlas.bbox(view.focus.concat(view.bones)).every(Number.isFinite));
   }
   assert.equal(new Atlas({...index,searchAliases:false}).studyViews().length,0);
-  assert.equal(new Atlas({...index,elements:index.elements.filter(e=>e.k!=='FMA32544')}).studyViews().length,5);
+  assert.equal(new Atlas({...index,elements:index.elements.filter(e=>e.k!=='FMA32544')}).studyViews().length,9);
 });
 
 test('study buttons isolate, frame, remove bone context and restore the whole model',()=>{
@@ -106,11 +106,11 @@ test('study buttons isolate, frame, remove bone context and restore the whole mo
     appendChild(n){this.children.push(n);},remove(){}};}
   const document={createElement:node,createTextNode:s=>s,querySelectorAll:()=>[],
     querySelector:key=>nodes[key]??=node()};
-  const renderer={selected:new Uint8Array(31),visible:new Uint8Array(31),clip:{on:true},
+  const renderer={selected:new Uint8Array(50),visible:new Uint8Array(50),clip:{on:true},
     camera:{},requestRender(){},frame(b){this.box=b;}};
   const context={window:{},document,location:{protocol:'https:'}};
   const src=text('app.js').replace('  boot();',
-    '  window.init=(a,r,list)=>{atlas=a; renderer=r; userHidden=new Uint8Array(31); buildStudyViews(list);};');
+    '  window.init=(a,r,list)=>{atlas=a; renderer=r; userHidden=new Uint8Array(50); buildStudyViews(list);};');
   vm.runInNewContext(src,context);
   let panel;
   context.window.init(atlas,renderer,{after:n=>{panel=n;}});
@@ -121,8 +121,13 @@ test('study buttons isolate, frame, remove bone context and restore the whole mo
   panel.children[2].click();
   assert.equal(renderer.visible.filter(Boolean).length,4);
   assert.deepEqual(renderer.box,atlas.bbox(atlas.studyViews()[0].focus));
+  panel.children[8].click();
+  assert.equal(renderer.visible.filter(Boolean).length,27);
+  panel.children[1].children[0].checked=true;
+  panel.children[11].click();
+  assert.equal(renderer.visible.filter(Boolean).length,19);
   panel.children.at(-1).click();
-  assert.equal(renderer.visible.filter(Boolean).length,31);
+  assert.equal(renderer.visible.filter(Boolean).length,50);
 });
 
 
@@ -139,4 +144,20 @@ test('right wrist includes both carpal rows in the bone and limb trees',()=>{
     assert.ok(e.b[1]<index.elements[1].b[1] && e.b[4]>0.79 && e.b[4]<0.83);
   }
   assert.equal(atlas.search('kosc lodeczkowata')[0],atlas.search('os scaphoideum')[0]);
+});
+
+test('hand views partition 27 distinct bones and preserve the two thumb phalanges',()=>{
+  const [hand,wrist,palm,fingers]=atlas.studyViews().slice(6);
+  const parts=[...wrist.focus,...palm.focus,...fingers.focus];
+  assert.equal(new Set(parts).size,27);
+  assert.deepEqual([...hand.focus],parts);
+  const thumb=Array.from(fingers.focus,i=>index.elements[i])
+    .filter(e=>index.concepts[e.c].name.endsWith('kciuka'));
+  assert.deepEqual(thumb.map(e=>e.k),['FMA24450','FMA24459']);
+  for(const i of parts){
+    const e=index.elements[i];
+    assert.ok(index.concepts[1].el.includes(i));
+    assert.ok(e.b[4]<0.83 && e.b[3]<0);
+    assert.ok(e.b.every((x,j)=>j<3?x>=index.bbox[j]:x<=index.bbox[j]));
+  }
 });

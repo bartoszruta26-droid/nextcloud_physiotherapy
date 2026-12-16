@@ -111,6 +111,9 @@ class Atlas {
     if (!this.index.searchAliases || this.concepts[0]?.id !== 'arm-r') return [];
     const byId = new Map(this.elements.map((e, i) => [e.k, i]));
     const resolve = ids => ids.map(id => byId.get('FMA' + id));
+    const wrist = [24435,24437,24439,24441,24443,23725,24446,24448];
+    const palm = [24464,24466,24468,24470,24472];
+    const fingers = [24450,24451,24452,24453,24454,24455,24456,24457,24458,24459,24460,24461,24462,24463];
     return [
       ['Stożek rotatorów', [32544,32547,32553,13414], [13395,23130]],
       ['Mięsień naramienny', [34680,34682,34684], [13322,13395,23130]],
@@ -118,6 +121,10 @@ class Atlas {
       ['Mięsień trójgłowy ramienia', [37697,37699,37695], [13395,23130,23467]],
       ['Ramienny i ramienno-promieniowy', [37668,38486], [23130,23464,23467]],
       ['Naczynia podobojczykowe', [3953,4755], [13322]],
+      ['Kości ręki', [...wrist, ...palm, ...fingers], [23464,23467]],
+      ['Nadgarstek', wrist, [23464,23467,...palm]],
+      ['Śródręcze', palm, wrist],
+      ['Paliczki', fingers, palm],
     ].map(([label, focus, bones]) => ({label, focus:resolve(focus), bones:resolve(bones)}))
       .filter(view => [...view.focus, ...view.bones].every(Number.isInteger));
   }
