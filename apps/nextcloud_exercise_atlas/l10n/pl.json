@@ -56,7 +56,10 @@
     "Body view": "Widok sylwetki",
     "Front": "Przód",
     "Back": "Tył",
-    "Educational muscle diagram": "Edukacyjna mapa mięśni"
+    "Educational muscle diagram": "Edukacyjna mapa mięśni",
+    "Biceps brachii": "Mięsień dwugłowy ramienia",
+    "Trapezius": "Mięsień czworoboczny",
+    "Triceps brachii": "Mięsień trójgłowy ramienia"
   },
   "pluralForm": "nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);"
 }
