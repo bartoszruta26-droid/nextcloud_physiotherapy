@@ -22,7 +22,7 @@ test('a confirmed snapshot import is not presented as a failed import when list 
   get('physio-app').dataset = {plansApi:'/fake-plans', api:'/fake-catalogue'};
   get('physio-plan-form').elements={id:{value:''},title:{value:''},description:{value:''}};
   vm.runInNewContext(source, {
-    document:{getElementById:get, createElement:element}, window:{addEventListener(){}},
+    document:{getElementById:get, createElement:element}, window:{PhysioSectionTemplates:require('../js/plan-section-templates.js'),addEventListener(){}},
     OC:{requestToken:'offline-fixture'}, confirm:()=>true,
     fetch:async (url, req) => {
       if (req.method === 'POST') {
@@ -75,3 +75,4 @@ test('a confirmed snapshot import is not presented as a failed import when list 
   assert.equal(status.textContent,'Zaimportowano nowy prywatny konspekt');
   assert.deepEqual(writes,['Próba A','Próba A','Próba B']);
 });
+

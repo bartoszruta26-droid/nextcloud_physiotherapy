@@ -1,0 +1,14 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {serialize}=require('../js/program-calendar-event.js');
+const input={uid:'physio-'+'a'.repeat(32),start:'2026-12-16T08:00:00Z',end:'2026-12-16T09:00:00Z',stamp:'2026-12-15T12:00:00Z',mode:'home',audience:'therapist'};
+test('home therapist availability',()=>assert.match(serialize(input),/TRANSP:TRANSPARENT\r\n/));
+test('home patient availability',()=>assert.match(serialize({...input,audience:'patient'}),/TRANSP:OPAQUE/));
+test('supervised availability',()=>{for(const mode of ['individual','group'])assert.match(serialize({...input,mode}),/TRANSP:OPAQUE/);});
+test('UTC and CRLF',()=>{const out=serialize(input);assert.match(out,/DTSTART:20261216T080000Z\r\n/);assert.ok(out.endsWith('END:VCALENDAR\r\n'));});
+test('clinical fields ignored',()=>assert.doesNotMatch(serialize({...input,patientId:'SECRET',title:'SECRET',notes:'SECRET'}),/SECRET/));
+test('reject injected UID',()=>assert.throws(()=>serialize({...input,uid:'x\r\nATTENDEE:x'})));
+test('reject invalid date',()=>assert.throws(()=>serialize({...input,start:'2026-02-30T08:00:00Z'})));
+test('reject reversed interval',()=>assert.throws(()=>serialize({...input,end:input.start})));
+test('sequence validation',()=>{assert.match(serialize({...input,sequence:2}),/SEQUENCE:2/);assert.throws(()=>serialize({...input,sequence:-1}));});
+test('reject unknown audience',()=>assert.throws(()=>serialize({...input,audience:'public'})));
