@@ -86,6 +86,35 @@ final class CalendarMappingRepository {
   return $qb->executeStatement() === 1;
  }
 
+ public function forCalendar(string $calendarId, int $limit = 100, int $offset = 0): array {
+  $owner = $this->owner();
+  $calendarId = $this->identifier($calendarId);
+  if ($limit < 1 || $limit > 100 || $offset < 0) {
+   throw new InvalidArgumentException('Invalid pagination');
+  }
+  $qb = $this->db->getQueryBuilder();
+  $qb->select('calendar_id', 'session_id', 'event_uid', 'etag', 'sequence_no')
+   ->from('physio_cal_map')
+   ->where($qb->expr()->eq('owner_id', $qb->createNamedParameter($owner)))
+   ->andWhere($qb->expr()->eq('calendar_id', $qb->createNamedParameter($calendarId)))
+   ->orderBy('id', 'ASC')
+   ->setMaxResults($limit)
+   ->setFirstResult($offset);
+  $result = $qb->executeQuery();
+  $items = [];
+  try {
+   while (($row = $result->fetchAssociative()) !== false) {
+    if ($row['calendar_id'] !== $calendarId) {
+     continue;
+    }
+    $items[] = ['calendarId' => $row['calendar_id'], 'sessionId' => $row['session_id'], 'uid' => $row['event_uid'], 'etag' => $row['etag'], 'sequence' => (int)$row['sequence_no']];
+   }
+   return $items;
+  } finally {
+   $result->closeCursor();
+  }
+ }
+
  public function find(string $calendarId, string $sessionId): ?array {
   $owner = $this->owner();
   $calendarId = $this->identifier($calendarId);
