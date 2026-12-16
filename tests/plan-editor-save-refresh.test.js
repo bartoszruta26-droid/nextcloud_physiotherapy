@@ -232,3 +232,17 @@ for(const code of [409,400,403,404,500,503]){
   if(code===409)assert.match(status.textContent,/Konflikt wersji/);else assert.doesNotMatch(status.textContent,/Konflikt wersji/);
  });
 }
+
+{
+function moveFixture(){
+ const start=source.indexOf(' function moveDraft('),end=source.indexOf(' function copyDraft(',start);
+ assert.ok(start>=0&&end>start);
+ const draft=[{title:'A'},{title:'B'},{title:'C'}],focus=[];
+ const move=vm.runInNewContext(source.slice(start,end)+';moveDraft',{draft,renderDraft:(...args)=>focus.push(args)});
+ return {draft,focus,move};
+}
+for(const [index,direction] of [[-1,1],[3,-1],[0.5,1],[NaN,1],[0,-1],[2,1],[1,0],[0,2],[1,'1']]){
+ test('invalid move preserves draft: '+index+'/'+direction,()=>{const h=moveFixture();h.move(index,direction);assert.deepEqual(h.draft.map(x=>x.title),['A','B','C']);assert.equal(h.focus.length,0);});
+}
+test('valid move preserves exercise identity and focuses destination',()=>{const h=moveFixture(),original=h.draft[1];h.move(1,-1);assert.equal(h.draft[0],original);assert.deepEqual(h.focus,[[0,-1]]);});
+}
