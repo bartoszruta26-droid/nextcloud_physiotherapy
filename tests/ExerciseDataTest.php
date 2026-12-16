@@ -190,3 +190,13 @@ check($diagramClass::catalogueId('TRAPEZIUS')==='trapezius');
 check($diagramClass::catalogueId('CORE')===null);
 check($diagramClass::catalogueId('GLUTES')===null);
 check($diagramClass::catalogueId('UNKNOWN')===null);
+
+// Surface identifiers retain the same non-lateral catalogue identity.
+foreach (['LEFT','RIGHT'] as $side) {
+ check($diagramClass::catalogueId('BICEPS_'.$side)==='biceps-brachii');
+ check($diagramClass::catalogueId('TRICEPS_'.$side)==='triceps-brachii');
+ check($diagramClass::catalogueId('TRAPEZIUS_'.$side)==='trapezius');
+ check($diagramClass::catalogueId('CORE_'.$side)===null);
+}
+check($diagramClass::catalogueId('BICEPS_LEFT_RIGHT')===null);
+check($diagramClass::catalogueId('BICEPS_UNKNOWN')===null);
