@@ -53,3 +53,5 @@ foreach([[],array_merge($fixture,['items'=>[]]),array_merge($fixture,['patientId
 echo "Public snapshot minimization tests OK\n";
 
 require __DIR__.'/PublicPlanPolicyTest.php';
+
+require __DIR__.'/NativePublicPlanPolicyTest.php';
