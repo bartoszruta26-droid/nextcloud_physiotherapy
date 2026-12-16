@@ -1,0 +1,21 @@
+<?php
+declare(strict_types=1);
+namespace OCA\NextcloudPhysiotherapy\Service;
+
+use InvalidArgumentException;
+use OCP\Files\IRootFolder;
+use OCP\IUserSession;
+
+final class PublicPlanFileExport {
+ public function __construct(private PublicPlanPreview $preview,private IRootFolder $root,private IUserSession $session){}
+ public function saveText(string $owner,string $planId,int $revision,string $reviewDigest,bool $reviewed):array {
+  $user=$this->session->getUser();
+  if(!$reviewed||$user===null||!$user->isEnabled()||$user->getUID()!==$owner||!PlanShareData::validUid($owner)||preg_match('/^[a-f0-9]{64}$/D',$reviewDigest)!==1)throw new InvalidArgumentException('Export unavailable');
+  $data=$this->preview->prepare($owner,$planId,$revision);
+  if(!hash_equals($data['reviewDigest'],$reviewDigest))throw new InvalidArgumentException('Review no longer matches');
+  $folder=$this->root->getUserFolder($owner);
+  $name=$folder->getNonExistingName('konspekt-cwiczen-'.bin2hex(random_bytes(8)).'.txt');
+  $folder->newFile($name,$data['text']);
+  return ['name'=>$name,'revision'=>$revision,'shared'=>false];
+ }
+}
