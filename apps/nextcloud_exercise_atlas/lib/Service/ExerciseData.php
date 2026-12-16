@@ -39,6 +39,14 @@ final class ExerciseData {
   $offset=min($last,intdiv(max(0,$offset),$limit)*$limit);
   return ['total'=>$total,'offset'=>$offset,'limit'=>$limit,'previous'=>$offset>0?$offset-$limit:null,'next'=>$offset<$last?$offset+$limit:null];
  }
+ public static function muscleCounts(array $exercises): array {
+  $counts=[];
+  foreach ($exercises as $e) {
+   foreach (self::muscleOptions([$e]) as $id) $counts[$id]=($counts[$id]??0)+1;
+  }
+  ksort($counts,SORT_STRING);
+  return $counts;
+ }
  public static function muscleOptions(array $exercises): array {
   $ids=[];
   foreach ($exercises as $e) foreach (['primaryMuscles','secondaryMuscles'] as $field) foreach (($e[$field]??[]) as $id) $ids[$id]=$id;
