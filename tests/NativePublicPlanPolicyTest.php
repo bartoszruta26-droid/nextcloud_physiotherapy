@@ -6,6 +6,9 @@ declare(strict_types=1);
 namespace OCP {
  interface IConfig { public function getAppValue(string $app,string $key,string $default=''):string; }
  interface IUserSession { public function getUser():?object; }
+ interface IUser { public function isEnabled():bool; public function getUID():string; }
+ interface IUserManager { public function get(string $uid):?IUser; }
+ interface IGroupManager { public function getUserGroupIds(IUser $user):array; }
 }
 namespace OCP\Share {
  interface IManager {
@@ -16,6 +19,11 @@ namespace OCP\Share {
   public function shareApiLinkDefaultExpireDate():bool;
   public function shareApiLinkDefaultExpireDays():int;
   public function shareApiLinkEnforcePassword():bool;
+  public function currentUserCanEnumerateTargetUser(?\OCP\IUser $owner,\OCP\IUser $target):bool;
+  public function shareWithGroupMembersOnly():bool;
+  public function shareApiInternalDefaultExpireDateEnforced():bool;
+  public function shareApiInternalDefaultExpireDate():bool;
+  public function shareApiInternalDefaultExpireDays():int;
  }
 }
 namespace {
@@ -33,10 +41,10 @@ namespace {
    return $this->values[$key]??$default;
   }
  }
- final class FixtureUser {
-  public function __construct(public bool $enabled=true) {}
+ final class FixtureUser implements \OCP\IUser {
+  public function __construct(public bool $enabled=true,public string $uid='fixture-owner') {}
   public function isEnabled():bool{return $this->enabled;}
-  public function getUID():string{return 'fixture-owner';}
+  public function getUID():string{return $this->uid;}
  }
  final class FixtureSession implements \OCP\IUserSession {
   public ?object $user;
@@ -46,6 +54,8 @@ namespace {
  final class FixtureSharing implements \OCP\Share\IManager {
   public bool $enabled=true,$excluded=false,$links=true,$enforced=true,$expiry=true,$password=true;
   public int $days=3;
+  public bool $enumerate=true,$groupsOnly=false,$internalEnforced=true,$internalExpiry=true;
+  public int $internalDays=3;
   public function shareApiEnabled():bool{return $this->enabled;}
   public function sharingDisabledForUser(?string $uid):bool{return $this->excluded;}
   public function shareApiAllowLinks():bool{return $this->links;}
@@ -53,6 +63,11 @@ namespace {
   public function shareApiLinkDefaultExpireDate():bool{return $this->expiry;}
   public function shareApiLinkDefaultExpireDays():int{return $this->days;}
   public function shareApiLinkEnforcePassword():bool{return $this->password;}
+  public function currentUserCanEnumerateTargetUser(?\OCP\IUser $owner,\OCP\IUser $target):bool{return $this->enumerate;}
+  public function shareWithGroupMembersOnly():bool{return $this->groupsOnly;}
+  public function shareApiInternalDefaultExpireDateEnforced():bool{return $this->internalEnforced;}
+  public function shareApiInternalDefaultExpireDate():bool{return $this->internalExpiry;}
+  public function shareApiInternalDefaultExpireDays():int{return $this->internalDays;}
  }
  function fixture():array {
   $config=new FixtureConfig();$sharing=new FixtureSharing();$session=new FixtureSession();
@@ -85,4 +100,5 @@ namespace {
  $sharing->enforced=false;$sharing->password=false;
  if($policy->expiry('fixture-owner',false,7,100)!==604900)throw new \RuntimeException('Valid app maximum rejected');
  echo "Native policy adapter tests OK (isolated doubles)\n";
+ require __DIR__.'/NativeAccountPlanPolicyCases.php';
 }
