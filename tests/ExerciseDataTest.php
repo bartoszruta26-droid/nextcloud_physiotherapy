@@ -34,3 +34,13 @@ foreach(['sets'=>100,'repetitions'=>1000,'durationSeconds'=>86400,'restSeconds'=
 foreach(['beginner','intermediate','advanced'] as $difficulty)check(ExerciseData::validate(array_replace($base,['difficulty'=>$difficulty]))['difficulty']===$difficulty);
 foreach(['', 'expert', 1, []] as $difficulty)rejected(array_replace($base,['difficulty'=>$difficulty]));
 echo "Exercise dosage and difficulty boundaries OK\n";
+
+ // Every text field must enforce its own UTF-8 character limit.
+ foreach(['title'=>160,'description'=>12000,'instructions'=>16000,'precautions'=>6000,'equipment'=>1000,'bodyRegion'=>160,'mediaReference'=>1000] as $field=>$limit){
+  $value=str_repeat('ą',$limit);
+  check(ExerciseData::validate(array_replace($base,[$field=>$value]))[$field]===$value);
+  rejected(array_replace($base,[$field=>$value.'ą']));
+  rejected(array_replace($base,[$field=>123]));
+  rejected(array_replace($base,[$field=>[]]));
+ }
+ echo "28 exercise text boundary assertions OK\n";
