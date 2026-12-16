@@ -1,0 +1,86 @@
+/* SPDX-License-Identifier: MIT */
+(function(root){
+ 'use strict';
+ const MAX_DAY=30,idPattern=/^[a-f0-9]{32}$/;
+ const validDay=day=>Number.isSafeInteger(day)&&day>=1&&day<=MAX_DAY;
+ function create(){
+  const days=new Map();
+  let plans=new Map(),ready=false;
+  function replacePlans(input){
+   plans=new Map();ready=false;
+   if(!Array.isArray(input))return;
+   const duplicates=new Set();
+   for(const p of input){
+    if(!p||typeof p.id!=='string'||!idPattern.test(p.id)||!Number.isSafeInteger(p.revision)||p.revision<1||typeof p.title!=='string'||!p.title.trim()||!Array.isArray(p.items)||p.items.length<1||p.items.length>100||Array.from(p.items).some(item=>!item||typeof item.title!=='string'||!item.title.trim()))continue;
+    if(plans.has(p.id)){duplicates.add(p.id);continue;}
+    plans.set(p.id,Object.freeze({...p,items:Object.freeze(p.items.map(item=>Object.freeze({...item})))}));
+   }
+   for(const id of duplicates)plans.delete(id);
+   ready=true;
+  }
+  function state(entry){
+   if(!ready)return 'unavailable';
+   const plan=plans.get(entry.id);
+   if(!plan)return 'missing';
+   return plan.revision===entry.revision?'ready':'changed';
+  }
+  return Object.freeze({
+   setPlans:replacePlans,
+   unavailable(){plans=new Map();ready=false;},
+   available(){return ready?Array.from(plans.values(),p=>({id:p.id,title:p.title,revision:p.revision})):[];},
+   assign(day,id){
+    if(!validDay(day))throw Error('Wybierz dzień od 1 do 30.');
+    if(!ready||!plans.has(id))throw Error('Konspekt niedostępny. Odśwież listę.');
+    const plan=plans.get(id);days.set(day,{id,revision:plan.revision,title:plan.title});
+   },
+   exists(day){return days.has(day);},
+   remove(day){return validDay(day)&&days.delete(day);},
+   clear(){days.clear();},
+   list(){return Array.from(days,([day,entry])=>({day,...entry,state:state(entry)})).sort((a,b)=>a.day-b.day);},
+   open(day){const entry=days.get(day);return entry&&state(entry)==='ready'?plans.get(entry.id):null;}
+  });
+ }
+ function init(document,window){
+  const panel=document.getElementById('physio-program');if(!panel)return null;
+  const get=id=>document.getElementById('physio-program-'+id),day=get('day'),select=get('plan'),add=get('add'),clear=get('clear'),refresh=get('refresh'),list=get('list'),status=get('status');
+  if(!day||!select||!add||!clear||!refresh||!list||!status)return null;
+  const planner=create();let reload=null,loading=false;
+  function element(parent,tag,text){const node=document.createElement(tag);node.textContent=text;parent.append(node);return node;}
+  function render(){
+   const selected=select.value,available=planner.available(),entries=planner.list();
+   select.replaceChildren();element(select,'option','Wybierz konspekt').value='';
+   for(const p of available)element(select,'option',p.title+' (wersja '+p.revision+')').value=p.id;
+   select.value=available.some(p=>p.id===selected)?selected:'';
+   select.disabled=!available.length;add.disabled=!select.value||!validDay(Number(day.value));clear.disabled=!entries.length;refresh.disabled=loading||!reload;
+   list.replaceChildren();
+   const labels={ready:'Gotowy',changed:'Zmieniona wersja — przypisz ponownie',missing:'Konspekt niedostępny',unavailable:'Lista niepotwierdzona'};
+   for(const entry of entries){
+    const row=element(list,'li','');
+    element(row,'span','Dzień '+entry.day+': '+entry.title+' — '+labels[entry.state]+' ');
+    const open=element(row,'button','Odtwórz');open.type='button';open.disabled=entry.state!=='ready';open.setAttribute('aria-label','Odtwórz dzień '+entry.day);
+    open.addEventListener('click',()=>{try{const p=planner.open(entry.day);if(!p)throw Error('Konspekt nieaktualny. Odśwież listę.');if(!window.PhysioPlayerUI)throw Error('Odtwarzacz niedostępny.');window.PhysioPlayerUI.open(p);}catch(e){status.textContent=e.message;}});
+    const remove=element(row,'button','Usuń');remove.type='button';remove.setAttribute('aria-label','Usuń dzień '+entry.day);
+    remove.addEventListener('click',()=>{planner.remove(entry.day);render();day.focus();});
+   }
+   if(!entries.length)element(list,'li','Nie przypisano żadnego dnia.');
+  }
+  day.addEventListener('input',render);select.addEventListener('change',render);
+  add.addEventListener('click',()=>{
+   try{const d=Number(day.value);if(planner.exists(d)&&!window.confirm('Zastąpić konspekt w dniu '+d+'?'))return;
+    planner.assign(d,select.value);status.textContent='Przypisano konspekt do dnia '+d+'.';render();
+   }catch(e){status.textContent=e.message;}
+  });
+  clear.addEventListener('click',()=>{if(window.confirm('Wyczyścić program bieżącej sesji?')){planner.clear();render();status.textContent='Wyczyszczono program.';}});
+  refresh.addEventListener('click',async()=>{if(loading||!reload)return;try{await reload();}catch(e){status.textContent='Nie udało się odświeżyć listy konspektów.';}});
+  render();
+  return Object.freeze({
+   attachReload(fn){reload=fn;render();},
+   loading(){loading=true;planner.unavailable();render();status.textContent='Odświeżanie listy konspektów…';},
+   unavailable(){loading=false;planner.unavailable();render();status.textContent='Lista konspektów niedostępna.';},
+   update(plans){loading=false;planner.setPlans(plans);render();status.textContent='Lista konspektów odświeżona.';}
+  });
+ }
+ const api=Object.freeze({create,init});
+ if(typeof module==='object'&&module.exports)module.exports=api;
+ else root.PhysioProgramUI=init(document,root);
+})(globalThis);
