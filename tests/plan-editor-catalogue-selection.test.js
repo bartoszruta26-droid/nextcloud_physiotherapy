@@ -7,7 +7,7 @@ const test=require('node:test');
 
 test('refresh keeps the current exercise when it is still editable',async()=>{
  const source=fs.readFileSync(path.join(__dirname,'../js/plans.js'),'utf8');
- const refresh=source.match(/ async function refreshCatalogue\(\)\{[\s\S]*?(?=\n function reset\()/)?.[0];
+ const refresh=source.match(/ async function refreshCatalogue\(\)\{[\s\S]*?(?=\n function draftSignature\()/)?.[0];
  assert.ok(refresh);
  let finish, current='old';
  const options=[];
