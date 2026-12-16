@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<info>
+ <id>nextcloud_anatomy_atlas</id><name>Anatomy Atlas</name><summary>Independent SVG and glTF anatomy atlas</summary>
+ <description>Independent SVG and glTF anatomy atlas. Development scaffold.</description>
+ <version>0.1.0</version><licence>mit</licence><author>bartoszruta26-droid</author><namespace>NextcloudAnatomyAtlas</namespace><category>organization</category>
+ <repository type="git">https://github.com/bartoszruta26-droid/nextcloud_physiotherapy</repository>
+ <dependencies><php min-version="8.1"/><nextcloud min-version="27" max-version="35"/></dependencies>
+</info>
