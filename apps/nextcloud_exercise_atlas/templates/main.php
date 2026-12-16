@@ -1,0 +1,12 @@
+<?php declare(strict_types=1); ?>
+<div id="app-content">
+<h2><?php p($l->t('Exercise Atlas')); ?></h2>
+<?php if (!$_['exercises']): ?><p><?php p($l->t('No exercises available.')); ?></p><?php endif; ?>
+<?php foreach ($_['exercises'] as $exercise): ?>
+<article><h3><?php p($exercise['title'] ?? ''); ?></h3>
+<p><?php p($exercise['category'] ?? ''); ?> — <?php p($exercise['bodyRegion'] ?? ''); ?></p>
+<p><?php p($exercise['description'] ?? ''); ?></p>
+<p><?php p($exercise['instructions'] ?? ''); ?></p>
+<p><?php p($exercise['precautions'] ?? ''); ?></p></article>
+<?php endforeach; ?>
+</div>
