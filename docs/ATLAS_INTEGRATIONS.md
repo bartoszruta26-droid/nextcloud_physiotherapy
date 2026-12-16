@@ -41,3 +41,7 @@ Reference implementations: [wger filters](https://github.com/wger-project/wger/b
 ### Optional exercise pagination
 
 The existing exercise list accepts `offset` (default 0, negative values treated as 0) and `limit` (default 0, nonpositive values mean no limit). Positive limits are capped at 200. Pagination is applied after filtering and retains the existing JSON array response. It currently slices in memory rather than at database level.
+
+### Exercise ordering
+
+Optional `ordering` accepts `title`, `-title`, `difficulty`, `-difficulty`. Unknown or empty values preserve existing order. Titles compare case-insensitively; difficulty follows beginner, intermediate, advanced. Ties use ascending identifier. Ordering precedes pagination. Convention follows [wger API](https://github.com/wger-project/docs/blob/master/docs/api/api.rst); no upstream code copied.
