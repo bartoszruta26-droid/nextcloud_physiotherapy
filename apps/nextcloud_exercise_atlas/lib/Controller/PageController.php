@@ -13,7 +13,7 @@ final class PageController extends Controller {
  public function __construct(IRequest $request,private IUserSession $session,private ExerciseStore $store, private OptionalApps $optionalApps){parent::__construct('nextcloud_exercise_atlas',$request);}
  #[NoAdminRequired]
  #[NoCSRFRequired]
- public function index(string $q = '', string $category = '', string $muscle = '', string $difficulty = '', string $equipment = ''): TemplateResponse {
+ public function index(string $q = '', string $category = '', string $muscle = '', string $difficulty = '', string $equipment = '', string $ordering = ''): TemplateResponse {
   $user=$this->session->getUser();
   $q=mb_substr(trim($q),0,160,'UTF-8');
   $categories=\OCA\NextcloudExerciseAtlas\Service\ExerciseData::CATEGORIES;
@@ -24,6 +24,7 @@ final class PageController extends Controller {
   if (!in_array($difficulty,['beginner','intermediate','advanced'],true)) $difficulty='';
   $equipment=mb_substr(trim($equipment),0,100,'UTF-8');
   $exercises=\OCA\NextcloudExerciseAtlas\Service\ExerciseData::filter($exercises,$q,$category,$muscle,$difficulty,$equipment);
-  return new TemplateResponse('nextcloud_exercise_atlas','main',['optionalApps'=>$this->optionalApps->links(),'exercises'=>$exercises,'query'=>$q,'category'=>$category,'categories'=>$categories,'muscles'=>$muscles,'muscle'=>$muscle,'difficulty'=>$difficulty,'equipment'=>$equipment]);
+  $exercises=\OCA\NextcloudExerciseAtlas\Service\ExerciseData::order($exercises,$ordering);
+  return new TemplateResponse('nextcloud_exercise_atlas','main',['optionalApps'=>$this->optionalApps->links(),'exercises'=>$exercises,'query'=>$q,'category'=>$category,'categories'=>$categories,'muscles'=>$muscles,'muscle'=>$muscle,'difficulty'=>$difficulty,'equipment'=>$equipment,'ordering'=>$ordering]);
  }
 }
