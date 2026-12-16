@@ -1,0 +1,14 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {normalize,snapshot}=require('../js/program-calendar-mapping.js');
+const base={sessionId:'s1',calendarId:'c1',uid:'physio-'+'a'.repeat(32),etag:'"v1"',sequence:0};
+test('valid mapping roundtrip',()=>assert.deepEqual(normalize(base),base));
+test('clinical fields not retained',()=>assert.deepEqual(normalize({...base,patientName:'Example',diagnosis:'Example'}),base));
+test('mapping immutable',()=>assert.equal(Object.isFrozen(normalize(base)),true));
+test('weak etag rejected',()=>assert.throws(()=>normalize({...base,etag:'W/"v1"'})));
+test('invalid uid rejected',()=>assert.throws(()=>normalize({...base,uid:'bad'})));
+test('invalid sequence rejected',()=>assert.throws(()=>normalize({...base,sequence:-1})));
+test('duplicate session in calendar rejected',()=>assert.throws(()=>snapshot([base,{...base,uid:'physio-'+'b'.repeat(32)}])));
+test('duplicate uid in calendar rejected',()=>assert.throws(()=>snapshot([base,{...base,sessionId:'s2'}])));
+test('same session across separate calendars allowed',()=>assert.equal(snapshot([base,{...base,calendarId:'c2'}]).length,2));
+test('invalid snapshot rejected',()=>assert.throws(()=>snapshot(null)));
