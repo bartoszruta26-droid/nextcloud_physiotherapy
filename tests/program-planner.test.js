@@ -100,7 +100,7 @@ test('calendar UI updates on date, range, assignment, refresh and removal',()=>{
  }
  const document={getElementById(id){if(!nodes.has(id))nodes.set(id,new E());return nodes.get(id);},createElement(){return new E();}};
  const get=id=>document.getElementById('physio-program-'+id);
- const window={confirm:()=>true,PhysioProgramCalendarDates:require('../js/program-calendar-dates.js'),PhysioProgramCalendarPreview:require('../js/program-calendar-preview.js'),PhysioProgramTrainingTime:require('../js/program-training-time.js')};
+ const window={confirm:()=>true,PhysioProgramCalendarDates:require('../js/program-calendar-dates.js'),PhysioProgramCalendarPreview:require('../js/program-calendar-preview.js'),PhysioProgramTrainingTime:require('../js/program-training-time.js'),PhysioProgramDayTiming:require('../js/program-day-timing.js')};
  get('training-time').value='09:00';get('training-duration').value='60';get('training-mode').value='home';
  const ui=init(document,window);
  assert.match(get('calendar-status').textContent,/Wybierz datę/);
@@ -121,6 +121,16 @@ test('calendar UI updates on date, range, assignment, refresh and removal',()=>{
  get('training-duration').value='0';get('training-duration').events.change();
  assert.equal(get('calendar-list').children.length,0);
  get('training-time').value='09:00';get('training-duration').value='60';get('training-mode').value='home';get('training-time').events.change();
+ const action=label=>get('list').children[0].children.find(node=>node.textContent===label);
+ get('training-time').value='11:00';get('training-duration').value='45';get('training-time').events.change();
+ action('Ustaw godziny dnia').click();
+ get('training-time').value='09:00';get('training-duration').value='60';get('training-time').events.change();
+ assert.match(get('calendar-list').children[0].textContent,/11:00–11:45/);
+ action('Dzień później').click();
+ assert.match(get('calendar-list').children[0].textContent,/2026-12-16.*11:00–11:45/);
+ action('Dzień wcześniej').click();
+ action('Przywróć wspólne godziny').click();
+ assert.match(get('calendar-list').children[0].textContent,/2026-12-15.*09:00–10:00/);
  get('mode').value='month';get('mode').events.change();
  assert.match(get('calendar-list').children[0].textContent,/2026-12-02/);
  ui.loading();assert.equal(get('calendar-list').children.length,0);assert.match(get('calendar-status').textContent,/zablokowane: 1/);
