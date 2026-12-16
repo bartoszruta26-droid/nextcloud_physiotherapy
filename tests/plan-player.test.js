@@ -181,3 +181,52 @@ test('restart before opening is inert',()=>{const h=navigationFixture();h.get('r
 test('restart after completion preserves finished state',()=>{const h=navigationFixture();h.open();h.get('next').click();h.get('restart').click();assert.match(h.get('status').textContent,/Zakończono/);});
 test('valid restart returns to ready state',()=>{const h=navigationFixture();h.open();h.get('start').click();h.get('restart').click();assert.equal(h.stops(),1);assert.match(h.get('status').textContent,/Gotowe/);});
 }
+
+test('equipment text is preserved without accepting non-text values',()=>{
+ const steps=queue({items:[{title:'Synthetic',equipment:'Mat',sets:2,restSeconds:3},{title:'Other',equipment:['invalid']}]});
+ assert.equal(steps[0].equipment,'Mat');assert.equal(steps[2].equipment,'Mat');assert.equal(steps[1].equipment,undefined);assert.equal(steps.at(-1).equipment,'');
+});
+test('upcoming step includes rests, does not move playback, and ends cleanly',()=>{
+ const p=new Player(queue({items:[{title:'A',sets:2,restSeconds:1}]}),()=>0);
+ assert.equal(p.upcoming().kind,'rest');assert.equal(p.index,0);p.next();assert.equal(p.upcoming().set,2);
+ p.next();assert.equal(p.upcoming(),null);p.next();assert.equal(p.upcoming(),null);p.reset();assert.equal(p.upcoming().kind,'rest');
+});
+function playerPreviewFixture(){
+ const nodes=new Map();let now=0,tick,cancels=0;const events={};
+ const doc={hidden:false,activeElement:null,addEventListener(type,fn){events[type]=fn;},getElementById(id){
+  if(!nodes.has(id))nodes.set(id,{id,checked:false,textContent:'',hidden:true,addEventListener(type,fn){this[type]=fn;},focus(){doc.activeElement=this;},contains(){return false;}});
+  return nodes.get(id);
+ }};
+ const window={addEventListener(){},speechSynthesis:{cancel(){cancels++;}}};
+ vm.runInNewContext(uiScript,{document:doc,window,PhysioPlanPlayer:{queue,Player},performance:{now:()=>now},setInterval(fn){tick=fn;return 1;},clearInterval(){}});
+ return {doc,get:id=>doc.getElementById('physio-player-'+id),open:plan=>window.PhysioPlayerUI.open(plan),advance(ms){now+=ms;tick();},cancels:()=>cancels,hide(){doc.hidden=true;events.visibilitychange();}};
+}
+test('player displays equipment and next step at the correct time',()=>{
+ const h=playerPreviewFixture();h.open({items:[{title:'A',equipment:'Mat',sets:2,durationSeconds:2,restSeconds:1}]});
+ assert.match(h.get('detail').textContent,/Sprzęt: Mat/);assert.match(h.get('upcoming').textContent,/Odpoczynek/);
+ h.get('next').click();assert.equal(h.get('detail').textContent,'');assert.match(h.get('upcoming').textContent,/A — seria 2 \/ 2/);
+ h.get('next').click();assert.match(h.get('upcoming').textContent,/ostatni krok/);h.get('next').click();assert.equal(h.get('upcoming').textContent,'');
+});
+test('manual step is not displayed as a running zero timer',()=>{
+ const h=playerPreviewFixture();h.open({items:[{title:'Manual'}]});assert.equal(h.get('clock').textContent,'Bez odliczania');
+ h.get('start').click();assert.match(h.get('status').textContent,/zakończ ręcznie/);assert.match(h.get('clock').textContent,/Bez odliczania/);
+});
+test('elapsed timer moves focus only from the now disabled pause control',()=>{
+ const h=playerPreviewFixture();h.open({items:[{title:'A',durationSeconds:2}]});
+ h.get('start').focus();h.get('start').click();assert.equal(h.doc.activeElement,h.get('pause'));
+ const old=h.cancels();h.advance(2000);assert.equal(h.doc.activeElement,h.get('next'));assert.equal(h.cancels(),old+1);
+ assert.match(h.get('status').textContent,/Czas minął/);h.advance(1000);assert.equal(h.cancels(),old+1);
+});
+test('elapsed timer never steals focus from another control',()=>{
+ const h=playerPreviewFixture();h.open({items:[{title:'A',durationSeconds:1}]});h.get('start').click();h.get('close').focus();h.advance(1000);assert.equal(h.doc.activeElement,h.get('close'));
+});
+test('hidden document pauses without automatic resumption',()=>{
+ const h=playerPreviewFixture();h.open({items:[{title:'A',durationSeconds:4}]});h.get('start').click();h.advance(1000);h.hide();
+ assert.match(h.get('status').textContent,/Pauza/);h.advance(10000);assert.equal(h.get('clock').textContent,'0:03');
+});
+test('close clears plan text and ignores a late timer callback',()=>{
+ const h=playerPreviewFixture();h.open({items:[{title:'A',notes:'Synthetic note',durationSeconds:2},{title:'B'}]});h.get('start').click();h.get('close').click();
+ for(const id of ['title','detail','clock','status','remaining','voice-status','upcoming'])assert.equal(h.get(id).textContent,'');
+ h.advance(5000);assert.equal(h.get('title').textContent,'');assert.equal(h.get('clock').textContent,'');
+ h.open({items:[{title:'New'}]});assert.equal(h.get('title').textContent,'New');assert.match(h.get('upcoming').textContent,/ostatni krok/);
+});
