@@ -110,7 +110,7 @@ for(const [name,startMarker,endMarker,ticket] of [
 
 {
 function copyFixture(draft){
- const start=source.indexOf(' function copyDraft('),end=source.indexOf(' function renderDraft(',start);
+ const start=source.indexOf(' function copyDraft('),end=source.indexOf(' function copySection(',start);
  assert.ok(start>=0&&end>start);
  const focus=[];
  const copy=vm.runInNewContext(source.slice(start,end)+';copyDraft',{draft,renderDraft:i=>focus.push(i)});
@@ -138,4 +138,18 @@ for(const [name,value] of [['null',null],['object',{}],['null record',[null]],['
   assert.equal(clears,0);
  });
 }
+}
+
+{
+function sectionFixture(draft){
+ const start=source.indexOf(' function copySection('),end=source.indexOf(' function renderDraft(',start);
+ const focus=[];const copy=vm.runInNewContext(source.slice(start,end)+';copySection',{draft,renderDraft:i=>focus.push(i)});
+ return {draft,copy,focus};
+}
+const row=(title,section)=>({title,section,sourceIndex:2,sets:3});
+test('section copy preserves order and contiguous boundary',()=>{const h=sectionFixture([row('A','X'),row('B','X'),row('C','Y'),row('D','X')]);h.copy(1);assert.deepEqual(h.draft.map(x=>x.title),['A','B','A','B','C','D']);assert.deepEqual(h.focus,[2]);});
+test('section copies retain snapshot and independent fields',()=>{const h=sectionFixture([row('A','X')]);h.copy(0);assert.equal(h.draft[1].sourceIndex,2);h.draft[1].sets=4;assert.equal(h.draft[0].sets,3);});
+test('section copy is atomic at capacity',()=>{const h=sectionFixture(Array.from({length:51},()=>row('A','X')));assert.throws(()=>h.copy(0),/Limit 100/);assert.equal(h.draft.length,51);assert.equal(h.focus.length,0);});
+test('section copy permits exactly 100 items',()=>{const h=sectionFixture(Array.from({length:50},()=>row('A','X')));h.copy(0);assert.equal(h.draft.length,100);});
+test('section copy ignores invalid indexes',()=>{const h=sectionFixture([row('A','X')]);for(const i of [-1,1,0.5,NaN])h.copy(i);assert.equal(h.draft.length,1);});
 }
