@@ -3,6 +3,10 @@ declare(strict_types=1);
 namespace OCA\NextcloudExerciseAtlas\Service;
 
 final class MuscleDiagram {
+ /** Only unambiguous anatomical matches; broad muscle groups remain unmapped. */
+ public static function catalogueId(string $group): ?string {
+  return ['BICEPS'=>'biceps-brachii','TRICEPS'=>'triceps-brachii','TRAPEZIUS'=>'trapezius'][$group]??null;
+ }
  public static function selection(string $sex='male', string $view='front'): array {
   $sex=in_array($sex,['male','female'],true)?$sex:'male';
   $view=in_array($view,['front','back'],true)?$view:'front';
