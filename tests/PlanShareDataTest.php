@@ -51,3 +51,5 @@ foreach([[],array_merge($fixture,['items'=>[]]),array_merge($fixture,['patientId
  try{$public::snapshot($invalid);}catch(InvalidArgumentException $e){continue;}throw new RuntimeException('Invalid public snapshot accepted');
 }
 echo "Public snapshot minimization tests OK\n";
+
+require __DIR__.'/PublicPlanPolicyTest.php';
