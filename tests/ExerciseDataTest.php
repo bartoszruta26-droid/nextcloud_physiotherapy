@@ -126,3 +126,9 @@ check($atlasClass::filter($muscleCatalogue,'Squat','strength','brachialis')===[]
 check($atlasClass::filter($muscleCatalogue,'','','unknown')===[]);
 check($atlasClass::filter($muscleCatalogue,'','','')===$muscleCatalogue);
 check($atlasClass::muscleOptions([])===[]);
+
+$searchDetails=[['title'=>'Example','category'=>'strength','precautions'=>'Ostrożnie','primaryMuscles'=>['biceps-brachii'],'secondaryMuscles'=>['brachialis']]];
+check($atlasClass::filter($searchDetails,'OSTROŻNIE','')===$searchDetails);
+check($atlasClass::filter($searchDetails,'biceps-brachii','')===$searchDetails);
+check($atlasClass::filter($searchDetails,'brachialis','')===$searchDetails);
+check($atlasClass::filter($searchDetails,'brachialis','mobility')===[]);

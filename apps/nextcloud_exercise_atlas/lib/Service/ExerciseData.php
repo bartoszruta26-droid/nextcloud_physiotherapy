@@ -10,7 +10,7 @@ final class ExerciseData {
   return array_values(array_filter($exercises,static function(array $e) use ($q,$category,$muscle): bool {
    if ($category!=='' && ($e['category']??'')!==$category) return false;
    if ($muscle!=='' && !in_array($muscle,$e['primaryMuscles']??[],true) && !in_array($muscle,$e['secondaryMuscles']??[],true)) return false;
-   return $q==='' || mb_stripos(implode(' ',[$e['title']??'',$e['bodyRegion']??'',$e['description']??'',$e['equipment']??'',$e['instructions']??'']),$q,0,'UTF-8')!==false;
+   return $q==='' || mb_stripos(implode(' ',[$e['title']??'',$e['bodyRegion']??'',$e['description']??'',$e['equipment']??'',$e['instructions']??'',$e['precautions']??'',implode(' ',$e['primaryMuscles']??[]),implode(' ',$e['secondaryMuscles']??[])]),$q,0,'UTF-8')!==false;
   }));
  }
  public static function muscleOptions(array $exercises): array {
