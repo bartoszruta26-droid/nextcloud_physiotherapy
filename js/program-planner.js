@@ -50,6 +50,18 @@
   const get=id=>document.getElementById('physio-program-'+id),day=get('day'),select=get('plan'),add=get('add'),clear=get('clear'),refresh=get('refresh'),list=get('list'),status=get('status');
   if(!day||!select||!add||!clear||!refresh||!list||!status)return null;
   const planner=create(),summary=get('summary');let reload=null,loading=false;
+  const anchor=get('anchor'),mode=get('mode'),calendarStatus=get('calendar-status'),calendarList=get('calendar-list');
+  function renderCalendar(){
+   if(!anchor||!mode||!calendarStatus||!calendarList)return;
+   calendarList.replaceChildren();
+   if(!anchor.value){calendarStatus.textContent='Wybierz datę podglądu.';return;}
+   try{
+    const result=window.PhysioProgramCalendarPreview.create(window.PhysioProgramCalendarDates,planner,anchor.value,mode.value);
+    calendarStatus.textContent=result.start+' — '+result.end+'; gotowe: '+result.sessions.length+'; zablokowane: '+result.blocked.length+'; poza zakresem: '+result.outside.length;
+    for(const session of result.sessions){const plan=planner.open(session.day);element(calendarList,'li',session.date+' — '+plan.title+' (wersja '+session.revision+')');}
+   }catch(e){calendarList.replaceChildren();calendarStatus.textContent='Nie można przygotować podglądu.';}
+  }
+  if(anchor&&mode){anchor.addEventListener('change',renderCalendar);mode.addEventListener('change',renderCalendar);}
   function element(parent,tag,text){const node=document.createElement(tag);node.textContent=text;parent.append(node);return node;}
   function render(){
    const selected=select.value,available=planner.available(),entries=planner.list();
@@ -76,6 +88,7 @@
     remove.addEventListener('click',()=>{planner.remove(entry.day);render();day.focus();});
    }
    if(!entries.length)element(list,'li','Nie przypisano żadnego dnia.');
+   renderCalendar();
   }
   day.addEventListener('input',render);select.addEventListener('change',render);
   add.addEventListener('click',()=>{
