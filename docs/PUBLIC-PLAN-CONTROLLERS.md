@@ -46,3 +46,13 @@ After confirming the review, select **Drukuj / PDF**. This opens a separate blan
 Popup blocking produces an explicit fallback message; TXT remains available. A print failure can be retried and the local window can be closed explicitly. The approved text already displayed in a print window remains visible until that window is closed; closing the original review does not revoke a local copy. Always close the print window after use on shared equipment.
 
 The frontend tests verify the review gate, literal rendering, isolation from other document contents, blocked popup, print retry and close. A real Nextcloud browser, mobile browser and print/PDF destination still require manual verification. No anonymous link or native Files share is created by this feature.
+
+## Save reviewed handout to native Nextcloud Files
+
+**Zapisz w Plikach Nextcloud** creates a UTF-8 TXT file in the authenticated owner's file root, after explicit review confirmation. The owner preview supplies a canonical minimized handout string and its SHA-256 digest. The client enables the file action only if its visible text exactly matches the server's canonical text and the digest is well formed. The new authenticated POST action rechecks the owner, enabled account, saved revision, approval and digest; it never accepts arbitrary file content or a destination path from the browser.
+
+The file is created through the public Nextcloud Files API (`IRootFolder::getUserFolder`, `Folder::getNonExistingName`, `Folder::newFile`) under a generic randomized basename. Physiotherapy does not create a share or change permissions. A user can then deliberately use the native Files interface to share that TXT according to the server's configuration (e.g. selected account, Guests invitation, or public link where allowed). Existing server workflow or storage policies still apply. The file is a separate copy; later plan edits, deletion or grant revocation do not automatically delete files or revoke their native shares.
+
+Repeated clicks are blocked while a request is pending. On an uncertain outcome, the interface instructs the owner to check Files before attempting another save. Closing a review does not undo a write already submitted. There is no interactive guest page or server PDF generation in this feature.
+
+Tests cover exact reviewed bytes, invalid digest or revision, other owner, anonymous session, and no writes on rejected isolated requests. The disposable Nextcloud matrix now contains a real file creation/content/cleanup case using its synthetic admin account. Browser and supported-version integration execution must be verified before release.
