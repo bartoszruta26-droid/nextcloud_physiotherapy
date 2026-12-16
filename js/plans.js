@@ -85,6 +85,10 @@
   sectionTemplate=draft.slice(first,last+1).map(({sourceIndex,...item})=>({...item}));
   status.textContent='Skopiowano sekcję do schowka bieżącej sesji.';
  }
+ function clearSectionClipboard(){
+  sectionTemplate=null;
+  status.textContent='Wyczyszczono schowek sekcji.';
+ }
  function pasteSection(){
   if(!sectionTemplate?.length)return;
   if(draft.length+sectionTemplate.length>100)throw Error('Limit 100 ćwiczeń');
@@ -141,13 +145,15 @@
   for(const x of catalogue){const o=el(chooser,'option',x.title);o.value=x.id;}
   if(catalogue.some(x=>x.id===selected))chooser.value=selected;
  }
- button(form,'Wklej sekcję ze schowka',pasteSection);
+
  function draftSignature(){return JSON.stringify([form.elements.id.value,form.elements.title.value,form.elements.description.value,draft]);}
  let baseline=draftSignature();
  function mayDiscard(){if(form.querySelector('button[type=submit]')?.disabled){status.textContent='Poczekaj na zakończenie zapisywania konspektu.';return false;}return draftSignature()===baseline||confirm('Porzucić niezapisane zmiany konspektu?');}
  function warnBeforeUnload(e){if(draftSignature()===baseline)return;e.preventDefault();e.returnValue='';}
  window.addEventListener('beforeunload',warnBeforeUnload);
  function reset(){form.reset();form.elements.id.value='';draft=[];revision=0;renderDraft();baseline=draftSignature();}
+ button(document.getElementById('physio-plan-actions'),'Wklej sekcję ze schowka',pasteSection);
+ button(document.getElementById('physio-plan-actions'),'Wyczyść schowek sekcji',clearSectionClipboard);
  button(document.getElementById('physio-plan-actions'),'Odśwież katalog',refreshCatalogue);
  button(document.getElementById('physio-plan-actions'),'Dodaj ćwiczenie',()=>{const x=catalogue.find(x=>x.id===chooser.value);if(!x)return;if(draft.length>=100)throw new Error('Limit 100 ćwiczeń');draft.push({exerciseId:x.id,title:x.title,section:'Część główna',notes:'',...Object.fromEntries(Object.keys(fields).map(k=>[k,x[k]??0]))});renderDraft();});
  function downloadText(plan){
