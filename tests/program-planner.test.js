@@ -1,0 +1,42 @@
+/* SPDX-License-Identifier: MIT */
+'use strict';
+const assert=require('node:assert/strict');
+const test=require('node:test');
+const {create,init}=require('../js/program-planner.js');
+const id='a'.repeat(32),other='b'.repeat(32);
+const plan=(extra={})=>({id,title:'Example',revision:1,items:[{title:'Synthetic'}],...extra});
+test('empty session keeps no assigned days',()=>{const p=create();assert.deepEqual(p.list(),[]);assert.deepEqual(p.available(),[]);assert.equal(p.open(1),null);});
+test('manual day assignments sorted and can reuse a saved plan',()=>{const p=create();p.setPlans([plan()]);p.assign(5,id);p.assign(1,id);assert.deepEqual(p.list().map(x=>x.day),[1,5]);assert.equal(p.open(5).id,id);});
+test('only day integers 1 through 30 are accepted',()=>{const p=create();p.setPlans([plan()]);for(const day of [0,31,1.5,NaN,'2'])assert.throws(()=>p.assign(day,id));p.assign(30,id);assert.equal(p.list()[0].day,30);});
+test('missing plans cannot be assigned',()=>{const p=create();p.setPlans([plan()]);assert.throws(()=>p.assign(1,other));assert.equal(p.list().length,0);});
+test('invalid and duplicate identifiers are excluded from available plans',()=>{const p=create();p.setPlans([plan(),plan(),plan({id:'invalid'}),plan({id:other,revision:0})]);assert.deepEqual(p.available(),[]);});
+test('replace day explicitly and keep other days',()=>{const p=create();p.setPlans([plan(),plan({id:other,title:'B'})]);p.assign(1,id);p.assign(2,id);p.assign(1,other);assert.equal(p.open(1).id,other);assert.equal(p.open(2).id,id);});
+test('changed saved revision is not playable until reassigned',()=>{const p=create();p.setPlans([plan()]);p.assign(1,id);p.setPlans([plan({revision:2})]);assert.equal(p.list()[0].state,'changed');assert.equal(p.open(1),null);p.assign(1,id);assert.equal(p.open(1).revision,2);});
+test('deleted plan remains visible as missing but not playable',()=>{const p=create();p.setPlans([plan()]);p.assign(1,id);p.setPlans([]);assert.equal(p.list()[0].state,'missing');assert.equal(p.open(1),null);});
+test('refresh loading and failure do not expose old plan through model',()=>{const p=create();p.setPlans([plan()]);p.assign(1,id);p.unavailable();assert.equal(p.list()[0].state,'unavailable');assert.equal(p.open(1),null);assert.throws(()=>p.assign(2,id));p.setPlans([plan()]);assert.equal(p.list()[0].state,'ready');});
+test('returned summaries do not change assigned records',()=>{const p=create();p.setPlans([plan()]);p.assign(1,id);p.list()[0].revision=99;p.available()[0].id=other;assert.equal(p.list()[0].revision,1);assert.equal(p.open(1).id,id);});
+test('remove and clear isolated from another session',()=>{const p=create(),q=create();p.setPlans([plan()]);q.setPlans([plan()]);p.assign(1,id);p.assign(2,id);q.assign(1,id);assert.equal(p.remove(1),true);assert.equal(p.remove(1),false);p.clear();assert.deepEqual(p.list(),[]);assert.equal(q.list().length,1);});
+test('UI requires explicit replacement, marks changed revision and disables playback',async()=>{
+ const nodes=new Map(),opened=[];let confirmed=false;
+ class E{
+  constructor(){this.value='';this.children=[];this.events={};this.textContent='';this.disabled=false;}
+  append(...c){this.children.push(...c);}replaceChildren(){this.children=[];}
+  addEventListener(type,fn){this.events[type]=fn;}setAttribute(){}focus(){}
+  click(){if(!this.disabled)return this.events.click?.();}
+  find(text){if(this.textContent===text)return this;for(const c of this.children){const found=c.find(text);if(found)return found;}return null;}
+ }
+ const document={getElementById(id){if(!nodes.has(id))nodes.set(id,new E());return nodes.get(id);},createElement(){return new E();}};
+ const get=id=>document.getElementById('physio-program-'+id),window={confirm:()=>confirmed,PhysioPlayerUI:{open:p=>opened.push(p)}};
+ const ui=init(document,window);let reloads=0;
+ ui.attachReload(async()=>{reloads++;ui.loading();ui.update([plan({revision:2})]);});
+ ui.update([plan(),plan({id:other,title:'Other'})]);
+ get('day').value='2';get('plan').value=id;get('plan').events.change();assert.equal(get('add').disabled,false);get('add').click();
+ assert.match(get('list').children[0].children[0].textContent,/Dzień 2: Example/);get('list').find('Odtwórz').click();assert.equal(opened[0].id,id);
+ get('plan').value=other;get('plan').events.change();get('add').click();assert.match(get('list').children[0].children[0].textContent,/Example/);
+ await get('refresh').click();assert.equal(reloads,1);assert.match(get('list').children[0].children[0].textContent,/Zmieniona wersja/);assert.equal(get('list').find('Odtwórz').disabled,true);
+ confirmed=true;get('plan').value=id;get('plan').events.change();get('add').click();assert.equal(get('list').find('Odtwórz').disabled,false);get('list').find('Odtwórz').click();assert.equal(opened.at(-1).revision,2);
+ ui.loading();assert.equal(get('list').find('Odtwórz').disabled,true);ui.unavailable();assert.equal(get('add').disabled,true);
+ get('clear').click();assert.equal(get('list').children[0].textContent,'Nie przypisano żadnego dnia.');
+});
+test('snapshot isolation prevents later local mutation from changing selected revision',()=>{const p=create(),source=plan();p.setPlans([source]);p.assign(1,id);source.revision=2;source.items[0].title='Changed';const opened=p.open(1);assert.equal(opened.revision,1);assert.equal(opened.items[0].title,'Synthetic');assert.equal(Object.isFrozen(opened.items[0]),true);});
+test('malformed sparse plan not offered for assignment',()=>{const p=create();p.setPlans([plan({items:Array(2)})]);assert.deepEqual(p.available(),[]);});
