@@ -45,7 +45,7 @@
   if(!app?.dataset.publicPreviewApi)return;
   const panel=document.getElementById('physio-public-review'),status=document.getElementById('physio-public-review-status');
   const body=document.getElementById('physio-public-review-body'),confirm=document.getElementById('physio-public-review-confirm');
-  const save=document.getElementById('physio-public-review-save'),close=document.getElementById('physio-public-review-close');
+  const save=document.getElementById('physio-public-review-save'),print=document.getElementById('physio-public-review-print'),close=document.getElementById('physio-public-review-close');
   if(!panel||!status||!body||!confirm||!save||!close||!root.PhysioPlanText)return;
   let ready=false,opener=null;
   async function fetchPreview(planId,revision){
@@ -59,10 +59,18 @@
   }
   const review=createReview(fetchPreview,root.PhysioPlanText.format,({state,text})=>{
    panel.hidden=state==='closed';body.textContent=text;confirm.checked=false;
-   ready=state==='ready';confirm.disabled=!ready;save.disabled=true;
+   ready=state==='ready';confirm.disabled=!ready;save.disabled=true;if(print)print.disabled=true;
    status.textContent={closed:'',loading:'Pobieranie zapisanej wersji…',ready:'Sprawdź każdą instrukcję i usuń dane identyfikujące pacjenta przed eksportem.',error:'Nie udało się przygotować podglądu. Odśwież konspekt i spróbuj ponownie.'}[state];
   });
-  confirm.addEventListener('change',()=>{save.disabled=!ready||!confirm.checked;});
+  confirm.addEventListener('change',()=>{save.disabled=!ready||!confirm.checked;if(print)print.disabled=save.disabled||!root.PhysioPublicPrint;});
+  if(print)print.addEventListener('click',()=>{
+   try{
+    const text=review.exportText(confirm.checked);
+    if(!root.PhysioPublicPrint)throw Error('Wydruk niedostępny');
+    root.PhysioPublicPrint.open(text,(url,target)=>root.open(url,target));
+    status.textContent='Otwarto osobną kopię do druku lub zapisania jako PDF.';
+   }catch(e){status.textContent='Nie można otworzyć wydruku. Sprawdź blokadę wyskakujących okien lub pobierz TXT.';}
+  });
   close.addEventListener('click',()=>{review.close();if(opener?.isConnected)opener.focus();opener=null;});
   save.addEventListener('click',()=>{
    try{
