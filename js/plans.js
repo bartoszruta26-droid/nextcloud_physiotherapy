@@ -82,6 +82,7 @@
    el(preview,'h3',p.title.slice(0,160));el(preview,'p',typeof p.description==='string'?p.description.slice(0,6000):'');
    for(const item of p.items){
     if(!item||typeof item.title!=='string'||!item.title.trim())throw Error('Nieprawidłowa pozycja');
+    for(const [key,[label,max]] of Object.entries(fields)){if(item[key]!==undefined&&(!Number.isSafeInteger(item[key])||item[key]<0||item[key]>max))throw Error('Nieprawidłowy parametr: '+label);}
     el(preview,'h4',item.title.slice(0,160));
     for(const k of ['instructions','precautions','equipment','notes'])if(typeof item[k]==='string'&&item[k])el(preview,'p',item[k].slice(0,16000));
     el(preview,'p', ['sets','repetitions','durationSeconds','restSeconds'].map(k=>Number.isSafeInteger(item[k])?String(item[k]):'—').join(' / '));
