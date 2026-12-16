@@ -60,3 +60,15 @@ Acceptance criteria:
 - Unknown muscle IDs remain visible as text; no fabricated anatomical mapping.
 - Standalone installation works without the anatomy atlas or an internet connection.
 - Clinical validation is a separate release gate.
+
+## Muscle map integration acceptance criteria
+
+Reuse the four vendored MuscleMap SVGs (MIT, https://github.com/Jsplice/MuscleMap), the Anatomy Atlas IURLGenerator imagePath convention and the existing exercise muscle filter. The openGym explorer (https://gitlab.com/DuarteSantos8/opengym/-/merge_requests/87) is a UX reference, not imported code.
+
+- Display male/female front/back views with localized alternative text.
+- Preserve source group and surface identifiers; explicitly map group IDs to catalogue muscle IDs, never infer clinical equivalence.
+- Keep keyboard-accessible muscle selection equivalent to pointer selection.
+- Preserve search, category, equipment, difficulty and ordering on selection; reset pagination.
+- Keep the existing dropdown functional without JavaScript.
+- Verify all four views, asset packaging, localization and empty results before release.
+- Educational illustration only; no patient information or clinical scoring in the map.
