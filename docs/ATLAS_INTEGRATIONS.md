@@ -37,3 +37,7 @@ External reference for evaluation: https://gitlab.com/DuarteSantos8/opengym/-/bl
 Authenticated GET `/api/v1/exercises` accepts optional `q`, `category`, `muscle`, `difficulty` and `equipment` query parameters. Filters are combined with AND; muscle matches either primary or secondary muscle identifiers. Equipment uses case-insensitive substring matching. Omitting all parameters preserves the original list response. Results remain limited to exercises visible to the current user. Example: `?category=strength&muscle=deltoid&difficulty=beginner`.
 
 Reference implementations: [wger filters](https://github.com/wger-project/wger/blob/master/wger/exercises/api/filtersets.py) and [openGym catalogue](https://gitlab.com/DuarteSantos8/opengym/-/blob/main/catalogue/README.md). No external code or media copied.
+
+### Optional exercise pagination
+
+The existing exercise list accepts `offset` (default 0, negative values treated as 0) and `limit` (default 0, nonpositive values mean no limit). Positive limits are capped at 200. Pagination is applied after filtering and retains the existing JSON array response. It currently slices in memory rather than at database level.
