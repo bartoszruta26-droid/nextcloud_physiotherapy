@@ -22,6 +22,12 @@ fixture_app nextcloud_patients "$repo/apps/nextcloud_patients"
 fixture_app nextcloud_dicomplus "$repo/apps/nextcloud_dicomplus"
 fixture_app nextcloud_anatomy_atlas "$repo/apps/nextcloud_anatomy_atlas"
 fixture_app nextcloud_exercise_atlas "$repo/apps/nextcloud_exercise_atlas"
+for app in nextcloud_anatomy_atlas nextcloud_exercise_atlas; do
+ mkdir -p "$repo/apps/$app/l10n"
+ printf '{}\n' > "$repo/apps/$app/l10n/pl.json"
+done
+mkdir -p "$repo/apps/nextcloud_exercise_atlas/third_party/musclemap"
+printf 'synthetic MIT notice\n' > "$repo/apps/nextcloud_exercise_atlas/third_party/musclemap/LICENSE"
 printf 'synthetic license\n' > "$repo/LICENSE"
 printf '{}\n' > "$repo/apps/nextcloud_dicomplus/package.json"
 cat > "$repo/apps/nextcloud_dicomplus/build-assets.sh" <<'STUB'
@@ -39,6 +45,10 @@ bash "$repo/scripts/package-nextcloud.sh" "$out"
 (
  cd -- "$out"
  [[ $(find . -maxdepth 1 -name '*.tar.gz' -type f | wc -l) -eq 5 ]]
+ for app in nextcloud_anatomy_atlas nextcloud_exercise_atlas; do
+  [[ "$(tar -xOzf "$app.tar.gz" "$app/l10n/pl.json")" == '{}' ]]
+ done
+ [[ "$(tar -xOzf nextcloud_exercise_atlas.tar.gz nextcloud_exercise_atlas/third_party/musclemap/LICENSE)" == 'synthetic MIT notice' ]]
  sha256sum ./*.tar.gz > "$tmp/original.sha256"
 )
 printf 'changed root fixture\n' > "$repo/LICENSE"
