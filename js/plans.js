@@ -85,6 +85,11 @@
   sectionTemplate=draft.slice(first,last+1).map(({sourceIndex,...item})=>({...item}));
   status.textContent='Skopiowano sekcję do schowka bieżącej sesji.';
  }
+ function previewSectionClipboard(){
+  if(!sectionTemplate?.length){status.textContent='Schowek sekcji jest pusty.';return;}
+  const missing=sectionTemplate.filter(item=>!catalogue.some(x=>x.id===item.exerciseId)).length;
+  status.textContent='Schowek: '+sectionTemplate.length+' ćwiczeń; niedostępne: '+missing+'. '+sectionTemplate.map(item=>item.title).join(', ');
+ }
  function clearSectionClipboard(){
   sectionTemplate=null;
   status.textContent='Wyczyszczono schowek sekcji.';
@@ -153,6 +158,7 @@
  window.addEventListener('beforeunload',warnBeforeUnload);
  function reset(){form.reset();form.elements.id.value='';draft=[];revision=0;renderDraft();baseline=draftSignature();}
  button(document.getElementById('physio-plan-actions'),'Wklej sekcję ze schowka',pasteSection);
+ button(document.getElementById('physio-plan-actions'),'Podgląd schowka sekcji',previewSectionClipboard);
  button(document.getElementById('physio-plan-actions'),'Wyczyść schowek sekcji',clearSectionClipboard);
  button(document.getElementById('physio-plan-actions'),'Odśwież katalog',refreshCatalogue);
  button(document.getElementById('physio-plan-actions'),'Dodaj ćwiczenie',()=>{const x=catalogue.find(x=>x.id===chooser.value);if(!x)return;if(draft.length>=100)throw new Error('Limit 100 ćwiczeń');draft.push({exerciseId:x.id,title:x.title,section:'Część główna',notes:'',...Object.fromEntries(Object.keys(fields).map(k=>[k,x[k]??0]))});renderDraft();});
