@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace OCA\NextcloudExerciseAtlas\Service;
 use InvalidArgumentException;
 final class ExerciseData {
- public const CATEGORIES=['gymnastics','fitness','rehabilitation'];
+ public const CATEGORIES=['gymnastics','fitness','rehabilitation','mobility','strength','stretching','balance','coordination','breathing','endurance','stabilization','functional'];
  public static function validate(array $input): array {
   $result=[];
   foreach (['title'=>160,'description'=>12000,'instructions'=>16000,'precautions'=>6000,'equipment'=>1000,'bodyRegion'=>160,'mediaReference'=>1000] as $key=>$max) {
