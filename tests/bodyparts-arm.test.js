@@ -72,3 +72,15 @@ test('renderer loads packed bytes, supports demo and rejects damaged geometry',a
   corrupt=true;
   await assert.rejects(api.loadSiteAtlas('arm'),/checksum mismatch/);
 });
+
+test('selecting a bundled mesh shows its source without a Wikipedia request',async()=>{
+  const nodes = {};
+  const context = {window:{},location:{protocol:'https:'},document:{querySelector:id=>nodes[id]??={}}};
+  const source = text('app.js').replace('  boot();','  window.inspect = (a,i)=>{atlas=a;return loadWiki(i);};');
+  vm.runInNewContext(source,context);
+  await context.window.inspect(atlas,index.elements[0].c);
+  assert.match(nodes['#wikiLink'].href,/FMA23130\.stl$/);
+  assert.match(nodes['#wikiSource'].textContent,/BodyParts3D/);
+  await context.window.inspect(atlas,0);
+  assert.equal(nodes['#wikiLink'].hidden,true);
+});

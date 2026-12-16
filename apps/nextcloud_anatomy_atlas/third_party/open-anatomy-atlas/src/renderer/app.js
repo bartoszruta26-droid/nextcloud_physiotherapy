@@ -367,6 +367,19 @@
     const text = $('#wikiText'), link = $('#wikiLink'), img = $('#wikiImg'), src = $('#wikiSource');
     img.hidden = true; link.hidden = true; src.textContent = '';
     const gl = atlas.glossaryOf(ci);
+    if (atlas.index.searchAliases && atlas.index.sourceUrl) {
+      const meshes = atlas.concepts[ci].el.map(i => atlas.elements[i]);
+      const triangles = meshes.reduce((sum, mesh) => sum + mesh.n / 3, 0);
+      text.textContent = 'Prawa kończyna górna · Liczba siatek: ' + meshes.length +
+        ' · Liczba trójkątów: ' + triangles.toLocaleString('pl-PL');
+      src.textContent = atlas.index.attribution;
+      if (meshes.length === 1 && /^FMA[0-9]+$/.test(meshes[0].k)) {
+        link.href = atlas.index.sourceUrl.replace('/tree/', '/blob/') + '/' + meshes[0].k + '.stl';
+        link.textContent = 'Oryginalna siatka STL na GitHubie';
+        link.hidden = false;
+      }
+      return;
+    }
     if (gl && gl.def && gl.def.text) {
       // Offline definition shipped with Z-Anatomy (from Wikipedia, CC BY-SA).
       text.textContent = gl.def.text;

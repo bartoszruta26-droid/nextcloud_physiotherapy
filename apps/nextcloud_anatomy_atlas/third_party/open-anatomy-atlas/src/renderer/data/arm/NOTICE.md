@@ -10,8 +10,10 @@ Each element k in index.json identifies its source file as k.stl. sourceSHA256 i
 
 Blender 4.3.2 removed duplicate triangles during import, simplified individual surfaces to approximately 2,000 triangles, and exported coordinates in metres (X,Z,-Y), smooth normals and triangle indices. Polish and Latin names were added. No mirroring. This educational subset omits most vessels, nerves, hand and surrounding tissues. Do not infer anatomical absence, reliable distances or treatment guidance from the model.
 
-Rebuild from the repository root using the source STL directory and Blender 4.3.2.
+## Conversion notes
 
-```sh
-blender -b --factory-startup --python-exit-code 1 -P scripts/build-bodyparts-arm.py -- /path/to/stl apps/nextcloud_anatomy_atlas/third_party/open-anatomy-atlas/src/renderer/data/arm
-```
+1. Check each binary STL against sourceSHA256 in the index. Use the order of the elements array.
+2. In Blender 4.3.2 import each part with Y forward and Z up. Preserve its origin. Apply Decimate in Collapse mode with ratio min(1, 2000 / imported face count).
+3. For each vertex store (X, Z, −Y) divided by 1000 as little-endian float32. Transform vertex normals with the same axis rotation and round each component times 32767 to signed int16.
+4. Concatenate positions for all parts, then normals padded to a four-byte boundary, then unsigned 32-bit triangle indices with accumulated vertex offsets. Coordinates remain in one shared reference frame.
+5. Update bounding boxes, element offsets, counts, buffer lengths and the SHA-256 digest in index.json. Run node --test tests/bodyparts-arm.test.js.
