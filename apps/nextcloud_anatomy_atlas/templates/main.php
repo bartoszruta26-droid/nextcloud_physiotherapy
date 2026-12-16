@@ -10,4 +10,10 @@
  <dt><?php p($l->t($region)); ?></dt><dd lang="la"><?php p($latin); ?></dd>
  <?php endforeach; ?>
  </dl>
+ <h3><?php p($l->t('Skeletal system')); ?></h3>
+ <dl>
+ <?php foreach (['Skull'=>'Cranium','Vertebral column'=>'Columna vertebralis','Ribs'=>'Costae','Sternum'=>'Sternum','Clavicle'=>'Clavicula','Scapula'=>'Scapula','Humerus'=>'Humerus','Radius'=>'Radius','Ulna'=>'Ulna','Femur'=>'Femur','Patella'=>'Patella','Tibia'=>'Tibia','Fibula'=>'Fibula'] as $name=>$latin): ?>
+ <dt><?php p($l->t($name)); ?></dt><dd lang="la"><?php p($latin); ?></dd>
+ <?php endforeach; ?>
+ </dl>
 </div>
