@@ -16,3 +16,18 @@ Use public OCP interfaces and documented APIs only. All integrations default off
 | Calendar / Contacts | Patients, Physiotherapy | minimal metadata, explicit account and calendar selection |
 
 Provider names are candidates, not verified installed apps or API contracts. Verify licenses, compatibility, maintenance and data handling before implementation. Blender is offline asset authoring, not a server runtime dependency.
+
+## Anatomy catalogue integration acceptance checklist
+
+- Exercise Atlas remains usable when Anatomy Atlas is disabled or absent.
+- Companion links respect the current user's enabled applications.
+- Anatomy catalogue requests use the same authenticated Nextcloud session.
+- List endpoint: GET /api/v1/structures; optional q and group parameters.
+- Detail endpoint: GET /api/v1/structures/{id}; unknown identifiers return 404.
+- Preserve local identifiers independently of translated labels.
+- Exercise anatomy references must not be inferred automatically from ambiguous free text.
+- Preserve existing bodyRegion values during any future migration.
+- Do not transmit patient identifiers or clinical records to the educational catalogue.
+- Verify standalone installation, enabled integration and disabled integration before beta release.
+
+External reference for evaluation: https://gitlab.com/DuarteSantos8/opengym/-/blob/main/catalogue/README.md (permanent exercise identifiers and separate localization). No external code or media imported.
