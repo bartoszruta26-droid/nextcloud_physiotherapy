@@ -132,3 +132,8 @@ check($atlasClass::filter($searchDetails,'OSTROŻNIE','')===$searchDetails);
 check($atlasClass::filter($searchDetails,'biceps-brachii','')===$searchDetails);
 check($atlasClass::filter($searchDetails,'brachialis','')===$searchDetails);
 check($atlasClass::filter($searchDetails,'brachialis','mobility')===[]);
+
+$levels=[['title'=>'A','category'=>'strength','difficulty'=>'beginner'],['title'=>'B','category'=>'strength','difficulty'=>'advanced']];
+check($atlasClass::filter($levels,'','','','advanced')===[$levels[1]]);
+check($atlasClass::filter($levels,'A','strength','','advanced')===[]);
+check($atlasClass::filter($levels,'','','','')===$levels);

@@ -4,11 +4,12 @@ namespace OCA\NextcloudExerciseAtlas\Service;
 use InvalidArgumentException;
 final class ExerciseData {
  public const CATEGORIES=['gymnastics','fitness','rehabilitation','mobility','strength','stretching','balance','coordination','breathing','endurance','stabilization','functional'];
- public static function filter(array $exercises,string $q,string $category,string $muscle=''): array {
+ public static function filter(array $exercises,string $q,string $category,string $muscle='',string $difficulty=''): array {
   $q=mb_substr(trim($q),0,160,'UTF-8');
   if (!in_array($category,self::CATEGORIES,true)) $category='';
-  return array_values(array_filter($exercises,static function(array $e) use ($q,$category,$muscle): bool {
+  return array_values(array_filter($exercises,static function(array $e) use ($q,$category,$muscle,$difficulty): bool {
    if ($category!=='' && ($e['category']??'')!==$category) return false;
+   if ($difficulty!=='' && ($e['difficulty']??'beginner')!==$difficulty) return false;
    if ($muscle!=='' && !in_array($muscle,$e['primaryMuscles']??[],true) && !in_array($muscle,$e['secondaryMuscles']??[],true)) return false;
    return $q==='' || mb_stripos(implode(' ',[$e['title']??'',$e['bodyRegion']??'',$e['description']??'',$e['equipment']??'',$e['instructions']??'',$e['precautions']??'',implode(' ',$e['primaryMuscles']??[]),implode(' ',$e['secondaryMuscles']??[])]),$q,0,'UTF-8')!==false;
   }));
