@@ -153,3 +153,21 @@ test('section copy is atomic at capacity',()=>{const h=sectionFixture(Array.from
 test('section copy permits exactly 100 items',()=>{const h=sectionFixture(Array.from({length:50},()=>row('A','X')));h.copy(0);assert.equal(h.draft.length,100);});
 test('section copy ignores invalid indexes',()=>{const h=sectionFixture([row('A','X')]);for(const i of [-1,1,0.5,NaN])h.copy(i);assert.equal(h.draft.length,1);});
 }
+
+
+{
+function discardFixture(answer=false){
+ const start=source.indexOf(' function draftSignature('),end=source.indexOf(' function reset(',start);
+ assert.ok(start>=0&&end>start);
+ const elements={id:{value:''},title:{value:''},description:{value:''}},draft=[];
+ let prompts=0;
+ const api=vm.runInNewContext(source.slice(start,end)+';({mayDiscard,markSaved:()=>{baseline=draftSignature();}})',{form:{elements},draft,confirm:()=>{prompts++;return answer;}});
+ return {elements,draft,api,prompts:()=>prompts};
+}
+test('clean draft needs no confirmation',()=>{const h=discardFixture();assert.equal(h.api.mayDiscard(),true);assert.equal(h.prompts(),0);});
+for(const key of ['id','title','description'])test('changed '+key+' requires confirmation',()=>{const h=discardFixture();h.elements[key].value='changed';assert.equal(h.api.mayDiscard(),false);assert.equal(h.prompts(),1);});
+test('exercise changes require confirmation',()=>{const h=discardFixture();h.draft.push({title:'Synthetic'});assert.equal(h.api.mayDiscard(),false);});
+test('accepted discard permits navigation',()=>{const h=discardFixture(true);h.elements.title.value='changed';assert.equal(h.api.mayDiscard(),true);});
+test('saved baseline clears dirty state',()=>{const h=discardFixture();h.elements.title.value='changed';h.api.markSaved();assert.equal(h.api.mayDiscard(),true);assert.equal(h.prompts(),0);});
+test('reverted changes need no confirmation',()=>{const h=discardFixture();h.elements.title.value='changed';h.elements.title.value='';assert.equal(h.api.mayDiscard(),true);});
+}
