@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 return ['routes' => [
+ ['name'=>'page#index','url'=>'/','verb'=>'GET'],
  ['name'=>'exercise#index','url'=>'/api/v1/exercises','verb'=>'GET'],
  ['name'=>'exercise#create','url'=>'/api/v1/exercises','verb'=>'POST'],
  ['name'=>'exercise#update','url'=>'/api/v1/exercises/{id}','verb'=>'PUT'],
