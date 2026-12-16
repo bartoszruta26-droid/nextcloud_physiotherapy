@@ -19,7 +19,26 @@
    keys.add(key);uids.add(uidKey);return item;
   }));
  }
- const api=Object.freeze({normalize,snapshot});
+ function create(initial=[]){
+  let items=snapshot(initial);
+  return Object.freeze({
+   list:()=>items,
+   find:(calendarId,sessionId)=>items.find(x=>x.calendarId===calendarId&&x.sessionId===sessionId)||null,
+   put(input,expectedEtag=null){
+    const item=normalize(input);
+    const old=items.find(x=>x.calendarId===item.calendarId&&x.sessionId===item.sessionId);
+    if((old?.etag??null)!==expectedEtag)return false;
+    if(old&&(old.uid!==item.uid||item.sequence<old.sequence))return false;
+    items=snapshot([...items.filter(x=>x!==old),item]);return true;
+   },
+   remove(calendarId,sessionId,expectedEtag){
+    const old=items.find(x=>x.calendarId===calendarId&&x.sessionId===sessionId);
+    if(!old||old.etag!==expectedEtag)return false;
+    items=snapshot(items.filter(x=>x!==old));return true;
+   }
+  });
+ }
+ const api=Object.freeze({normalize,snapshot,create});
  if(typeof module==='object'&&module.exports)module.exports=api;
  else root.PhysioProgramCalendarMapping=api;
 })(globalThis);
