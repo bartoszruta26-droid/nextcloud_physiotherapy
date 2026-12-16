@@ -23,6 +23,7 @@ test('unsaved editor changes do not leak into opening a saved plan', async () =>
   }
   get('physio-app').dataset = {plansApi:'/fixture/plans', api:'/fixture/catalogue'};
   const form = get('physio-plan-form');
+  const submitControl=element('button');submitControl.disabled=false;form.querySelector=()=>submitControl;
   form.elements = {id:element(), title:element(), description:element()};
   form.reset = () => { for (const node of Object.values(form.elements)) node.value = ''; };
   const saved = {id:'synthetic', title:'Konspekt A', revision:4, description:'',
