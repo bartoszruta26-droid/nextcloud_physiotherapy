@@ -15,6 +15,17 @@ final class AnatomyCatalogue {
   }
   return $groups;
  }
+ /** Local identifiers are independent of translated display labels. */
+ public static function records(): array {
+  $records=[];
+  foreach (self::groups() as $group=>$entries) {
+   foreach ($entries as $name=>$latin) {
+    $id=strtolower(str_replace(' ','-',$name));
+    $records[$id]=['id'=>$id,'group'=>$group,'name'=>$name,'latin'=>$latin];
+   }
+  }
+  return $records;
+ }
  public static function groups(): array {
   return [
    'Body regions'=>['Head'=>'Caput','Neck'=>'Collum','Thorax'=>'Thorax','Abdomen'=>'Abdomen','Pelvis'=>'Pelvis','Back'=>'Dorsum','Upper limb'=>'Membrum superius','Lower limb'=>'Membrum inferius'],
