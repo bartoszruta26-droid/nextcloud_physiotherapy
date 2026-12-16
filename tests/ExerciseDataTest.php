@@ -172,3 +172,13 @@ check($atlasClass::pageInfo(45,20,20)===['total'=>45,'offset'=>20,'limit'=>20,'p
 check($atlasClass::pageInfo(45,999,20)===['total'=>45,'offset'=>40,'limit'=>20,'previous'=>20,'next'=>null]);
 check($atlasClass::pageInfo(45,-1,0)===['total'=>45,'offset'=>0,'limit'=>20,'previous'=>null,'next'=>20]);
 check($atlasClass::pageInfo(450,0,500)['limit']===200);
+
+// The diagram selector accepts only the four bundled educational assets.
+require_once __DIR__.'/../apps/nextcloud_exercise_atlas/lib/Service/MuscleDiagram.php';
+$diagramClass=\OCA\NextcloudExerciseAtlas\Service\MuscleDiagram::class;
+foreach (['male','female'] as $sex) foreach (['front','back'] as $view) {
+ check($diagramClass::selection($sex,$view)===['sex'=>$sex,'view'=>$view,'file'=>$sex.'-'.$view.'.svg']);
+ check(is_file(__DIR__.'/../apps/nextcloud_exercise_atlas/img/'.$sex.'-'.$view.'.svg'));
+}
+check($diagramClass::selection('../other','unknown')===['sex'=>'male','view'=>'front','file'=>'male-front.svg']);
+check($diagramClass::selection('female','unknown')===['sex'=>'female','view'=>'front','file'=>'female-front.svg']);
