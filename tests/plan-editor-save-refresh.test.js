@@ -262,3 +262,19 @@ for(const [index,direction] of [[0,-1],[4,1],[-1,1],[5,-1],[1,0],[1.5,1]]){
  test('invalid section movement '+index+'/'+direction,()=>{const h=sectionMoveFixture();h.move(index,direction);assert.equal(h.draft.map(x=>x.title).join(''),'01234');assert.equal(h.focus.length,0);});
 }
 }
+
+{
+function renameFixture(){
+ const start=source.indexOf(' function renameSection('),end=source.indexOf(' function renderDraft(',start);
+ assert.ok(start>=0&&end>start);
+ const draft=['A','A','B','A'].map((section,i)=>({section,title:String(i),sets:i+1})),focus=[];
+ const rename=vm.runInNewContext(source.slice(start,end)+';renameSection',{draft,renderDraft:i=>focus.push(i)});
+ return {draft,focus,rename};
+}
+for(const [index,name,expected,focus] of [[0,'New',['New','New','B','A'],0],[1,'Nowa',['Nowa','Nowa','B','A'],0],[3,'Other',['A','A','B','Other'],3],[2,'',['A','A','','A'],2],[2,'x'.repeat(100),['A','A','x'.repeat(100),'A'],2]]){
+ test('rename section at '+index+' length '+name.length,()=>{const h=renameFixture();h.rename(index,name);assert.deepEqual(h.draft.map(x=>x.section),expected);assert.deepEqual(h.draft.map(x=>x.sets),[1,2,3,4]);assert.deepEqual(h.focus,[focus]);});
+}
+for(const [index,name] of [[-1,'New'],[4,'New'],[0.5,'New'],[0,null],[0,42],[0,'x'.repeat(101)],[0,'A']]){
+ test('invalid or unchanged section rename '+index+'/'+String(name),()=>{const h=renameFixture();h.rename(index,name);assert.deepEqual(h.draft.map(x=>x.section),['A','A','B','A']);assert.equal(h.focus.length,0);});
+}
+}
