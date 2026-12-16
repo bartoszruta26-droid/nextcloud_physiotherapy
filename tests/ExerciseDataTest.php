@@ -222,3 +222,11 @@ foreach (['male','female'] as $sex) foreach (['front','back'] as $view) {
  }
 }
 check($diagramClass::paths('../other','unknown')===$diagramClass::paths('male','front'));
+
+// Count each visible exercise once per muscle, even when both lists overlap.
+check($atlasClass::muscleCounts([])===[]);
+check($atlasClass::muscleCounts([
+ ['primaryMuscles'=>['biceps-brachii','biceps-brachii'],'secondaryMuscles'=>['biceps-brachii','triceps-brachii']],
+ ['secondaryMuscles'=>['biceps-brachii']],
+ [],
+])===['biceps-brachii'=>2,'triceps-brachii'=>1]);
