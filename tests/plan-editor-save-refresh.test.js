@@ -106,3 +106,21 @@ for(const [name,startMarker,endMarker,ticket] of [
  test(name+' propagates current request failure',async()=>{const h=harness();const a=h.fn();h.pending[0].reject(Error('current'));await assert.rejects(a,/current/);});
  test(name+' ignores obsolete malformed response',async()=>{const h=harness();const a=h.fn(),b=h.fn();h.pending[1].resolve([]);await b;h.pending[0].resolve(null);await a;});
 }
+
+
+{
+function copyFixture(draft){
+ const start=source.indexOf(' function copyDraft('),end=source.indexOf(' function renderDraft(',start);
+ assert.ok(start>=0&&end>start);
+ const focus=[];
+ const copy=vm.runInNewContext(source.slice(start,end)+';copyDraft',{draft,renderDraft:i=>focus.push(i)});
+ return {copy,focus,draft};
+}
+const sample=()=>({exerciseId:'fixture',title:'Synthetic',sourceIndex:3,sets:2,repetitions:5,notes:'Fixture'});
+test('copy inserts directly after original',()=>{const a=sample(),b={title:'B'},h=copyFixture([a,b]);h.copy(0);assert.deepEqual(h.draft.map(x=>x.title),['Synthetic','Synthetic','B']);});
+test('copy preserves snapshot and dose',()=>{const h=copyFixture([sample()]);h.copy(0);assert.equal(h.draft[1].sourceIndex,3);assert.equal(h.draft[1].sets,2);assert.equal(h.draft[1].repetitions,5);});
+test('copy edits do not mutate original',()=>{const h=copyFixture([sample()]);h.copy(0);h.draft[1].notes='Changed';assert.equal(h.draft[0].notes,'Fixture');});
+test('copy focuses new exercise',()=>{const h=copyFixture([sample()]);h.copy(0);assert.deepEqual(h.focus,[1]);});
+test('copy rejects invalid indexes',()=>{const h=copyFixture([sample()]);for(const i of [-1,1,0.5,NaN])h.copy(i);assert.equal(h.draft.length,1);assert.equal(h.focus.length,0);});
+test('copy respects limit',()=>{const h=copyFixture(Array.from({length:99},sample));h.copy(0);assert.equal(h.draft.length,100);assert.throws(()=>h.copy(0),/Limit 100/);assert.equal(h.draft.length,100);});
+}
