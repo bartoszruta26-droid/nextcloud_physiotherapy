@@ -153,7 +153,13 @@
     "Female back": "Kobieta – tył",
     "Illustrations derived from MuscleMap (MIT).": "Ilustracje pochodzą z MuscleMap (MIT).",
     "3D anatomy demonstration": "Demonstracyjny atlas anatomii 3D",
-    "Synthetic demonstration model, not clinically validated.": "Syntetyczny model demonstracyjny, bez walidacji klinicznej."
+    "Synthetic demonstration model, not clinically validated.": "Syntetyczny model demonstracyjny, bez walidacji klinicznej.",
+    "Body model": "Model ciała",
+    "Body view": "Widok ciała",
+    "Male": "Mężczyzna",
+    "Female": "Kobieta",
+    "Front": "Przód",
+    "Wikipedia": "Wikipedia"
   },
   "pluralForm": "nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);"
 }
