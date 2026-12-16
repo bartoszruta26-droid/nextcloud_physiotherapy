@@ -22,6 +22,14 @@
   });
   return formatter({title:plan.title,items});
  }
+ function nativeFileUrl(value,base){
+  if(typeof value!=='string'||!value||typeof base!=='string')return null;
+  try{
+   const origin=new URL(base),url=new URL(value,origin);
+   if(!['http:','https:'].includes(url.protocol)||url.origin!==origin.origin||url.username||url.password)return null;
+   return url.href;
+  }catch{return null;}
+ }
  function createReview(fetchPreview,formatter,update){
   let ticket=0,text=null,fileRequest=null;
   const clear=()=>{ticket++;text=null;fileRequest=null;update({state:'closed',text:'',canSave:false});};
@@ -49,7 +57,7 @@
   const body=document.getElementById('physio-public-review-body'),confirm=document.getElementById('physio-public-review-confirm');
   const save=document.getElementById('physio-public-review-save'),print=document.getElementById('physio-public-review-print'),close=document.getElementById('physio-public-review-close');
   if(!panel||!status||!body||!confirm||!save||!close||!root.PhysioPlanText)return;
-  const file=document.getElementById('physio-public-review-file');
+  const file=document.getElementById('physio-public-review-file'),fileLink=document.getElementById('physio-public-review-file-link');
   let ready=false,opener=null,canSave=false,fileBusy=false,fileSaved=false,fileTicket=0;
   async function fetchPreview(planId,revision){
    const response=await fetch(app.dataset.publicPreviewApi,{
@@ -64,6 +72,7 @@
    panel.hidden=state==='closed';body.textContent=text;confirm.checked=false;
    ready=state==='ready';confirm.disabled=!ready;save.disabled=true;if(print)print.disabled=true;
    fileTicket++;fileBusy=false;fileSaved=false;canSave=available&&!!app.dataset.publicFileApi;if(file)file.disabled=true;
+   if(fileLink){fileLink.hidden=true;fileLink.removeAttribute?.('href');}
    status.textContent={closed:'',loading:'Pobieranie zapisanej wersji…',ready:'Sprawdź każdą instrukcję i usuń dane identyfikujące pacjenta przed eksportem.',error:'Nie udało się przygotować podglądu. Odśwież konspekt i spróbuj ponownie.'}[state];
   });
   confirm.addEventListener('change',()=>{save.disabled=!ready||!confirm.checked;if(print)print.disabled=save.disabled||!root.PhysioPublicPrint;if(file)file.disabled=save.disabled||!canSave||fileBusy||fileSaved;});
@@ -78,6 +87,8 @@
     if(current!==fileTicket)return;
     if(result.shared!==false||result.revision!==request.revision||typeof result.name!=='string')throw Error('Nieznany wynik zapisu');
     fileSaved=true;status.textContent='Zapisano plik w Plikach Nextcloud: '+result.name+'. Udostępnij go osobno w aplikacji Pliki.';
+    const url=nativeFileUrl(result.fileUrl,root.location?.href);
+    if(fileLink&&url){fileLink.href=url;fileLink.hidden=false;}
    }catch(e){if(current===fileTicket){fileSaved=true;status.textContent='Nie potwierdzono zapisu. Sprawdź Pliki Nextcloud przed ponowieniem.';}}
    finally{if(current===fileTicket){fileBusy=false;file.disabled=!canSave||!confirm.checked||fileSaved;}}
   });
@@ -101,7 +112,7 @@
   });
   root.PhysioPublicReview=Object.freeze({open(plan){opener=document.activeElement;panel.hidden=false;status.focus();return review.open(plan.id,plan.revision);}});
  }
- const api=Object.freeze({formatReview,createReview});
+ const api=Object.freeze({formatReview,createReview,nativeFileUrl});
  if(typeof module==='object'&&module.exports)module.exports=api;
  else if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
  else init();
