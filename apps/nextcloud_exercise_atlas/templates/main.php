@@ -2,9 +2,11 @@
 <div id="app-content">
 <details><summary><?php p($l->t('Available companion apps')); ?></summary><ul><?php foreach ($_['optionalApps'] as $app => $url): ?><li><a href="<?php p($url); ?>"><?php p($app); ?></a></li><?php endforeach; ?></ul></details>
 <h2><?php p($l->t('Exercise Atlas')); ?></h2>
+<p><?php p($l->t('Beta: educational catalogue, not a clinically validated treatment system.')); ?></p>
+<p><?php p($l->t('Exercises available')); ?>: <?php p((string)count($_['exercises'])); ?></p>
 <?php if (!$_['exercises']): ?><p><?php p($l->t('No exercises available.')); ?></p><?php endif; ?>
 <?php foreach ($_['exercises'] as $exercise): ?>
-<article><h3><?php p($exercise['title'] ?? ''); ?></h3>
+<article><p><?php p(!empty($exercise['editable']) ? $l->t('Own exercise') : $l->t('Shared exercise (read only)')); ?></p><h3><?php p($exercise['title'] ?? ''); ?></h3>
 <p><?php p($exercise['category'] ?? ''); ?> — <?php p($exercise['bodyRegion'] ?? ''); ?></p>
 <p><?php p($exercise['description'] ?? ''); ?></p>
 <p><?php p($exercise['instructions'] ?? ''); ?></p>
