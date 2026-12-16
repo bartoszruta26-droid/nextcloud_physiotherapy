@@ -216,3 +216,15 @@ regression('equal titles and timestamps use identifier order',()=>assert.deepEqu
 regression('fractional page index resets',()=>assert.equal(page(selected(),1.5,5).current,0));
 regression('fractional page size rejected',()=>assert.throws(()=>page(selected(),0,2.5)));
 }
+
+
+{
+const regression=require('node:test');
+for(const [label,area] of [['cervical spine','head'],['shoulder joint','shoulder'],['arm','arm'],['forearm','arm'],['hands','arm'],['wrists','arm'],['thoracic spine','torso'],['lumbar spine','torso'],['hip joint','hip'],['legs','leg'],['calf','leg'],['knee joint','leg'],['ankle joint','foot'],['stawy skokowe','foot']]){
+ regression('exact anatomical alias: '+label,()=>assert.equal(matchesArea(label,area),true));
+}
+regression('reject array as anatomical label',()=>assert.equal(matchesArea(['arm'],'arm'),false));
+regression('reject object as anatomical label',()=>assert.equal(matchesArea({label:'arm'},'arm'),false));
+regression('empty search preserves filtered results',()=>assert.deepEqual(filterRows(rows,{search:'  ',area:'arm',scope:'own'}).map(r=>r.id),['a']));
+regression('do not infer anatomical area from symptom phrase',()=>assert.equal(matchesArea('pain in shoulder joint','shoulder'),false));
+}
