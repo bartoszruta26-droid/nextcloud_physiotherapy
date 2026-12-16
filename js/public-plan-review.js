@@ -23,20 +23,22 @@
   return formatter({title:plan.title,items});
  }
  function createReview(fetchPreview,formatter,update){
-  let ticket=0,text=null;
-  const clear=()=>{ticket++;text=null;update({state:'closed',text:''});};
+  let ticket=0,text=null,fileRequest=null;
+  const clear=()=>{ticket++;text=null;fileRequest=null;update({state:'closed',text:'',canSave:false});};
   return Object.freeze({
    close:clear,
    exportText(approved){if(!approved||text===null)throw Error('Najpierw sprawdź treść konspektu');return text;},
+   exportFile(approved){if(!approved||fileRequest===null)throw Error('Najpierw sprawdź treść konspektu');return fileRequest;},
    async open(id,revision){
-    const current=++ticket;text=null;update({state:'loading',text:''});
+    const current=++ticket;text=null;fileRequest=null;update({state:'loading',text:'',canSave:false});
     try{
      if(typeof id!=='string'||!/^[a-f0-9]{32}$/.test(id)||!Number.isSafeInteger(revision)||revision<1)throw Error('Nieprawidłowy konspekt');
      const response=await fetchPreview(id,revision);
      if(current!==ticket)return;
      text=formatReview(response,revision,formatter);
-     update({state:'ready',text});
-    }catch(e){if(current===ticket){text=null;update({state:'error',text:''});}}
+     if(response.text===text&&typeof response.reviewDigest==='string'&&/^[a-f0-9]{64}$/.test(response.reviewDigest))fileRequest=Object.freeze({planId:id,revision,reviewDigest:response.reviewDigest,reviewed:true});
+     update({state:'ready',text,canSave:fileRequest!==null});
+    }catch(e){if(current===ticket){text=null;fileRequest=null;update({state:'error',text:'',canSave:false});}}
    }
   });
  }
@@ -47,7 +49,8 @@
   const body=document.getElementById('physio-public-review-body'),confirm=document.getElementById('physio-public-review-confirm');
   const save=document.getElementById('physio-public-review-save'),print=document.getElementById('physio-public-review-print'),close=document.getElementById('physio-public-review-close');
   if(!panel||!status||!body||!confirm||!save||!close||!root.PhysioPlanText)return;
-  let ready=false,opener=null;
+  const file=document.getElementById('physio-public-review-file');
+  let ready=false,opener=null,canSave=false,fileBusy=false,fileSaved=false,fileTicket=0;
   async function fetchPreview(planId,revision){
    const response=await fetch(app.dataset.publicPreviewApi,{
     method:'POST',credentials:'same-origin',cache:'no-store',
@@ -57,12 +60,27 @@
    if(!response.ok)throw Error('Podgląd niedostępny');
    return response.json();
   }
-  const review=createReview(fetchPreview,root.PhysioPlanText.format,({state,text})=>{
+  const review=createReview(fetchPreview,root.PhysioPlanText.format,({state,text,canSave:available})=>{
    panel.hidden=state==='closed';body.textContent=text;confirm.checked=false;
    ready=state==='ready';confirm.disabled=!ready;save.disabled=true;if(print)print.disabled=true;
+   fileTicket++;fileBusy=false;fileSaved=false;canSave=available&&!!app.dataset.publicFileApi;if(file)file.disabled=true;
    status.textContent={closed:'',loading:'Pobieranie zapisanej wersji…',ready:'Sprawdź każdą instrukcję i usuń dane identyfikujące pacjenta przed eksportem.',error:'Nie udało się przygotować podglądu. Odśwież konspekt i spróbuj ponownie.'}[state];
   });
-  confirm.addEventListener('change',()=>{save.disabled=!ready||!confirm.checked;if(print)print.disabled=save.disabled||!root.PhysioPublicPrint;});
+  confirm.addEventListener('change',()=>{save.disabled=!ready||!confirm.checked;if(print)print.disabled=save.disabled||!root.PhysioPublicPrint;if(file)file.disabled=save.disabled||!canSave||fileBusy||fileSaved;});
+  if(file)file.addEventListener('click',async()=>{
+   if(fileBusy||fileSaved||!canSave||!confirm.checked)return;
+   const current=fileTicket;fileBusy=true;file.disabled=true;
+   try{
+    const request=review.exportFile(confirm.checked);
+    const response=await fetch(app.dataset.publicFileApi,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json','Content-Type':'application/json',requesttoken:OC.requestToken},body:JSON.stringify(request)});
+    if(!response.ok)throw Error('Zapis niedostępny');
+    const result=await response.json();
+    if(current!==fileTicket)return;
+    if(result.shared!==false||result.revision!==request.revision||typeof result.name!=='string')throw Error('Nieznany wynik zapisu');
+    fileSaved=true;status.textContent='Zapisano plik w Plikach Nextcloud: '+result.name+'. Udostępnij go osobno w aplikacji Pliki.';
+   }catch(e){if(current===fileTicket){fileSaved=true;status.textContent='Nie potwierdzono zapisu. Sprawdź Pliki Nextcloud przed ponowieniem.';}}
+   finally{if(current===fileTicket){fileBusy=false;file.disabled=!canSave||!confirm.checked||fileSaved;}}
+  });
   if(print)print.addEventListener('click',()=>{
    try{
     const text=review.exportText(confirm.checked);
