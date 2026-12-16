@@ -64,6 +64,17 @@
   for(let i=first;i<=last;i++)draft[i].section=name;
   renderDraft(first);
  }
+ function removeSection(index){
+  if(!Number.isInteger(index)||index<0||index>=draft.length)return;
+  const name=draft[index].section;
+  let first=index,last=index;
+  while(first>0&&draft[first-1].section===name)first--;
+  while(last+1<draft.length&&draft[last+1].section===name)last++;
+  if(!confirm('Usunąć sekcję i '+(last-first+1)+' ćwiczeń?'))return;
+  draft.splice(first,last-first+1);
+  renderDraft(Math.min(first,draft.length-1));
+  if(!draft.length)form.elements.title.focus();
+ }
  function renderDraft(focusIndex=-1,direction=0){
   items.replaceChildren();
   draft.forEach((v,i)=>{
@@ -82,6 +93,7 @@
     const groupCopy=button(a,'Kopiuj sekcję',()=>copySection(i));
     groupCopy.setAttribute('aria-label','Kopiuj sekcję: '+v.section);
     groupCopy.disabled=draft.length>=100;
+    button(a,'Usuń sekcję',()=>removeSection(i));
     button(a,'Zmień nazwę sekcji',()=>{const name=window.prompt('Nowa nazwa sekcji',v.section);if(name!==null)renameSection(i,name);});
     const groupUp=button(a,'Sekcja ↑',()=>moveSection(i,-1));groupUp.disabled=i===0;
     button(a,'Sekcja ↓',()=>moveSection(i,1)).disabled=!draft.slice(i+1).some(x=>x.section!==v.section);
