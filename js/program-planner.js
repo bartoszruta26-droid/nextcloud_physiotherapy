@@ -59,7 +59,8 @@
   function defaults(){return {start:trainingTime.value,duration:Number(trainingDuration.value),mode:trainingMode.value};}
   const exportButton=get('calendar-export');
   const exportStatus=get('calendar-export-status');
-  const exportIds=new Map();
+  const exportIds=new Map(),assignmentIds=new Map();
+  let nextAssignment=0;
   if(exportButton&&exportStatus)exportButton.addEventListener('click',()=>{
    try{
     const result=window.PhysioProgramCalendarPreview.create(window.PhysioProgramCalendarDates,planner,anchor.value,mode.value);
@@ -67,14 +68,15 @@
     const schedule=window.PhysioProgramTrainingSchedule.create(window.PhysioProgramCalendarDates,window.PhysioProgramTrainingTime);
     for(const session of result.sessions){
      const config=timingModel?timingModel.get(session.day,defaults()):defaults();
-     const id=session.date+':'+session.planId;
+     const id=assignmentIds.get(session.day);
+     if(!id)throw Error('Missing assignment identity');
      schedule.add({id,date:session.date,start:config.start,duration:config.duration,mode:config.mode,patientId:'local-draft',therapistId:'local-author',groupId:'local-group',planId:session.planId,revision:session.revision});
     }
     const pending=new Map(exportIds);
     const sessions=new Map(schedule.list().map(item=>[item.id,item]));
     const exporter=window.PhysioProgramCalendarExport.create(schedule,window.PhysioProgramCalendarTimezone,window.PhysioProgramCalendarEvent);
     const bundle=exporter.bundle({start:result.start,end:result.end,audience:'therapist',stamp:new Date().toISOString().replace(/\.\d{3}Z$/,'Z'),identity:id=>{
-     const item=sessions.get(id),signature=JSON.stringify([item.start,item.duration,item.mode,item.revision]);
+     const item=sessions.get(id),signature=JSON.stringify([item.date,item.start,item.duration,item.mode,item.planId,item.revision]);
      const old=pending.get(id);
      if(!old){const bytes=window.crypto.getRandomValues(new Uint8Array(16));pending.set(id,{uid:'physio-'+Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join(''),sequence:0,signature});}
      else if(old.signature!==signature)pending.set(id,{...old,signature,sequence:old.sequence+1});
@@ -130,7 +132,7 @@
     for(const [delta,label] of [[-1,'Dzień wcześniej'],[1,'Dzień później']]){
      const target=entry.day+delta,move=element(row,'button',label);
      move.type='button';move.disabled=!validDay(target)||planner.exists(target);move.setAttribute('aria-label','Przenieś dzień '+entry.day+' na dzień '+target);
-     move.addEventListener('click',()=>{if(!planner.move(entry.day,target))return;if(timingModel)timingModel.move(entry.day,target);day.value=String(target);render();status.textContent='Przeniesiono konspekt na dzień '+target+'.';day.focus();});
+     move.addEventListener('click',()=>{if(!planner.move(entry.day,target))return;assignmentIds.set(target,assignmentIds.get(entry.day));assignmentIds.delete(entry.day);if(timingModel)timingModel.move(entry.day,target);day.value=String(target);render();status.textContent='Przeniesiono konspekt na dzień '+target+'.';day.focus();});
     }
     if(timingModel&&trainingTime&&trainingDuration&&trainingMode){
      const apply=element(row,'button','Ustaw godziny dnia');apply.type='button';
@@ -139,7 +141,7 @@
      reset.addEventListener('click',()=>{timingModel.remove(entry.day);render();});
     }
     const remove=element(row,'button','Usuń');remove.type='button';remove.setAttribute('aria-label','Usuń dzień '+entry.day);
-    remove.addEventListener('click',()=>{planner.remove(entry.day);if(timingModel)timingModel.remove(entry.day);render();day.focus();});
+    remove.addEventListener('click',()=>{planner.remove(entry.day);exportIds.delete(assignmentIds.get(entry.day));assignmentIds.delete(entry.day);if(timingModel)timingModel.remove(entry.day);render();day.focus();});
    }
    if(!entries.length)element(list,'li','Nie przypisano żadnego dnia.');
    renderCalendar();
@@ -147,10 +149,10 @@
   day.addEventListener('input',render);select.addEventListener('change',render);
   add.addEventListener('click',()=>{
    try{const d=Number(day.value);if(planner.exists(d)&&!window.confirm('Zastąpić konspekt w dniu '+d+'?'))return;
-    planner.assign(d,select.value);status.textContent='Przypisano konspekt do dnia '+d+'.';render();
+    planner.assign(d,select.value);if(!assignmentIds.has(d))assignmentIds.set(d,String(++nextAssignment));status.textContent='Przypisano konspekt do dnia '+d+'.';render();
    }catch(e){status.textContent=e.message;}
   });
-  clear.addEventListener('click',()=>{if(window.confirm('Wyczyścić program bieżącej sesji?')){planner.clear();if(timingModel)timingModel.clear();render();status.textContent='Wyczyszczono program.';}});
+  clear.addEventListener('click',()=>{if(window.confirm('Wyczyścić program bieżącej sesji?')){planner.clear();assignmentIds.clear();exportIds.clear();if(timingModel)timingModel.clear();render();status.textContent='Wyczyszczono program.';}});
   refresh.addEventListener('click',async()=>{if(loading||!reload)return;try{await reload();}catch(e){status.textContent='Nie udało się odświeżyć listy konspektów.';}});
   render();
   return Object.freeze({
