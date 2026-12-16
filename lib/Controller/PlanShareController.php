@@ -17,7 +17,7 @@ final class PlanShareController extends Controller {
  /** @NoAdminRequired */
  #[NoAdminRequired]
  public function create(string $planId,string $recipient,int $days,int $revision):JSONResponse{
-  try{if(!PlanShareData::validId($planId)||$revision<1)throw new InvalidArgumentException();$uid=$this->uid();PlanShareData::recipient($uid,$recipient);PlanShareData::expires($days,time());if(!$this->users->userExists($recipient))throw new InvalidArgumentException();$data=$this->store->create($uid,$planId,$recipient,$days,$revision);}
+  try{if(!PlanShareData::validId($planId)||$revision<1)throw new InvalidArgumentException();$uid=$this->uid();PlanShareData::recipient($uid,$recipient);PlanShareData::expires($days,time());$target=$this->users->get($recipient);if($target===null||!$target->isEnabled())throw new InvalidArgumentException();$data=$this->store->create($uid,$planId,$recipient,$days,$revision);}
   catch(InvalidArgumentException $e){return $this->reply(['error'=>'Invalid share parameters'],400);}
   return $data===null?$this->reply(['error'=>'Plan unavailable or revision conflict'],409):$this->reply($data,201);
  }
