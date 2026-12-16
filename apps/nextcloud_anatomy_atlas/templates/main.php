@@ -22,7 +22,7 @@
  <h3><?php p($l->t($group)); ?></h3>
  <dl>
  <?php foreach ($entries as $name => $latin): ?>
- <dt><?php p($l->t($name)); ?></dt><dd lang="la"><?php p($latin); ?></dd>
+ <dt><?php p($l->t($name)); ?></dt><dd><span lang="la"><?php p($latin); ?></span> · <a href="<?php p('https://pl.wikipedia.org/wiki/Specjalna:Szukaj?search='.rawurlencode(\OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::polishLabels()[$name]??$name)); ?>" rel="noreferrer noopener"><?php p($l->t('Wikipedia')); ?></a></dd>
  <?php endforeach; ?>
  </dl>
  <?php endforeach; ?>
