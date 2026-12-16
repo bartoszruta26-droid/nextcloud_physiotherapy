@@ -9,7 +9,7 @@
    if(!item||typeof item.title!=='string'||!item.title.trim())throw Error('Brak nazwy ćwiczenia');
    const sets=number(item.sets??0,100)||1,reps=number(item.repetitions??0,1000),seconds=number(item.durationSeconds??0,86400),rest=number(item.restSeconds??0,3600);
    const text=value=>typeof value==='string'?value:'';
-   const detail={title:item.title,section:text(item.section),instructions:text(item.instructions),precautions:text(item.precautions),notes:text(item.notes),repetitions:reps,sets};
+   const detail={title:item.title,section:text(item.section),instructions:text(item.instructions),precautions:text(item.precautions),equipment:text(item.equipment),notes:text(item.notes),repetitions:reps,sets};
    for(let s=1;s<=sets;s++){
     result.push({...detail,kind:'exercise',set:s,seconds});
     if(rest&&(s<sets||itemIndex<plan.items.length-1))result.push({kind:'rest',title:'Odpoczynek',seconds:rest,set:s,sets});
@@ -21,6 +21,7 @@
   constructor(steps,now){if(!Array.isArray(steps)||!steps.length||steps.length>19999||typeof now!=='function')throw Error('Brak kroków');Object.defineProperty(this,'steps',{value:Object.freeze(Array.from(steps,step=>{if(!step||!Number.isInteger(step.seconds)||step.seconds<0||step.seconds>86400)throw Error('Nieprawidłowy czas kroku');return Object.freeze({...step});})),enumerable:true});const timedSuffix=new Array(this.steps.length+1).fill(0),manualSuffix=new Array(this.steps.length+1).fill(0);for(let i=this.steps.length-1;i>=0;i--){timedSuffix[i]=timedSuffix[i+1]+this.steps[i].seconds*1000;manualSuffix[i]=manualSuffix[i+1]+Number(this.steps[i].seconds===0);}Object.defineProperties(this,{timedSuffix:{value:Object.freeze(timedSuffix)},manualSuffix:{value:Object.freeze(manualSuffix)}});this.now=now;this.reset();}
   reset(){this.index=0;this.remaining=this.steps[0].seconds*1000;this.deadline=null;this.state='ready';}
   current(){return this.steps[this.index]??null;}
+  upcoming(){return this.steps[this.index+1]??null;}
   tick(){if(this.state==='running'){const now=this.now();if(!Number.isFinite(now))return this.remaining;this.remaining=Math.min(this.remaining,Math.max(0,this.deadline-now));if(this.remaining===0){this.deadline=null;this.state='elapsed';}}return this.remaining;}
   start(){if(!['ready','paused'].includes(this.state))return;if(this.remaining===0){this.state='manual';return;}const now=this.now(),deadline=now+this.remaining;if(!Number.isFinite(now)||!Number.isFinite(deadline)||deadline<=now)return;this.deadline=deadline;this.state='running';}
   pause(){this.tick();if(this.state==='running'){this.deadline=null;this.state='paused';}}
