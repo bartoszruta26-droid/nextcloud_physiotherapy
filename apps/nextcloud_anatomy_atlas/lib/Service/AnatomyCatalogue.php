@@ -26,6 +26,7 @@ final class AnatomyCatalogue {
    'Respiratory system'=>['Nasal cavity'=>'Cavitas nasi','Larynx'=>'Larynx','Trachea'=>'Trachea','Lungs'=>'Pulmones','Diaphragm'=>'Diaphragma'],
    'Lymphatic system'=>['Thoracic duct'=>'Ductus thoracicus','Spleen'=>'Splen','Thymus'=>'Thymus','Lymph nodes'=>'Nodi lymphatici'],
    'Digestive system'=>['Esophagus'=>'Oesophagus','Stomach'=>'Gaster','Liver'=>'Hepar','Pancreas'=>'Pancreas','Small intestine'=>'Intestinum tenue','Large intestine'=>'Intestinum crassum'],
+   'Urinary system'=>['Kidney'=>'Ren','Ureter'=>'Ureter','Urinary bladder'=>'Vesica urinaria','Urethra'=>'Urethra'],
   ];
  }
 }
