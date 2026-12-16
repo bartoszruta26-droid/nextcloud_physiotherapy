@@ -81,3 +81,9 @@ Reference implementations for future region selection: [MuscleMap](https://githu
 
 ### Muscle counts
 Counts describe the authenticated user's filtered catalogue before pagination. Each exercise contributes at most once per muscle, regardless of primary or secondary membership. Map links and filter options display zero when no matching exercise is available. Counts are not clinical recommendations.
+
+## 3D atlas acquisition and licensing gate
+
+Reviewed upstream notices: [Open Anatomy Atlas](https://github.com/CognitionLabSNUC/open-anatomy-atlas/blob/main/NOTICE.md) and [Anatomy Atlas 3D](https://github.com/Grypa-JJ/anatomy-atlas-3d/blob/main/ATTRIBUTION.md). Both distinguish MIT application code from mesh licenses. Prefer BodyParts3D 4.0/4.3 for a first commercially usable educational atlas, subject to verifying the exact release and its official license at https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html. Z-Anatomy requires per-asset attribution and exclusion of non-commercial kidney and inner-ear assets for commercial deployment. Do not treat the repository license as a blanket geometry license.
+
+Integration acceptance: pin upstream revision and dataset release; record source URL, author, license, checksum and transformations for each distributed asset; retain notices; use local files with no patient data sent upstream; keep 3D optional and the existing SVG catalogue functional offline; map FMA identifiers explicitly to local catalogue IDs; test package size, loading, rotation, zoom, layer visibility and keyboard fallback. No 3D geometry imported by this documentation change.
