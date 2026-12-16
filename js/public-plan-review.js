@@ -1,0 +1,82 @@
+/* Owner-only preparation of a patient handout; no publication or persistence. */
+(function(root){
+ 'use strict';
+ const textFields=['title','section','instructions','precautions','equipment'];
+ const numericFields={sets:100,repetitions:1000,durationSeconds:86400,restSeconds:3600};
+ function formatReview(response,revision,formatter){
+  if(!response||response.revision!==revision||response.requiresReview!==true||typeof formatter!=='function')throw Error('Nieprawidłowa wersja podglądu');
+  const plan=response.plan;
+  if(!plan||typeof plan.title!=='string'||!plan.title.trim()||!Array.isArray(plan.items)||plan.items.length<1||plan.items.length>100)throw Error('Nieprawidłowy konspekt');
+  const items=Array.from(plan.items,item=>{
+   if(!item||typeof item!=='object'||Array.isArray(item))throw Error('Nieprawidłowe ćwiczenie');
+   const copy={};
+   for(const key of textFields){
+    if(typeof item[key]!=='string')throw Error('Nieprawidłowa treść');
+    copy[key]=item[key];
+   }
+   for(const [key,max] of Object.entries(numericFields)){
+    if(!Number.isSafeInteger(item[key])||item[key]<0||item[key]>max)throw Error('Nieprawidłowy parametr');
+    copy[key]=item[key];
+   }
+   return copy;
+  });
+  return formatter({title:plan.title,items});
+ }
+ function createReview(fetchPreview,formatter,update){
+  let ticket=0,text=null;
+  const clear=()=>{ticket++;text=null;update({state:'closed',text:''});};
+  return Object.freeze({
+   close:clear,
+   exportText(approved){if(!approved||text===null)throw Error('Najpierw sprawdź treść konspektu');return text;},
+   async open(id,revision){
+    const current=++ticket;text=null;update({state:'loading',text:''});
+    try{
+     if(typeof id!=='string'||!/^[a-f0-9]{32}$/.test(id)||!Number.isSafeInteger(revision)||revision<1)throw Error('Nieprawidłowy konspekt');
+     const response=await fetchPreview(id,revision);
+     if(current!==ticket)return;
+     text=formatReview(response,revision,formatter);
+     update({state:'ready',text});
+    }catch(e){if(current===ticket){text=null;update({state:'error',text:''});}}
+   }
+  });
+ }
+ function init(){
+  const app=document.getElementById('physio-app');
+  if(!app?.dataset.publicPreviewApi)return;
+  const panel=document.getElementById('physio-public-review'),status=document.getElementById('physio-public-review-status');
+  const body=document.getElementById('physio-public-review-body'),confirm=document.getElementById('physio-public-review-confirm');
+  const save=document.getElementById('physio-public-review-save'),close=document.getElementById('physio-public-review-close');
+  if(!panel||!status||!body||!confirm||!save||!close||!root.PhysioPlanText)return;
+  let ready=false,opener=null;
+  async function fetchPreview(planId,revision){
+   const response=await fetch(app.dataset.publicPreviewApi,{
+    method:'POST',credentials:'same-origin',cache:'no-store',
+    headers:{Accept:'application/json','Content-Type':'application/json',requesttoken:OC.requestToken},
+    body:JSON.stringify({planId,revision})
+   });
+   if(!response.ok)throw Error('Podgląd niedostępny');
+   return response.json();
+  }
+  const review=createReview(fetchPreview,root.PhysioPlanText.format,({state,text})=>{
+   panel.hidden=state==='closed';body.textContent=text;confirm.checked=false;
+   ready=state==='ready';confirm.disabled=!ready;save.disabled=true;
+   status.textContent={closed:'',loading:'Pobieranie zapisanej wersji…',ready:'Sprawdź każdą instrukcję i usuń dane identyfikujące pacjenta przed eksportem.',error:'Nie udało się przygotować podglądu. Odśwież konspekt i spróbuj ponownie.'}[state];
+  });
+  confirm.addEventListener('change',()=>{save.disabled=!ready||!confirm.checked;});
+  close.addEventListener('click',()=>{review.close();if(opener?.isConnected)opener.focus();opener=null;});
+  save.addEventListener('click',()=>{
+   try{
+    const text=review.exportText(confirm.checked);
+    const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
+    const a=document.createElement('a');a.href=url;a.download='konspekt-cwiczen.txt';
+    try{a.click();}finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}
+    status.textContent='Przygotowano plik do pobrania. Link publiczny nie został utworzony.';
+   }catch(e){status.textContent='Nie można przygotować pliku.';}
+  });
+  root.PhysioPublicReview=Object.freeze({open(plan){opener=document.activeElement;panel.hidden=false;status.focus();return review.open(plan.id,plan.revision);}});
+ }
+ const api=Object.freeze({formatReview,createReview});
+ if(typeof module==='object'&&module.exports)module.exports=api;
+ else if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
+ else init();
+})(globalThis);
