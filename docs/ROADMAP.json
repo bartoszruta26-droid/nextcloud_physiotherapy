@@ -186,6 +186,110 @@
       "status": "open"
     },
     {
+      "id": "PT-14",
+      "module": "Patients",
+      "priority": "P1",
+      "title": "Functional Assessment — badanie funkcjonalne",
+      "acceptance": "Wywiad, cele, ROM czynny i bierny, strona ciała, jednostki, siła MRC i dynamometria; porównanie wizyt.",
+      "status": "open"
+    },
+    {
+      "id": "PT-15",
+      "module": "Patients",
+      "priority": "P1",
+      "title": "Functional Assessment — testy ortopedyczne",
+      "acceptance": "Wersjonowane protokoły, wynik, ograniczenia, źródła i zatwierdzenie przez terapeutę.",
+      "status": "open"
+    },
+    {
+      "id": "PT-16",
+      "module": "Patients",
+      "priority": "P1",
+      "title": "Medical Scales — silnik skal",
+      "acceptance": "VAS, NRS, ODI, DASH, Barthel, Tinetti, Berg i skale neurologiczne; licencje, wersje, brakujące odpowiedzi, testy punktacji.",
+      "status": "open"
+    },
+    {
+      "id": "PT-17",
+      "module": "Patients",
+      "priority": "P1",
+      "title": "Body Map — mapa kliniczna",
+      "acceptance": "SVG przód/tył/boki, ból, urazy, blizny, obszary terapii, strona i natężenie; historia i dostępność.",
+      "status": "open"
+    },
+    {
+      "id": "PT-18",
+      "module": "Patients",
+      "priority": "P1",
+      "title": "Posture Analysis",
+      "acceptance": "Punkty anatomiczne, asymetrie, ustawienie segmentów, kalibracja zdjęć i porównanie; ręczna korekta.",
+      "status": "open"
+    },
+    {
+      "id": "PT-19",
+      "module": "Patients",
+      "priority": "P1",
+      "title": "Motion Analysis",
+      "acceptance": "Nagrania, kąty, analiza chodu, opcjonalne lokalne OpenCV/MediaPipe; kalibracja, niepewność, walidacja i ręczna korekta.",
+      "status": "open"
+    },
+    {
+      "id": "PT-20",
+      "module": "Patients",
+      "priority": "P1",
+      "title": "Neurology",
+      "acceptance": "Odruchy, czucie, dermatomy, miotomy, siła i koordynacja; ustrukturyzowane wyniki i historia.",
+      "status": "open"
+    },
+    {
+      "id": "PT-21",
+      "module": "Patients",
+      "priority": "P2",
+      "title": "Laboratory",
+      "acceptance": "Wyniki, jednostki UCUM, zakresy referencyjne laboratorium, daty, trendy i pochodzenie; bez automatycznej diagnozy.",
+      "status": "open"
+    },
+    {
+      "id": "PT-22",
+      "module": "Patients",
+      "priority": "P1",
+      "title": "Medical Interoperability — HL7 FHIR",
+      "acceptance": "Profil R4 jako punkt wyjścia; Patient, Encounter, Observation, Condition, QuestionnaireResponse, DiagnosticReport, CarePlan; walidacja i kontrolowany import/eksport.",
+      "status": "open"
+    },
+    {
+      "id": "PT-23",
+      "module": "Patients",
+      "priority": "P1",
+      "title": "Medical Interoperability — ICD-10 i ICD-11",
+      "acceptance": "Wersjonowane słowniki, wyszukiwanie, kod i system, licencje oraz jawne mapowania bez automatycznego rozpoznania.",
+      "status": "open"
+    },
+    {
+      "id": "PT-24",
+      "module": "Patients",
+      "priority": "P1",
+      "title": "Medical Interoperability — ICF",
+      "acceptance": "Kategorie funkcjonowania i kwalifikatory, wersja klasyfikacji, powiązanie z celami i oceną funkcjonalną.",
+      "status": "open"
+    },
+    {
+      "id": "PT-25",
+      "module": "Patients",
+      "priority": "P1",
+      "title": "Medical Interoperability — DICOMweb",
+      "acceptance": "Adapter do DICOM Plus/PACS, powiązanie zweryfikowanego pacjenta i badania; współpraca z D-29/D-30 bez duplikacji viewer'a.",
+      "status": "open"
+    },
+    {
+      "id": "PT-26",
+      "module": "Patients",
+      "priority": "P0",
+      "title": "Bezpieczeństwo rozszerzeń klinicznych",
+      "acceptance": "ACL per kartoteka i zasób, audyt, zgody i podstawy przetwarzania, retencja, testy syntetyczne, walidacja kliniczna przed użyciem; Files i publiczne API Nextcloud zamiast duplikacji.",
+      "status": "open"
+    },
+    {
       "id": "D-01",
       "module": "DICOM Plus",
       "priority": "P0",

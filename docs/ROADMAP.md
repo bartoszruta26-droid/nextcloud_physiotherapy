@@ -34,6 +34,19 @@ P0 = wymagane przed użyciem modułu z danymi rzeczywistymi; P1 = podstawowa fun
 | PT-11 | P2 | Eksport kontrolowany | Eksport dla uprawnionego użytkownika, rejestr operacji, bez publicznych linków. |
 | PT-12 | P2 | Powiązanie z DICOM | Jawna weryfikacja osoby i badania, bez automatycznego łączenia po nazwisku. |
 | PT-13 | P2 | Powiązanie z konspektem | Wewnętrzne powiązanie z migawką; publiczna treść bez danych osobowych. |
+| PT-14 | P1 | Functional Assessment — badanie funkcjonalne | Wywiad, cele, ROM czynny i bierny, strona ciała, jednostki, siła MRC i dynamometria; porównanie wizyt. |
+| PT-15 | P1 | Functional Assessment — testy ortopedyczne | Wersjonowane protokoły, wynik, ograniczenia, źródła i zatwierdzenie przez terapeutę. |
+| PT-16 | P1 | Medical Scales — silnik skal | VAS, NRS, ODI, DASH, Barthel, Tinetti, Berg i skale neurologiczne; licencje, wersje, brakujące odpowiedzi, testy punktacji. |
+| PT-17 | P1 | Body Map — mapa kliniczna | SVG przód/tył/boki, ból, urazy, blizny, obszary terapii, strona i natężenie; historia i dostępność. |
+| PT-18 | P1 | Posture Analysis | Punkty anatomiczne, asymetrie, ustawienie segmentów, kalibracja zdjęć i porównanie; ręczna korekta. |
+| PT-19 | P1 | Motion Analysis | Nagrania, kąty, analiza chodu, opcjonalne lokalne OpenCV/MediaPipe; kalibracja, niepewność, walidacja i ręczna korekta. |
+| PT-20 | P1 | Neurology | Odruchy, czucie, dermatomy, miotomy, siła i koordynacja; ustrukturyzowane wyniki i historia. |
+| PT-21 | P2 | Laboratory | Wyniki, jednostki UCUM, zakresy referencyjne laboratorium, daty, trendy i pochodzenie; bez automatycznej diagnozy. |
+| PT-22 | P1 | Medical Interoperability — HL7 FHIR | Profil R4 jako punkt wyjścia; Patient, Encounter, Observation, Condition, QuestionnaireResponse, DiagnosticReport, CarePlan; walidacja i kontrolowany import/eksport. |
+| PT-23 | P1 | Medical Interoperability — ICD-10 i ICD-11 | Wersjonowane słowniki, wyszukiwanie, kod i system, licencje oraz jawne mapowania bez automatycznego rozpoznania. |
+| PT-24 | P1 | Medical Interoperability — ICF | Kategorie funkcjonowania i kwalifikatory, wersja klasyfikacji, powiązanie z celami i oceną funkcjonalną. |
+| PT-25 | P1 | Medical Interoperability — DICOMweb | Adapter do DICOM Plus/PACS, powiązanie zweryfikowanego pacjenta i badania; współpraca z D-29/D-30 bez duplikacji viewer'a. |
+| PT-26 | P0 | Bezpieczeństwo rozszerzeń klinicznych | ACL per kartoteka i zasób, audyt, zgody i podstawy przetwarzania, retencja, testy syntetyczne, walidacja kliniczna przed użyciem; Files i publiczne API Nextcloud zamiast duplikacji. |
 
 ## DICOM Plus
 
