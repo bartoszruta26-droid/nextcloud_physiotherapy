@@ -8,6 +8,9 @@ final class MuscleDiagram {
   $group=preg_replace('/_(LEFT|RIGHT)$/D','',$group);
   return ['BICEPS'=>'biceps-brachii','TRICEPS'=>'triceps-brachii','TRAPEZIUS'=>'trapezius'][$group]??null;
  }
+ public static function filterOptions(): array {
+  return ['biceps-brachii'=>'Biceps brachii','trapezius'=>'Trapezius','triceps-brachii'=>'Triceps brachii'];
+ }
  public static function selection(string $sex='male', string $view='front'): array {
   $sex=in_array($sex,['male','female'],true)?$sex:'male';
   $view=in_array($view,['front','back'],true)?$view:'front';
