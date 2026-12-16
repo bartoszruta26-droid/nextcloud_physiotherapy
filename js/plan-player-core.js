@@ -18,7 +18,7 @@
   return result;
  }
  class Player{
-  constructor(steps,now){if(!Array.isArray(steps)||!steps.length||typeof now!=='function')throw Error('Brak kroków');this.steps=Array.from(steps,step=>{if(!step||!Number.isInteger(step.seconds)||step.seconds<0||step.seconds>86400)throw Error('Nieprawidłowy czas kroku');return {...step};});this.now=now;this.reset();}
+  constructor(steps,now){if(!Array.isArray(steps)||!steps.length||typeof now!=='function')throw Error('Brak kroków');Object.defineProperty(this,'steps',{value:Object.freeze(Array.from(steps,step=>{if(!step||!Number.isInteger(step.seconds)||step.seconds<0||step.seconds>86400)throw Error('Nieprawidłowy czas kroku');return Object.freeze({...step});})),enumerable:true});this.timedSuffix=new Array(this.steps.length+1).fill(0);this.manualSuffix=new Array(this.steps.length+1).fill(0);for(let i=this.steps.length-1;i>=0;i--){this.timedSuffix[i]=this.timedSuffix[i+1]+this.steps[i].seconds*1000;this.manualSuffix[i]=this.manualSuffix[i+1]+Number(this.steps[i].seconds===0);}Object.freeze(this.timedSuffix);Object.freeze(this.manualSuffix);this.now=now;this.reset();}
   reset(){this.index=0;this.remaining=this.steps[0].seconds*1000;this.deadline=null;this.state='ready';}
   current(){return this.steps[this.index]??null;}
   tick(){if(this.state==='running'){const now=this.now();if(!Number.isFinite(now))return this.remaining;this.remaining=Math.min(this.remaining,Math.max(0,this.deadline-now));if(this.remaining===0){this.deadline=null;this.state='elapsed';}}return this.remaining;}
@@ -27,7 +27,7 @@
   seek(index){if(!Number.isInteger(index)||index<0||index>=this.steps.length)return false;this.index=index;this.deadline=null;this.remaining=this.current().seconds*1000;this.state='ready';return true;}
   previous(){return this.index>0?this.seek(this.index-1):false;}
   restart(){return this.seek(this.index);}
-  progress(){this.tick();const s=this.current();let remainingTimedMs=s?this.remaining:0,manualRemaining=s&&s.seconds===0?1:0;for(let i=this.index+1;i<this.steps.length;i++){const seconds=this.steps[i].seconds;remainingTimedMs+=seconds*1000;if(seconds===0)manualRemaining++;}return {completed:Math.min(this.index,this.steps.length),total:this.steps.length,remainingTimedMs,manualRemaining};}
+  progress(){this.tick();const s=this.current();let remainingTimedMs=s?this.remaining:0,manualRemaining=s&&s.seconds===0?1:0;const tail=Math.min(this.index+1,this.steps.length);remainingTimedMs+=this.timedSuffix[tail];manualRemaining+=this.manualSuffix[tail];return {completed:Math.min(this.index,this.steps.length),total:this.steps.length,remainingTimedMs,manualRemaining};}
   next(){if(this.state==='finished')return;if(!this.seek(this.index+1)){this.index=this.steps.length;this.deadline=null;this.remaining=0;this.state='finished';}}
  }
  const api={queue,Player};if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioPlanPlayer=api;
