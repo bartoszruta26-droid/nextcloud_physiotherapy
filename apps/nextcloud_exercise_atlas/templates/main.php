@@ -16,10 +16,10 @@
 <button type="submit"><?php p($l->t('Filter')); ?></button>
 </form>
 <p><?php p($l->t('Exercises available')); ?>: <?php p((string)count($_['exercises'])); ?></p>
-<?php if (!$_['exercises']): ?><p><?php p($l->t('No exercises available.')); ?></p><?php endif; ?>
+<?php if (!$_['exercises']): ?><p><?php p(($_['query'] ?? '') !== '' || ($_['category'] ?? '') !== '' ? $l->t('No matching exercises.') : $l->t('No exercises available.')); ?></p><?php endif; ?>
 <?php foreach ($_['exercises'] as $exercise): ?>
 <article><p><?php p(!empty($exercise['editable']) ? $l->t('Own exercise') : $l->t('Shared exercise (read only)')); ?></p><h3><?php p($exercise['title'] ?? ''); ?></h3>
-<p><?php p($exercise['category'] ?? ''); ?> — <?php p($exercise['bodyRegion'] ?? ''); ?></p>
+<p><?php p($l->t($exercise['category'] ?? '')); ?> — <?php p($exercise['bodyRegion'] ?? ''); ?></p>
 <p><?php p($exercise['description'] ?? ''); ?></p>
 <?php if (!empty($exercise['instructions'])): ?>
 <h4><?php p($l->t('Instructions')); ?></h4>
@@ -32,7 +32,7 @@
 <dl>
 <?php foreach (['difficulty'=>'Difficulty','equipment'=>'Equipment','sets'=>'Sets','repetitions'=>'Repetitions','durationSeconds'=>'Duration (seconds)','restSeconds'=>'Rest (seconds)'] as $key => $label): ?>
 <?php if (isset($exercise[$key]) && $exercise[$key] !== '' && $exercise[$key] !== 0): ?>
-<dt><?php p($l->t($label)); ?></dt><dd><?php p((string)$exercise[$key]); ?></dd>
+<dt><?php p($l->t($label)); ?></dt><dd><?php p($key === 'difficulty' ? $l->t((string)$exercise[$key]) : (string)$exercise[$key]); ?></dd>
 <?php endif; ?>
 <?php endforeach; ?>
 </dl></article>
