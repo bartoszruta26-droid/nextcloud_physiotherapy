@@ -5,4 +5,5 @@
  <version>0.1.0</version><licence>mit</licence><author>bartoszruta26-droid</author><namespace>NextcloudExerciseAtlas</namespace><category>organization</category>
  <repository type="git">https://github.com/bartoszruta26-droid/nextcloud_physiotherapy</repository>
  <dependencies><php min-version="8.1"/><nextcloud min-version="27" max-version="35"/></dependencies>
+ <navigations><navigation><name>Exercise Atlas</name><route>nextcloud_exercise_atlas.page.index</route><order>80</order></navigation></navigations>
 </info>
