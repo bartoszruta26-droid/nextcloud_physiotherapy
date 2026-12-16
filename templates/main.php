@@ -78,7 +78,7 @@ script('nextcloud_physiotherapy','session-timer');
  <label for="physio-program-day">Dzień</label> <input type="number" id="physio-program-day" min="1" max="30" step="1" value="1">
  <label for="physio-program-plan">Konspekt</label> <select id="physio-program-plan" disabled><option value="">Wybierz konspekt</option></select>
  <button type="button" id="physio-program-add" disabled>Przypisz do dnia</button><button type="button" id="physio-program-refresh" disabled>Odśwież konspekty</button><button type="button" id="physio-program-clear" disabled>Wyczyść program</button>
- <p id="physio-program-status" role="status"></p><ol id="physio-program-list"></ol></details><div id="physio-plan-list"></div></section>
+ <p id="physio-program-status" role="status"></p><p id="physio-program-summary"></p><ol id="physio-program-list"></ol></details><div id="physio-plan-list"></div></section>
  <section id="physio-public-review" hidden aria-labelledby="physio-public-review-heading">
  <h2 id="physio-public-review-heading">Kopia konspektu dla pacjenta</h2>
  <p id="physio-public-review-status" role="status" tabindex="-1"></p>

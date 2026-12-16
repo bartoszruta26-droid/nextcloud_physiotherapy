@@ -40,3 +40,52 @@ test('UI requires explicit replacement, marks changed revision and disables play
 });
 test('snapshot isolation prevents later local mutation from changing selected revision',()=>{const p=create(),source=plan();p.setPlans([source]);p.assign(1,id);source.revision=2;source.items[0].title='Changed';const opened=p.open(1);assert.equal(opened.revision,1);assert.equal(opened.items[0].title,'Synthetic');assert.equal(Object.isFrozen(opened.items[0]),true);});
 test('malformed sparse plan not offered for assignment',()=>{const p=create();p.setPlans([plan({items:Array(2)})]);assert.deepEqual(p.available(),[]);});
+
+
+test('moving an assignment into a free day preserves the saved revision and title',()=>{
+ const p=create();p.setPlans([plan()]);p.assign(3,id);
+ assert.equal(p.move(3,4),true);assert.equal(p.exists(3),false);
+ assert.deepEqual(p.list(),[{day:4,id,revision:1,title:'Example',state:'ready'}]);
+ assert.equal(p.open(4).id,id);
+});
+test('moving never overwrites another assignment or exceeds the day range',()=>{
+ const p=create();p.setPlans([plan(),plan({id:other,title:'B'})]);p.assign(1,id);p.assign(2,other);
+ for(const [from,to] of [[1,0],[1,2],[1,1],[1,31],[1,2.5],[3,4]])assert.equal(p.move(from,to),false);
+ assert.equal(p.open(1).id,id);assert.equal(p.open(2).id,other);
+});
+test('moving a changed or unavailable assignment does not silently adopt new revision',()=>{
+ const p=create();p.setPlans([plan()]);p.assign(2,id);p.setPlans([plan({revision:2})]);
+ assert.equal(p.move(2,3),true);assert.equal(p.list()[0].state,'changed');assert.equal(p.open(3),null);
+ p.unavailable();assert.equal(p.move(3,4),true);assert.equal(p.list()[0].state,'unavailable');
+ assert.equal(p.list()[0].revision,1);
+});
+test('summary separates ready assignments from all unavailable states',()=>{
+ const p=create();p.setPlans([plan(),plan({id:other})]);p.assign(1,id);p.assign(2,other);
+ assert.deepEqual(p.summary(),{total:2,ready:2,unavailable:0});
+ p.setPlans([plan({revision:2})]);assert.deepEqual(p.summary(),{total:2,ready:0,unavailable:2});
+ p.remove(1);p.clear();assert.deepEqual(p.summary(),{total:0,ready:0,unavailable:0});
+});
+test('program UI repositions a day and opens the existing native Files review only for a current plan',async()=>{
+ const nodes=new Map(),reviews=[];let focused=false;
+ class E{
+  constructor(){this.value='';this.children=[];this.events={};this.textContent='';this.disabled=false;this.attrs={};}
+  append(...c){this.children.push(...c);}replaceChildren(){this.children=[];}
+  addEventListener(type,fn){this.events[type]=fn;}setAttribute(k,v){this.attrs[k]=v;}focus(){focused=true;}
+  click(){if(!this.disabled)return this.events.click?.();}
+  find(text){if(this.textContent===text)return this;for(const c of this.children){const found=c.find(text);if(found)return found;}return null;}
+ }
+ const document={getElementById(id){if(!nodes.has(id))nodes.set(id,new E());return nodes.get(id);},createElement(){return new E();}};
+ const get=id=>document.getElementById('physio-program-'+id),window={confirm:()=>true,PhysioPublicReview:{open:async p=>reviews.push(p)}};
+ const ui=init(document,window);ui.update([plan()]);
+ get('day').value='1';get('plan').value=id;get('plan').events.change();get('add').click();
+ assert.match(get('summary').textContent,/1.*1.*0/);
+ assert.equal(get('list').find('Dzień wcześniej').disabled,true);
+ const next=get('list').find('Dzień później');assert.equal(next.attrs['aria-label'],'Przenieś dzień 1 na dzień 2');next.click();
+ assert.equal(focused,true);assert.equal(get('day').value,'2');
+ assert.match(get('list').children[0].children[0].textContent,/Dzień 2/);
+ const button=get('list').find('Kopia dla odbiorcy');
+ await button.click();assert.equal(reviews.length,1);assert.equal(reviews[0].id,id);assert.equal(reviews[0].revision,1);
+ ui.update([plan({revision:2})]);assert.equal(get('list').find('Kopia dla odbiorcy').disabled,true);
+ await button.click();assert.equal(reviews.length,1);
+ assert.match(get('summary').textContent,/1.*0.*1/);
+});

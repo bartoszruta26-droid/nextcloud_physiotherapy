@@ -34,6 +34,11 @@
     const plan=plans.get(id);days.set(day,{id,revision:plan.revision,title:plan.title});
    },
    exists(day){return days.has(day);},
+   move(from,to){
+    if(!validDay(from)||!validDay(to)||!days.has(from)||days.has(to))return false;
+    const entry=days.get(from);days.delete(from);days.set(to,entry);return true;
+   },
+   summary(){let readyCount=0;for(const entry of days.values())if(state(entry)==='ready')readyCount++;return {total:days.size,ready:readyCount,unavailable:days.size-readyCount};},
    remove(day){return validDay(day)&&days.delete(day);},
    clear(){days.clear();},
    list(){return Array.from(days,([day,entry])=>({day,...entry,state:state(entry)})).sort((a,b)=>a.day-b.day);},
@@ -44,7 +49,7 @@
   const panel=document.getElementById('physio-program');if(!panel)return null;
   const get=id=>document.getElementById('physio-program-'+id),day=get('day'),select=get('plan'),add=get('add'),clear=get('clear'),refresh=get('refresh'),list=get('list'),status=get('status');
   if(!day||!select||!add||!clear||!refresh||!list||!status)return null;
-  const planner=create();let reload=null,loading=false;
+  const planner=create(),summary=get('summary');let reload=null,loading=false;
   function element(parent,tag,text){const node=document.createElement(tag);node.textContent=text;parent.append(node);return node;}
   function render(){
    const selected=select.value,available=planner.available(),entries=planner.list();
@@ -53,12 +58,20 @@
    select.value=available.some(p=>p.id===selected)?selected:'';
    select.disabled=!available.length;add.disabled=!select.value||!validDay(Number(day.value));clear.disabled=!entries.length;refresh.disabled=loading||!reload;
    list.replaceChildren();
+   if(summary){const counts=planner.summary();summary.textContent='Przypisane dni: '+counts.total+' / 30; gotowe: '+counts.ready+'; wymagają sprawdzenia: '+counts.unavailable+'.';}
    const labels={ready:'Gotowy',changed:'Zmieniona wersja — przypisz ponownie',missing:'Konspekt niedostępny',unavailable:'Lista niepotwierdzona'};
    for(const entry of entries){
     const row=element(list,'li','');
     element(row,'span','Dzień '+entry.day+': '+entry.title+' — '+labels[entry.state]+' ');
     const open=element(row,'button','Odtwórz');open.type='button';open.disabled=entry.state!=='ready';open.setAttribute('aria-label','Odtwórz dzień '+entry.day);
     open.addEventListener('click',()=>{try{const p=planner.open(entry.day);if(!p)throw Error('Konspekt nieaktualny. Odśwież listę.');if(!window.PhysioPlayerUI)throw Error('Odtwarzacz niedostępny.');window.PhysioPlayerUI.open(p);}catch(e){status.textContent=e.message;}});
+    const review=element(row,'button','Kopia dla odbiorcy');review.type='button';review.disabled=entry.state!=='ready';review.setAttribute('aria-label','Przygotuj kopię konspektu z dnia '+entry.day);
+    review.addEventListener('click',async()=>{try{const p=planner.open(entry.day);if(!p||p.id!==entry.id||p.revision!==entry.revision)throw Error('Konspekt nieaktualny. Odśwież listę.');if(!window.PhysioPublicReview)throw Error('Podgląd kopii niedostępny.');await window.PhysioPublicReview.open(p);}catch(e){status.textContent=e.message;}});
+    for(const [delta,label] of [[-1,'Dzień wcześniej'],[1,'Dzień później']]){
+     const target=entry.day+delta,move=element(row,'button',label);
+     move.type='button';move.disabled=!validDay(target)||planner.exists(target);move.setAttribute('aria-label','Przenieś dzień '+entry.day+' na dzień '+target);
+     move.addEventListener('click',()=>{if(!planner.move(entry.day,target))return;day.value=String(target);render();status.textContent='Przeniesiono konspekt na dzień '+target+'.';day.focus();});
+    }
     const remove=element(row,'button','Usuń');remove.type='button';remove.setAttribute('aria-label','Usuń dzień '+entry.day);
     remove.addEventListener('click',()=>{planner.remove(entry.day);render();day.focus();});
    }
@@ -84,3 +97,4 @@
  if(typeof module==='object'&&module.exports)module.exports=api;
  else root.PhysioProgramUI=init(document,root);
 })(globalThis);
+
