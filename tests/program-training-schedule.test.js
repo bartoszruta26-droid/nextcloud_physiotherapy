@@ -37,3 +37,10 @@ test('optimized conflicts match exhaustive reference across mixed dates and mode
 });
 test('adjacent intervals and midnight boundary do not overlap',()=>{const p=make();p.add(s({start:'22:00'}));p.add(s({id:'2',start:'23:00'}));p.add(s({id:'3',date:'2026-12-17',start:'00:00'}));assert.deepEqual(p.conflicts(),[]);});
 test('nested intervals are not skipped by sweep',()=>{const p=make();p.add(s({duration:240}));p.add(s({id:'2',start:'10:00',duration:15}));p.add(s({id:'3',start:'12:00',duration:15}));assert.deepEqual(p.conflicts().map(x=>[x.firstId,x.secondId]),[['1','2'],['1','3']]);});
+
+test('filter patient exact match',()=>{const p=make();p.add(s());p.add(s({id:'2',patientId:'B'}));assert.deepEqual(p.filter({patientId:'A'}).map(x=>x.id),['1']);});
+test('filter therapist exact match',()=>{const p=make();p.add(s());p.add(s({id:'2',therapistId:'U'}));assert.deepEqual(p.filter({therapistId:'U'}).map(x=>x.id),['2']);});
+test('filter combines criteria and inclusive bounds',()=>{const p=make();p.add(s());p.add(s({id:'2',date:'2026-12-17'}));p.add(s({id:'3',patientId:'B'}));assert.deepEqual(p.filter({patientId:'A',therapistId:'T',start:'2026-12-16',end:'2026-12-16'}).map(x=>x.id),['1']);});
+test('filter supports open date bounds',()=>{const p=make();p.add(s());p.add(s({id:'2',date:'2026-12-17'}));assert.equal(p.filter({start:'2026-12-17'}).length,1);assert.equal(p.filter({end:'2026-12-16'}).length,1);});
+test('filter rejects invalid criteria',()=>{const p=make();for(const criteria of [{patientId:''},{therapistId:null},{start:'2026-02-30'},{start:'2026-12-17',end:'2026-12-16'}])assert.throws(()=>p.filter(criteria));});
+test('filter unknown patient returns empty and no criteria returns all',()=>{const p=make();p.add(s());assert.deepEqual(p.filter({patientId:'unknown'}),[]);assert.deepEqual(p.filter(),p.list());});
