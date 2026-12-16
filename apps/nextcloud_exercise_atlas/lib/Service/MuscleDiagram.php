@@ -5,6 +5,7 @@ namespace OCA\NextcloudExerciseAtlas\Service;
 final class MuscleDiagram {
  /** Only unambiguous anatomical matches; broad muscle groups remain unmapped. */
  public static function catalogueId(string $group): ?string {
+  $group=preg_replace('/_(LEFT|RIGHT)$/D','',$group);
   return ['BICEPS'=>'biceps-brachii','TRICEPS'=>'triceps-brachii','TRAPEZIUS'=>'trapezius'][$group]??null;
  }
  public static function selection(string $sex='male', string $view='front'): array {
