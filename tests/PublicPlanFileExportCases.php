@@ -4,7 +4,7 @@ declare(strict_types=1);
 // Never load in a bootstrapped Nextcloud process.
 namespace OCP\Files {
  interface IRootFolder {public function getUserFolder(string $uid):object;}
- interface File {public function getOwner():?\OCP\IUser;}
+ interface File {public function getOwner():?\OCP\IUser;public function getId():int;}
 }
 namespace OCA\NextcloudPhysiotherapy\Service {
  final class PlanStore {
@@ -27,6 +27,7 @@ namespace {
  final class FixtureNativeFile implements \OCP\Files\File {
   public function __construct(private string $owner){}
   public function getOwner():?\OCP\IUser{return new FixtureUser(true,$this->owner);}
+  public function getId():int{return 42;}
  }
  final class FixtureNativeFolder {
   public array $files=[];
@@ -61,7 +62,7 @@ namespace {
  }
  if($root->owners!==[]||$root->folder->files!==[])throw new RuntimeException('Rejected export touched Files');
  $result=$service->saveText('fixture-owner',$id,2,$data['reviewDigest'],true);
- if($result['shared']!==false||$result['revision']!==2||preg_match('/^konspekt-cwiczen-[a-f0-9]{16}\.txt$/D',$result['name'])!==1)throw new RuntimeException('Unexpected file result');
+ if($result['shared']!==false||$result['revision']!==2||$result['fileId']!==42||preg_match('/^konspekt-cwiczen-[a-f0-9]{16}\.txt$/D',$result['name'])!==1)throw new RuntimeException('Unexpected file result');
  if($root->owners!==['fixture-owner']||$root->folder->files!==[$result['name']=>$expected])throw new RuntimeException('Wrong native file write');
  $session->user=null;
  try{$service->saveText('fixture-owner',$id,2,$data['reviewDigest'],true);}catch(InvalidArgumentException $e){
