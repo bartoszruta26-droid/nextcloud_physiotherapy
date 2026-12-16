@@ -215,3 +215,17 @@ for(const [name,response,expected] of [
   assert.equal(form.elements.id.value,expected);assert.equal(ctx.revision,expected?1:0);assert.equal(form.elements.title.value,'After');assert.equal(resets,0);assert.equal(b.disabled,false);
  });
 }
+
+for(const code of [409,400,403,404,500,503]){
+ test('failed save preserves draft and unlocks editor: HTTP '+code,async()=>{
+  const start=source.indexOf(" form.addEventListener('submit'"),end=source.indexOf("\n const file=",start);
+  let submit,resets=0,loads=0;
+  const b={disabled:false},status={textContent:''},draft=[{title:'Synthetic'}];
+  const form={elements:{id:{value:'fixture'},title:{value:'Edited'},description:{value:''}},querySelector:()=>b,addEventListener(_,fn){submit=fn;}};
+  vm.runInNewContext(source.slice(start,end),{form,status,api:'/fixture',revision:1,draft,draftSignature:()=>JSON.stringify(draft),req:async()=>{throw Object.assign(Error('HTTP '+code),{status:code});},reset(){resets++;},async load(){loads++;}});
+  await submit({preventDefault(){}});
+  assert.equal(form.elements.title.value,'Edited');assert.equal(draft.length,1);assert.equal(resets,0);assert.equal(loads,0);assert.equal(b.disabled,false);
+  assert.match(status.textContent,new RegExp('HTTP '+code));
+  if(code===409)assert.match(status.textContent,/Konflikt wersji/);else assert.doesNotMatch(status.textContent,/Konflikt wersji/);
+ });
+}
