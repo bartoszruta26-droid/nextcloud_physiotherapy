@@ -91,3 +91,8 @@ echo "$passed/10 optional field regressions\n";if($passed!==10)exit(1);
  $r=PatientData::validate(array_replace($base,['phone'=>str_repeat('1',40)]));
  if($r['phone']!==str_repeat('1',40))throw new RuntimeException('Valid phone boundary rejected');
  echo "Synthetic schema and mixed Unicode boundaries OK\n";
+
+foreach ([['givenName'=>"\u{200B}"], ['familyName'=>"\u{200D}\u{00A0}"]] as $patch) {
+ try { PatientData::validate(array_replace($base,$patch)); } catch (InvalidArgumentException $e) { continue; }
+ throw new RuntimeException('Invisible name accepted');
+}
