@@ -29,6 +29,7 @@ final class AnatomyCatalogue {
    'Urinary system'=>['Kidney'=>'Ren','Ureter'=>'Ureter','Urinary bladder'=>'Vesica urinaria','Urethra'=>'Urethra'],
    'Endocrine system'=>['Pituitary gland'=>'Hypophysis','Thyroid gland'=>'Glandula thyroidea','Adrenal gland'=>'Glandula suprarenalis','Pineal gland'=>'Glandula pinealis'],
    'Sensory organs'=>['Eye'=>'Oculus','Cornea'=>'Cornea','Retina'=>'Retina','Cochlea'=>'Cochlea','Vestibule'=>'Vestibulum'],
+   'Integumentary system'=>['Skin'=>'Cutis','Epidermis'=>'Epidermis','Dermis'=>'Dermis','Hair'=>'Pilus','Nail'=>'Unguis'],
   ];
  }
 }
