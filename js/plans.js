@@ -40,6 +40,20 @@
   draft.splice(last+1,0,...copies);
   renderDraft(last+1);
  }
+ function moveSection(index,direction){
+  if(!Number.isInteger(index)||index<0||index>=draft.length||(direction!==-1&&direction!==1))return;
+  let first=index,last=index;
+  while(first>0&&draft[first-1].section===draft[index].section)first--;
+  while(last+1<draft.length&&draft[last+1].section===draft[index].section)last++;
+  if(direction<0&&first===0||direction>0&&last===draft.length-1)return;
+  let target=direction<0?first-1:last+1;
+  const adjacent=draft[target].section;
+  if(direction<0){while(target>0&&draft[target-1].section===adjacent)target--;}
+  else{while(target+1<draft.length&&draft[target+1].section===adjacent)target++;}
+  const group=draft.splice(first,last-first+1);
+  const destination=direction<0?target:target-group.length+1;
+  draft.splice(destination,0,...group);renderDraft(destination);
+ }
  function renderDraft(focusIndex=-1,direction=0){
   items.replaceChildren();
   draft.forEach((v,i)=>{
@@ -58,6 +72,8 @@
     const groupCopy=button(a,'Kopiuj sekcję',()=>copySection(i));
     groupCopy.setAttribute('aria-label','Kopiuj sekcję: '+v.section);
     groupCopy.disabled=draft.length>=100;
+    const groupUp=button(a,'Sekcja ↑',()=>moveSection(i,-1));groupUp.disabled=i===0;
+    button(a,'Sekcja ↓',()=>moveSection(i,1)).disabled=!draft.slice(i+1).some(x=>x.section!==v.section);
    }
    button(a,'Usuń z konspektu',()=>{
     draft.splice(i,1);
