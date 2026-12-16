@@ -12,6 +12,23 @@
  <p><?php p($l->t('Illustrations derived from MuscleMap (MIT).')); ?></p>
  </details>
  <form method="get">
+ <fieldset><legend><?php p($l->t('Muscle illustrations')); ?></legend>
+ <?php foreach (['sex'=>['male'=>'Male','female'=>'Female'],'view'=>['front'=>'Front','back'=>'Back']] as $key=>$options): ?>
+ <label for="anatomy-<?php p($key); ?>"><?php p($l->t($key==='sex'?'Body model':'Body view')); ?></label>
+ <select id="anatomy-<?php p($key); ?>" name="<?php p($key); ?>">
+ <?php foreach ($options as $value=>$label): ?><option value="<?php p($value); ?>" <?php if ($value===$_['muscleSelection'][$key]): ?>selected<?php endif; ?>><?php p($l->t($label)); ?></option><?php endforeach; ?>
+ </select>
+ <?php endforeach; ?>
+ <?php $labels=\OCA\NextcloudAnatomyAtlas\Service\MuscleDiagram::filterOptions(); ?>
+ <?php if (!empty($_['musclePaths'])): ?>
+ <figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1536" width="240" height="360" aria-label="<?php p($l->t('Muscle illustrations')); ?>">
+ <?php foreach ($_['musclePaths'] as $shape): $id=$shape['catalogueId']; $label=$labels[$id??'']??null; $selected=$label!==null && $_['query']===$label; ?>
+ <?php if ($label!==null): ?><a href="<?php p('?'.http_build_query(['q'=>$label,'sex'=>$_['muscleSelection']['sex'],'view'=>$_['muscleSelection']['view']])); ?>" aria-label="<?php p($l->t($label)); ?>" <?php if ($selected): ?>aria-current="true"<?php endif; ?>><?php endif; ?>
+ <path d="<?php p($shape['d']); ?>" fill="<?php p($selected?'#e8b44d':$shape['fill']); ?>" stroke="#555" stroke-width="<?php p($selected?'5':'1'); ?>"/>
+ <?php if ($label!==null): ?></a><?php endif; ?>
+ <?php endforeach; ?></svg></figure>
+ <?php endif; ?>
+ </fieldset>
  <label for="anatomy-query"><?php p($l->t('Search anatomy')); ?></label>
  <input id="anatomy-query" name="q" maxlength="160" value="<?php p($_['query']); ?>">
  <label for="anatomy-group"><?php p($l->t('Anatomical group')); ?></label>
