@@ -18,7 +18,7 @@ test('refresh keeps the current exercise when it is still editable',async()=>{
  };
  const sandbox=vm.createContext({
   exercises:'/fixture',
-  chooser,catalogue:[],
+  chooser,catalogue:[],catalogueTicket:0,
   req:()=>new Promise(resolve=>{finish=resolve;}),
   el:(parent,tag,title)=>{
    assert.equal(parent,chooser);assert.equal(tag,'option');
