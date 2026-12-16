@@ -44,6 +44,10 @@ test('the diacritic toggle updates a pending page locally and does not change di
     assert.equal(list.children.length, 1);
     assert.deepEqual(list.children[0].children.map(n => n.text), ['Żółta Próba', 'Aktywny']);
 
+    search.value = 'proba zolta';
+    change();
+    assert.equal(list.children.length, 1);
+    assert.deepEqual(list.children[0].children.map(n => n.text), ['Żółta Próba', 'Aktywny']);
     fold.checked = false;
     change();
     assert.deepEqual(list.children.map(n => n.text), ['Na tej stronie nie ma kartotek pasujących do filtrów.']);
