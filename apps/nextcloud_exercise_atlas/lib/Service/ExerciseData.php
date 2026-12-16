@@ -15,6 +15,19 @@ final class ExerciseData {
    return $q==='' || mb_stripos(implode(' ',[$e['title']??'',$e['bodyRegion']??'',$e['description']??'',$e['equipment']??'',$e['instructions']??'',$e['precautions']??'',implode(' ',$e['primaryMuscles']??[]),implode(' ',$e['secondaryMuscles']??[])]),$q,0,'UTF-8')!==false;
   }));
  }
+ public static function order(array $exercises,string $ordering=''): array {
+  if (!in_array($ordering,['title','-title','difficulty','-difficulty'],true)) return $exercises;
+  $descending=str_starts_with($ordering,'-');
+  $field=ltrim($ordering,'-');
+  $levels=['beginner'=>0,'intermediate'=>1,'advanced'=>2];
+  usort($exercises,static function(array $a,array $b) use ($descending,$field,$levels): int {
+   $cmp=$field==='title'
+    ? strcmp(mb_strtolower($a['title']??'','UTF-8'),mb_strtolower($b['title']??'','UTF-8'))
+    : (($levels[$a['difficulty']??'beginner']??0)<=>($levels[$b['difficulty']??'beginner']??0));
+   return $cmp===0?strcmp((string)($a['id']??''),(string)($b['id']??'')):($descending?-$cmp:$cmp);
+  });
+  return $exercises;
+ }
  public static function page(array $exercises,int $offset=0,int $limit=0): array {
   $offset=max(0,$offset);
   return array_slice($exercises,$offset,$limit>0?min(200,$limit):null);
