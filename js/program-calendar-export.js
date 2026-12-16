@@ -20,7 +20,18 @@
    }
    return {ready,blocked};
   }
-  return Object.freeze({preview});
+  function bundle(options){
+   const result=preview(options);
+   if(result.blocked.length||!result.ready.length)return {...result,ics:null};
+   const components=result.ready.map(({ics})=>{
+    const lines=ics.split('\r\n'),first=lines.indexOf('BEGIN:VEVENT'),last=lines.indexOf('END:VEVENT');
+    if(first<0||last<=first)throw new Error('Invalid event component');
+    return lines.slice(first,last+1).join('\r\n');
+   });
+   const header=result.ready[0].ics.split('BEGIN:VEVENT\r\n')[0];
+   return {...result,ics:header+components.join('\r\n')+'\r\nEND:VCALENDAR\r\n'};
+  }
+  return Object.freeze({preview,bundle});
  }
  const api=Object.freeze({create});
  if(typeof module==='object'&&module.exports)module.exports=api;
