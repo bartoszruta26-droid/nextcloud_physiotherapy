@@ -230,3 +230,7 @@ check($atlasClass::muscleCounts([
  ['secondaryMuscles'=>['biceps-brachii']],
  [],
 ])===['biceps-brachii'=>2,'triceps-brachii'=>1]);
+
+// Counts for alternative muscles retain non-muscle filters and ignore the selected muscle.
+check($atlasClass::muscleCounts($atlasClass::filter($muscleCatalogue,'','strength'))===['biceps-brachii'=>1,'brachialis'=>1,'quadriceps'=>1]);
+check($atlasClass::muscleCounts($atlasClass::filter($gear,'','','','','missing'))===[]);
