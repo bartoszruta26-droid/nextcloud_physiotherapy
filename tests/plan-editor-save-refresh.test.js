@@ -195,3 +195,23 @@ test('save completion preserves edits made during pending request',async()=>{
  const pending=submit({preventDefault(){}});form.elements.title.value='After';finish({ok:true});await pending;
  assert.equal(form.elements.title.value,'After');assert.equal(resets,0);assert.equal(loads,1);assert.equal(b.disabled,false);assert.match(status.textContent,/Zachowano nowsze zmiany/);
 });
+
+for(const [name,response,expected] of [
+ ['valid creation',{id:'created',revision:1},'created'],
+ ['missing identity',{revision:1},''],
+ ['empty identity',{id:'',revision:1},''],
+ ['invalid identity',{id:42,revision:1},''],
+ ['invalid revision',{id:'created',revision:2},''],
+ ['missing response',undefined,'']
+]){
+ test('pending creation preserves draft: '+name,async()=>{
+  const start=source.indexOf(" form.addEventListener('submit'"),end=source.indexOf("\n const file=",start);
+  let submit,finish,resets=0;
+  const b={disabled:false},status={textContent:''},draft=[];
+  const form={elements:{id:{value:''},title:{value:'Before'},description:{value:''}},querySelector:()=>b,addEventListener(_,fn){submit=fn;}};
+  const ctx={form,status,api:'/fixture',revision:0,draft,draftSignature:()=>JSON.stringify([form.elements.id.value,form.elements.title.value,draft]),req:()=>new Promise(ok=>finish=ok),reset(){resets++;},async load(){}};
+  vm.runInNewContext(source.slice(start,end),ctx);
+  const pending=submit({preventDefault(){}});form.elements.title.value='After';finish(response);await pending;
+  assert.equal(form.elements.id.value,expected);assert.equal(ctx.revision,expected?1:0);assert.equal(form.elements.title.value,'After');assert.equal(resets,0);assert.equal(b.disabled,false);
+ });
+}
