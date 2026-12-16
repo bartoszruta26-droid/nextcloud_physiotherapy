@@ -78,3 +78,6 @@ Reuse the four vendored MuscleMap SVGs (MIT, https://github.com/Jsplice/MuscleMa
 The catalogue accepts optional GET parameters `sex=male|female` and `view=front|back`. Invalid values fall back independently to male and front. The bundled SVG is resolved through Nextcloud's IURLGenerator, following the anatomy atlas controller pattern. Pagination preserves the selected diagram. The diagrams are educational, not diagnostic; interactive region selection is not implemented by this change. No external service receives catalogue or patient data.
 
 Reference implementations for future region selection: [MuscleMap](https://github.com/Jsplice/MuscleMap) (MIT; verify asset provenance before copying), [openGym muscle explorer](https://gitlab.com/DuarteSantos8/opengym/-/merge_requests/87). No additional third-party assets are imported by this change.
+
+### Muscle counts
+Counts describe the authenticated user's filtered catalogue before pagination. Each exercise contributes at most once per muscle, regardless of primary or secondary membership. Map links and filter options display zero when no matching exercise is available. Counts are not clinical recommendations.
