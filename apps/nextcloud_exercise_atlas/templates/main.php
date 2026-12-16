@@ -3,6 +3,18 @@
 <details><summary><?php p($l->t('Available companion apps')); ?></summary><ul><?php foreach ($_['optionalApps'] as $app => $url): ?><li><a href="<?php p($url); ?>"><?php p($app); ?></a></li><?php endforeach; ?></ul></details>
 <h2><?php p($l->t('Exercise Atlas')); ?></h2>
 <p><?php p($l->t('Beta: educational catalogue, not a clinically validated treatment system.')); ?></p>
+<form method="get">
+<label for="atlas-query"><?php p($l->t('Search exercises')); ?></label>
+<input id="atlas-query" name="q" type="search" maxlength="160" value="<?php p($_['query'] ?? ''); ?>">
+<label for="atlas-category"><?php p($l->t('Category')); ?></label>
+<select id="atlas-category" name="category">
+<option value=""><?php p($l->t('All categories')); ?></option>
+<?php foreach (($_['categories'] ?? []) as $category): ?>
+<option value="<?php p($category); ?>" <?php if ($category === ($_['category'] ?? '')): ?>selected<?php endif; ?>><?php p($l->t($category)); ?></option>
+<?php endforeach; ?>
+</select>
+<button type="submit"><?php p($l->t('Filter')); ?></button>
+</form>
 <p><?php p($l->t('Exercises available')); ?>: <?php p((string)count($_['exercises'])); ?></p>
 <?php if (!$_['exercises']): ?><p><?php p($l->t('No exercises available.')); ?></p><?php endif; ?>
 <?php foreach ($_['exercises'] as $exercise): ?>
