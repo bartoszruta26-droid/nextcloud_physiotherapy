@@ -159,7 +159,10 @@
     "Male": "Mężczyzna",
     "Female": "Kobieta",
     "Front": "Przód",
-    "Wikipedia": "Wikipedia"
+    "Wikipedia": "Wikipedia",
+    "Find exercises for this muscle": "Znajdź ćwiczenia dla tego mięśnia",
+    "Physiotherapy: upper limb region": "Fizjoterapia – obszar kończyny górnej",
+    "Physiotherapy: torso region": "Fizjoterapia – obszar tułowia"
   },
   "pluralForm": "nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);"
 }

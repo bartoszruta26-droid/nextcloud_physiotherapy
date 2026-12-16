@@ -72,5 +72,13 @@
  prev.addEventListener('click',()=>changePage(-1,prev,next));
  next.addEventListener('click',()=>changePage(1,next,prev));
  get('catalogue-reset').addEventListener('click',()=>{search.value=filter.value=region.value=difficulty.value=scope.value='';equipment.checked=false;sort.value='title';chooseArea('');});
+ // Atlas links carry only a region, never the source search text.
+ const initialRegion=globalThis.location?.hash;
+ if(initialRegion==='#physio-area-arm'||initialRegion==='#physio-area-torso'){
+  chooseArea(initialRegion.slice('#physio-area-'.length));
+  atlas.open=true;
+  atlas.scrollIntoView?.({block:'nearest'});
+  try{globalThis.history?.replaceState?.(globalThis.history.state,'',location.pathname+location.search);}catch{/* Navigation may be restricted in an embedded view. */}
+ }
  refresh().catch(e=>notify(e.message));
 })();
