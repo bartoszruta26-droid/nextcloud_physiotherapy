@@ -19,4 +19,14 @@ Controller scaffolds exist. Neither the owner preview nor guest page is register
 - The player adapter forwards a narrow exercise field list to the existing playback core, excluding private notes and record identifiers. Free-text fields still require owner review.
 - The speech adapter selects only voices reporting local service; if no matching local voice exists, narration is unavailable.
 - The current frontend unit tests can be run with `node --test tests/public-plan-*.test.js`. They do not prove Nextcloud integration or clinical suitability.
-- Next: verify native API compatibility and administrative sharing policy, integrate persistence and revocation, then test in a disposable Nextcloud instance.
+- Next: verify native API compatibility in disposable Nextcloud instances, integrate persistence and revocation, then implement the native guest page.
+
+## Native policy for publication preparation
+
+The owner-only draft preparation now uses `OCP\\Share\\IManager` and the live user session. It checks the app opt-in, enabled account, owner match, native sharing and public link switches, user sharing exclusions, mandatory password policy and enforced expiration. The stricter valid limit wins; inconsistent expiration settings prevent preparation. The app always requires a bounded expiration.
+
+The methods are documented by Nextcloud's public interface at https://github.com/nextcloud/server/blob/master/lib/public/Share/IManager.php. The adapter calls the session-based link policy without supplying the optional user parameter introduced in version 33.
+
+This is not yet a publication or password verification mechanism: the password-planned flag only describes a prospective draft. Do not treat it as proof of password protection. A real publication must validate the actual share configuration, recheck native policy and handle revocation and expiry at access time. A guest request has no owner session, so it must not reuse this preparation adapter as its authorization check.
+
+The pure policy and isolated adapter fixture tests are included via `tests/PlanShareDataTest.php` in the existing PHP check pipeline. The fixture interfaces are not substitutes for a real Nextcloud compatibility test.
