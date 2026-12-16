@@ -84,7 +84,7 @@
  }
  function draftSignature(){return JSON.stringify([form.elements.id.value,form.elements.title.value,form.elements.description.value,draft]);}
  let baseline=draftSignature();
- function mayDiscard(){return draftSignature()===baseline||confirm('Porzucić niezapisane zmiany konspektu?');}
+ function mayDiscard(){if(form.querySelector('button[type=submit]')?.disabled){status.textContent='Poczekaj na zakończenie zapisywania konspektu.';return false;}return draftSignature()===baseline||confirm('Porzucić niezapisane zmiany konspektu?');}
  function warnBeforeUnload(e){if(draftSignature()===baseline)return;e.preventDefault();e.returnValue='';}
  window.addEventListener('beforeunload',warnBeforeUnload);
  function reset(){form.reset();form.elements.id.value='';draft=[];revision=0;renderDraft();baseline=draftSignature();}
