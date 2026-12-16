@@ -9,6 +9,7 @@ script('nextcloud_physiotherapy','plan-player');
 script('nextcloud_physiotherapy','plan-text');
 script('nextcloud_physiotherapy','public-plan-print');
 script('nextcloud_physiotherapy','public-plan-review');
+script('nextcloud_physiotherapy','plan-section-templates');
 script('nextcloud_physiotherapy','plans');
 script('nextcloud_physiotherapy','qrcode-vendor');
 script('nextcloud_physiotherapy','grant-qr');
@@ -61,7 +62,15 @@ script('nextcloud_physiotherapy','session-timer');
  <input id="physio-import-file" type="file" accept=".json,.csv,application/json,text/csv"><p id="physio-import-status" role="status"></p><label>Szukaj w imporcie <input id="physio-import-search" type="search"></label><p id="physio-import-count"></p><button id="physio-import-prev" type="button" disabled>Poprzednia</button><button id="physio-import-next" type="button" disabled>Następna</button><button id="physio-import-select-page" type="button">Zaznacz stronę</button><button id="physio-import-clear" type="button">Odznacz wszystko</button><div id="physio-import-preview"></div><button id="physio-import-save" type="button" disabled>Importuj zaznaczone</button></details>
  <section id="physio-plans"><h2>Konspekty prywatne</h2><p id="physio-plan-status" role="status"></p>
  <form id="physio-plan-form"><input type="hidden" name="id"><label>Nazwa <input name="title" maxlength="160" required></label><label>Opis <textarea name="description" maxlength="6000"></textarea></label>
- <label>Ćwiczenie <select id="physio-plan-exercise"></select></label><div id="physio-plan-actions"></div><div id="physio-plan-items"></div><button type="submit" class="primary">Zapisz konspekt</button></form>
+ <label>Ćwiczenie <select id="physio-plan-exercise"></select></label><div id="physio-plan-actions"></div>
+ <details><summary>Szablony sekcji — bieżąca sesja</summary>
+ <p>Skopiuj sekcję z edytora. Szablony pozostają tylko w otwartej stronie; nie zapisuj danych pacjentów.</p>
+ <p id="physio-template-info" role="status"></p>
+ <label for="physio-template-select">Szablon</label> <select id="physio-template-select" disabled><option value="">Wybierz szablon</option></select>
+ <label for="physio-template-name">Nowa nazwa</label> <input id="physio-template-name" maxlength="100">
+ <div><button type="button" id="physio-template-save" disabled>Zapisz szablon</button><button type="button" id="physio-template-load" disabled>Wczytaj do schowka</button><button type="button" id="physio-template-rename" disabled>Zmień nazwę</button><button type="button" id="physio-template-delete" disabled>Usuń szablon</button><button type="button" id="physio-template-clear" disabled>Usuń wszystkie</button></div>
+ <div><button type="button" id="physio-template-preview" disabled>Podgląd schowka</button><button type="button" id="physio-template-paste" disabled>Wklej sekcję</button><button type="button" id="physio-template-clipboard-clear" disabled>Wyczyść schowek</button></div>
+ </details><div id="physio-plan-items"></div><button type="submit" class="primary">Zapisz konspekt</button></form>
  <details><summary>Import prywatnego konspektu JSON</summary><p>Import tworzy nowy konspekt z zapisanymi migawkami; nie zmienia katalogu ćwiczeń. Nie importuj danych medycznych ani identyfikujących pacjenta. Sprawdź instrukcje i parametry.</p><input type="file" id="physio-plan-import-file" accept=".json,application/json"><div id="physio-plan-import-preview"></div><button type="button" id="physio-plan-import-save" disabled>Importuj jako nowy</button></details><div id="physio-plan-list"></div></section>
  <section id="physio-public-review" hidden aria-labelledby="physio-public-review-heading">
  <h2 id="physio-public-review-heading">Kopia konspektu dla pacjenta</h2>
