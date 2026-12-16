@@ -182,3 +182,11 @@ foreach (['male','female'] as $sex) foreach (['front','back'] as $view) {
 }
 check($diagramClass::selection('../other','unknown')===['sex'=>'male','view'=>'front','file'=>'male-front.svg']);
 check($diagramClass::selection('female','unknown')===['sex'=>'female','view'=>'front','file'=>'female-front.svg']);
+
+// Exact group mappings must not equate broad regions with individual muscles.
+check($diagramClass::catalogueId('BICEPS')==='biceps-brachii');
+check($diagramClass::catalogueId('TRICEPS')==='triceps-brachii');
+check($diagramClass::catalogueId('TRAPEZIUS')==='trapezius');
+check($diagramClass::catalogueId('CORE')===null);
+check($diagramClass::catalogueId('GLUTES')===null);
+check($diagramClass::catalogueId('UNKNOWN')===null);
