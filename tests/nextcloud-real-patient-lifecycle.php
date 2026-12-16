@@ -56,9 +56,28 @@ foreach([
  $cursor->closeCursor();
  echo "PASS installed schema ".$table."\n";
 }
-$stage='patient lifecycle';
 $uid='smoke_fixture_owner';
 $patients=new \OCA\NextcloudPatients\Service\PatientStore($db);
+$stage='clear optional patient preference';
+$preferenceOwner='smoke_fixture_preferences';
+$withPreference=\OCA\NextcloudPatients\Service\PatientData::validate([
+ 'givenName'=>'Synthetic','familyName'=>'Preference fixture',
+ 'preferredName'=>'Fixture alias','preferredLanguage'=>'pl'
+]);
+$expectedPreference=array_replace($withPreference,['preferredName'=>'']);
+$preferenceId=$patients->create($preferenceOwner,$withPreference);
+$preferenceRows=$patients->list($preferenceOwner,0);
+check(count($preferenceRows)===1&&$preferenceRows[0]['id']===$preferenceId
+ &&$preferenceRows[0]['revision']===1
+ &&array_intersect_key($preferenceRows[0],$withPreference)===$withPreference,'read original optional patient preference');
+check($patients->change($preferenceOwner,$preferenceId,1,$expectedPreference,false),'clear optional patient preference');
+$preferenceRows=$patients->list($preferenceOwner,0);
+check(count($preferenceRows)===1&&$preferenceRows[0]['id']===$preferenceId
+ &&$preferenceRows[0]['revision']===2
+ &&array_intersect_key($preferenceRows[0],$expectedPreference)===$expectedPreference,'persist empty preference without altering other fields');
+check(!$patients->change($preferenceOwner,$preferenceId,1,$withPreference,false),'reject restoration with stale patient revision');
+check($patients->list($preferenceOwner,0)===$preferenceRows,'stale preference update leaves stored row unchanged');
+$stage='patient lifecycle';
 $data=\OCA\NextcloudPatients\Service\PatientData::validate(['givenName'=>'Synthetic','familyName'=>'Fixture']);
 check($patients->list($uid,0)===[],'empty patient store');
 $id=$patients->create($uid,$data);
