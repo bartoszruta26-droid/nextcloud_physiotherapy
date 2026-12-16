@@ -303,7 +303,7 @@ function clipboardFixture(){
  const start=source.indexOf(' let sectionTemplate='),end=source.indexOf(' function renderDraft(',start);
  assert.ok(start>=0&&end>start);
  const draft=['A','A','B'].map((section,i)=>({section,title:String(i),exerciseId:'e'+i,sourceIndex:i,sets:i+1})),catalogue=draft.map(x=>({id:x.exerciseId})),focus=[],status={textContent:''};
- const api=vm.runInNewContext(source.slice(start,end)+';({captureSection,pasteSection,clearSectionClipboard,previewSectionClipboard})',{draft,catalogue,status,renderDraft:i=>focus.push(i)});
+ const api=vm.runInNewContext(source.slice(start,end)+';({captureSection,pasteSection,clearSectionClipboard,previewSectionClipboard,saveNamedTemplate,restoreNamedTemplate})',{draft,catalogue,status,renderDraft:i=>focus.push(i)});
  return {draft,catalogue,focus,status,...api};
 }
 test('empty section clipboard is inert',()=>{const h=clipboardFixture();h.pasteSection();assert.equal(h.draft.length,3);assert.equal(h.focus.length,0);});
@@ -331,4 +331,14 @@ test('preview counts missing catalogue entries',()=>{const h=clipboardFixture();
 test('preview reports no missing entries',()=>{const h=clipboardFixture();h.captureSection(0);h.previewSectionClipboard();assert.match(h.status.textContent,/niedostępne: 0/);});
 test('preview preserves draft and focus',()=>{const h=clipboardFixture();h.captureSection(0);const before=JSON.stringify(h.draft);h.previewSectionClipboard();assert.equal(JSON.stringify(h.draft),before);assert.equal(h.focus.length,0);});
 test('preview after clear is empty',()=>{const h=clipboardFixture();h.captureSection(0);h.clearSectionClipboard();h.previewSectionClipboard();assert.match(h.status.textContent,/pusty/);});
+
+test('cannot save empty template',()=>{const h=clipboardFixture();assert.equal(h.saveNamedTemplate('A'),false);});
+for(const name of ['', '   ', null, 42, 'x'.repeat(101)]){
+ test('reject invalid template name '+String(name),()=>{const h=clipboardFixture();h.captureSection(0);assert.equal(h.saveNamedTemplate(name),false);});
+}
+test('named template survives clipboard clearing',()=>{const h=clipboardFixture();h.captureSection(0);assert.equal(h.saveNamedTemplate(' A '),true);h.clearSectionClipboard();assert.equal(h.restoreNamedTemplate('A'),true);h.pasteSection();assert.equal(h.draft.length,5);});
+test('duplicate template names rejected',()=>{const h=clipboardFixture();h.captureSection(0);h.saveNamedTemplate('A');assert.throws(()=>h.saveNamedTemplate('A'),/istnieje/);});
+test('unknown template does not replace clipboard',()=>{const h=clipboardFixture();h.captureSection(0);assert.equal(h.restoreNamedTemplate('unknown'),false);h.pasteSection();assert.equal(h.draft.length,5);});
+test('named template capacity is bounded',()=>{const h=clipboardFixture();h.captureSection(0);for(let i=0;i<20;i++)assert.equal(h.saveNamedTemplate('T'+i),true);assert.throws(()=>h.saveNamedTemplate('overflow'),/Limit/);});
+test('named templates preserve separate snapshots',()=>{const h=clipboardFixture();h.captureSection(0);h.saveNamedTemplate('A');h.captureSection(2);h.saveNamedTemplate('B');h.restoreNamedTemplate('A');h.pasteSection();h.restoreNamedTemplate('B');h.pasteSection();assert.equal(h.draft.map(x=>x.title).join(''),'012012');});
 }
