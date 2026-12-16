@@ -4,13 +4,20 @@ namespace OCA\NextcloudExerciseAtlas\Service;
 use InvalidArgumentException;
 final class ExerciseData {
  public const CATEGORIES=['gymnastics','fitness','rehabilitation','mobility','strength','stretching','balance','coordination','breathing','endurance','stabilization','functional'];
- public static function filter(array $exercises,string $q,string $category): array {
+ public static function filter(array $exercises,string $q,string $category,string $muscle=''): array {
   $q=mb_substr(trim($q),0,160,'UTF-8');
   if (!in_array($category,self::CATEGORIES,true)) $category='';
-  return array_values(array_filter($exercises,static function(array $e) use ($q,$category): bool {
+  return array_values(array_filter($exercises,static function(array $e) use ($q,$category,$muscle): bool {
    if ($category!=='' && ($e['category']??'')!==$category) return false;
+   if ($muscle!=='' && !in_array($muscle,$e['primaryMuscles']??[],true) && !in_array($muscle,$e['secondaryMuscles']??[],true)) return false;
    return $q==='' || mb_stripos(implode(' ',[$e['title']??'',$e['bodyRegion']??'',$e['description']??'',$e['equipment']??'',$e['instructions']??'']),$q,0,'UTF-8')!==false;
   }));
+ }
+ public static function muscleOptions(array $exercises): array {
+  $ids=[];
+  foreach ($exercises as $e) foreach (['primaryMuscles','secondaryMuscles'] as $field) foreach (($e[$field]??[]) as $id) $ids[$id]=$id;
+  ksort($ids,SORT_STRING);
+  return array_values($ids);
  }
  private static function muscleIds(mixed $value,string $field): array {
   if (!is_array($value)||!array_is_list($value)||count($value)>32) throw new InvalidArgumentException('Invalid '.$field);

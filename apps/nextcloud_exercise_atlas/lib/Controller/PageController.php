@@ -13,13 +13,15 @@ final class PageController extends Controller {
  public function __construct(IRequest $request,private IUserSession $session,private ExerciseStore $store, private OptionalApps $optionalApps){parent::__construct('nextcloud_exercise_atlas',$request);}
  #[NoAdminRequired]
  #[NoCSRFRequired]
- public function index(string $q = '', string $category = ''): TemplateResponse {
+ public function index(string $q = '', string $category = '', string $muscle = ''): TemplateResponse {
   $user=$this->session->getUser();
   $q=mb_substr(trim($q),0,160,'UTF-8');
   $categories=\OCA\NextcloudExerciseAtlas\Service\ExerciseData::CATEGORIES;
   if (!in_array($category,$categories,true)) $category='';
   $exercises=$user===null?[]:$this->store->list($user->getUID());
-  $exercises=\OCA\NextcloudExerciseAtlas\Service\ExerciseData::filter($exercises,$q,$category);
-  return new TemplateResponse('nextcloud_exercise_atlas','main',['optionalApps'=>$this->optionalApps->links(),'exercises'=>$exercises,'query'=>$q,'category'=>$category,'categories'=>$categories]);
+  $muscles=\OCA\NextcloudExerciseAtlas\Service\ExerciseData::muscleOptions($exercises);
+  $muscle=mb_substr(trim($muscle),0,100,'UTF-8');
+  $exercises=\OCA\NextcloudExerciseAtlas\Service\ExerciseData::filter($exercises,$q,$category,$muscle);
+  return new TemplateResponse('nextcloud_exercise_atlas','main',['optionalApps'=>$this->optionalApps->links(),'exercises'=>$exercises,'query'=>$q,'category'=>$category,'categories'=>$categories,'muscles'=>$muscles,'muscle'=>$muscle]);
  }
 }

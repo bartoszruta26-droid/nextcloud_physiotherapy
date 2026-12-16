@@ -13,10 +13,17 @@
 <option value="<?php p($category); ?>" <?php if ($category === ($_['category'] ?? '')): ?>selected<?php endif; ?>><?php p($l->t($category)); ?></option>
 <?php endforeach; ?>
 </select>
+<label for="atlas-muscle"><?php p($l->t('Muscle')); ?></label>
+<select id="atlas-muscle" name="muscle">
+<option value=""><?php p($l->t('All muscles')); ?></option>
+<?php foreach (array_unique(array_merge($_['muscles']??[],empty($_['muscle'])?[]:[$_['muscle']])) as $muscle): ?>
+<option value="<?php p($muscle); ?>" <?php if ($muscle === ($_['muscle']??'')): ?>selected<?php endif; ?>><?php p(str_replace('-',' ',$muscle)); ?></option>
+<?php endforeach; ?>
+</select>
 <button type="submit"><?php p($l->t('Filter')); ?></button>
 </form>
 <p><?php p($l->t('Exercises available')); ?>: <?php p((string)count($_['exercises'])); ?></p>
-<?php if (!$_['exercises']): ?><p><?php p(($_['query'] ?? '') !== '' || ($_['category'] ?? '') !== '' ? $l->t('No matching exercises.') : $l->t('No exercises available.')); ?></p><?php endif; ?>
+<?php if (!$_['exercises']): ?><p><?php p(($_['query'] ?? '') !== '' || ($_['category'] ?? '') !== '' || ($_['muscle'] ?? '') !== '' ? $l->t('No matching exercises.') : $l->t('No exercises available.')); ?></p><?php endif; ?>
 <?php foreach ($_['exercises'] as $exercise): ?>
 <article><p><?php p(!empty($exercise['editable']) ? $l->t('Own exercise') : $l->t('Shared exercise (read only)')); ?></p><h3><?php p($exercise['title'] ?? ''); ?></h3>
 <p><?php p($l->t($exercise['category'] ?? '')); ?> — <?php p($exercise['bodyRegion'] ?? ''); ?></p>
@@ -33,6 +40,11 @@
 <?php foreach (['difficulty'=>'Difficulty','equipment'=>'Equipment','sets'=>'Sets','repetitions'=>'Repetitions','durationSeconds'=>'Duration (seconds)','restSeconds'=>'Rest (seconds)'] as $key => $label): ?>
 <?php if (isset($exercise[$key]) && $exercise[$key] !== '' && $exercise[$key] !== 0): ?>
 <dt><?php p($l->t($label)); ?></dt><dd><?php p($key === 'difficulty' ? $l->t((string)$exercise[$key]) : (string)$exercise[$key]); ?></dd>
+<?php endif; ?>
+<?php endforeach; ?>
+<?php foreach (['primaryMuscles'=>'Primary muscles','secondaryMuscles'=>'Secondary muscles'] as $field=>$label): ?>
+<?php if (!empty($exercise[$field])): ?>
+<dt><?php p($l->t($label)); ?></dt><dd><?php p(implode(', ',array_map(static fn(string $id): string => str_replace('-',' ',$id),$exercise[$field]))); ?></dd>
 <?php endif; ?>
 <?php endforeach; ?>
 </dl></article>

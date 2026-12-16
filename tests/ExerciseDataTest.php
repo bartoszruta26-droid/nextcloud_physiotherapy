@@ -117,3 +117,12 @@ foreach (['primaryMuscles','secondaryMuscles'] as $field) {
  }
 }
 check($atlasClass::validate($exercise+['primaryMuscles'=>['deltoid'],'secondaryMuscles'=>['deltoid','triceps-brachii']])['secondaryMuscles']===['triceps-brachii']);
+
+$muscleCatalogue=[['title'=>'Curl','category'=>'strength','primaryMuscles'=>['biceps-brachii'],'secondaryMuscles'=>['brachialis']],['title'=>'Squat','category'=>'strength','primaryMuscles'=>['quadriceps']],['title'=>'Legacy','category'=>'mobility']];
+check($atlasClass::muscleOptions($muscleCatalogue)===['biceps-brachii','brachialis','quadriceps']);
+check($atlasClass::filter($muscleCatalogue,'','','biceps-brachii')===[$muscleCatalogue[0]]);
+check($atlasClass::filter($muscleCatalogue,'','','brachialis')===[$muscleCatalogue[0]]);
+check($atlasClass::filter($muscleCatalogue,'Squat','strength','brachialis')===[]);
+check($atlasClass::filter($muscleCatalogue,'','','unknown')===[]);
+check($atlasClass::filter($muscleCatalogue,'','','')===$muscleCatalogue);
+check($atlasClass::muscleOptions([])===[]);
