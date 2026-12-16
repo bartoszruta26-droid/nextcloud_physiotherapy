@@ -79,3 +79,11 @@ test('JSON download releases URL if link creation or preparation fails', () => {
     assert.deepEqual(revoked,['blob:fixture']);
   }
 });
+
+ test('JSON export requires explicit confirmation', () => {
+ const source=fs.readFileSync(path.join(__dirname,'../js/plans.js'),'utf8');
+ const match=source.match(/button\(controls,'JSON',\(\)=>\{[^}]+\}\);/);
+ assert.ok(match);let action,calls=0,accepted=false;
+ vm.runInNewContext(match[0],{controls:{},button(_p,_label,fn){action=fn;},confirm(){return accepted;},download(){calls++;},p:{}});
+ action();assert.equal(calls,0);accepted=true;action();assert.equal(calls,1);
+ });
