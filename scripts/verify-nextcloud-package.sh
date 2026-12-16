@@ -4,7 +4,7 @@ set -euo pipefail
 [[ $# == 2 ]] || { echo 'Usage: verify-nextcloud-package.sh ARCHIVE APP_ID' >&2; exit 2; }
 archive=$1
 app=$2
-case "$app" in nextcloud_physiotherapy|nextcloud_patients|nextcloud_dicomplus) ;; *) echo 'Unknown app ID' >&2; exit 2;; esac
+case "$app" in nextcloud_physiotherapy|nextcloud_patients|nextcloud_dicomplus|nextcloud_anatomy_atlas|nextcloud_exercise_atlas) ;; *) echo 'Unknown app ID' >&2; exit 2;; esac
 listing=$(tar -tzf "$archive")
 [[ -n "$listing" ]] || { echo 'Empty archive' >&2; exit 1; }
 while IFS= read -r entry; do
