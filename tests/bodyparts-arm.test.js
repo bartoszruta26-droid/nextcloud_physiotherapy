@@ -44,7 +44,7 @@ test('bundled model matches manifest, source references and binary buffers',()=>
   assert.ok(index.bbox[3]<0);
 });
 test('four layers, Polish, Latin and FMA lookup refer to the same meshes',()=>{
-  assert.deepEqual({...atlas.catCount},{bone:32,muscle:16,artery:1,vein:1});
+  assert.deepEqual({...atlas.catCount},{bone:32,muscle:44,artery:1,vein:1});
   assert.equal(atlas.roots('isa').length,4);
   for(const e of index.elements){
     const c=index.concepts[e.c];
@@ -85,19 +85,19 @@ test('selecting a bundled mesh shows its source without a Wikipedia request',asy
   assert.equal(nodes['#wikiLink'].hidden,true);
 });
 
-test('ten study views resolve complete FMA sets, optionally with bone context',()=>{
+test('fifteen study views resolve complete FMA sets, optionally with bone context',()=>{
   const views=atlas.studyViews();
-  assert.equal(views.length,10);
-  assert.deepEqual(Array.from(views,v=>v.focus.length),[4,3,2,3,2,2,27,8,5,14]);
+  assert.equal(views.length,15);
+  assert.deepEqual(Array.from(views,v=>v.focus.length),[4,3,2,3,2,2,27,8,5,14,4,7,8,6,3]);
   assert.deepEqual(Array.from(views[0].focus,i=>index.elements[i].k),
     ['FMA32544','FMA32547','FMA32553','FMA13414']);
   for(const [v,view] of views.entries()){
     assert.ok(view.bones.every(i=>index.elements[i].t==='bone'));
-    assert.ok(view.focus.every(i=>(index.elements[i].t==='bone')===(v>=6)));
+    assert.ok(view.focus.every(i=>(index.elements[i].t==='bone')===(v>=6 && v<10)));
     assert.ok(atlas.bbox(view.focus.concat(view.bones)).every(Number.isFinite));
   }
   assert.equal(new Atlas({...index,searchAliases:false}).studyViews().length,0);
-  assert.equal(new Atlas({...index,elements:index.elements.filter(e=>e.k!=='FMA32544')}).studyViews().length,9);
+  assert.equal(new Atlas({...index,elements:index.elements.filter(e=>e.k!=='FMA32544')}).studyViews().length,14);
 });
 
 test('study buttons isolate, frame, remove bone context and restore the whole model',()=>{
@@ -106,11 +106,11 @@ test('study buttons isolate, frame, remove bone context and restore the whole mo
     appendChild(n){this.children.push(n);},remove(){}};}
   const document={createElement:node,createTextNode:s=>s,querySelectorAll:()=>[],
     querySelector:key=>nodes[key]??=node()};
-  const renderer={selected:new Uint8Array(50),visible:new Uint8Array(50),clip:{on:true},
+  const renderer={selected:new Uint8Array(78),visible:new Uint8Array(78),clip:{on:true},
     camera:{},requestRender(){},frame(b){this.box=b;}};
   const context={window:{},document,location:{protocol:'https:'}};
   const src=text('app.js').replace('  boot();',
-    '  window.init=(a,r,list)=>{atlas=a; renderer=r; userHidden=new Uint8Array(50); buildStudyViews(list);};');
+    '  window.init=(a,r,list)=>{atlas=a; renderer=r; userHidden=new Uint8Array(78); buildStudyViews(list);};');
   vm.runInNewContext(src,context);
   let panel;
   context.window.init(atlas,renderer,{after:n=>{panel=n;}});
@@ -127,7 +127,7 @@ test('study buttons isolate, frame, remove bone context and restore the whole mo
   panel.children[11].click();
   assert.equal(renderer.visible.filter(Boolean).length,19);
   panel.children.at(-1).click();
-  assert.equal(renderer.visible.filter(Boolean).length,50);
+  assert.equal(renderer.visible.filter(Boolean).length,78);
 });
 
 
@@ -160,4 +160,24 @@ test('hand views partition 27 distinct bones and preserve the two thumb phalange
     assert.ok(e.b[4]<0.83 && e.b[3]<0);
     assert.ok(e.b.every((x,j)=>j<3?x>=index.bbox[j]:x<=index.bbox[j]));
   }
+});
+
+test('forearm and hand views cover each added muscle mesh once, including 32-bit indices',()=>{
+  const selected=atlas.studyViews().slice(10).flatMap(view=>view.focus);
+  assert.equal(new Set(selected).size,28);
+  assert.equal(selected.length,28);
+  const group=index.concepts.find(c=>c.id==='group-muscle');
+  let maxVertex=0;
+  for(const i of selected){
+    const e=index.elements[i];
+    assert.ok(i>=50 && e.t==='muscle' && group.el.includes(i));
+    assert.ok(group.pc.includes(e.c) && group.ic.includes(e.c));
+    assert.ok(e.b[3]<0 && e.b[1]>0.6 && e.b[4]<1.15);
+    for(let k=e.o;k<e.o+e.n;k++){
+      maxVertex=Math.max(maxVertex,bytes.readUInt32LE(index.buffers.indices[0]+4*k));
+    }
+  }
+  assert.ok(maxVertex>65535 && maxVertex<index.counts.vertices);
+  assert.equal(atlas.search('pronator teres').length,2);
+  assert.equal(atlas.search('zginacz powierzchowny palców').length,1);
 });

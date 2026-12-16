@@ -125,6 +125,11 @@ class Atlas {
       ['Nadgarstek', wrist, [23464,23467,...palm]],
       ['Śródręcze', palm, wrist],
       ['Paliczki', fingers, palm],
+      ['Nawracanie i odwracanie', [38560,38562,38454,38513], [23130,23464,23467]],
+      ['Zginacze i mięsień dłoniowy długi', [38460,38463,38617,38619,38479,38482,38640], [23130,23464,23467,...wrist,...palm,...fingers]],
+      ['Prostowniki i odwodziciel długi kciuka', [38495,38498,38501,38504,38525,38516,38519,38522], [23130,23464,23467,...wrist,...palm,...fingers]],
+      ['Mięśnie krótkie kciuka', [37386,37390,46121,46123,46110,65198], [...wrist,...palm,24450,24459]],
+      ['Mięśnie kłębika', [37396,37398,37400], [...wrist,24472,24454,24458,24463]],
     ].map(([label, focus, bones]) => ({label, focus:resolve(focus), bones:resolve(bones)}))
       .filter(view => [...view.focus, ...view.bones].every(Number.isInteger));
   }
