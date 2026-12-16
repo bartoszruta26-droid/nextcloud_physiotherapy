@@ -5,13 +5,13 @@
     {
       "id": "arm",
       "title": "BodyParts3D · Prawa kończyna górna",
-      "size": "923 KiB",
-      "summary": "Kości, mięśnie i ich części, tętnica i żyła podobojczykowa. Wybrane struktury, bez walidacji klinicznej.",
+      "size": "1069 KiB",
+      "summary": "Kości (w tym osiem kości nadgarstka), mięśnie i ich części, tętnica i żyła podobojczykowa. Wybrane struktury, bez walidacji klinicznej.",
       "license": "CC BY-SA 2.1 JP",
       "counts": {
-        "elements": 23,
-        "concepts": 28,
-        "triangles": 44938
+        "elements": 31,
+        "concepts": 36,
+        "triangles": 52052
       }
     },
     {

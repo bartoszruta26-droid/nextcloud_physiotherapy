@@ -44,7 +44,7 @@ test('bundled model matches manifest, source references and binary buffers',()=>
   assert.ok(index.bbox[3]<0);
 });
 test('four layers, Polish, Latin and FMA lookup refer to the same meshes',()=>{
-  assert.deepEqual({...atlas.catCount},{bone:5,muscle:16,artery:1,vein:1});
+  assert.deepEqual({...atlas.catCount},{bone:13,muscle:16,artery:1,vein:1});
   assert.equal(atlas.roots('isa').length,4);
   for(const e of index.elements){
     const c=index.concepts[e.c];
@@ -106,11 +106,11 @@ test('study buttons isolate, frame, remove bone context and restore the whole mo
     appendChild(n){this.children.push(n);},remove(){}};}
   const document={createElement:node,createTextNode:s=>s,querySelectorAll:()=>[],
     querySelector:key=>nodes[key]??=node()};
-  const renderer={selected:new Uint8Array(23),visible:new Uint8Array(23),clip:{on:true},
+  const renderer={selected:new Uint8Array(31),visible:new Uint8Array(31),clip:{on:true},
     camera:{},requestRender(){},frame(b){this.box=b;}};
   const context={window:{},document,location:{protocol:'https:'}};
   const src=text('app.js').replace('  boot();',
-    '  window.init=(a,r,list)=>{atlas=a; renderer=r; userHidden=new Uint8Array(23); buildStudyViews(list);};');
+    '  window.init=(a,r,list)=>{atlas=a; renderer=r; userHidden=new Uint8Array(31); buildStudyViews(list);};');
   vm.runInNewContext(src,context);
   let panel;
   context.window.init(atlas,renderer,{after:n=>{panel=n;}});
@@ -122,5 +122,21 @@ test('study buttons isolate, frame, remove bone context and restore the whole mo
   assert.equal(renderer.visible.filter(Boolean).length,4);
   assert.deepEqual(renderer.box,atlas.bbox(atlas.studyViews()[0].focus));
   panel.children.at(-1).click();
-  assert.equal(renderer.visible.filter(Boolean).length,23);
+  assert.equal(renderer.visible.filter(Boolean).length,31);
+});
+
+
+test('right wrist includes both carpal rows in the bone and limb trees',()=>{
+  const ids = [24435,24437,24439,24441,24443,23725,24446,24448];
+  for(const id of ids){
+    const i = index.elements.findIndex(e=>e.k==='FMA'+id);
+    assert.ok(i>=0);
+    const e = index.elements[i];
+    assert.equal(e.t,'bone');
+    for(const group of index.concepts.slice(0,2)) assert.ok(group.el.includes(i));
+    assert.ok(index.concepts[1].pc.includes(e.c));
+    assert.ok(index.concepts[1].ic.includes(e.c));
+    assert.ok(e.b[1]<index.elements[1].b[1] && e.b[4]>0.79 && e.b[4]<0.83);
+  }
+  assert.equal(atlas.search('kosc lodeczkowata')[0],atlas.search('os scaphoideum')[0]);
 });
