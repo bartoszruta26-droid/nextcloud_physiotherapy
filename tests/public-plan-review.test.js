@@ -64,3 +64,40 @@ test('browser print action requires an approved current review and resets on clo
  blocked=true;print.click();assert.match(get('physio-public-review-status').textContent,/Nie można/);
  get('physio-public-review-close').click();assert.equal(print.disabled,true);print.click();assert.equal(opened.length,1);
 });
+
+test('native file request is bound to the exact reviewed content and revision',async()=>{
+ const p=payload(2);p.text=formatReview(p,2,format);p.reviewDigest='b'.repeat(64);
+ const states=[];const review=createReview(async()=>p,format,s=>states.push(s));
+ await review.open(ID,2);assert.equal(states.at(-1).canSave,true);assert.throws(()=>review.exportFile(false));
+ assert.deepEqual(review.exportFile(true),{planId:ID,revision:2,reviewDigest:p.reviewDigest,reviewed:true});
+ review.close();assert.throws(()=>review.exportFile(true));
+});
+test('native save denied when server text or digest does not match local review',async()=>{
+ const p=payload();p.text='different text';p.reviewDigest='b'.repeat(64);
+ const states=[];const review=createReview(async()=>p,format,s=>states.push(s));
+ await review.open(ID,1);assert.equal(states.at(-1).canSave,false);assert.throws(()=>review.exportFile(true));
+ p.text=formatReview(p,1,format);p.reviewDigest='invalid';await review.open(ID,1);
+ assert.equal(states.at(-1).canSave,false);assert.throws(()=>review.exportFile(true));
+});
+test('browser submits one explicit native Files save and no patient text or path',async()=>{
+ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+ const source=fs.readFileSync(path.join(__dirname,'../js/public-plan-review.js'),'utf8');
+ const nodes=new Map();
+ function get(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,checked:false,disabled:false,isConnected:true,dataset:{},focus(){},addEventListener(type,fn){this[type]=fn;}});return nodes.get(id);}
+ get('physio-app').dataset={publicPreviewApi:'/fixture-preview',publicFileApi:'/fixture-file'};
+ const p=payload();p.text=formatReview(p,1,format);p.reviewDigest='b'.repeat(64);
+ let writes=[],resolve;
+ const context={document:{readyState:'complete',getElementById:get,activeElement:get('fixture-opener')},OC:{requestToken:'fixture-token'},PhysioPlanText:{format},
+ fetch:async(url,request)=>{if(url==='/fixture-preview')return {ok:true,json:async()=>p};
+ assert.equal(url,'/fixture-file');assert.equal(request.headers.requesttoken,'fixture-token');writes.push(JSON.parse(request.body));
+ return new Promise(r=>resolve=r);}};
+ vm.runInNewContext(source,context);await context.PhysioPublicReview.open({id:ID,revision:1});
+ const button=get('physio-public-review-file'),confirm=get('physio-public-review-confirm');
+ await button.click();assert.equal(writes.length,0);
+ confirm.checked=true;confirm.change();assert.equal(button.disabled,false);
+ const saving=button.click();await button.click();assert.equal(writes.length,1);
+ assert.deepEqual(writes[0],{planId:ID,revision:1,reviewDigest:p.reviewDigest,reviewed:true});
+ resolve({ok:true,json:async()=>({name:'konspekt-fixture.txt',revision:1,shared:false})});await saving;
+ assert.equal(button.disabled,true);assert.match(get('physio-public-review-status').textContent,/Zapisano plik/);
+ await button.click();assert.equal(writes.length,1);
+});
