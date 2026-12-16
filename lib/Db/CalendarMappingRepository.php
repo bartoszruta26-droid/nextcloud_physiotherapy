@@ -51,6 +51,38 @@ final class CalendarMappingRepository {
   $qb->executeStatement();
  }
 
+ private function conditionalQuery(string $calendarId, string $sessionId, string $expectedEtag, int $expectedSequence): \OCP\DB\QueryBuilder\IQueryBuilder {
+  $owner = $this->owner();
+  $calendarId = $this->identifier($calendarId);
+  $sessionId = $this->identifier($sessionId);
+  if (!preg_match('/^"[\x21\x23-\x7e]+"$/D', $expectedEtag) || $expectedSequence < 0 || $expectedSequence > 2147483647) {
+   throw new InvalidArgumentException('Invalid precondition');
+  }
+  $qb = $this->db->getQueryBuilder();
+  $qb->where($qb->expr()->eq('owner_id', $qb->createNamedParameter($owner)))
+   ->andWhere($qb->expr()->eq('scope_key', $qb->createNamedParameter(hash('sha256', json_encode([$calendarId, $sessionId], JSON_THROW_ON_ERROR)))))
+   ->andWhere($qb->expr()->eq('etag', $qb->createNamedParameter($expectedEtag)))
+   ->andWhere($qb->expr()->eq('sequence_no', $qb->createNamedParameter($expectedSequence, \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_INT)));
+  return $qb;
+ }
+
+ public function update(string $calendarId, string $sessionId, string $expectedEtag, int $expectedSequence, string $etag, int $sequence): bool {
+  if (!preg_match('/^"[\x21\x23-\x7e]+"$/D', $etag) || $sequence <= $expectedSequence || $sequence > 2147483647) {
+   throw new InvalidArgumentException('Invalid mapping update');
+  }
+  $qb = $this->conditionalQuery($calendarId, $sessionId, $expectedEtag, $expectedSequence);
+  $qb->update('physio_cal_map')
+   ->set('etag', $qb->createNamedParameter($etag))
+   ->set('sequence_no', $qb->createNamedParameter($sequence, \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_INT));
+  return $qb->executeStatement() === 1;
+ }
+
+ public function remove(string $calendarId, string $sessionId, string $expectedEtag, int $expectedSequence): bool {
+  $qb = $this->conditionalQuery($calendarId, $sessionId, $expectedEtag, $expectedSequence);
+  $qb->delete('physio_cal_map');
+  return $qb->executeStatement() === 1;
+ }
+
  public function find(string $calendarId, string $sessionId): ?array {
   $owner = $this->owner();
   $calendarId = $this->identifier($calendarId);
