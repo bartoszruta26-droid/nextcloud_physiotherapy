@@ -22,7 +22,7 @@
  let confirmedPage=false;
  async function loadPage(requestedOffset){const ticket=++loadTicket;pageLoaded=false;let received;try{received=await req('?offset='+requestedOffset);if(!Array.isArray(received)||received.length>100||Array.from(received).some(r=>!r||typeof r!=='object'||Array.isArray(r)))throw Error('Nieprawidłowa odpowiedź kartoteki');}catch(e){if(ticket!==loadTicket)return;pageLoaded=confirmedPage;if(pageLoaded)render();throw e;}if(ticket!==loadTicket)return;offset=requestedOffset;rows=received;pageLoaded=confirmedPage=true;prev.disabled=offset===0;next.disabled=rows.length<100;render();status.textContent='Załadowano rekordy na stronie: '+rows.length;}
  const foldToggle=typeof document==='undefined'?null:document.getElementById('patient-search-fold');if(foldToggle){const update=()=>{search.dataset.foldDiacritics=String(foldToggle.checked);render();};foldToggle.addEventListener('change',update);search.dataset.foldDiacritics=String(foldToggle.checked);}
- search.addEventListener('input',render);state.addEventListener('change',render);prev.addEventListener('click',()=>loadPage(Math.max(0,offset-100)).catch(e=>status.textContent=e.message));next.addEventListener('click',()=>loadPage(offset+100).catch(e=>status.textContent=e.message));
+ search.addEventListener('input',render);state.addEventListener('change',render);prev.addEventListener('click',()=>{if(!prev.disabled)loadPage(Math.max(0,offset-100)).catch(e=>status.textContent=e.message);});next.addEventListener('click',()=>{if(!next.disabled)loadPage(offset+100).catch(e=>status.textContent=e.message);});
  form.addEventListener('submit',async e=>{
   e.preventDefault();
   const submit=form.querySelector('button[type=submit]');
