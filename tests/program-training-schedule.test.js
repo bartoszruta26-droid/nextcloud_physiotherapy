@@ -24,3 +24,16 @@ test('conflicts report each pair once in deterministic order',()=>{const p=make(
 test('conflicts recomputed after update and removal',()=>{const p=make();p.add(s());p.add(s({id:'2'}));assert.equal(p.conflicts().length,1);p.update(s({id:'2',start:'10:00'}));assert.deepEqual(p.conflicts(),[]);p.update(s({id:'2'}));p.remove('1');assert.deepEqual(p.conflicts(),[]);});
 test('shared group does not block therapist',()=>{const p=make();p.add(s({mode:'group',groupId:'G'}));p.add(s({id:'2',mode:'group',groupId:'G',patientId:'B'}));assert.deepEqual(p.conflicts(),[]);});
 test('conflicts do not survive clear',()=>{const p=make();p.add(s());p.add(s({id:'2'}));p.clear();assert.deepEqual(p.conflicts(),[]);});
+
+test('optimized conflicts match exhaustive reference across mixed dates and modes',()=>{
+ const p=make(),time=require('../js/program-training-time.js');
+ for(let i=0;i<120;i++){
+  const mode=['home','individual','group'][i%3];
+  p.add(s({id:String(i).padStart(3,'0'),date:'2026-12-'+String(16+i%4),start:String(8+i%6).padStart(2,'0')+':00',duration:30+(i%4)*30,mode,groupId:'G'+i%2,patientId:'P'+i%7,therapistId:'T'+i%3}));
+ }
+ const items=p.list().sort((a,b)=>a.id.localeCompare(b.id)),expected=[];
+ for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++)for(const kind of time.warnings(items[i],items[j]))expected.push({firstId:items[i].id,secondId:items[j].id,kind});
+ assert.deepEqual(p.conflicts(),expected);
+});
+test('adjacent intervals and midnight boundary do not overlap',()=>{const p=make();p.add(s({start:'22:00'}));p.add(s({id:'2',start:'23:00'}));p.add(s({id:'3',date:'2026-12-17',start:'00:00'}));assert.deepEqual(p.conflicts(),[]);});
+test('nested intervals are not skipped by sweep',()=>{const p=make();p.add(s({duration:240}));p.add(s({id:'2',start:'10:00',duration:15}));p.add(s({id:'3',start:'12:00',duration:15}));assert.deepEqual(p.conflicts().map(x=>[x.firstId,x.secondId]),[['1','2'],['1','3']]);});
