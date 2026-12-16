@@ -24,6 +24,7 @@ final class AnatomyCatalogue {
    'Nervous system'=>['Brain'=>'Encephalon','Spinal cord'=>'Medulla spinalis','Sciatic nerve'=>'Nervus ischiadicus','Median nerve'=>'Nervus medianus','Ulnar nerve'=>'Nervus ulnaris','Radial nerve'=>'Nervus radialis'],
    'Cardiovascular system'=>['Heart'=>'Cor','Aorta'=>'Aorta','Superior vena cava'=>'Vena cava superior','Inferior vena cava'=>'Vena cava inferior','Femoral artery'=>'Arteria femoralis'],
    'Respiratory system'=>['Nasal cavity'=>'Cavitas nasi','Larynx'=>'Larynx','Trachea'=>'Trachea','Lungs'=>'Pulmones','Diaphragm'=>'Diaphragma'],
+   'Lymphatic system'=>['Thoracic duct'=>'Ductus thoracicus','Spleen'=>'Splen','Thymus'=>'Thymus','Lymph nodes'=>'Nodi lymphatici'],
   ];
  }
 }
