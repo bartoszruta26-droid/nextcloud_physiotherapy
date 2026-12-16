@@ -62,3 +62,15 @@ foreach (['', 'unknown', 1, [], true] as $category) {
  check($rejected);
 }
 echo "Independent atlas category regressions OK\n";
+
+// Catalogue filtering preserves authorized input records and supports Unicode.
+$catalogue=[['title'=>'Ćwiczenie barku','category'=>'mobility','equipment'=>'Taśma'],['title'=>'Przysiad','category'=>'strength','instructions'=>'Powolny ruch']];
+check($atlasClass::filter($catalogue,'','')===$catalogue);
+check($atlasClass::filter($catalogue,'ćWICZENIE','')===[$catalogue[0]]);
+check($atlasClass::filter($catalogue,'taśma','mobility')===[$catalogue[0]]);
+check($atlasClass::filter($catalogue,'powolny','strength')===[$catalogue[1]]);
+check($atlasClass::filter($catalogue,'taśma','strength')===[]);
+check($atlasClass::filter($catalogue,'missing','')===[]);
+check($atlasClass::filter($catalogue,'','unknown')===$catalogue);
+check($atlasClass::filter([],'','')===[]);
+echo "Independent atlas filtering regressions OK\n";
