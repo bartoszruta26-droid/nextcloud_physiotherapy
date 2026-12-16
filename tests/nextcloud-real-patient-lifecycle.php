@@ -27,6 +27,22 @@ function check(bool $ok,string $label):void{
  if(!$ok)throw new RuntimeException('Fixture failed: '.$label);
  echo 'PASS '.$label."\n";
 }
+$stage='native sharing interface compatibility';
+$shareManager=\OCP\Server::get(\OCP\Share\IManager::class);
+foreach(['shareApiEnabled','sharingDisabledForUser','shareApiAllowLinks','shareApiLinkEnforcePassword','shareApiLinkDefaultExpireDate','shareApiLinkDefaultExpireDateEnforced','shareApiLinkDefaultExpireDays','currentUserCanEnumerateTargetUser','shareWithGroupMembersOnly','shareApiInternalDefaultExpireDate','shareApiInternalDefaultExpireDateEnforced','shareApiInternalDefaultExpireDays'] as $method){
+ check(is_callable([$shareManager,$method]),'native sharing method '.$method);
+}
+$accountDirectory=\OCP\Server::get(\OCP\IUserManager::class);
+$guestAccess=new \OCA\NextcloudPhysiotherapy\Service\GuestAccessService($accountDirectory);
+check(!$guestAccess->eligibleAccount('smoke_missing_account_xyz'),'unknown native account denied');
+$session=\OCP\Server::get(\OCP\IUserSession::class);
+$groupManager=\OCP\Server::get(\OCP\IGroupManager::class);
+check(is_callable([$groupManager,'getUserGroupIds']),'native group lookup available');
+$policy=new \OCA\NextcloudPhysiotherapy\Service\NativeAccountPlanPolicy($session,$guestAccess,$shareManager,$groupManager);
+check($session->getUser()===null,'fixture has no authenticated user');
+$denied=false;
+try{$policy->authorize('smoke_missing_account_xyz',1,100);}catch(\InvalidArgumentException $e){$denied=true;}
+check($denied,'native policy denies unauthenticated preparation');
 $stage='patient lifecycle';
 $uid='smoke_fixture_owner';
 $patients=new \OCA\NextcloudPatients\Service\PatientStore($db);
