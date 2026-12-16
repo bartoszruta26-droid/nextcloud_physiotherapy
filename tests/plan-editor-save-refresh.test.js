@@ -299,11 +299,11 @@ test('removing final section focuses plan title',()=>{const h=removeSectionFixtu
 }
 
 {
-function clipboardFixture(){
+function clipboardFixture(answer=true){
  const start=source.indexOf(' let sectionTemplate='),end=source.indexOf(' function renderDraft(',start);
  assert.ok(start>=0&&end>start);
  const draft=['A','A','B'].map((section,i)=>({section,title:String(i),exerciseId:'e'+i,sourceIndex:i,sets:i+1})),catalogue=draft.map(x=>({id:x.exerciseId})),focus=[],status={textContent:''};
- const api=vm.runInNewContext(source.slice(start,end)+';({captureSection,pasteSection,clearSectionClipboard,previewSectionClipboard,saveNamedTemplate,restoreNamedTemplate})',{draft,catalogue,status,renderDraft:i=>focus.push(i)});
+ const api=vm.runInNewContext(source.slice(start,end)+';({captureSection,pasteSection,clearSectionClipboard,previewSectionClipboard,saveNamedTemplate,restoreNamedTemplate,deleteNamedTemplate,renameNamedTemplate})',{draft,catalogue,status,confirm:()=>answer,renderDraft:i=>focus.push(i)});
  return {draft,catalogue,focus,status,...api};
 }
 test('empty section clipboard is inert',()=>{const h=clipboardFixture();h.pasteSection();assert.equal(h.draft.length,3);assert.equal(h.focus.length,0);});
@@ -341,4 +341,14 @@ test('duplicate template names rejected',()=>{const h=clipboardFixture();h.captu
 test('unknown template does not replace clipboard',()=>{const h=clipboardFixture();h.captureSection(0);assert.equal(h.restoreNamedTemplate('unknown'),false);h.pasteSection();assert.equal(h.draft.length,5);});
 test('named template capacity is bounded',()=>{const h=clipboardFixture();h.captureSection(0);for(let i=0;i<20;i++)assert.equal(h.saveNamedTemplate('T'+i),true);assert.throws(()=>h.saveNamedTemplate('overflow'),/Limit/);});
 test('named templates preserve separate snapshots',()=>{const h=clipboardFixture();h.captureSection(0);h.saveNamedTemplate('A');h.captureSection(2);h.saveNamedTemplate('B');h.restoreNamedTemplate('A');h.pasteSection();h.restoreNamedTemplate('B');h.pasteSection();assert.equal(h.draft.map(x=>x.title).join(''),'012012');});
+
+test('delete named template after confirmation',()=>{const h=clipboardFixture();h.captureSection(0);h.saveNamedTemplate('A');assert.equal(h.deleteNamedTemplate('A'),true);assert.equal(h.restoreNamedTemplate('A'),false);});
+test('cancel template deletion',()=>{const h=clipboardFixture(false);h.captureSection(0);h.saveNamedTemplate('A');assert.equal(h.deleteNamedTemplate('A'),false);assert.equal(h.restoreNamedTemplate('A'),true);});
+test('delete missing template is inert',()=>{const h=clipboardFixture();assert.equal(h.deleteNamedTemplate('missing'),false);});
+test('rename template preserves snapshot',()=>{const h=clipboardFixture();h.captureSection(0);h.saveNamedTemplate('A');assert.equal(h.renameNamedTemplate('A',' B '),true);assert.equal(h.restoreNamedTemplate('A'),false);assert.equal(h.restoreNamedTemplate('B'),true);h.pasteSection();assert.equal(h.draft.length,5);});
+for(const name of ['', ' ', null, 42, 'x'.repeat(101), 'A']){
+ test('reject invalid rename '+String(name),()=>{const h=clipboardFixture();h.captureSection(0);h.saveNamedTemplate('A');assert.equal(h.renameNamedTemplate('A',name),false);assert.equal(h.restoreNamedTemplate('A'),true);});
+}
+test('rename rejects collision',()=>{const h=clipboardFixture();h.captureSection(0);h.saveNamedTemplate('A');h.saveNamedTemplate('B');assert.throws(()=>h.renameNamedTemplate('A','B'),/istnieje/);assert.equal(h.restoreNamedTemplate('A'),true);});
+test('rename missing template is inert',()=>{const h=clipboardFixture();assert.equal(h.renameNamedTemplate('missing','B'),false);});
 }
