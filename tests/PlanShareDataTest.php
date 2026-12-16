@@ -38,3 +38,16 @@ foreach(['',str_repeat('a',63),str_repeat('a',65),str_repeat('A',64),str_repeat(
 if(!$public::active(101,100,false)||$public::active(100,100,false)||$public::active(99,100,false)||$public::active(101,100,true)||$public::active(101,-1,false))throw new RuntimeException('Invalid public expiry state');
 if($public::expires(1,100)!==86500)throw new RuntimeException('Invalid public expiry');
 echo "Public plan metadata tests OK\n";
+
+require_once __DIR__.'/../lib/Service/PlanData.php';
+$fixture=['title'=>'Synthetic plan','description'=>'Private description','items'=>[['exerciseId'=>str_repeat('a',32),'title'=>'Synthetic exercise','section'=>'Warmup','notes'=>'Private note','instructions'=>'Instruction','precautions'=>'Precaution','equipment'=>'Chair','sets'=>2,'repetitions'=>5,'durationSeconds'=>10,'restSeconds'=>3]]];
+$snapshot=$public::snapshot($fixture);
+if(array_keys($snapshot)!==['title','items'])throw new RuntimeException('Unexpected public plan fields');
+$item=$snapshot['items'][0];
+foreach(['exerciseId','notes'] as $key)if(array_key_exists($key,$item))throw new RuntimeException('Private field exposed');
+foreach(['title','section','instructions','precautions','equipment','sets','repetitions','durationSeconds','restSeconds'] as $key)if($item[$key]!==$fixture['items'][0][$key])throw new RuntimeException('Exercise field changed');
+if($fixture['items'][0]['notes']!=='Private note')throw new RuntimeException('Source modified');
+foreach([[],array_merge($fixture,['items'=>[]]),array_merge($fixture,['patientId'=>'synthetic'])] as $invalid){
+ try{$public::snapshot($invalid);}catch(InvalidArgumentException $e){continue;}throw new RuntimeException('Invalid public snapshot accepted');
+}
+echo "Public snapshot minimization tests OK\n";
