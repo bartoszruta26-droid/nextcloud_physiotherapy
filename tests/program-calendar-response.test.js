@@ -1,0 +1,11 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {classify}=require('../js/program-calendar-response.js');
+test('successful write requires content verification',()=>assert.deepEqual(classify('create',201,'"v1"'),{state:'verify-content',etag:'"v1"'}));
+test('missing or weak etag requires reconciliation',()=>{for(const tag of [undefined,'W/"v1"','*'])assert.equal(classify('update',204,tag).state,'reconcile-required');});
+test('deletion requires verification',()=>assert.equal(classify('delete',204).state,'verify-deletion'));
+test('authorization failure stops writes',()=>{for(const code of [401,403])assert.equal(classify('update',code).state,'denied');});
+test('conflicts require fresh state',()=>{for(const code of [404,409,412])assert.equal(classify('update',code).state,'conflict');});
+test('transient errors require reconciliation before retry',()=>{for(const code of [429,500,503])assert.equal(classify('create',code).state,'reconcile-required');});
+test('redirect and asynchronous response not treated as success',()=>{for(const code of [202,302,307])assert.equal(classify('create',code).state,'unexpected-response');});
+test('invalid inputs rejected',()=>{assert.throws(()=>classify('none',200));assert.throws(()=>classify('create',0));});
