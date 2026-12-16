@@ -70,10 +70,9 @@ test('late local voice discovery never speaks an already running step', () => {
 test('late voice notifications do not update a closed player', () => {
   const f = fixture();
   assert.match(f.ui('voice-status').textContent, /Brak lokalnego/);
-  const last = f.ui('voice-status').textContent;
   f.ui('close').click();
   f.discover([local]);
-  assert.equal(f.ui('voice-status').textContent, last);
+  assert.equal(f.ui('voice-status').textContent, '');
   assert.equal(f.spoken.length, 0);
   assert.equal(f.timers.size, 0);
 });

@@ -22,8 +22,8 @@
 
 | Moduł | Wersja | Zakres |
 |---|---|---|
-| 🏃 Physiotherapy | [0.6.0](appinfo/info.xml) | Katalog ćwiczeń, konspekty, migawki, przydziały dla zalogowanych odbiorców |
-| 🗂️ Patients | [0.3.0](apps/nextcloud_patients/appinfo/info.xml) | Kartoteki, wpisy, sprostowania, pomiary, audyt |
+| 🏃 Physiotherapy | [0.7.0](appinfo/info.xml) | Katalog ćwiczeń, konspekty, migawki, przydziały dla zalogowanych odbiorców |
+| 🗂️ Patients | [0.4.0](apps/nextcloud_patients/appinfo/info.xml) | Kartoteki, wpisy, sprostowania, pomiary, audyt |
 | 🩻 DICOM Viewer Plus | [0.1.0](apps/nextcloud_dicomplus/appinfo/info.xml) | Techniczny podgląd obrazów i serii, narzędzia obrazowania |
 
 Numery wersji odnoszą się do manifestów na etapie redakcji. Aktualne wartości sprawdzaj w manifestach. Anonimowe linki, pełne zespoły terapeutyczne i diagnostyczna walidacja pozostają zadaniami rozwojowymi.

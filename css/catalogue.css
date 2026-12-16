@@ -18,3 +18,5 @@
 
 /* Keep a long, unbroken import title readable inside the preview. */
 #physio-import-preview label { overflow-wrap: anywhere; }
+
+#physio-public-review{margin:24px 0;padding:16px;border:1px solid var(--color-border);border-radius:8px}#physio-public-review[hidden]{display:none}#physio-public-review-body{white-space:pre-wrap;overflow-wrap:anywhere;max-height:28rem;overflow:auto;padding:12px;border:1px solid var(--color-border);font:inherit}#physio-public-review label{display:block;margin:12px 0}#physio-public-review button{margin-inline-end:8px}

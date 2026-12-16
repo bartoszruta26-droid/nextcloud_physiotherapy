@@ -7,6 +7,19 @@ script('nextcloud_physiotherapy','import-ui');
 script('nextcloud_physiotherapy','plan-player-core');
 script('nextcloud_physiotherapy','plan-player');
 script('nextcloud_physiotherapy','plan-text');
+script('nextcloud_physiotherapy','public-plan-print');
+script('nextcloud_physiotherapy','public-plan-review');
+script('nextcloud_physiotherapy','plan-section-templates');
+script('nextcloud_physiotherapy','plan-copy');
+script('nextcloud_physiotherapy','program-calendar-dates');
+script('nextcloud_physiotherapy','program-calendar-preview');
+script('nextcloud_physiotherapy','program-training-time');
+script('nextcloud_physiotherapy','program-training-schedule');
+script('nextcloud_physiotherapy','program-calendar-timezone');
+script('nextcloud_physiotherapy','program-calendar-event');
+script('nextcloud_physiotherapy','program-calendar-export');
+script('nextcloud_physiotherapy','program-day-timing');
+script('nextcloud_physiotherapy','program-planner');
 script('nextcloud_physiotherapy','plans');
 script('nextcloud_physiotherapy','program-template');
 script('nextcloud_physiotherapy','qrcode-vendor');
@@ -14,7 +27,7 @@ script('nextcloud_physiotherapy','grant-qr');
 script('nextcloud_physiotherapy','plan-grants');
 script('nextcloud_physiotherapy','session-timer');
 ?>
-<div id="physio-app" data-api="<?php p($_['api']); ?>" data-plans-api="<?php p($_['plansApi']); ?>" data-grants-api="<?php p($_['grantsApi']); ?>">
+<div id="physio-app" data-api="<?php p($_['api']); ?>" data-plans-api="<?php p($_['plansApi']); ?>" data-grants-api="<?php p($_['grantsApi']); ?>" data-public-preview-api="<?php p($_['publicPreviewApi']); ?>" data-public-file-api="<?php p($_['publicFileApi']); ?>">
  <h1>Fizjoterapia – katalog ćwiczeń</h1>
  <p id="physio-status" role="status" aria-live="polite"></p>
  <div class="physio-toolbar" role="group" aria-label="Filtry katalogu ćwiczeń">
@@ -60,8 +73,28 @@ script('nextcloud_physiotherapy','session-timer');
  <input id="physio-import-file" type="file" accept=".json,.csv,application/json,text/csv"><p id="physio-import-status" role="status"></p><label>Szukaj w imporcie <input id="physio-import-search" type="search"></label><p id="physio-import-count"></p><button id="physio-import-prev" type="button" disabled>Poprzednia</button><button id="physio-import-next" type="button" disabled>Następna</button><button id="physio-import-select-page" type="button">Zaznacz stronę</button><button id="physio-import-clear" type="button">Odznacz wszystko</button><div id="physio-import-preview"></div><button id="physio-import-save" type="button" disabled>Importuj zaznaczone</button></details>
  <section id="physio-plans"><h2>Konspekty prywatne</h2><p id="physio-plan-status" role="status"></p>
  <form id="physio-plan-form"><input type="hidden" name="id"><label>Nazwa <input name="title" maxlength="160" required></label><label>Opis <textarea name="description" maxlength="6000"></textarea></label>
- <label>Ćwiczenie <select id="physio-plan-exercise"></select></label><div id="physio-plan-actions"></div><div id="physio-plan-items"></div><button type="submit" class="primary">Zapisz konspekt</button></form>
- <details><summary>Import prywatnego konspektu JSON</summary><p>Import tworzy nowy konspekt z zapisanymi migawkami; nie zmienia katalogu ćwiczeń. Nie importuj danych medycznych ani identyfikujących pacjenta. Sprawdź instrukcje i parametry.</p><input type="file" id="physio-plan-import-file" accept=".json,application/json"><div id="physio-plan-import-preview"></div><button type="button" id="physio-plan-import-save" disabled>Importuj jako nowy</button></details><div id="physio-plan-list"></div></section>
+ <label>Ćwiczenie <select id="physio-plan-exercise"></select></label><div id="physio-plan-actions"></div>
+ <details><summary>Szablony sekcji — bieżąca sesja</summary>
+ <p>Skopiuj sekcję z edytora. Szablony pozostają tylko w otwartej stronie; nie zapisuj danych pacjentów.</p>
+ <p id="physio-template-info" role="status"></p>
+ <label for="physio-template-select">Szablon</label> <select id="physio-template-select" disabled><option value="">Wybierz szablon</option></select>
+ <label for="physio-template-name">Nowa nazwa</label> <input id="physio-template-name" maxlength="100">
+ <div><button type="button" id="physio-template-save" disabled>Zapisz szablon</button><button type="button" id="physio-template-load" disabled>Wczytaj do schowka</button><button type="button" id="physio-template-rename" disabled>Zmień nazwę</button><button type="button" id="physio-template-delete" disabled>Usuń szablon</button><button type="button" id="physio-template-clear" disabled>Usuń wszystkie</button></div>
+ <div><button type="button" id="physio-template-preview" disabled>Podgląd schowka</button><button type="button" id="physio-template-paste" disabled>Wklej sekcję</button><button type="button" id="physio-template-clipboard-clear" disabled>Wyczyść schowek</button></div>
+ </details><div id="physio-plan-items"></div><button type="submit" class="primary">Zapisz konspekt</button></form>
+ <details><summary>Import prywatnego konspektu JSON</summary><p>Import tworzy nowy konspekt z zapisanymi migawkami; nie zmienia katalogu ćwiczeń. Nie importuj danych medycznych ani identyfikujących pacjenta. Sprawdź instrukcje i parametry.</p><input type="file" id="physio-plan-import-file" accept=".json,application/json"><div id="physio-plan-import-preview"></div><button type="button" id="physio-plan-import-save" disabled>Importuj jako nowy</button></details><details id="physio-program"><summary>Program wielodniowy — bieżąca sesja</summary>
+ <p>Ręcznie przypisz jeden zapisany konspekt do każdego wybranego dnia (1–31). Program nie jest zapisywany ani udostępniany pacjentom.</p>
+ <label for="physio-program-day">Dzień</label> <input type="number" id="physio-program-day" min="1" max="31" step="1" value="1">
+ <label for="physio-program-plan">Konspekt</label> <select id="physio-program-plan" disabled><option value="">Wybierz konspekt</option></select>
+ <button type="button" id="physio-program-add" disabled>Przypisz do dnia</button><button type="button" id="physio-program-refresh" disabled>Odśwież konspekty</button><button type="button" id="physio-program-clear" disabled>Wyczyść program</button>
+ <p id="physio-program-status" role="status"></p><p id="physio-program-summary" role="status" aria-live="polite" aria-atomic="true"></p><ol id="physio-program-list"></ol><details><summary>Podgląd kalendarza</summary><p>Podgląd lokalny, bez zapisu zdarzeń.</p><label for="physio-program-anchor">Data</label> <input type="date" id="physio-program-anchor"><label for="physio-program-mode">Zakres</label> <select id="physio-program-mode"><option value="week">Tydzień</option><option value="month">Miesiąc</option></select><p>Wspólne ustawienia godzin dla podglądu programu.</p><label for="physio-program-training-time">Godzina</label> <input type="time" id="physio-program-training-time" value="09:00" required><label for="physio-program-training-duration">Czas trwania (min)</label> <input type="number" id="physio-program-training-duration" min="1" max="1440" step="1" value="60"><label for="physio-program-training-mode">Rodzaj treningu</label> <select id="physio-program-training-mode"><option value="home">Domowy</option><option value="individual">Indywidualny</option><option value="group">Grupowy</option></select><p id="physio-program-calendar-status" role="status"></p><ol id="physio-program-calendar-list"></ol><button type="button" id="physio-program-calendar-export">Pobierz kalendarz ICS</button><p>Eksport roboczy do prywatnego kalendarza autora, bez przypisania pacjenta. Ponowny import może utworzyć duplikaty.</p><p id="physio-program-calendar-export-status" role="status"></p></details></details><div id="physio-plan-list"></div></section>
+ <section id="physio-public-review" hidden aria-labelledby="physio-public-review-heading">
+ <h2 id="physio-public-review-heading">Kopia konspektu dla pacjenta</h2>
+ <p id="physio-public-review-status" role="status" tabindex="-1"></p>
+ <pre id="physio-public-review-body"></pre>
+ <label><input id="physio-public-review-confirm" type="checkbox" disabled> Sprawdziłem treść; nie zawiera danych identyfikujących pacjenta.</label>
+ <button id="physio-public-review-save" type="button" disabled>Pobierz TXT</button><button id="physio-public-review-print" type="button" disabled>Drukuj / PDF</button><button id="physio-public-review-file" type="button" disabled>Zapisz w Plikach Nextcloud</button><p id="physio-public-review-file-status" role="status"></p><a id="physio-public-review-file-link" hidden>Otwórz plik w Nextcloud</a><button id="physio-public-review-close" type="button">Zamknij</button>
+ </section>
  <details><summary>Szablon programu wielodniowego</summary>
  <p>Szkic zniknie po odświeżeniu strony. Sprawdzenie wysyła szkic na serwer bez zapisu. Nie wpisuj danych pacjenta.</p>
  <form id="physio-template"><label>Nazwa programu <input name="title" maxlength="240" required></label>
@@ -73,9 +106,10 @@ script('nextcloud_physiotherapy','session-timer');
  <section id="physio-grant-received" hidden><h2>Otrzymany konspekt (tylko odczyt)</h2><p id="physio-grant-received-status" role="status"></p><div id="physio-grant-received-body"></div><button id="physio-grant-play" type="button" disabled>Odtwórz</button></section>
  <section id="physio-plan-player" hidden aria-label="Odtwarzacz konspektu">
  <h2>Odtwarzacz konspektu</h2><p>Przejścia między ćwiczeniami wymagają potwierdzenia. Wykonuj tylko wcześniej dobrany konspekt; w razie potrzeby przerwij.</p>
- <h3 id="physio-player-title" tabindex="-1"></h3><p id="physio-player-detail"></p><output id="physio-player-clock" role="timer"></output>
+ <h3 id="physio-player-title" tabindex="-1"></h3><p id="physio-player-detail"></p><output id="physio-player-clock" role="timer" aria-label="Czas pozostały w kroku"></output><p id="physio-player-upcoming"></p>
  <p id="physio-player-status" role="status"></p><label>Przebyte kroki <progress id="physio-player-progress" max="1" value="0"></progress></label><p id="physio-player-remaining"></p><p id="physio-player-voice-status" role="status"></p><label><input id="physio-player-voice" type="checkbox"> Czytaj nazwy lokalnym głosem (opcjonalnie)</label>
  <button type="button" id="physio-player-repeat-voice" disabled>Powtórz nazwę głosem</button>
+ <div><label for="physio-player-voice-rate">Tempo mowy</label> <select id="physio-player-voice-rate" disabled><option value="0.75">Wolniej</option><option value="1" selected>Normalnie</option><option value="1.25">Szybciej</option></select> <button type="button" id="physio-player-read-instruction" disabled>Odczytaj instrukcję</button> <button type="button" id="physio-player-stop-voice" disabled>Zatrzymaj głos</button></div>
  <div><button type="button" id="physio-player-start">Start / Wznów</button><button type="button" id="physio-player-pause">Pauza</button><button type="button" id="physio-player-previous">Wstecz</button><button type="button" id="physio-player-restart">Powtórz krok</button><button type="button" id="physio-player-next">Dalej</button><button type="button" id="physio-player-reset">Od początku</button><button type="button" id="physio-player-close">Zamknij</button></div></section>
  <section id="physio-session-timer"><h2>Minutnik lokalny</h2><label>Czas (sekundy) <input type="number" min="1" max="86400" value="30"></label><output role="timer"></output>
  <button type="button" data-start>Start</button><button type="button" data-pause>Pauza</button><button type="button" data-reset>Reset</button></section>

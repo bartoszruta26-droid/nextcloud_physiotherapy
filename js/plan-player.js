@@ -3,49 +3,87 @@
  'use strict';
  const root=document.getElementById('physio-plan-player');if(!root)return;
  const get=id=>document.getElementById('physio-player-'+id),status=get('status'),title=get('title'),detail=get('detail'),clock=get('clock'),voice=get('voice');
- let player=null,timer=null,lastStatus='',lastStep=null,opener=null,voiceGeneration=0;
+ let player=null,timer=null,lastStatus='',lastStep=null,opener=null,lastState=null,voiceTicket=0,voiceAvailable=false,utteranceActive=false;
+ const voiceStatus=get('voice-status'),progress=get('progress'),remaining=get('remaining'),upcoming=get('upcoming');
  const repeat=get('repeat-voice');
- const voiceStatus=get('voice-status'),progress=get('progress'),remaining=get('remaining');
- const cancelVoice=()=>{voiceGeneration++;try{window.speechSynthesis?.cancel();}catch(e){/* Timer controls remain independent of speech. */}};
+ const instructionButton=get('read-instruction'),stopVoiceButton=get('stop-voice'),rate=get('voice-rate');
+ function instructionText(){return PhysioPlanPlayer.spokenInstruction?.(player?.current())??'';}
+ function refreshSpeechControls(){
+  const enabled=!!player&&!root.hidden&&voice.checked&&voiceAvailable;
+  if(repeat)repeat.disabled=!enabled||document.hidden||!player?.current();
+  if(instructionButton)instructionButton.disabled=!enabled||!instructionText();
+  if(stopVoiceButton)stopVoiceButton.disabled=!voice.checked||!player||root.hidden;
+  if(rate)rate.disabled=!enabled;
+ }
+ function cancelVoice(){
+  voiceTicket++;
+  const active=utteranceActive;utteranceActive=false;
+  try{window.speechSynthesis?.cancel();if(active)voiceStatus.textContent='Odczyt zatrzymany.';return true;}
+  catch(e){voiceStatus.textContent='Nie można zatrzymać poprzedniego głosu.';return false;}
+ }
  function localVoice(){
   if(!window.speechSynthesis||typeof window.SpeechSynthesisUtterance!=='function')return null;
   return window.speechSynthesis.getVoices().find(v=>v.localService===true&&typeof v.lang==='string'&&/^pl(?:-|$)/i.test(v.lang))??null;
  }
  function updateVoiceStatus(){
-  repeat.disabled=true;
-  if(!voice.checked||root.hidden||document.hidden||!player?.current()){voiceStatus.textContent='';return;}
-  try{repeat.disabled=!localVoice();voiceStatus.textContent=!repeat.disabled?'Dostępny lokalny polski głos.':'Brak lokalnego polskiego głosu.';}
-  catch(e){voiceStatus.textContent='Nie można odczytać dostępnych głosów.';}
+  voiceAvailable=false;
+  if(!voice.checked){voiceStatus.textContent='';refreshSpeechControls();return;}
+  try{
+   voiceAvailable=!!localVoice();
+   if(!utteranceActive)voiceStatus.textContent=voiceAvailable?'Dostępny lokalny polski głos.':'Brak lokalnego polskiego głosu.';
+  }catch(e){voiceStatus.textContent='Nie można odczytać dostępnych głosów.';}
+  refreshSpeechControls();
  }
- function speak(){
-  if(!voice.checked||root.hidden||document.hidden)return;
-  const step=player?.current();if(!step)return;
-  // Do not speak free-text notes or use an external TTS service.
+ function speak(mode='title'){
+  if(!voice.checked||!player||root.hidden||document.hidden)return;
+  const step=player.current();if(!step)return;
+  // Only the name is automatic. Explicit instruction reading omits notes.
+  const text=mode==='instruction'?instructionText():step.title;
+  if(!text)return;
   try{
    const selected=localVoice();if(!selected){updateVoiceStatus();return;}
-   cancelVoice();const utterance=new window.SpeechSynthesisUtterance(step.title);utterance.voice=selected;utterance.lang=selected.lang;
-   const generation=voiceGeneration;utterance.onerror=()=>{if(generation===voiceGeneration&&voice.checked&&!root.hidden)voiceStatus.textContent='Nie można odtworzyć lokalnego głosu.';};
-   voiceStatus.textContent='';window.speechSynthesis.speak(utterance);
-  }catch(e){voiceStatus.textContent='Nie można odtworzyć lokalnego głosu.';}
+   if(!cancelVoice())return;
+   const ticket=voiceTicket,utterance=new window.SpeechSynthesisUtterance(text);
+   utterance.voice=selected;utterance.lang=selected.lang;
+   const speed=Number(rate?.value);
+   utterance.rate=[0.75,1,1.25].includes(speed)?speed:1;
+   const settle=message=>{
+    if(ticket!==voiceTicket||root.hidden||!voice.checked)return;
+    voiceTicket++;utteranceActive=false;voiceStatus.textContent=message;
+   };
+   utterance.onend=()=>settle('Zakończono odczyt.');
+   utterance.onerror=()=>settle('Nie można odtworzyć lokalnego głosu.');
+   utteranceActive=true;voiceStatus.textContent='Odczytywanie…';
+   window.speechSynthesis.speak(utterance);
+  }catch(e){voiceTicket++;utteranceActive=false;voiceStatus.textContent='Nie można odtworzyć lokalnego głosu.';}
  }
  function stop(){if(timer!==null){clearInterval(timer);timer=null;}}
  function render(){
-  const running=player?.state==='running';
-  const s=player?.current(),p=player?.progress();
-  if(running&&voice.checked&&player.state==='elapsed')cancelVoice();
-  if(s!==lastStep){updateVoiceStatus();title.textContent=s?.title??'Zakończono konspekt';
-  detail.textContent=s?.kind==='exercise'?[s.section,'Seria '+s.set+' / '+s.sets,s.repetitions?'Powtórzenia: '+s.repetitions:'',s.instructions,s.precautions?'Ostrożność: '+s.precautions:'',s.notes].filter(Boolean).join('\n'):'';lastStep=s;}
+  if(!player)return;
+  const s=player.current(),p=player.progress();
+  if(s!==lastStep){title.textContent=s?.title??'Zakończono konspekt';
+  detail.textContent=s?.kind==='exercise'?[s.section,'Seria '+s.set+' / '+s.sets,s.repetitions?'Powtórzenia: '+s.repetitions:'',s.instructions,s.precautions?'Ostrożność: '+s.precautions:'',s.equipment?'Sprzęt: '+s.equipment:'',s.notes].filter(Boolean).join('\n'):'';lastStep=s;
+   const next=player?.upcoming();
+   refreshSpeechControls();
+   if(upcoming)upcoming.textContent=next?'Następny krok: '+next.title+(next.kind==='exercise'?' — seria '+next.set+' / '+next.sets:''):(s?'To ostatni krok.':'');
+  }
   const sec=Math.ceil((player?.remaining??0)/1000);
-  clock.textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
-  if(player?.state!=='running')stop();
+  const displayed=s&&s.seconds===0?'Bez odliczania':Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+  if(clock.textContent!==displayed)clock.textContent=displayed;
+  const state=player?.state;
+  const elapsed=lastState==='running'&&state==='elapsed';
+  const pauseFocused=elapsed&&document.activeElement===get('pause');
+  if(state!=='running')stop();
+  if(elapsed&&voice.checked)cancelVoice();
   get('start').disabled=!['ready','paused'].includes(player?.state);
   get('pause').disabled=player?.state!=='running';
   get('next').disabled=!s;get('previous').disabled=!player||player.index===0;get('restart').disabled=!s;
   if(p){progress.max=p.total;progress.value=p.completed;const seconds=Math.ceil(p.remainingTimedMs/1000);remaining.textContent='Pozostałe odliczanie: '+Math.floor(seconds/60)+' min '+seconds%60+' s; kroki bez czasu: '+p.manualRemaining;}
   const labels={ready:'Gotowe do rozpoczęcia',running:'Odliczanie',paused:'Pauza',manual:'Krok bez czasu — zakończ ręcznie',elapsed:'Czas minął — przejdź dalej ręcznie',finished:'Zakończono'};
   const message=(s?'Krok '+(player.index+1)+' z '+player.steps.length+' — ':'')+(labels[player?.state]??'');if(message!==lastStatus){status.textContent=message;lastStatus=message;}
+  lastState=state;if(pauseFocused&&!document.hidden)get('next').focus();
  }
- window.PhysioPlayerUI={open(plan){const next=new PhysioPlanPlayer.Player(PhysioPlanPlayer.queue(plan),()=>performance.now());const active=document.activeElement;if(active&&!root.contains(active))opener=active;stop();cancelVoice();player=next;lastStep=null;lastStatus='';voiceStatus.textContent='';root.hidden=false;render();title.focus();}};
+ window.PhysioPlayerUI={open(plan){const next=new PhysioPlanPlayer.Player(PhysioPlanPlayer.queue(plan),()=>performance.now());const active=document.activeElement;if(active&&!root.contains(active))opener=active;stop();cancelVoice();player=next;lastStep=null;lastState=null;lastStatus='';voiceStatus.textContent='';root.hidden=false;render();updateVoiceStatus();title.focus();}};
  function moveFocusAfterAction(wasFocused,from,to){
   const target=get(to);
   if(wasFocused&&get(from).disabled&&!target.disabled)target.focus();
@@ -69,20 +107,24 @@
   if(wasFocused&&get('next').disabled)title.focus();
  });
  get('previous').addEventListener('click',()=>{
+  if(!player||player.index===0)return;
   const wasFocused=document.activeElement===get('previous');
   stop();cancelVoice();player?.previous();render();
   if(wasFocused&&get('previous').disabled)title.focus();
  });
- get('restart').addEventListener('click',()=>{stop();cancelVoice();player?.restart();render();});
+ get('restart').addEventListener('click',()=>{if(!player?.current())return;stop();cancelVoice();player?.restart();render();});
  get('reset').addEventListener('click',()=>{stop();cancelVoice();player?.reset();render();});
  get('close').addEventListener('click',()=>{
-  stop();cancelVoice();player=null;root.hidden=true;repeat.disabled=true;
+  stop();cancelVoice();player=null;lastStep=null;lastState=null;lastStatus='';root.hidden=true;
+  title.textContent='';detail.textContent='';clock.textContent='';status.textContent='';remaining.textContent='';voiceStatus.textContent='';if(upcoming)upcoming.textContent='';progress.max=1;progress.value=0;refreshSpeechControls();
   const target=opener;opener=null;
   if(target?.isConnected&&typeof target.focus==='function')target.focus();
  });
- repeat.addEventListener('click',speak);
+ repeat?.addEventListener('click',()=>speak());
+ instructionButton?.addEventListener('click',()=>speak('instruction'));
+ stopVoiceButton?.addEventListener('click',()=>{if(player&&!root.hidden&&voice.checked)cancelVoice();});
  voice.addEventListener('change',()=>{if(!voice.checked)cancelVoice();updateVoiceStatus();});
  window.speechSynthesis?.addEventListener?.('voiceschanged',()=>{if(!root.hidden)updateVoiceStatus();});
- function pauseOnHide(){repeat.disabled=true;if(player?.state==='running'){player.pause();stop();render();}cancelVoice();}
- document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseOnHide();else updateVoiceStatus();});window.addEventListener('pageshow',updateVoiceStatus);window.addEventListener('pagehide',pauseOnHide);
+ function pauseOnHide(){if(repeat)repeat.disabled=true;if(player?.state==='running'){player.pause();stop();render();}cancelVoice();}
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseOnHide();else updateVoiceStatus();});window.addEventListener('pagehide',pauseOnHide);
 })();

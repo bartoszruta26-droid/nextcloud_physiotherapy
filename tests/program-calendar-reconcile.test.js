@@ -1,0 +1,14 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {decide}=require('../js/program-calendar-reconcile.js');
+const previous={etag:'"v1"',content:'old'},remote={etag:'"v1"'};
+test('create requires unused resource',()=>assert.deepEqual(decide({desired:'new'}),{action:'create',headers:{'If-None-Match':'*'}}));
+test('unmapped resource not overwritten',()=>assert.equal(decide({desired:'new',remote}).action,'conflict'));
+test('missing remote not resurrected',()=>assert.equal(decide({desired:'new',previous}).reason,'remote-missing'));
+test('changed etag blocks update',()=>assert.equal(decide({desired:'new',previous,remote:{etag:'"v2"'}}).action,'conflict'));
+test('unchanged content no write',()=>assert.equal(decide({desired:'old',previous,remote}).action,'none'));
+test('update uses strong etag',()=>assert.deepEqual(decide({desired:'new',previous,remote}),{action:'update',headers:{'If-Match':'"v1"'}}));
+test('missing desired does not delete',()=>assert.equal(decide({previous,remote}).action,'none'));
+test('explicit cancellation conditional',()=>assert.deepEqual(decide({previous,remote,cancel:true}),{action:'delete',headers:{'If-Match':'"v1"'}}));
+test('weak etag rejected',()=>assert.equal(decide({desired:'new',previous:{etag:'W/"v1"'},remote:{etag:'W/"v1"'}}).action,'conflict'));
+test('cancel without mapping no write',()=>assert.equal(decide({cancel:true}).action,'none'));

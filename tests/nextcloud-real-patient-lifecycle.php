@@ -27,6 +27,35 @@ function check(bool $ok,string $label):void{
  if(!$ok)throw new RuntimeException('Fixture failed: '.$label);
  echo 'PASS '.$label."\n";
 }
+$stage='native sharing interface compatibility';
+$shareManager=\OCP\Server::get(\OCP\Share\IManager::class);
+foreach(['shareApiEnabled','sharingDisabledForUser','shareApiAllowLinks','shareApiLinkEnforcePassword','shareApiLinkDefaultExpireDate','shareApiLinkDefaultExpireDateEnforced','shareApiLinkDefaultExpireDays','currentUserCanEnumerateTargetUser','shareWithGroupMembersOnly','shareApiInternalDefaultExpireDate','shareApiInternalDefaultExpireDateEnforced','shareApiInternalDefaultExpireDays'] as $method){
+ check(is_callable([$shareManager,$method]),'native sharing method '.$method);
+}
+$accountDirectory=\OCP\Server::get(\OCP\IUserManager::class);
+$guestAccess=new \OCA\NextcloudPhysiotherapy\Service\GuestAccessService($accountDirectory);
+check(!$guestAccess->eligibleAccount('smoke_missing_account_xyz'),'unknown native account denied');
+$session=\OCP\Server::get(\OCP\IUserSession::class);
+$groupManager=\OCP\Server::get(\OCP\IGroupManager::class);
+check(is_callable([$groupManager,'getUserGroupIds']),'native group lookup available');
+$policy=new \OCA\NextcloudPhysiotherapy\Service\NativeAccountPlanPolicy($session,$guestAccess,$shareManager,$groupManager);
+check($session->getUser()===null,'fixture has no authenticated user');
+$denied=false;
+try{$policy->authorize('smoke_missing_account_xyz',1,100);}catch(\InvalidArgumentException $e){$denied=true;}
+check($denied,'native policy denies unauthenticated preparation');
+$stage='migration schema checks';
+foreach([
+ 'physio_patients'=>['owner','revision','archived'],
+ 'physio_medical_entries'=>['owner','patient_id','seq'],
+ 'physio_plans'=>['owner','revision'],
+ 'physio_public_plans'=>['owner','token_digest','expires_at','revoked_at'],
+ 'physio_cal_map'=>['owner_id','scope_key','uid_key','calendar_id','sequence_no']
+] as $table=>$columns){
+ $query=$db->getQueryBuilder();
+ $cursor=$query->select(...$columns)->from($table)->setMaxResults(1)->executeQuery();
+ $cursor->closeCursor();
+ echo "PASS installed schema ".$table."\n";
+}
 $stage='patient lifecycle';
 $uid='smoke_fixture_owner';
 $patients=new \OCA\NextcloudPatients\Service\PatientStore($db);
@@ -183,6 +212,36 @@ check($plans->update($uid,$pid,$plan,1),'update plan');
 check(!$plans->update($uid,$pid,array_replace($plan,['title'=>'Stale fixture']),1),'reject stale plan update');
 $saved=$plans->find($uid,$pid);
 check($saved!==null&&$saved['revision']===2&&$saved['data']===$plan,'persist plan revision');
+$stage='owner publication preview';
+$previewService=new \OCA\NextcloudPhysiotherapy\Service\PublicPlanPreview($plans);
+$review=$previewService->prepare($uid,$pid,2);
+check($review['requiresReview']===true&&$review['revision']===2,'current owner review prepared');
+check(array_keys($review['plan'])===['title','items'],'review contains only intended plan fields');
+check($review['plan']['title']===$plan['title'],'review retains saved title');
+check(!array_key_exists('exerciseId',$review['plan']['items'][0])&&!array_key_exists('notes',$review['plan']['items'][0]),'review omits private item fields');
+foreach([[$recipient,$pid,2],[$uid,$pid,1],[$uid,str_repeat('f',32),2]] as [$reviewOwner,$reviewId,$reviewRevision]){
+ $denied=false;
+ try{$previewService->prepare($reviewOwner,$reviewId,$reviewRevision);}catch(\InvalidArgumentException $e){$denied=true;}
+ check($denied,'unavailable owner review denied');
+}
+$stage='native Files handout export';
+$admin=$accountDirectory->get('smoke_admin');
+check($admin!==null&&$admin->isEnabled(),'disposable export account exists');
+$nativePid=$plans->create('smoke_admin',$plan);
+$nativeReview=$previewService->prepare('smoke_admin',$nativePid,1);
+$rootFolder=\OCP\Server::get(\OCP\Files\IRootFolder::class);
+$export=new \OCA\NextcloudPhysiotherapy\Service\PublicPlanFileExport($previewService,$rootFolder,$session);
+$node=null;
+try{
+ $session->setUser($admin);
+ $savedFile=$export->saveText('smoke_admin',$nativePid,1,$nativeReview['reviewDigest'],true);
+ check($savedFile['shared']===false&&$savedFile['revision']===1,'native export creates no share');
+ $node=$rootFolder->getUserFolder('smoke_admin')->get($savedFile['name']);
+ check($node->getContent()===$nativeReview['text'],'native Files content matches reviewed bytes');
+ check(!str_contains($node->getContent(),$eid),'native file excludes internal exercise reference');
+}finally{
+ try{if($node!==null)$node->delete();}finally{$session->setUser(null);$plans->delete('smoke_admin',$nativePid);}
+}
 $stage='stable plan ordering';
 $orderingOwner='smoke_plan_order';
 for($i=0;$i<12;$i++)$plans->create($orderingOwner,$plan);

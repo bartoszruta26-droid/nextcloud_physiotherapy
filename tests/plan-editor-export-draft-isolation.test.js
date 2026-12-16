@@ -27,6 +27,7 @@ test('local JSON and TXT exports keep the saved version while a reordered draft 
   }
   get('physio-app').dataset = { plansApi: '/fixture/plans', api: '/fixture/catalogue' };
   const form = get('physio-plan-form');
+  form.querySelector = () => ({disabled:false});
   form.elements = { id: element(), title: element(), description: element() };
   const saved = Object.freeze({
     id: 'private-fixture-id', revision: 4, updatedAt: 14, title: 'Zapisany konspekt', description: '',
@@ -35,7 +36,7 @@ test('local JSON and TXT exports keep the saved version while a reordered draft 
     })))
   });
   vm.runInNewContext(source, {
-    document: { getElementById: get, createElement: element }, window: {},
+    document: { getElementById: get, createElement: element }, window: {PhysioSectionTemplates:require('../js/plan-section-templates.js'),addEventListener(){}},
     OC: { requestToken: 'offline-fixture' }, confirm: () => true, Blob, PhysioPlanText,
     URL: {
       createObjectURL(blob) { const name = 'blob:fixture-' + blobs.size; blobs.set(name, blob); return name; },

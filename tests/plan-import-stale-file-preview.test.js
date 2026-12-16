@@ -28,8 +28,10 @@ async function start() {
     return nodes.get(id);
   }
   get('physio-app').dataset = { plansApi: '/fictional/plans', api: '/fictional/exercises' };
+  get('physio-plan-form').elements={id:element(),title:element(),description:element()};
+  get('physio-plan-form').querySelector=()=>({disabled:false});
   vm.runInNewContext(source, {
-    document: { getElementById: get, createElement: element }, window: {},
+    document: { getElementById: get, createElement: element }, window: {PhysioSectionTemplates:require('../js/plan-section-templates.js'),addEventListener(){}},
     OC: { requestToken: 'fictional' }, confirm: () => true,
     fetch: async (url, request) => {
       if (request.method === 'POST') {

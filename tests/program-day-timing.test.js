@@ -1,0 +1,12 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const time=require('../js/program-training-time.js');
+const {create}=require('../js/program-day-timing.js');
+const defaults={start:'09:00',duration:60,mode:'home'};
+test('override independent of defaults and other days',()=>{const p=create(time);p.set(2,{...defaults,start:'11:00'});assert.equal(p.get(2,defaults).end,'12:00');assert.equal(p.get(1,defaults).end,'10:00');});
+test('invalid update preserves existing override',()=>{const p=create(time);p.set(2,defaults);assert.throws(()=>p.set(2,{...defaults,duration:0}));assert.equal(p.get(2,defaults).duration,60);});
+test('move preserves timing and clears source',()=>{const p=create(time);p.set(2,{...defaults,duration:90});assert.equal(p.move(2,3),true);assert.equal(p.get(3,defaults).duration,90);assert.equal(p.get(2,defaults).duration,60);});
+test('move cannot overwrite target',()=>{const p=create(time);p.set(2,defaults);p.set(3,{...defaults,duration:90});assert.equal(p.move(2,3),false);assert.equal(p.get(3,defaults).duration,90);});
+test('remove and clear restore defaults',()=>{const p=create(time);p.set(2,{...defaults,duration:90});p.remove(2);assert.equal(p.get(2,defaults).duration,60);p.set(3,{...defaults,duration:90});p.clear();assert.equal(p.get(3,defaults).duration,60);});
+test('invalid days and modes rejected',()=>{const p=create(time);assert.throws(()=>p.set(32,defaults));assert.throws(()=>p.set(1,{...defaults,mode:'invalid'}));});
+test('drafts isolated and immutable',()=>{const p=create(time),q=create(time);const input={...defaults,duration:90};p.set(1,input);input.duration=5;assert.equal(p.get(1,defaults).duration,90);assert.equal(q.get(1,defaults).duration,60);assert.ok(Object.isFrozen(p.get(1,defaults)));});

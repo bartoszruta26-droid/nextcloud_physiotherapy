@@ -19,3 +19,9 @@ Nowy wpis „Skala funkcjonalna”: ręcznie wprowadzana nazwa i wersja narzędz
 Historia skal funkcjonalnych wykorzystuje istniejący kod grupowania MeasurementHistory, audyt, ochronę dostępu i renderer wykresu. Osobne grupy dla identycznych nazw, wersji, metod, deklarowanych zakresów i kontekstów. Wykres skali używa pełnego zadeklarowanego zakresu, bez interpretacji i bez łączenia różnych wersji. Sprostowane i nieprawidłowe wpisy są pomijane. Limit 1000 wpisów obejmuje oba rodzaje historii.
 
 Historia pomiarów i skal: statystyki opisowe wyłącznie w porównywalnej grupie (liczba, pierwszy i ostatni zapis, różnica, minimum, maksimum, średnia, mediana, odchylenie standardowe próbki). Dla jednego zapisu różnica i odchylenie próbki są nieokreślone. Algorytm aktualizacji średniej i wariancji Welforda; bez progów, interpretacji klinicznej i automatycznych zaleceń.
+
+## Kartoteki 0.4.0
+
+Opcjonalne pola obejmują preferowane imię (100 znaków), język (60 znaków) i kanał kontaktu (telefon, e-mail lub osobiście). Preferencja nie stanowi zgody na kontakt. Filtr na bieżącej stronie rozpoznaje imię formalne i preferowane w obu kolejnościach z nazwiskiem. Dotychczasowe kartoteki pozostają czytelne. Przy aktualizacji przez PUT klient powinien zachować komplet pól, ponieważ brakujące preferencje są zapisywane jako puste.
+
+Historia sprawdza poprawność grup, dat, jednostek, kolejności, zakresów skal i statystyk przed wyświetleniem. Niepełna albo niespójna odpowiedź nie powinna służyć do interpretacji wyników.

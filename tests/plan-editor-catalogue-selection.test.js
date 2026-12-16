@@ -7,7 +7,7 @@ const test=require('node:test');
 
 test('refresh keeps the current exercise when it is still editable',async()=>{
  const source=fs.readFileSync(path.join(__dirname,'../js/plans.js'),'utf8');
- const refresh=source.match(/ async function refreshCatalogue\(\)\{[\s\S]*?(?=\n function reset\()/)?.[0];
+ const refresh=source.match(/ async function refreshCatalogue\(\)\{[\s\S]*?(?=\n function draftSignature\()/)?.[0];
  assert.ok(refresh);
  let finish, current='old';
  const options=[];
@@ -18,7 +18,7 @@ test('refresh keeps the current exercise when it is still editable',async()=>{
  };
  const sandbox=vm.createContext({
   exercises:'/fixture',
-  chooser,catalogue:[],
+  chooser,catalogue:[],catalogueTicket:0,refreshTemplateControls(){},
   req:()=>new Promise(resolve=>{finish=resolve;}),
   el:(parent,tag,title)=>{
    assert.equal(parent,chooser);assert.equal(tag,'option');

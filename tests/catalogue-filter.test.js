@@ -214,3 +214,32 @@ test('combined filters preserve complete, unique pagination after source refresh
   }
  }
 });
+
+
+{
+const regression=require('node:test');
+const records=Array.from({length:31},(_,i)=>({id:String(i).padStart(2,'0'),title:'Ćwiczenie '+(i+1),bodyRegion:i%2?'Kolano':'Łokieć',category:'rehabilitation',difficulty:'beginner',editable:true,equipment:''}));
+const selected=()=>filterRows(records,{area:'arm',category:'rehabilitation',difficulty:'beginner',scope:'own',noEquipment:true});
+regression('combined filters precede pagination',()=>assert.equal(page(selected(),0,5).total,16));
+regression('combined filters preserve natural ordering',()=>assert.deepEqual(page(selected(),0,5).rows.map(r=>r.id),['00','02','04','06','08']));
+regression('combined filters second page',()=>assert.deepEqual(page(selected(),1,5).rows.map(r=>r.id),['10','12','14','16','18']));
+regression('combined filters final partial page',()=>assert.deepEqual(page(selected(),3,5).rows.map(r=>r.id),['30']));
+regression('combined filters clamp stale page',()=>assert.equal(page(selected(),99,5).current,3));
+regression('combined filters do not mutate source',()=>assert.equal(records.length,31));
+regression('equal titles use deterministic identifier order',()=>assert.deepEqual(filterRows([{id:'b',title:'Próba'},{id:'a',title:'Próba'}]).map(r=>r.id),['a','b']));
+regression('equal titles and timestamps use identifier order',()=>assert.deepEqual(filterRows([{id:'b',title:'Próba',updatedAt:2},{id:'a',title:'Próba',updatedAt:2}],{sort:'recent'}).map(r=>r.id),['a','b']));
+regression('fractional page index resets',()=>assert.equal(page(selected(),1.5,5).current,0));
+regression('fractional page size rejected',()=>assert.throws(()=>page(selected(),0,2.5)));
+}
+
+
+{
+const regression=require('node:test');
+for(const [label,area] of [['cervical spine','head'],['shoulder joint','shoulder'],['arm','arm'],['forearm','arm'],['hands','arm'],['wrists','arm'],['thoracic spine','torso'],['lumbar spine','torso'],['hip joint','hip'],['legs','leg'],['calf','leg'],['knee joint','leg'],['ankle joint','foot'],['stawy skokowe','foot']]){
+ regression('exact anatomical alias: '+label,()=>assert.equal(matchesArea(label,area),true));
+}
+regression('reject array as anatomical label',()=>assert.equal(matchesArea(['arm'],'arm'),false));
+regression('reject object as anatomical label',()=>assert.equal(matchesArea({label:'arm'},'arm'),false));
+regression('empty search preserves filtered results',()=>assert.deepEqual(filterRows(rows,{search:'  ',area:'arm',scope:'own'}).map(r=>r.id),['a']));
+regression('do not infer anatomical area from symptom phrase',()=>assert.equal(matchesArea('pain in shoulder joint','shoulder'),false));
+}

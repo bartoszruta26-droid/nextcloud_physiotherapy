@@ -20,11 +20,12 @@ test('moving or removing exercises leaves keyboard focus in the editor',async()=
  }
  const get=id=>{if(!nodes.has(id))nodes.set(id,Object.assign(element(),{id}));return nodes.get(id);};
  get('physio-app').dataset={plansApi:'/fake-plans',api:'/fake-exercises'};
+ const submitControl=element('button');get('physio-plan-form').querySelector=()=>submitControl;
  get('physio-plan-form').elements={id:element(),title:element(),description:element()};
  const groups=['A','B','C'].map(title=>({title,section:'Rozgrzewka',notes:'',sets:0,repetitions:0,durationSeconds:0,restSeconds:0}));
  const plan={id:'synthetic',title:'Konspekt próbny',description:'',revision:1,items:groups};
  const document={getElementById:get,createElement:tag=>{const e=element(tag);if(tag==='a')e.click=()=>e.clickAnchor();return e;}};
- vm.runInNewContext(source,{document,window:{},confirm:()=>allowExport,PhysioPlanText:require('../js/plan-text.js'),Blob,
+ vm.runInNewContext(source,{document,window:{PhysioSectionTemplates:require('../js/plan-section-templates.js'),addEventListener(){}},confirm:()=>allowExport,PhysioPlanText:require('../js/plan-text.js'),Blob,
    URL:{createObjectURL(blob){blobs.push(blob);return 'blob:fixture';},revokeObjectURL(url){revoked.push(url);}},setTimeout(fn){timeouts.push(fn);},OC:{requestToken:'offline-fixture'},
    fetch:async (url,req)=>{requests.push(req.method);return {ok:true,json:async()=>url==='/fake-plans'?[plan]:[]};}});
  await new Promise(resolve=>setImmediate(resolve));

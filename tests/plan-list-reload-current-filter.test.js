@@ -19,7 +19,7 @@ test('reloading plans applies the current filter and ignores an older response',
  const count = {textContent: ''};
  const search = {value: 'pierwszy'};
  const context = {
-  loadTicket: 0, api: '/fixture-plans', output, planCount: count, planSearch: search,
+  window: {}, root:{dataset:{}}, loadTicket: 0, api: '/fixture-plans', output, planCount: count, planSearch: search,
   req(url) {
    assert.equal(url, '/fixture-plans');
    return new Promise(resolve => requests.push(resolve));
@@ -33,7 +33,7 @@ test('reloading plans applies the current filter and ignores an older response',
  };
  const load = vm.runInNewContext(
   extract(' function filterPlans()', " planSearch.addEventListener('input'") + '\n' +
-  extract(' async function load()', " form.addEventListener('submit'") + '\nload;', context);
+  extract(' function showPlanSummary(', ' function downloadText(') + extract(' async function load()', " form.addEventListener('submit'") + '\nload;', context);
  const stale = load();
  const fresh = load();
  search.value = 'bursztyn';
