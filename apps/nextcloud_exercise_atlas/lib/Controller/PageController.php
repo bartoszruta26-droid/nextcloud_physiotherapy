@@ -13,8 +13,16 @@ final class PageController extends Controller {
  public function __construct(IRequest $request,private IUserSession $session,private ExerciseStore $store, private OptionalApps $optionalApps){parent::__construct('nextcloud_exercise_atlas',$request);}
  #[NoAdminRequired]
  #[NoCSRFRequired]
- public function index(): TemplateResponse {
+ public function index(string $q = '', string $category = ''): TemplateResponse {
   $user=$this->session->getUser();
-  return new TemplateResponse('nextcloud_exercise_atlas','main',['optionalApps'=>$this->optionalApps->links(),'exercises'=>$user===null?[]:$this->store->list($user->getUID())]);
+  $q=mb_substr(trim($q),0,160);
+  $categories=\OCA\NextcloudExerciseAtlas\Service\ExerciseData::CATEGORIES;
+  if (!in_array($category,$categories,true)) $category='';
+  $exercises=$user===null?[]:$this->store->list($user->getUID());
+  $exercises=array_values(array_filter($exercises,static function(array $e) use ($q,$category): bool {
+   if ($category!=='' && ($e['category']??'')!==$category) return false;
+   return $q==='' || mb_stripos(implode(' ',[$e['title']??'',$e['bodyRegion']??'',$e['description']??'']),$q)!==false;
+  }));
+  return new TemplateResponse('nextcloud_exercise_atlas','main',['optionalApps'=>$this->optionalApps->links(),'exercises'=>$exercises,'query'=>$q,'category'=>$category,'categories'=>$categories]);
  }
 }
