@@ -67,8 +67,11 @@ final class CalendarMappingRepository {
  }
 
  public function update(string $calendarId, string $sessionId, string $expectedEtag, int $expectedSequence, string $etag, int $sequence): bool {
-  if (!preg_match('/^"[\x21\x23-\x7e]+"$/D', $etag) || $sequence <= $expectedSequence || $sequence > 2147483647) {
+  if (!preg_match('/^"[\x21\x23-\x7e]+"$/D', $etag) || $sequence < $expectedSequence || $sequence > 2147483647) {
    throw new InvalidArgumentException('Invalid mapping update');
+  }
+  if ($etag === $expectedEtag && $sequence === $expectedSequence) {
+   throw new InvalidArgumentException('No mapping change');
   }
   $qb = $this->conditionalQuery($calendarId, $sessionId, $expectedEtag, $expectedSequence);
   $qb->update('physio_cal_map')
