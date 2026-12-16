@@ -154,3 +154,13 @@ check(count($atlasClass::page($pages,0,500))===200);
 check($atlasClass::page($pages,250,10)===[]);
 check($atlasClass::page([],0,10)===[]);
 check($atlasClass::page($pages,249,0)===[['id'=>250]]);
+
+// Explicit catalogue ordering preserves the default and uses stable ties.
+$ordered=[['id'=>'b','title'=>'Zebra','difficulty'=>'advanced'],['id'=>'c','title'=>'alpha','difficulty'=>'beginner'],['id'=>'a','title'=>'Alpha','difficulty'=>'intermediate']];
+check($atlasClass::order($ordered,'')===$ordered);
+check($atlasClass::order($ordered,'unknown')===$ordered);
+check(array_column($atlasClass::order($ordered,'title'),'id')===['a','c','b']);
+check(array_column($atlasClass::order($ordered,'-title'),'id')===['b','a','c']);
+check(array_column($atlasClass::order($ordered,'difficulty'),'id')===['c','a','b']);
+check(array_column($atlasClass::order($ordered,'-difficulty'),'id')===['b','a','c']);
+check($atlasClass::order([],'title')===[]);
