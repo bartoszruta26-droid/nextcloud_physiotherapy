@@ -19,6 +19,13 @@
 <?php endforeach; ?>
 </select>
 <figure><img src="<?php p($_['diagram']['url']); ?>" alt="<?php p($l->t('Educational muscle diagram')); ?>" width="240"></figure>
+<nav aria-label="<?php p($l->t('Muscle')); ?>">
+<?php $diagramParams=['q'=>$_['query'],'category'=>$_['category'],'difficulty'=>$_['difficulty'],'equipment'=>$_['equipment'],'ordering'=>$_['ordering'],'limit'=>$_['page']['limit'],'sex'=>$_['diagram']['sex'],'view'=>$_['diagram']['view']]; ?>
+<?php foreach ($_['mappedMuscles'] as $id=>$label): ?>
+<a href="<?php p('?'.http_build_query($diagramParams+['muscle'=>$id])); ?>" <?php if ($id===$_['muscle']): ?>aria-current="true"<?php endif; ?>><?php p($l->t($label)); ?></a>
+<?php endforeach; ?>
+<a href="<?php p('?'.http_build_query($diagramParams+['muscle'=>''])); ?>"><?php p($l->t('All muscles')); ?></a>
+</nav>
 </fieldset>
 <label for="atlas-query"><?php p($l->t('Search exercises')); ?></label>
 <input id="atlas-query" name="q" type="search" maxlength="160" value="<?php p($_['query'] ?? ''); ?>">
