@@ -9,9 +9,15 @@ namespace OCP {
  interface IUser { public function isEnabled():bool; public function getUID():string; }
  interface IUserManager { public function get(string $uid):?IUser; }
  interface IGroupManager { public function getUserGroupIds(IUser $user):array; }
+ interface IURLGenerator { public function linkToRouteAbsolute(string $route,array $parameters):string; }
+ final class Constants { public const PERMISSION_READ=1; }
 }
 namespace OCP\Share {
+ interface IShare {public const TYPE_LINK=3;}
  interface IManager {
+  public function newShare():IShare;
+  public function createShare(IShare $share):IShare;
+  public function deleteShare(IShare $share):void;
   public function shareApiEnabled():bool;
   public function sharingDisabledForUser(?string $uid):bool;
   public function shareApiAllowLinks():bool;
@@ -56,6 +62,15 @@ namespace {
   public int $days=3;
   public bool $enumerate=true,$groupsOnly=false,$internalEnforced=true,$internalExpiry=true;
   public int $internalDays=3;
+  public array $createdShares=[],$deletedShares=[];
+  public $nativeMutation=null;
+  public function newShare():\OCP\Share\IShare{return new FixtureNativeShare();}
+  public function createShare(\OCP\Share\IShare $share):\OCP\Share\IShare{
+   if($share->password!==null)$share->password='fixture-hash';
+   $this->createdShares[]=$share;if($this->nativeMutation!==null)($this->nativeMutation)($share);
+   return $share;
+  }
+  public function deleteShare(\OCP\Share\IShare $share):void{$this->deletedShares[]=$share;}
   public function shareApiEnabled():bool{return $this->enabled;}
   public function sharingDisabledForUser(?string $uid):bool{return $this->excluded;}
   public function shareApiAllowLinks():bool{return $this->links;}
@@ -102,4 +117,5 @@ namespace {
  echo "Native policy adapter tests OK (isolated doubles)\n";
  require __DIR__.'/NativeAccountPlanPolicyCases.php';
  require __DIR__.'/PublicPlanFileExportCases.php';
+ require __DIR__.'/NativePublicPlanFileShareCases.php';
 }
