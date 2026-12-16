@@ -17,3 +17,16 @@ test('unavailable local voice falls back without speaking',()=>{
  assert.equal(adapter.speak('Start'),false);
  assert.equal(create(null,null).speak('Start'),false);
 });
+
+test('speech failures remain optional',()=>{
+ const voice={lang:'pl-PL',localService:true};
+ const fail=()=>{throw Error('unavailable');};
+ assert.equal(create({getVoices:fail},Utterance).speak('Start'),false);
+ assert.equal(create({getVoices:()=>[voice]},class{constructor(){fail();}}).speak('Start'),false);
+ const adapter=create({getVoices:()=>[null,{},voice],speak:()=>{},cancel:fail},Utterance);
+ assert.equal(adapter.speak('Start',null),false);
+ assert.equal(adapter.speak('Start'),true);
+ assert.doesNotThrow(()=>adapter.cancel());
+ assert.equal(adapter.speak('Start'),true);
+ assert.equal(create({getVoices:()=>[voice],speak:fail},Utterance).speak('Start'),false);
+});
