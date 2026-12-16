@@ -144,7 +144,14 @@
     "Rhomboid minor": "Mięsień równoległoboczny mniejszy",
     "Teres major": "Mięsień obły większy",
     "Teres minor": "Mięsień obły mniejszy",
-    "Subscapularis": "Mięsień podłopatkowy"
+    "Subscapularis": "Mięsień podłopatkowy",
+    "Muscle illustrations": "Ilustracje mięśni",
+    "Educational illustrations, not clinically validated.": "Ilustracje edukacyjne, bez walidacji klinicznej.",
+    "Male front": "Mężczyzna – przód",
+    "Male back": "Mężczyzna – tył",
+    "Female front": "Kobieta – przód",
+    "Female back": "Kobieta – tył",
+    "Illustrations derived from MuscleMap (MIT).": "Ilustracje pochodzą z MuscleMap (MIT)."
   },
   "pluralForm": "nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);"
 }

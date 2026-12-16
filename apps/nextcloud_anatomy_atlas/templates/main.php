@@ -4,6 +4,13 @@
  <h2><?php p($l->t('Anatomy Atlas')); ?></h2>
  <p><?php p($l->t('Schematic body regions for educational use.')); ?></p>
  <img src="<?php p($_['diagram']); ?>" alt="<?php p($l->t('Schematic body regions')); ?>" width="320" height="540">
+ <details><summary><?php p($l->t('Muscle illustrations')); ?></summary>
+ <p><?php p($l->t('Educational illustrations, not clinically validated.')); ?></p>
+ <?php foreach (['Male front','Male back','Female front','Female back'] as $index=>$label): ?>
+ <figure><img src="<?php p($_['muscleDiagrams'][$index]); ?>" alt="<?php p($l->t($label)); ?>" width="240" height="360" loading="lazy"><figcaption><?php p($l->t($label)); ?></figcaption></figure>
+ <?php endforeach; ?>
+ <p><?php p($l->t('Illustrations derived from MuscleMap (MIT).')); ?></p>
+ </details>
  <form method="get">
  <label for="anatomy-query"><?php p($l->t('Search anatomy')); ?></label>
  <input id="anatomy-query" name="q" maxlength="160" value="<?php p($_['query']); ?>">

@@ -14,6 +14,6 @@ final class PageController extends Controller {
  #[NoAdminRequired]
  #[NoCSRFRequired]
  public function index(string $q = '', string $group = ''): TemplateResponse {
-  return new TemplateResponse('nextcloud_anatomy_atlas','main',['query'=>mb_substr(trim($q),0,160,'UTF-8'),'group'=>$group,'groupNames'=>array_keys(AnatomyCatalogue::groups()),'groups'=>AnatomyCatalogue::filter($q,$group),'optionalApps'=>$this->optionalApps->links(),'diagram'=>$this->urls->imagePath('nextcloud_anatomy_atlas','body-regions.svg')]);
+  return new TemplateResponse('nextcloud_anatomy_atlas','main',['query'=>mb_substr(trim($q),0,160,'UTF-8'),'group'=>$group,'groupNames'=>array_keys(AnatomyCatalogue::groups()),'groups'=>AnatomyCatalogue::filter($q,$group),'optionalApps'=>$this->optionalApps->links(),'muscleDiagrams'=>array_map(fn(string $file): string => $this->urls->imagePath('nextcloud_anatomy_atlas',$file),['male-front.svg','male-back.svg','female-front.svg','female-back.svg']),'diagram'=>$this->urls->imagePath('nextcloud_anatomy_atlas','body-regions.svg')]);
  }
 }
