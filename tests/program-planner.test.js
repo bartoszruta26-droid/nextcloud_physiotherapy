@@ -7,7 +7,7 @@ const id='a'.repeat(32),other='b'.repeat(32);
 const plan=(extra={})=>({id,title:'Example',revision:1,items:[{title:'Synthetic'}],...extra});
 test('empty session keeps no assigned days',()=>{const p=create();assert.deepEqual(p.list(),[]);assert.deepEqual(p.available(),[]);assert.equal(p.open(1),null);});
 test('manual day assignments sorted and can reuse a saved plan',()=>{const p=create();p.setPlans([plan()]);p.assign(5,id);p.assign(1,id);assert.deepEqual(p.list().map(x=>x.day),[1,5]);assert.equal(p.open(5).id,id);});
-test('only day integers 1 through 30 are accepted',()=>{const p=create();p.setPlans([plan()]);for(const day of [0,31,1.5,NaN,'2'])assert.throws(()=>p.assign(day,id));p.assign(30,id);assert.equal(p.list()[0].day,30);});
+test('only day integers 1 through 31 are accepted',()=>{const p=create();p.setPlans([plan()]);for(const day of [0,32,1.5,NaN,'2'])assert.throws(()=>p.assign(day,id));p.assign(31,id);assert.equal(p.list()[0].day,31);});
 test('missing plans cannot be assigned',()=>{const p=create();p.setPlans([plan()]);assert.throws(()=>p.assign(1,other));assert.equal(p.list().length,0);});
 test('invalid and duplicate identifiers are excluded from available plans',()=>{const p=create();p.setPlans([plan(),plan(),plan({id:'invalid'}),plan({id:other,revision:0})]);assert.deepEqual(p.available(),[]);});
 test('replace day explicitly and keep other days',()=>{const p=create();p.setPlans([plan(),plan({id:other,title:'B'})]);p.assign(1,id);p.assign(2,id);p.assign(1,other);assert.equal(p.open(1).id,other);assert.equal(p.open(2).id,id);});
@@ -50,7 +50,7 @@ test('moving an assignment into a free day preserves the saved revision and titl
 });
 test('moving never overwrites another assignment or exceeds the day range',()=>{
  const p=create();p.setPlans([plan(),plan({id:other,title:'B'})]);p.assign(1,id);p.assign(2,other);
- for(const [from,to] of [[1,0],[1,2],[1,1],[1,31],[1,2.5],[3,4]])assert.equal(p.move(from,to),false);
+ for(const [from,to] of [[1,0],[1,2],[1,1],[1,32],[1,2.5],[3,4]])assert.equal(p.move(from,to),false);
  assert.equal(p.open(1).id,id);assert.equal(p.open(2).id,other);
 });
 test('moving a changed or unavailable assignment does not silently adopt new revision',()=>{
