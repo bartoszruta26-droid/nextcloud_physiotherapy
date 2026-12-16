@@ -200,3 +200,6 @@ foreach (['LEFT','RIGHT'] as $side) {
 }
 check($diagramClass::catalogueId('BICEPS_LEFT_RIGHT')===null);
 check($diagramClass::catalogueId('BICEPS_UNKNOWN')===null);
+
+// Accessible diagram controls use only explicit catalogue mappings.
+check($diagramClass::filterOptions()===['biceps-brachii'=>'Biceps brachii','trapezius'=>'Trapezius','triceps-brachii'=>'Triceps brachii']);
