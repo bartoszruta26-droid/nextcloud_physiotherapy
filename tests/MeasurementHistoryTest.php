@@ -137,3 +137,22 @@ $check(abs($sp['summary']['mean']-0.2)<1e-12,'decimal scale mean');
 $check(abs($sp['summary']['sampleSd']-0.1)<1e-12,'decimal scale deviation');
 $check(abs($sp['summary']['difference']-0.2)<1e-12,'decimal scale difference');
 echo "Synthetic decimal scale regressions OK\n";
+
+ // Grouping must be independent of input order and preserve measurement dimensions.
+ $dimensions=[];
+ foreach(['left','right'] as $side){
+  foreach(['deg','cm'] as $unit){
+   $seq=count($dimensions)+1;
+   $dimensions[]=$make('dimension'.$seq,'2024-01-01',$seq,'5',$unit,$side);
+  }
+ }
+ $grouped=H::summarize($dimensions);
+ $check($grouped['complete'],'dimension history complete');
+ $check($grouped['excluded']===0,'dimension history exclusions');
+ $check(count($grouped['groups'])===4,'dimension group count');
+ $check($grouped===H::summarize(array_reverse($dimensions)),'deterministic group order');
+ foreach($grouped['groups'] as $group){
+  $check($group['summary']['count']===1,'dimension observation count');
+  $check($group['summary']['sampleSd']===null,'dimension singleton deviation');
+ }
+ echo "Measurement dimension regressions OK\n";
