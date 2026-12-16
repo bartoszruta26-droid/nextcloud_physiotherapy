@@ -25,7 +25,7 @@ final class AnatomyCatalogue {
    'Cardiovascular system'=>['Heart'=>'Cor','Aorta'=>'Aorta','Superior vena cava'=>'Vena cava superior','Inferior vena cava'=>'Vena cava inferior','Femoral artery'=>'Arteria femoralis','Radial artery'=>'Arteria radialis','Brachial artery'=>'Arteria brachialis','Popliteal artery'=>'Arteria poplitea'],
    'Respiratory system'=>['Nasal cavity'=>'Cavitas nasi','Larynx'=>'Larynx','Trachea'=>'Trachea','Lungs'=>'Pulmones','Diaphragm'=>'Diaphragma','Bronchi'=>'Bronchi','Pleura'=>'Pleura'],
    'Lymphatic system'=>['Thoracic duct'=>'Ductus thoracicus','Spleen'=>'Splen','Thymus'=>'Thymus','Lymph nodes'=>'Nodi lymphatici'],
-   'Digestive system'=>['Esophagus'=>'Oesophagus','Stomach'=>'Gaster','Liver'=>'Hepar','Pancreas'=>'Pancreas','Small intestine'=>'Intestinum tenue','Large intestine'=>'Intestinum crassum'],
+   'Digestive system'=>['Esophagus'=>'Oesophagus','Stomach'=>'Gaster','Liver'=>'Hepar','Pancreas'=>'Pancreas','Small intestine'=>'Intestinum tenue','Large intestine'=>'Intestinum crassum','Duodenum'=>'Duodenum','Jejunum'=>'Jejunum','Ileum'=>'Ileum'],
    'Urinary system'=>['Kidney'=>'Ren','Ureter'=>'Ureter','Urinary bladder'=>'Vesica urinaria','Urethra'=>'Urethra'],
    'Endocrine system'=>['Pituitary gland'=>'Hypophysis','Thyroid gland'=>'Glandula thyroidea','Adrenal gland'=>'Glandula suprarenalis','Pineal gland'=>'Glandula pinealis'],
    'Sensory organs'=>['Eye'=>'Oculus','Cornea'=>'Cornea','Retina'=>'Retina','Cochlea'=>'Cochlea','Vestibule'=>'Vestibulum'],
