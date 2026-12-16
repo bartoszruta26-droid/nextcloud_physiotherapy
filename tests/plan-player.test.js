@@ -145,3 +145,32 @@ test('player rendering keeps countdown and progress on one clock snapshot',()=>{
  assert.equal(get('pause').disabled,true);
  assert.match(get('status').textContent,/Czas minął/);
 });
+
+test('repeat reads only the title and expiry cancels once',()=>{
+ const nodes=new Map(),spoken=[];
+ let now=0,tick,cancels=0,voices=[{lang:'pl',localService:false}];
+ const document={hidden:false,addEventListener(k,f){this[k]=f;},getElementById(id){
+  if(!nodes.has(id))nodes.set(id,{addEventListener(k,f){this[k]=f;},focus(){}});
+  return nodes.get(id);
+ }};
+ const speechSynthesis={getVoices:()=>voices,speak:u=>spoken.push(u),cancel(){cancels++;},addEventListener(k,f){this[k]=f;}};
+ const window={speechSynthesis,SpeechSynthesisUtterance:class{constructor(text){this.text=text;}},addEventListener(){}};
+ vm.runInNewContext(uiScript,{document,window,PhysioPlanPlayer:{queue,Player},performance:{now:()=>now},setInterval(f){tick=f;return 1;},clearInterval(){}});
+ const get=id=>document.getElementById('physio-player-'+id),repeat=get('repeat-voice');
+ window.PhysioPlayerUI.open({items:[{title:'Marsz',notes:'private',durationSeconds:2}]});
+ assert.equal(repeat.disabled,true);
+ get('voice').checked=true;get('voice').change();
+ assert.equal(repeat.disabled,true);repeat.click();assert.equal(spoken.length,0);
+ voices=[{lang:'pl-PL',localService:true}];speechSynthesis.voiceschanged();
+ assert.equal(repeat.disabled,false);
+ get('start').click();now=1000;tick();repeat.click();
+ assert.deepEqual(spoken.map(u=>u.text),['Marsz','Marsz']);
+ spoken[0].onerror();assert.equal(get('voice-status').textContent,'');
+ const before=cancels;now=2000;tick();tick();
+ assert.equal(cancels,before+1);assert.equal(get('clock').textContent,'0:00');
+ spoken[1].onerror();assert.equal(get('voice-status').textContent,'');
+ document.hidden=true;document.visibilitychange();assert.equal(repeat.disabled,true);
+ repeat.click();assert.equal(spoken.length,2);
+ document.hidden=false;document.visibilitychange();assert.equal(repeat.disabled,false);
+ get('next').click();assert.equal(repeat.disabled,true);
+});

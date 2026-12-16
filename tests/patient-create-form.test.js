@@ -18,7 +18,7 @@ for (const code of [201, 422]) {
     const calls = [];
     const button = { disabled: false };
     const values = { id:'', revision:'19', givenName:'Osoba testowa',
-      familyName:'Próba', birthDate:'', phone:'', email:'' };
+      familyName:'Próba', birthDate:'', phone:'', email:'',preferredName:'Polka',preferredLanguage:'polski',preferredContact:'in_person' };
     const form = {
       elements:Object.fromEntries(Object.entries(values).map(([k,value]) => [k,{value}])),
       addEventListener(name, listener) { assert.equal(name, 'submit'); submit = listener; },
@@ -39,7 +39,7 @@ for (const code of [201, 422]) {
     assert.equal(prevented, true);
     assert.equal(button.disabled, false);
     assert.deepEqual(calls, [['/synthetic/patient-list','POST',{patient:{
-      givenName:'Osoba testowa', familyName:'Próba', birthDate:'', phone:'', email:'',
+      givenName:'Osoba testowa', familyName:'Próba', birthDate:'', phone:'', email:'',preferredName:'Polka',preferredLanguage:'polski',preferredContact:'in_person',
     }}]]);
     assert.equal(resets, code===201 ? 1 : 0);
     assert.equal(reloads, code===201 ? 1 : 0);

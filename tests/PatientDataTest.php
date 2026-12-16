@@ -84,7 +84,7 @@ echo "$passed/10 optional field regressions\n";if($passed!==10)exit(1);
  // Synthetic Unicode and schema boundaries; no patient records.
  $mixed=str_repeat('ą',50).str_repeat('🟢',50);
  $r=PatientData::validate(array_replace($base,['givenName'=>$mixed,'owner'=>'fixture','revision'=>8,'medical'=>['fixture']]));
- if($r['givenName']!==$mixed||array_keys($r)!==['givenName','familyName','birthDate','phone','email'])throw new RuntimeException('Unexpected schema or Unicode alteration');
+ if($r['givenName']!==$mixed||array_keys($r)!==['givenName','familyName','birthDate','phone','email','preferredName','preferredLanguage','preferredContact'])throw new RuntimeException('Unexpected schema or Unicode alteration');
  foreach([['givenName'=>$mixed.'x'],['familyName'=>str_repeat('🟢',101)],['phone'=>str_repeat('1',40).' '],['email'=>"a\x7Fb@example.invalid"]] as $patch){
   try{PatientData::validate(array_replace($base,$patch));}catch(InvalidArgumentException $e){continue;}throw new RuntimeException('Invalid boundary accepted');
  }
@@ -93,14 +93,14 @@ echo "$passed/10 optional field regressions\n";if($passed!==10)exit(1);
  echo "Synthetic schema and mixed Unicode boundaries OK\n";
 
  // Missing optional fields remain valid; explicit null is not a string.
- foreach(['givenName','familyName','birthDate','phone','email'] as $field){
+ foreach(['givenName','familyName','birthDate','phone','email','preferredName','preferredLanguage','preferredContact'] as $field){
   $rejected=false;
   try{PatientData::validate(array_replace($base,[$field=>null]));}
   catch(InvalidArgumentException $e){$rejected=true;}
   if(!$rejected)throw new RuntimeException('Explicit null accepted: '.$field);
  }
  $minimal=PatientData::validate(['givenName'=>'Synthetic','familyName'=>'Fixture']);
- foreach(['birthDate','phone','email'] as $field){
+ foreach(['birthDate','phone','email','preferredName','preferredLanguage','preferredContact'] as $field){
   if($minimal[$field]!=='')throw new RuntimeException('Missing optional field changed: '.$field);
  }
  echo "Explicit null and omitted field regressions OK\n";
@@ -112,3 +112,12 @@ echo "$passed/10 optional field regressions\n";if($passed!==10)exit(1);
   try{PatientData::validate(array_replace($base,['birthDate'=>$date]));}catch(InvalidArgumentException $e){continue;}throw new RuntimeException('Invalid date accepted');
  }
  echo "Calendar boundary regressions OK\n";
+
+foreach(['','phone','email','in_person'] as $channel){
+ $r=PatientData::validate($base+['preferredContact'=>$channel,'preferredName'=>' Łucja ','preferredLanguage'=>' polski ','consent'=>true]);
+ if($r['preferredContact']!==$channel||$r['preferredName']!=='Łucja'||$r['preferredLanguage']!=='polski'||isset($r['consent']))throw new RuntimeException('Unexpected preference');
+}
+foreach([['preferredContact'=>'sms'],['preferredName'=>str_repeat('ą',101)],['preferredLanguage'=>str_repeat('ą',61)],['preferredLanguage'=>"a\nb"]] as $patch){
+ try{PatientData::validate($base+$patch);}catch(InvalidArgumentException $e){continue;}
+ throw new RuntimeException('Invalid preference accepted');
+}

@@ -16,3 +16,16 @@ test('exercise and rest seconds have distinct inclusive bounds', () => {
     assert.throws(()=>queue({items:[{...first,[field]:value},next]}),/Nieprawidłowy parametr/);
   }
 });
+
+for (const field of ['sets','repetitions','durationSeconds','restSeconds']) {
+  test(field+' defaults only when omitted, never for explicit null', () => {
+    const item = {title:'Próba'};
+    const [step] = queue({items:[item]});
+    assert.equal(step.seconds,0);
+    assert.equal(step.sets,1);
+    assert.equal(step.repetitions,0);
+    for(const invalid of [null, false, '0', 0.1, -1]) {
+      assert.throws(()=>queue({items:[{...item,[field]:invalid}]}),/Nieprawidłowy parametr/);
+    }
+  });
+}
