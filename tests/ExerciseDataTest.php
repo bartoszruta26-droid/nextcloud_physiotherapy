@@ -49,3 +49,16 @@ foreach (['title'=>160,'description'=>12000,'instructions'=>16000,'precautions'=
  foreach ([true,42,[],new stdClass()] as $invalid) rejected(array_replace($base,[$field=>$invalid]));
 }
 echo "Exercise text field boundaries OK\n";
+
+ // Independent atlas must retain legacy categories and accept the extended taxonomy.
+require __DIR__.'/../apps/nextcloud_exercise_atlas/lib/Service/ExerciseData.php';
+$atlasClass=\OCA\NextcloudExerciseAtlas\Service\ExerciseData::class;
+foreach (['gymnastics','fitness','rehabilitation','mobility','strength','stretching','balance','coordination','breathing','endurance','stabilization','functional'] as $category) {
+ check($atlasClass::validate(['title'=>'Test','category'=>$category])['category']===$category);
+}
+foreach (['', 'unknown', 1, [], true] as $category) {
+ $rejected=false;
+ try {$atlasClass::validate(['title'=>'Test','category'=>$category]);} catch (InvalidArgumentException $e) {$rejected=true;}
+ check($rejected);
+}
+echo "Independent atlas category regressions OK\n";
