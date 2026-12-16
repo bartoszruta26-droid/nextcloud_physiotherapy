@@ -79,3 +79,24 @@ test('JSON download releases URL if link creation or preparation fails', () => {
     assert.deepEqual(revoked,['blob:fixture']);
   }
 });
+
+ test('JSON export requires explicit confirmation', () => {
+ const source=fs.readFileSync(path.join(__dirname,'../js/plans.js'),'utf8');
+ const match=source.match(/button\(controls,'JSON',\(\)=>\{[^}]+\}\);/);
+ assert.ok(match);let action,calls=0,accepted=false;
+ vm.runInNewContext(match[0],{controls:{},button(_p,_label,fn){action=fn;},confirm(){return accepted;},download(){calls++;},p:{}});
+ action();assert.equal(calls,0);accepted=true;action();assert.equal(calls,1);
+ });
+
+ test('PDF printing requires consent and clears temporary classes',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../js/plans.js'),'utf8');
+ const start=source.indexOf("button(controls,'Drukuj / PDF'");const end=source.indexOf("button(controls,'Usuń'",start);assert.ok(start>=0&&end>start);
+ let action,accepted=false,prints=0;const classes=new Set(),bodyClasses=new Set();const classList=s=>({add:v=>s.add(v),remove:v=>s.delete(v)});
+ vm.runInNewContext(source.slice(start,end),{controls:{},button(_p,_label,fn){action=fn;},confirm(){return accepted;},a:{classList:classList(classes)},document:{body:{classList:classList(bodyClasses)}},window:{print(){prints++;assert.equal(classes.has('physio-print-target'),true);assert.equal(bodyClasses.has('physio-printing'),true);throw Error('synthetic print failure');}}});
+ action();assert.equal(prints,0);accepted=true;assert.throws(action,/synthetic print failure/);assert.equal(prints,1);assert.equal(classes.size,0);assert.equal(bodyClasses.size,0);
+ });
+
+for(const [label,method,success] of [['Utwórz kopię','POST','Utworzono kopię'],['Usuń','DELETE','Usunięto konspekt']])test(label+' reports successful mutation despite refresh failure',async()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../js/plans.js'),'utf8');const start=source.indexOf("button(controls,'"+label+"'");assert.ok(start>=0);const end=label==='Usuń'?source.indexOf('\n }filterPlans();',start):source.indexOf("button(controls,'Udostępnij kontu'",start);assert.ok(end>start);
+ let action;const calls=[],status={};vm.runInNewContext(source.slice(start,end),{controls:{},button(_p,_l,fn){action=fn;},confirm:()=>true,p:{id:'fixture'},api:'/plans',status,req:async(...args)=>calls.push(args),load:async()=>{throw Error('offline');}});await action();assert.equal(calls.length,1);assert.equal(calls[0][1],method);assert.ok(status.textContent.startsWith(success));assert.match(status.textContent,/nie odświeżono/);
+});

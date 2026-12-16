@@ -26,6 +26,17 @@ foreach([str_repeat('a',31),str_repeat('a',33),str_repeat('A',32),str_repeat('a'
 }
 echo "Grant recipient and identifier boundaries OK\n";
 
+ // Exercise every supported duration and its exact integer overflow boundary.
+ for($days=1;$days<=30;$days++){
+  $seconds=$days*86400;
+  if(S::expires($days,0)!==$seconds)throw new RuntimeException('Incorrect duration: '.$days);
+  if(S::expires($days,PHP_INT_MAX-$seconds)!==PHP_INT_MAX)throw new RuntimeException('Incorrect expiry boundary: '.$days);
+  $rejected=false;
+  try{S::expires($days,PHP_INT_MAX-$seconds+1);}catch(InvalidArgumentException $e){$rejected=true;}
+  if(!$rejected)throw new RuntimeException('Overflow accepted: '.$days);
+ }
+ echo "90 grant expiry assertions OK\n";
+
 require __DIR__.'/../lib/Service/PublicPlanData.php';
 $public=\OCA\NextcloudPhysiotherapy\Service\PublicPlanData::class;
 $a=$public::newToken();$b=$public::newToken();

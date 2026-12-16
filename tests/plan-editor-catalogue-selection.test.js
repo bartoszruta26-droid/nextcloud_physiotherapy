@@ -51,4 +51,3 @@ test('refresh keeps the current exercise when it is still editable',async()=>{
  assert.equal(chooser.value,'');
  assert.deepEqual(options,[]);
 });
-

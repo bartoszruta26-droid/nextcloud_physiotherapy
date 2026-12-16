@@ -14,7 +14,7 @@ assert.ok(start >= 0 && end > start && fields);
 test('clearing an optional field in an edit survives a rejected save and the next retry', async () => {
     const values = {
         id: 'fixture', revision: '7', givenName: 'Fikcyjna', familyName: 'Kartoteka',
-        birthDate: '', phone: '', email: 'fixture@example.invalid',
+        birthDate: '', phone: '', email: 'fixture@example.invalid', preferredName: '', preferredLanguage: '', preferredContact: '',
     };
     const elements = Object.fromEntries(Object.entries(values).map(([k, value]) => [k, {value}]));
     const button = {disabled: false}, status = {textContent: ''}, calls = [];
@@ -44,7 +44,7 @@ test('clearing an optional field in an edit survives a rejected save and the nex
     await submit(event);
     const expected = ['/fixture', 'PUT', {revision: 7, patient: {
         givenName: 'Fikcyjna', familyName: 'Kartoteka',
-        birthDate: '', phone: '', email: 'fixture@example.invalid',
+        birthDate: '', phone: '', email: 'fixture@example.invalid', preferredName: '', preferredLanguage: '', preferredContact: '',
     }}];
     assert.deepEqual(calls, [expected, expected]);
     assert.equal(resets, 1);

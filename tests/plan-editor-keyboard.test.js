@@ -72,4 +72,3 @@ test('moving or removing exercises leaves keyboard focus in the editor',async()=
  assert.equal(active,get('physio-plan-form').elements.title);
  assert.deepEqual(requests,['GET','GET']);
 });
-

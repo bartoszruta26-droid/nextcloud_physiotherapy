@@ -39,3 +39,21 @@ test('recent order handles missing timestamps without letting them outrank dated
   assert.deepEqual(ordered.map(row => row.id), ['recent', 'old', 'missing', 'bad']);
   assert.deepEqual(page(ordered, 1, 2).rows.map(row => row.id), ['missing', 'bad']);
 });
+
+test('equal titles and timestamps remain deterministic across all permutations', () => {
+  const fixtures = [a,b,c,d];
+  function permutations(xs) {
+    return xs.length === 0 ? [[]] : xs.flatMap((x,i) =>
+      permutations(xs.filter((_,j) => i !== j)).map(rest => [x,...rest]));
+  }
+  for (const source of permutations(fixtures)) {
+    const ordered = filterRows(Object.freeze(source), {sort:'recent'});
+    for (const size of [1,2,3,4]) {
+      const ids = [];
+      for (let i=0;i<Math.ceil(fixtures.length/size);i++) {
+        ids.push(...page(ordered,i,size).rows.map(r=>r.id));
+      }
+      assert.deepEqual(ids,['d-01','a-01','b-01','c-01']);
+    }
+  }
+});

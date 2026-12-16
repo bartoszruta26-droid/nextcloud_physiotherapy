@@ -43,12 +43,29 @@ check($session->getUser()===null,'fixture has no authenticated user');
 $denied=false;
 try{$policy->authorize('smoke_missing_account_xyz',1,100);}catch(\InvalidArgumentException $e){$denied=true;}
 check($denied,'native policy denies unauthenticated preparation');
+$stage='migration schema checks';
+foreach([
+ 'physio_patients'=>['owner','revision','archived'],
+ 'physio_medical_entries'=>['owner','patient_id','seq'],
+ 'physio_plans'=>['owner','revision'],
+ 'physio_public_plans'=>['owner','token_digest','expires_at','revoked_at'],
+ 'physio_cal_map'=>['owner_id','scope_key','uid_key','calendar_id','sequence_no']
+] as $table=>$columns){
+ $query=$db->getQueryBuilder();
+ $cursor=$query->select(...$columns)->from($table)->setMaxResults(1)->executeQuery();
+ $cursor->closeCursor();
+ echo "PASS installed schema ".$table."\n";
+}
 $stage='patient lifecycle';
 $uid='smoke_fixture_owner';
 $patients=new \OCA\NextcloudPatients\Service\PatientStore($db);
 $data=\OCA\NextcloudPatients\Service\PatientData::validate(['givenName'=>'Synthetic','familyName'=>'Fixture']);
 check($patients->list($uid,0)===[],'empty patient store');
 $id=$patients->create($uid,$data);
+$other='smoke_fixture_other';
+$otherPatient=$patients->create($other,$data);
+check(array_column($patients->list($other,0),'id')===[$otherPatient],'second owner sees only own patient');
+check(!$patients->change($other,$id,1,null,true),'foreign archive denied');
 $rows=$patients->list($uid,0);
 check(count($rows)===1&&$rows[0]['id']===$id&&$rows[0]['revision']===1&&$rows[0]['archived']===false,'create and read patient');
 check(!$patients->change($uid,$id,0,null,true),'reject stale archive revision');
@@ -57,6 +74,7 @@ $rows=$patients->list($uid,0);
 check($rows[0]['archived']===true&&$rows[0]['revision']===2,'persist archive flag');
 check(!$patients->change($uid,$id,2,$data,false),'reject editing archived fixture');
 check(!$patients->restore($uid,$id,1),'reject stale restore revision');
+check(!$patients->restore($other,$id,2),'foreign restore denied');
 check($patients->restore($uid,$id,2),'restore patient');
 $rows=$patients->list($uid,0);
 check($rows[0]['archived']===false&&$rows[0]['revision']===3,'persist restored flag');
@@ -72,6 +90,8 @@ $result=$patients->appendEntry($uid,$id,4,$entry);
 check($result!==null&&$result['revision']===5,'append fixture entry');
 $entries=$patients->entries($uid,$id,0);
 check(count($entries)===1&&$entries[0]['id']===$result['id'],'read fixture entry');
+check($patients->entries($other,$id,0)===null&&$patients->auditHistory($other,$id,0)===null&&$patients->measurementHistory($other,$id)===null,'foreign clinical history hidden');
+check($patients->appendEntry($other,$id,5,$entry)===null&&!$patients->change($other,$id,5,$data,false),'foreign clinical writes denied');
 $correction=\OCA\NextcloudPatients\Service\MedicalEntryData::validate(['kind'=>'correction','eventDate'=>'2020-01-02','body'=>'Synthetic correction','corrects'=>$result['id']]);
 $fixed=$patients->appendEntry($uid,$id,5,$correction);
 check($fixed!==null&&$fixed['revision']===6,'append correction');
@@ -158,6 +178,9 @@ $exercise=\OCA\NextcloudPhysiotherapy\Service\ExerciseData::validate(['title'=>'
 $eid=$exercises->create($uid,$exercise);
 $catalogue=$exercises->list($uid);
 check(count($catalogue)===1&&$catalogue[0]['id']===$eid&&$catalogue[0]['editable']===true,'create and read exercise');
+$otherExercise=$exercises->create($other,$exercise);
+check(array_column($exercises->list($other),'id')===[$otherExercise],'second catalogue isolated');
+check(!$exercises->update($eid,$other,$exercise)&&!$exercises->delete($eid,$other)&&!$exercises->share($eid,$other,$other),'foreign exercise changes denied');
 $exercise['title']='Synthetic updated exercise';
 check($exercises->update($eid,$uid,$exercise),'update exercise');
 $catalogue=$exercises->list($uid);
@@ -166,6 +189,7 @@ $recipient='smoke_fixture_recipient';
 check($exercises->share($eid,$uid,$recipient),'share synthetic exercise');
 check($exercises->share($eid,$uid,$recipient),'repeat exercise share succeeds');
 check(count($exercises->list($recipient))===1,'repeat share creates no duplicate');
+check(!$exercises->revoke($eid,$other,$recipient),'foreign exercise revocation denied');
 $shared=$exercises->list($recipient);
 check(count($shared)===1&&$shared[0]['id']===$eid&&$shared[0]['editable']===false,'read shared exercise');
 check($exercises->revoke($eid,$uid,$recipient),'revoke synthetic exercise');
@@ -180,6 +204,9 @@ $saved=$plans->find($uid,$pid);
 check($saved!==null&&$saved['data']===$plan&&$saved['revision']===1,'create and read plan');
 $rows=$plans->list($uid);
 check(count($rows)===1&&$rows[0]['id']===$pid,'list plan');
+$otherPlan=$plans->create($other,\OCA\NextcloudPhysiotherapy\Service\PlanData::validate(['title'=>'Other synthetic plan','items'=>[['exerciseId'=>$otherExercise]]],$exercises->list($other)));
+check(array_column($plans->list($other),'id')===[$otherPlan]&&$plans->find($other,$pid)===null,'second plan list and lookup isolated');
+check(!$plans->update($other,$pid,$plan,1)&&!$plans->delete($other,$pid),'foreign plan changes denied');
 $plan['title']='Updated synthetic plan';
 check($plans->update($uid,$pid,$plan,1),'update plan');
 check(!$plans->update($uid,$pid,array_replace($plan,['title'=>'Stale fixture']),1),'reject stale plan update');
@@ -230,6 +257,8 @@ check($grants->create($uid,$pid,$recipient,1,1)===null,'reject stale grant revis
 check($grants->outgoing($uid,$pid)===[],'no grant persisted after stale revision');
 $grant=$grants->create($uid,$pid,$recipient,1,2);
 check($grant!==null,'create plan grant');
+check($grants->create($other,$pid,$recipient,1,2)===null&&$grants->outgoing($other,$pid)===[],'foreign plan grants denied');
+check($grants->incoming($other,0)['items']===[]&&$grants->read($other,$grant['id'])===null&&!$grants->revoke($other,$grant['id']),'foreign grant hidden and protected');
 $read=$grants->read($recipient,$grant['id']);
 check($read!==null&&$read['plan']['title']===$plan['title']&&$read['revision']===2,'read plan grant');
 check(count($grants->incoming($recipient,0)['items'])===1&&count($grants->outgoing($uid,$pid))===1,'list plan grants');
@@ -261,6 +290,7 @@ check($grants->incoming($recipient,0)['items']===[],'deleted plan absent from in
 check($grants->read($recipient,$remainingGrant['id'])===null,'deleted plan snapshot unavailable');
 check(!$plans->delete($uid,$pid),'repeated plan deletion returns false');
 check($exercises->delete($eid,$uid)&&$exercises->list($uid)===[],'delete synthetic exercise');
+check($plans->find($other,$otherPlan)!==null&&$exercises->owns($otherExercise,$other),'second owner records survive deletion');
 $completed=true;
 echo "PASS disposable full database lifecycle\n";
 }catch(\Throwable $e){

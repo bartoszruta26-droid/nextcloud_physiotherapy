@@ -166,4 +166,3 @@
  if(typeof module==='object'&&module.exports)module.exports=api;
  else root.PhysioProgramUI=init(document,root);
 })(globalThis);
-

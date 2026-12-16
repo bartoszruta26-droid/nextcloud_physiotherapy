@@ -50,4 +50,3 @@ test('reordering duplicate exercise IDs keeps each saved snapshot index on submi
   ]);
   assert.deepEqual(plan.items.map(x => [x.title,x.sourceIndex]), [['Migawka A',undefined],['Migawka B',undefined]]);
 });
-
