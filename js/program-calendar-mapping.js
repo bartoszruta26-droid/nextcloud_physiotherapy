@@ -23,6 +23,7 @@
   let items=snapshot(initial);
   return Object.freeze({
    list:()=>items,
+   forCalendar:calendarId=>Object.freeze(items.filter(x=>x.calendarId===calendarId)),
    find:(calendarId,sessionId)=>items.find(x=>x.calendarId===calendarId&&x.sessionId===sessionId)||null,
    put(input,expectedEtag=null){
     const item=normalize(input);
