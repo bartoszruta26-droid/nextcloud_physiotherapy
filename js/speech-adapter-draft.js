@@ -3,17 +3,19 @@
  'use strict';
  function create(synth,Utterance){
   let current=null;
-  function cancel(){if(current){current=null;synth.cancel();}}
+  function cancel(){if(current){current=null;try{synth.cancel();}catch(e){/* optional speech must not interrupt playback */}}}
   function speak(text,locale='pl-PL',rate=1){
+   if(typeof locale!=='string'||!locale.trim())return false;
    if(typeof text!=='string'||!text.trim()||text.length>2000||!Number.isFinite(rate)||rate<0.5||rate>2)return false;
    if(!synth||typeof Utterance!=='function')return false;
    cancel();
-   const voice=synth.getVoices().find(v=>v.localService===true&&v.lang.toLowerCase()===locale.toLowerCase());
+   try{
+   const voice=synth.getVoices().find(v=>v&&v.localService===true&&typeof v.lang==='string'&&v.lang.toLowerCase()===locale.toLowerCase());
    if(!voice)return false;
    const utterance=new Utterance(text);utterance.voice=voice;utterance.lang=locale;utterance.rate=rate;
    current=utterance;
    utterance.onend=utterance.onerror=()=>{if(current===utterance)current=null;};
-   try{synth.speak(utterance);return true;}catch(e){current=null;return false;}
+   synth.speak(utterance);return true;}catch(e){current=null;return false;}
   }
   return {speak,cancel};
  }
