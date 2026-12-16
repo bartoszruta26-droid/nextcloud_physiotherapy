@@ -75,6 +75,24 @@
   renderDraft(Math.min(first,draft.length-1));
   if(!draft.length)form.elements.title.focus();
  }
+ let sectionTemplate=null;
+ function captureSection(index){
+  if(!Number.isInteger(index)||index<0||index>=draft.length)return;
+  const name=draft[index].section;
+  let first=index,last=index;
+  while(first>0&&draft[first-1].section===name)first--;
+  while(last+1<draft.length&&draft[last+1].section===name)last++;
+  sectionTemplate=draft.slice(first,last+1).map(({sourceIndex,...item})=>({...item}));
+  status.textContent='Skopiowano sekcję do schowka bieżącej sesji.';
+ }
+ function pasteSection(){
+  if(!sectionTemplate?.length)return;
+  if(draft.length+sectionTemplate.length>100)throw Error('Limit 100 ćwiczeń');
+  if(sectionTemplate.some(item=>!catalogue.some(x=>x.id===item.exerciseId)))throw Error('Nie wszystkie ćwiczenia sekcji są dostępne w katalogu.');
+  const first=draft.length;
+  draft.push(...sectionTemplate.map(item=>({...item})));
+  renderDraft(first);
+ }
  function renderDraft(focusIndex=-1,direction=0){
   items.replaceChildren();
   draft.forEach((v,i)=>{
@@ -93,6 +111,7 @@
     const groupCopy=button(a,'Kopiuj sekcję',()=>copySection(i));
     groupCopy.setAttribute('aria-label','Kopiuj sekcję: '+v.section);
     groupCopy.disabled=draft.length>=100;
+    button(a,'Skopiuj sekcję do schowka',()=>captureSection(i));
     button(a,'Usuń sekcję',()=>removeSection(i));
     button(a,'Zmień nazwę sekcji',()=>{const name=window.prompt('Nowa nazwa sekcji',v.section);if(name!==null)renameSection(i,name);});
     const groupUp=button(a,'Sekcja ↑',()=>moveSection(i,-1));groupUp.disabled=i===0;
@@ -122,6 +141,7 @@
   for(const x of catalogue){const o=el(chooser,'option',x.title);o.value=x.id;}
   if(catalogue.some(x=>x.id===selected))chooser.value=selected;
  }
+ button(form,'Wklej sekcję ze schowka',pasteSection);
  function draftSignature(){return JSON.stringify([form.elements.id.value,form.elements.title.value,form.elements.description.value,draft]);}
  let baseline=draftSignature();
  function mayDiscard(){if(form.querySelector('button[type=submit]')?.disabled){status.textContent='Poczekaj na zakończenie zapisywania konspektu.';return false;}return draftSignature()===baseline||confirm('Porzucić niezapisane zmiany konspektu?');}
