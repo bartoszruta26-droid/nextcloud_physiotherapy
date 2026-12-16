@@ -27,7 +27,7 @@ final class AnatomyCatalogue {
    'Lymphatic system'=>['Thoracic duct'=>'Ductus thoracicus','Spleen'=>'Splen','Thymus'=>'Thymus','Lymph nodes'=>'Nodi lymphatici'],
    'Digestive system'=>['Esophagus'=>'Oesophagus','Stomach'=>'Gaster','Liver'=>'Hepar','Pancreas'=>'Pancreas','Small intestine'=>'Intestinum tenue','Large intestine'=>'Intestinum crassum','Duodenum'=>'Duodenum','Jejunum'=>'Jejunum','Ileum'=>'Ileum'],
    'Urinary system'=>['Kidney'=>'Ren','Ureter'=>'Ureter','Urinary bladder'=>'Vesica urinaria','Urethra'=>'Urethra'],
-   'Endocrine system'=>['Pituitary gland'=>'Hypophysis','Thyroid gland'=>'Glandula thyroidea','Adrenal gland'=>'Glandula suprarenalis','Pineal gland'=>'Glandula pinealis'],
+   'Endocrine system'=>['Pituitary gland'=>'Hypophysis','Thyroid gland'=>'Glandula thyroidea','Adrenal gland'=>'Glandula suprarenalis','Pineal gland'=>'Glandula pinealis','Parathyroid glands'=>'Glandulae parathyroideae'],
    'Sensory organs'=>['Eye'=>'Oculus','Cornea'=>'Cornea','Retina'=>'Retina','Cochlea'=>'Cochlea','Vestibule'=>'Vestibulum'],
    'Integumentary system'=>['Skin'=>'Cutis','Epidermis'=>'Epidermis','Dermis'=>'Dermis','Hair'=>'Pilus','Nail'=>'Unguis'],
    'Connective structures'=>['Achilles tendon'=>'Tendo calcaneus','Plantar aponeurosis'=>'Aponeurosis plantaris','Thoracolumbar fascia'=>'Fascia thoracolumbalis','Iliotibial tract'=>'Tractus iliotibialis'],
