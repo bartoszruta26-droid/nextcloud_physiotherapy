@@ -13,6 +13,6 @@ final class PageController extends Controller {
  #[NoAdminRequired]
  #[NoCSRFRequired]
  public function index(): TemplateResponse {
-  return new TemplateResponse('nextcloud_anatomy_atlas','main',['optionalApps'=>$this->optionalApps->available(),'diagram'=>$this->urls->imagePath('nextcloud_anatomy_atlas','body-regions.svg')]);
+  return new TemplateResponse('nextcloud_anatomy_atlas','main',['optionalApps'=>$this->optionalApps->links(),'diagram'=>$this->urls->imagePath('nextcloud_anatomy_atlas','body-regions.svg')]);
  }
 }
