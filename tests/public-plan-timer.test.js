@@ -1,0 +1,11 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {remaining,format}=require('../js/public-plan-timer.js');
+test('remaining rounds up',()=>assert.equal(remaining(2001,1000),2));
+test('expired deadline',()=>assert.equal(remaining(1000,2000),0));
+test('exact deadline',()=>assert.equal(remaining(1000,1000),0));
+test('invalid deadline',()=>assert.equal(remaining(NaN,1000),0));
+test('invalid clock',()=>assert.equal(remaining(1000,Infinity),0));
+test('format minute boundary',()=>assert.equal(format(61),'01:01'));
+test('format long duration',()=>assert.equal(format(3600),'60:00'));
+test('format invalid duration',()=>assert.equal(format(-1),'00:00'));
