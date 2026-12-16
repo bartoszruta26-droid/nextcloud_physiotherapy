@@ -38,7 +38,7 @@
  </nav>
  </fieldset>
  <label for="anatomy-query"><?php p($l->t('Search anatomy')); ?></label>
- <input id="anatomy-query" name="q" maxlength="160" value="<?php p($_['query']); ?>">
+ <input id="anatomy-query" type="search" name="q" maxlength="160" value="<?php p($_['query']); ?>">
  <label for="anatomy-group"><?php p($l->t('Anatomical group')); ?></label>
  <select id="anatomy-group" name="group">
  <option value=""><?php p($l->t('All groups')); ?></option>
