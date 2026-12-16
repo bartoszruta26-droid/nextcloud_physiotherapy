@@ -27,4 +27,13 @@ final class PublicPlanStore {
    ->andWhere($q->expr()->eq('id',$q->createNamedParameter($id)))
    ->andWhere($q->expr()->isNull('revoked_at'))->executeStatement()===1;
  }
+ public function revokeForPlan(string $owner,string $planId):int {
+  if($owner===''||!PlanShareData::validId($planId))return 0;
+  $q=$this->db->getQueryBuilder();
+  return $q->update('physio_public_plans')
+   ->set('revoked_at',$q->createNamedParameter(time(),IQueryBuilder::PARAM_INT))
+   ->where($q->expr()->eq('owner',$q->createNamedParameter($owner)))
+   ->andWhere($q->expr()->eq('plan_id',$q->createNamedParameter($planId)))
+   ->andWhere($q->expr()->isNull('revoked_at'))->executeStatement();
+ }
 }
