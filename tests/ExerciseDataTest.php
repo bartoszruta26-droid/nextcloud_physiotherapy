@@ -202,7 +202,7 @@ check($diagramClass::catalogueId('BICEPS_LEFT_RIGHT')===null);
 check($diagramClass::catalogueId('BICEPS_UNKNOWN')===null);
 
 // Accessible diagram controls use only explicit catalogue mappings.
-check($diagramClass::filterOptions()===['biceps-brachii'=>'Biceps brachii','trapezius'=>'Trapezius','triceps-brachii'=>'Triceps brachii']);
+check($diagramClass::filterOptions()===['biceps-brachii'=>'Biceps brachii','latissimus-dorsi'=>'Latissimus dorsi','trapezius'=>'Trapezius','triceps-brachii'=>'Triceps brachii']);
 
 // Every exposed diagram filter must resolve to an individual anatomical muscle.
 require_once __DIR__.'/../apps/nextcloud_anatomy_atlas/lib/Service/AnatomyCatalogue.php';
@@ -234,3 +234,8 @@ check($atlasClass::muscleCounts([
 // Counts for alternative muscles retain non-muscle filters and ignore the selected muscle.
 check($atlasClass::muscleCounts($atlasClass::filter($muscleCatalogue,'','strength'))===['biceps-brachii'=>1,'brachialis'=>1,'quadriceps'=>1]);
 check($atlasClass::muscleCounts($atlasClass::filter($gear,'','','','','missing'))===[]);
+
+check($diagramClass::catalogueId('LATS')==='latissimus-dorsi');
+check($diagramClass::catalogueId('LATS_LEFT')==='latissimus-dorsi');
+check($diagramClass::catalogueId('LATS_RIGHT')==='latissimus-dorsi');
+foreach (['CHEST','RHOMBOIDS','HAMSTRINGS','QUADS','CALVES'] as $group) check($diagramClass::catalogueId($group)===null);

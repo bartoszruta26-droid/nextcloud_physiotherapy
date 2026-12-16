@@ -6,10 +6,10 @@ final class MuscleDiagram {
  /** Only unambiguous anatomical matches; broad muscle groups remain unmapped. */
  public static function catalogueId(string $group): ?string {
   $group=preg_replace('/_(LEFT|RIGHT)$/D','',$group);
-  return ['BICEPS'=>'biceps-brachii','TRICEPS'=>'triceps-brachii','TRAPEZIUS'=>'trapezius'][$group]??null;
+  return ['LATS'=>'latissimus-dorsi','BICEPS'=>'biceps-brachii','TRICEPS'=>'triceps-brachii','TRAPEZIUS'=>'trapezius'][$group]??null;
  }
  public static function filterOptions(): array {
-  return ['biceps-brachii'=>'Biceps brachii','trapezius'=>'Trapezius','triceps-brachii'=>'Triceps brachii'];
+  return ['biceps-brachii'=>'Biceps brachii','latissimus-dorsi'=>'Latissimus dorsi','trapezius'=>'Trapezius','triceps-brachii'=>'Triceps brachii'];
  }
  /** Read only bundled geometry; never forward raw SVG markup. */
  public static function paths(string $sex='male', string $view='front'): array {
