@@ -24,6 +24,11 @@
    add:input=>save(input,false),update:input=>save(input,true),
    remove:id=>entries.delete(id),
    list:()=>Array.from(entries.values()).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start)||a.id.localeCompare(b.id)),
+   range:(start,end)=>{
+    dates.addDays(start,0);dates.addDays(end,0);
+    if(start>end)throw new RangeError('Invalid range');
+    return Array.from(entries.values()).filter(x=>x.date>=start&&x.date<=end).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start)||a.id.localeCompare(b.id));
+   },
    clear:()=>entries.clear()
   });
  }
