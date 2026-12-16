@@ -1,0 +1,24 @@
+{
+  "bundled": true,
+  "default": "arm",
+  "atlases": [
+    {
+      "id": "arm",
+      "title": "BodyParts3D · Prawa kończyna górna",
+      "size": "923 KiB",
+      "summary": "Kości, mięśnie i ich części, tętnica i żyła podobojczykowa. Wybrane struktury, bez walidacji klinicznej.",
+      "license": "CC BY-SA 2.1 JP",
+      "counts": {
+        "elements": 23,
+        "concepts": 28,
+        "triangles": 44938
+      }
+    },
+    {
+      "id": "demo",
+      "title": "Manekin demonstracyjny",
+      "size": "built-in",
+      "summary": "Uproszczone kształty całego ciała. Bez danych anatomicznych."
+    }
+  ]
+}

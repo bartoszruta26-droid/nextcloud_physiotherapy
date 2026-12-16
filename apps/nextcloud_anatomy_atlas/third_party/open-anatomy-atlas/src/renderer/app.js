@@ -82,6 +82,14 @@
       for (const x of pieces) { all.set(x, o); o += x.length; }
       bin = all.buffer;
     }
+    if (index.sha256) {
+      if (bin.byteLength !== total) throw new Error('Incomplete anatomy model');
+      if (globalThis.crypto?.subtle) {
+        const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bin));
+        const digest = Array.from(hash, b => b.toString(16).padStart(2, '0')).join('');
+        if (digest !== index.sha256) throw new Error('Anatomy model checksum mismatch');
+      }
+    }
     let glossary = null;
     try { const g = await fetch(base + 'glossary.json', { cache: 'no-cache' }); if (g.ok) glossary = await g.json(); } catch (_) { /* optional */ }
     return { index, bin, glossary };
@@ -105,10 +113,11 @@
     return ids.includes(site.default) ? site.default : ids[0];
   }
   async function loadSiteAtlas(id) {
+    const data = id === 'demo' ? buildProceduralAtlas() : await fetchAtlas(`data/${id}/`);
     siteAtlas = id;
     try { localStorage.setItem('oaa.atlas', id); } catch (_) { /* storage blocked */ }
     if (location.hash !== '#atlas=' + id) history.replaceState(null, '', '#atlas=' + id);
-    return fetchAtlas(`data/${id}/`);
+    return data;
   }
 
   async function loadBest() {
@@ -627,7 +636,13 @@
     return null;
   }
   async function setActiveAtlas(id) {
-    if (site) { $('#dataDialog').close(); useAtlas(await loadSiteAtlas(id)); return; }
+    if (site) {
+      try {
+        useAtlas(await loadSiteAtlas(id));
+        $('#dataDialog').close();
+      } finally { $('#loading').hidden = true; }
+      return;
+    }
     if (host) await host.setActive(id);
     else { const r = await fetch('api/active?id=' + encodeURIComponent(id), { method: 'POST' }); if (!r.ok) throw new Error((await r.json()).error); }
     useAtlas(await fetchAtlas(host ? host.dataBase : 'data/'));
@@ -635,7 +650,8 @@
 
   async function openDataDialog() {
     $('#dlError').textContent = '';
-    if (site) $('#dataLead').textContent = `This online version includes ${site.atlases.length === 1 ? 'one atlas' : site.atlases.length + ' atlases'}. ${site.atlases.length > 1 ? 'Choose one to load it in your browser. ' : ''}To install the app and other atlases on your own computer, see the project page.`;
+    if (site?.bundled) $('#dataLead').textContent = 'Modele dostępne lokalnie · Do celów edukacyjnych.';
+    else if (site) $('#dataLead').textContent = `This online version includes ${site.atlases.length === 1 ? 'one atlas' : site.atlases.length + ' atlases'}. ${site.atlases.length > 1 ? 'Choose one to load it in your browser. ' : ''}To install the app and other atlases on your own computer, see the project page.`;
     $('#optMirrorRow').hidden = !host;
     $('#optCommercialRow').hidden = !host;
     $('#dlImport').hidden = !host;
@@ -656,14 +672,14 @@
       return;
     }
     for (const a of st.atlases) {
-      const active = a.id === st.active && !atlas.isDemo;
+      const active = atlas.isDemo ? a.id === 'demo' : a.id === st.active;
       const li = el('li', { class: active ? 'active' : '' });
       li.appendChild(el('div', { class: 'head' }, [
         el('span', { class: 'title', text: a.title }),
         el('span', { class: 'state', text: active ? 'Showing now' : a.ready ? (site ? `Available online, ${a.size}` : 'Installed') : a.size }),
       ]));
       li.appendChild(el('p', { text: a.summary }));
-      if (a.ready) li.appendChild(el('p', { text: `${a.counts.elements.toLocaleString()} meshes${a.counts.mirrored ? ` (${a.counts.mirrored} mirrored)` : ''}, ${a.counts.concepts.toLocaleString()} named structures, ${a.counts.triangles.toLocaleString()} triangles. Licence: ${a.license}.` }));
+      if (a.ready && a.counts) li.appendChild(el('p', { text: `${a.counts.elements.toLocaleString()} meshes${a.counts.mirrored ? ` (${a.counts.mirrored} mirrored)` : ''}, ${a.counts.concepts.toLocaleString()} named structures, ${a.counts.triangles.toLocaleString()} triangles. Licence: ${a.license}.` }));
       const actions = el('div', { class: 'row-actions' });
       if (a.ready && !active) actions.appendChild(el('button', { type: 'button', class: 'primary', text: 'Show this atlas', onclick: () => runSafe(() => setActiveAtlas(a.id)) }));
       if (host) {

@@ -108,12 +108,18 @@ class Atlas {
   }
 
   search(q, limit = 60) {
+    if (this.index.searchAliases) {
+      const fold = text => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ł/g, 'l');
+      if (!this.aliases) this.aliases = this.concepts.map((c,i) =>
+        fold([this.lower[i], c.la, c.id, this.fmaLabel(i)].filter(Boolean).join(' ')));
+      q = fold(q);
+    }
     const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
     if (!terms.length) return [];
     const out = [];
     for (let i = 0; i < this.lower.length; i++) {
       if (this.concepts[i].synthetic) continue;
-      const s = this.lower[i];
+      const s = (this.aliases || this.lower)[i];
       if (!terms.every(t => s.includes(t))) continue;
       let score = s.length + (this.concepts[i].el.length > 40 ? 400 : 0); // prefer specific structures over big groups
       if (s.startsWith(terms[0])) score -= 1000;
