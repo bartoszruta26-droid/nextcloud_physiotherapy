@@ -55,6 +55,8 @@
   if(trainingTime&&trainingDuration&&trainingMode){
    for(const field of [trainingTime,trainingDuration,trainingMode])field.addEventListener('change',renderCalendar);
   }
+  const timingModel=window.PhysioProgramDayTiming&&window.PhysioProgramTrainingTime?window.PhysioProgramDayTiming.create(window.PhysioProgramTrainingTime):null;
+  function defaults(){return {start:trainingTime.value,duration:Number(trainingDuration.value),mode:trainingMode.value};}
   function renderCalendar(){
    if(!anchor||!mode||!calendarStatus||!calendarList)return;
    calendarList.replaceChildren();
@@ -62,14 +64,16 @@
    try{
     const result=window.PhysioProgramCalendarPreview.create(window.PhysioProgramCalendarDates,planner,anchor.value,mode.value);
     calendarStatus.textContent=result.start+' — '+result.end+'; gotowe: '+result.sessions.length+'; zablokowane: '+result.blocked.length+'; poza zakresem: '+result.outside.length;
+    for(const session of result.sessions){
     let timing='';
     if(trainingTime&&trainingDuration&&trainingMode){
-     const slot=window.PhysioProgramTrainingTime.slot(trainingTime.value,Number(trainingDuration.value));
+     const config=timingModel?timingModel.get(session.day,defaults()):defaults();
+     const slot=window.PhysioProgramTrainingTime.slot(config.start,config.duration);
      const labels={home:'domowy',individual:'indywidualny',group:'grupowy'};
-     if(!labels[trainingMode.value])throw Error('Nieprawidłowy rodzaj treningu');
-     timing=' — '+trainingTime.value+'–'+slot.end+' ('+labels[trainingMode.value]+')';
+     if(!labels[config.mode])throw Error('Nieprawidłowy rodzaj treningu');
+     timing=' — '+config.start+'–'+slot.end+' ('+labels[config.mode]+')';
     }
-    for(const session of result.sessions){const plan=planner.open(session.day);element(calendarList,'li',session.date+timing+' — '+plan.title+' (wersja '+session.revision+')');}
+    const plan=planner.open(session.day);element(calendarList,'li',session.date+timing+' — '+plan.title+' (wersja '+session.revision+')');}
    }catch(e){calendarList.replaceChildren();calendarStatus.textContent='Nie można przygotować podglądu.';}
   }
   if(anchor&&mode){anchor.addEventListener('change',renderCalendar);mode.addEventListener('change',renderCalendar);}
@@ -93,10 +97,16 @@
     for(const [delta,label] of [[-1,'Dzień wcześniej'],[1,'Dzień później']]){
      const target=entry.day+delta,move=element(row,'button',label);
      move.type='button';move.disabled=!validDay(target)||planner.exists(target);move.setAttribute('aria-label','Przenieś dzień '+entry.day+' na dzień '+target);
-     move.addEventListener('click',()=>{if(!planner.move(entry.day,target))return;day.value=String(target);render();status.textContent='Przeniesiono konspekt na dzień '+target+'.';day.focus();});
+     move.addEventListener('click',()=>{if(!planner.move(entry.day,target))return;if(timingModel)timingModel.move(entry.day,target);day.value=String(target);render();status.textContent='Przeniesiono konspekt na dzień '+target+'.';day.focus();});
+    }
+    if(timingModel&&trainingTime&&trainingDuration&&trainingMode){
+     const apply=element(row,'button','Ustaw godziny dnia');apply.type='button';
+     apply.addEventListener('click',()=>{try{timingModel.set(entry.day,defaults());render();status.textContent='Zapisano ustawienia dnia '+entry.day+'.';}catch(e){status.textContent='Nieprawidłowe ustawienia godzin.';}});
+     const reset=element(row,'button','Przywróć wspólne godziny');reset.type='button';
+     reset.addEventListener('click',()=>{timingModel.remove(entry.day);render();});
     }
     const remove=element(row,'button','Usuń');remove.type='button';remove.setAttribute('aria-label','Usuń dzień '+entry.day);
-    remove.addEventListener('click',()=>{planner.remove(entry.day);render();day.focus();});
+    remove.addEventListener('click',()=>{planner.remove(entry.day);if(timingModel)timingModel.remove(entry.day);render();day.focus();});
    }
    if(!entries.length)element(list,'li','Nie przypisano żadnego dnia.');
    renderCalendar();
@@ -107,7 +117,7 @@
     planner.assign(d,select.value);status.textContent='Przypisano konspekt do dnia '+d+'.';render();
    }catch(e){status.textContent=e.message;}
   });
-  clear.addEventListener('click',()=>{if(window.confirm('Wyczyścić program bieżącej sesji?')){planner.clear();render();status.textContent='Wyczyszczono program.';}});
+  clear.addEventListener('click',()=>{if(window.confirm('Wyczyścić program bieżącej sesji?')){planner.clear();if(timingModel)timingModel.clear();render();status.textContent='Wyczyszczono program.';}});
   refresh.addEventListener('click',async()=>{if(loading||!reload)return;try{await reload();}catch(e){status.textContent='Nie udało się odświeżyć listy konspektów.';}});
   render();
   return Object.freeze({
