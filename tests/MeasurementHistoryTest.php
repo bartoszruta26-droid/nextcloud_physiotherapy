@@ -137,3 +137,8 @@ $check(abs($sp['summary']['mean']-0.2)<1e-12,'decimal scale mean');
 $check(abs($sp['summary']['sampleSd']-0.1)<1e-12,'decimal scale deviation');
 $check(abs($sp['summary']['difference']-0.2)<1e-12,'decimal scale difference');
 echo "Synthetic decimal scale regressions OK\n";
+
+$invalidLabel=$make('utf8-bad','2024-01-01',1,'10',"\xFF");
+$validLabel=$make('utf8-ok','2024-01-01',2,'12','stopień');
+$utf8=H::summarize([$invalidLabel,$validLabel]);
+if(!$utf8['complete']||$utf8['excluded']!==1||count($utf8['groups'])!==1||$utf8['groups'][0]['unit']!=='stopień')throw new RuntimeException('Invalid UTF-8 label handling');
