@@ -1,0 +1,27 @@
+# Native Nextcloud Calendar integration — proposed design
+
+Status: design only; no calendar writes implemented. Existing session planner remains unchanged.
+
+## Scheduling modes
+- Author private calendar: appointments for multiple patients.
+- Dedicated private shared-purpose patient calendar: multiple patient IDs, never shared with patients.
+- One calendar per patient: private by default; optional explicit sharing with the verified patient account only.
+
+## Data and authority
+Physiotherapy remains authoritative for plan revisions and patient assignment; Calendar is authoritative for appointment time. Store a server-side mapping of owner, opaque patient reference, plan ID/revision, calendar URI, event UID and ETag. Resolve patient access server-side via Patients integration; never trust a client-supplied patient ID alone. Do not put diagnoses, names, clinical notes, patient IDs or bearer links in event titles, descriptions or URLs. Use generic event titles. No public links or automatic invitations. Separate calendar permissions from medical record permissions.
+
+## Implementation backlog and acceptance
+1. Discover supported native Calendar/CalDAV interfaces and capabilities; no direct writes to Nextcloud calendar database.
+2. Select a writable calendar under the authenticated principal; reject unauthorized calendars.
+3. Persist scoped patient-to-calendar mapping with unique constraints.
+4. Support weekly and actual calendar-month views (28–31 days), timezone-aware.
+5. Preview scheduled sessions with explicit dates, durations and plan revisions.
+6. Confirm before writing; stable opaque event UID prevents duplicate retries.
+7. Update using ETag preconditions; surface conflicts without overwriting.
+8. Read back events and reconcile moved or deleted appointments; no automatic resurrection.
+9. Explicit cancellation with ownership check; preserve unrelated calendar entries.
+10. Separate calendar per patient provisioning; private by default, explicit verified sharing.
+11. Test DST, month boundaries, partial failures, retries, revocation and concurrent edits.
+12. Integration acceptance on supported Nextcloud versions using synthetic patients A/B: cross-patient reads/writes denied, no clinical metadata in calendar payloads, no invitations without confirmation.
+
+Calendar absence or unsupported API must leave the existing planner functional. No actual patient data in tests or logs. Review retention, access revocation and audit requirements before deployment.
