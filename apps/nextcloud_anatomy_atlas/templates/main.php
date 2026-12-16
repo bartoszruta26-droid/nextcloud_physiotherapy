@@ -22,4 +22,10 @@
  <dt><?php p($l->t($name)); ?></dt><dd lang="la"><?php p($latin); ?></dd>
  <?php endforeach; ?>
  </dl>
+ <h3><?php p($l->t('Joints')); ?></h3>
+ <dl>
+ <?php foreach (['Shoulder joint'=>'Articulatio humeri','Elbow joint'=>'Articulatio cubiti','Hip joint'=>'Articulatio coxae','Knee joint'=>'Articulatio genus','Wrist joint'=>'Articulatio radiocarpalis','Ankle joint'=>'Articulatio talocruralis'] as $name=>$latin): ?>
+ <dt><?php p($l->t($name)); ?></dt><dd lang="la"><?php p($latin); ?></dd>
+ <?php endforeach; ?>
+ </dl>
 </div>
