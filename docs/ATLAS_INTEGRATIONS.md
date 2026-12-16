@@ -45,3 +45,18 @@ The existing exercise list accepts `offset` (default 0, negative values treated 
 ### Exercise ordering
 
 Optional `ordering` accepts `title`, `-title`, `difficulty`, `-difficulty`. Unknown or empty values preserve existing order. Titles compare case-insensitively; difficulty follows beginner, intermediate, advanced. Ties use ascending identifier. Ordering precedes pagination. Convention follows [wger API](https://github.com/wger-project/docs/blob/master/docs/api/api.rst); no upstream code copied.
+
+
+### Muscle explorer: reuse and beta acceptance
+
+Reuse the existing anatomy atlas `img/body-regions.svg` geometry as a schematic, not a clinically precise muscle illustration. Keep the exercise atlas independently installable. External reference implementations: [openGym muscle explorer](https://gitlab.com/DuarteSantos8/opengym/-/merge_requests/87), [MuscleMap](https://github.com/Jsplice/MuscleMap) (upstream declares MIT), and [Anatome](https://github.com/Rippy1911/anatome) (upstream declares Apache-2.0). Verify pinned source and asset notices before importing external geometry; no external runtime requests or patient data transfers.
+
+Acceptance criteria:
+- Stable muscle IDs remain the source of truth; never infer activation from free text.
+- Primary and secondary muscles are distinguishable without relying solely on color.
+- Keyboard-accessible text controls provide equivalent filtering to any SVG interaction.
+- Changing a muscle filter resets the page offset and retains other filters.
+- Counts are derived only from exercises visible to the authenticated user.
+- Unknown muscle IDs remain visible as text; no fabricated anatomical mapping.
+- Standalone installation works without the anatomy atlas or an internet connection.
+- Clinical validation is a separate release gate.
