@@ -5,7 +5,7 @@ use OCP\IDBConnection;
 final class ExerciseStore {
  public function __construct(private IDBConnection $db) {}
  private function decode(array $r, string $uid): array {
-  return array_merge(json_decode($r['payload'],true,512,JSON_THROW_ON_ERROR),['id'=>$r['id'],'editable'=>$r['owner']===$uid,'updatedAt'=>(int)$r['updated_at']]);
+  return array_merge(['primaryMuscles'=>[],'secondaryMuscles'=>[]],json_decode($r['payload'],true,512,JSON_THROW_ON_ERROR),['id'=>$r['id'],'editable'=>$r['owner']===$uid,'updatedAt'=>(int)$r['updated_at']]);
  }
  public function list(string $uid): array {
   $q=$this->db->getQueryBuilder();
