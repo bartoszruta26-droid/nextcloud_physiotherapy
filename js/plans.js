@@ -4,7 +4,7 @@
  const root=document.getElementById('physio-app');if(!root)return;
  const api=root.dataset.plansApi, exercises=root.dataset.api;
  const form=document.getElementById('physio-plan-form'), items=document.getElementById('physio-plan-items'), chooser=document.getElementById('physio-plan-exercise'), output=document.getElementById('physio-plan-list'), status=document.getElementById('physio-plan-status');
- let catalogue=[],draft=[],revision=0,loadTicket=0;
+ let catalogue=[],draft=[],revision=0,loadTicket=0,catalogueTicket=0;
  const searchLabel=document.createElement('label');searchLabel.textContent='Szukaj w konspektach ';
  const planSearch=document.createElement('input');planSearch.type='search';planSearch.maxLength=160;planSearch.setAttribute('aria-controls',output.id);searchLabel.append(planSearch);
  const planCount=document.createElement('p');planCount.setAttribute('role','status');
@@ -13,7 +13,7 @@
  planSearch.addEventListener('input',filterPlans);
  const fields={sets:['Serie',100],repetitions:['Powtórzenia',1000],durationSeconds:['Czas (s)',86400],restSeconds:['Przerwa (s)',3600]};
  function el(p,t,v=''){const e=document.createElement(t);e.textContent=v;p.append(e);return e;}
- function button(p,v,action){const b=el(p,'button',v);b.type='button';b.addEventListener('click',async()=>{b.disabled=true;try{await action();}catch(e){status.textContent=e.message;}finally{b.disabled=false;}});return b;}
+ function button(p,v,action){const b=el(p,'button',v);b.type='button';b.addEventListener('click',async()=>{if(b.disabled)return;b.disabled=true;try{await action();}catch(e){status.textContent=e.message;}finally{b.disabled=false;}});return b;}
  async function req(url,method='GET',data){const h={Accept:'application/json',requesttoken:OC.requestToken};if(data!==undefined)h['Content-Type']='application/json';const r=await fetch(url,{method,headers:h,credentials:'same-origin',body:data===undefined?undefined:JSON.stringify(data)});if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}
  function editInput(p,label,value,cb,type='text',max=100){const l=el(p,'label',label+' '),i=el(l,'input');i.type=type;i.value=value;if(type==='number'){i.min=0;i.max=max;i.step=1;i.required=true;}else i.maxLength=max;i.addEventListener('input',()=>cb(type==='number'?Number(i.value):i.value));return i;}
  function moveDraft(index,direction){
@@ -46,7 +46,9 @@
   });
  }
  async function refreshCatalogue(){
+  const ticket=++catalogueTicket;
   const received=await req(exercises);
+  if(ticket!==catalogueTicket)return;
   if(!Array.isArray(received)||Array.from(received).some(x=>!x||typeof x!=='object'||Array.isArray(x)||typeof x.id!=='string'||typeof x.title!=='string'||typeof x.editable!=='boolean'))throw Error('Nieprawidłowa odpowiedź katalogu ćwiczeń');
   catalogue=received.filter(x=>x.editable);
   const selected=chooser.value;
@@ -68,7 +70,7 @@
  async function load(){const ticket=++loadTicket;const plans=await req(api);if(ticket!==loadTicket)return;output.replaceChildren();for(const p of plans){const a=el(output,'article');a.className='physio-item';a.dataset.planSearch=[p.title,p.description,...p.items.map(v=>v.title)].map(v=>String(v??'')).join(' ').normalize('NFKC').toLocaleLowerCase('pl');el(a,'h3',p.title);el(a,'p',p.description);for(const v of p.items){el(a,'h4',v.section+' – '+v.title);el(a,'p',v.instructions);if(v.precautions)el(a,'p','Ostrożność: '+v.precautions);el(a,'p',v.sets+' serii / '+v.repetitions+' powt. / '+v.durationSeconds+' s / przerwa '+v.restSeconds+' s');if(v.notes)el(a,'p',v.notes);}
  const controls=el(a,'div');controls.className='physio-plan-controls';button(controls,'Edytuj',()=>{form.elements.id.value=p.id;form.elements.title.value=p.title;form.elements.description.value=p.description;revision=p.revision;draft=p.items.map((x,sourceIndex)=>({...x,sourceIndex}));renderDraft();form.elements.title.focus();});button(controls,'Utwórz kopię',async()=>{await req(api+'/'+encodeURIComponent(p.id)+'/duplicate','POST',{});await load();status.textContent='Utworzono kopię konspektu';});button(controls,'Udostępnij kontu',()=>window.PhysioPlanGrants.open(p));button(controls,'Odtwórz',()=>window.PhysioPlayerUI.open(p));button(controls,'JSON',()=>download(p));button(controls,'TXT',()=>downloadText(p));button(controls,'Drukuj / PDF',()=>{a.classList.add('physio-print-target');document.body.classList.add('physio-printing');try{window.print();}finally{a.classList.remove('physio-print-target');document.body.classList.remove('physio-printing');}});button(controls,'Usuń',async()=>{if(confirm('Usunąć konspekt?')){await req(api+'/'+encodeURIComponent(p.id),'DELETE');await load();}});
  }filterPlans();}
- form.addEventListener('submit',async e=>{e.preventDefault();const b=form.querySelector('button[type=submit]');b.disabled=true;try{const id=form.elements.id.value;await req(api+(id?'/'+encodeURIComponent(id):''),id?'PUT':'POST',{revision,plan:{title:form.elements.title.value,description:form.elements.description.value,items:draft}});reset();try{await load();status.textContent='Zapisano konspekt';}catch(e){status.textContent='Zapisano konspekt, ale nie udało się odświeżyć listy. Odśwież widok przed kolejną edycją.';}}catch(e){status.textContent=e.message;}finally{b.disabled=false;}});
+ form.addEventListener('submit',async e=>{e.preventDefault();const b=form.querySelector('button[type=submit]');if(b.disabled)return;b.disabled=true;try{const id=form.elements.id.value;await req(api+(id?'/'+encodeURIComponent(id):''),id?'PUT':'POST',{revision,plan:{title:form.elements.title.value,description:form.elements.description.value,items:draft}});reset();try{await load();status.textContent='Zapisano konspekt';}catch(e){status.textContent='Zapisano konspekt, ale nie udało się odświeżyć listy. Odśwież widok przed kolejną edycją.';}}catch(e){status.textContent=e.message;}finally{b.disabled=false;}});
  const file=document.getElementById('physio-plan-import-file'),preview=document.getElementById('physio-plan-import-preview'),save=document.getElementById('physio-plan-import-save');
  let imported=null,importTicket=0,importBusy=false;
  file.addEventListener('change',async()=>{
