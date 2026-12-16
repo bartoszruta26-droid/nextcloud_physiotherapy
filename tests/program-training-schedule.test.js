@@ -14,3 +14,7 @@ test('sort and removal',()=>{const p=make();p.add(s({start:'11:00'}));p.add(s({i
 test('draft isolation',()=>{const p=make(),q=make();const input=s();p.add(input);input.patientId='B';assert.equal(p.list()[0].patientId,'A');assert.equal(q.list().length,0);p.clear();assert.equal(p.list().length,0);});
 test('group requires identifier',()=>assert.throws(()=>make().add(s({mode:'group'}))));
 test('invalid revision rejected',()=>assert.throws(()=>make().add(s({revision:0}))));
+
+test('range includes both boundaries and excludes outside dates',()=>{const p=make();p.add(s({date:'2026-12-15'}));p.add(s({id:'2',date:'2026-12-16'}));p.add(s({id:'3',date:'2026-12-17'}));assert.deepEqual(p.range('2026-12-16','2026-12-17').map(x=>x.id),['2','3']);});
+test('range rejects reversed and invalid dates',()=>{const p=make();assert.throws(()=>p.range('2026-12-17','2026-12-16'));assert.throws(()=>p.range('2026-02-30','2026-03-01'));});
+test('range returns independent collection',()=>{const p=make();p.add(s());p.range('2026-12-16','2026-12-16').pop();assert.equal(p.list().length,1);});
