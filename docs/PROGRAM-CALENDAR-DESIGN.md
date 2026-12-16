@@ -31,3 +31,6 @@ Home sessions use event-level TRANSP:TRANSPARENT in the therapist calendar; supe
 
 ## Deployment compatibility baseline
 Primary target: Nextcloud Server 27.1.11 (Hub 6). Preserve PHP 8.1 compatibility. Use only APIs verified against server tag v27.1.11; prefer standard CalDAV and feature detection. Test calendar discovery, read/write permissions, ETag handling, transparency, timezone handling, and missing Calendar app on an isolated 27.1.11 instance with synthetic records. Do not infer compatibility from package builds. Keep newer supported versions as secondary targets. Nextcloud 27 is upstream end-of-life; do not approve production medical-data deployment without a supported security maintenance arrangement or upgrade.
+
+## Local implementation status
+The template loads the training time, schedule, timezone, event and export modules in dependency order. These modules prepare local drafts only; they do not publish or persist events. Patient export requires an explicit patient scope; this filter is not authorization. Duplicate UIDs in a preview are blocked. UTC conversion currently supports Warsaw civil dates in 2000–2099 under current offset rules; ambiguous times require explicit resolution. Duration is elapsed time. The next UI step must use verified patient selection and must not silently publish events.
