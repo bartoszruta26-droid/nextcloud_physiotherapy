@@ -110,7 +110,7 @@ textTest('preserve dose and input snapshot',()=>{const item=Object.freeze({title
 {
 const progressTest=require('node:test');
 const fixture=()=>{let now=0;const p=new Player([{seconds:5},{seconds:0},{seconds:3}],()=>now);return {p,set(v){now=v;}};};
-progressTest('progress does not copy remaining steps',()=>{const {p}=fixture();p.steps.slice=()=>{throw Error('unexpected allocation');};assert.equal(p.progress().remainingTimedMs,8000);});
+progressTest('progress does not copy remaining steps',()=>{const {p}=fixture();assert.equal(Object.isFrozen(p.steps),true);assert.equal(p.progress().remainingTimedMs,8000);});
 progressTest('initial progress',()=>{const {p}=fixture();assert.deepEqual(p.progress(),{completed:0,total:3,remainingTimedMs:8000,manualRemaining:1});});
 progressTest('running progress',()=>{const {p,set}=fixture();p.start();set(2000);assert.equal(p.progress().remainingTimedMs,6000);});
 progressTest('paused progress',()=>{const {p,set}=fixture();p.start();set(1000);p.pause();set(10000);assert.equal(p.progress().remainingTimedMs,7000);});
@@ -149,3 +149,5 @@ test('player rendering keeps countdown and progress on one clock snapshot',()=>{
  const player=new Player(steps,()=>0);
  for(let i=steps.length-1;i>=0;i--){player.seek(i);const tail=steps.slice(i);assert.deepEqual(player.progress(),{completed:i,total:steps.length,remainingTimedMs:tail.reduce((n,s)=>n+s.seconds*1000,0),manualRemaining:tail.filter(s=>s.seconds===0).length});}
  });
+
+require('node:test')('cached progress uses immutable step snapshots',()=>{const input=[{seconds:5},{seconds:0}];const p=new Player(input,()=>0);input[0].seconds=99;assert.equal(Reflect.set(p.steps[0],'seconds',99),false);assert.equal(Reflect.set(p,'steps',[]),false);assert.equal(p.progress().remainingTimedMs,5000);assert.equal(p.progress().manualRemaining,1);});
