@@ -17,6 +17,7 @@
  async function req(url,method='GET',data){const h={Accept:'application/json',requesttoken:OC.requestToken};if(data!==undefined)h['Content-Type']='application/json';const r=await fetch(url,{method,headers:h,credentials:'same-origin',body:data===undefined?undefined:JSON.stringify(data)});if(!r.ok){const error=new Error('HTTP '+r.status);error.status=r.status;throw error;}return r.json();}
  function editInput(p,label,value,cb,type='text',max=100){const l=el(p,'label',label+' '),i=el(l,'input');i.type=type;i.value=value;if(type==='number'){i.min=0;i.max=max;i.step=1;i.required=true;}else i.maxLength=max;i.addEventListener('input',()=>cb(type==='number'?Number(i.value):i.value));return i;}
  function moveDraft(index,direction){
+  if(!Number.isInteger(index)||index<0||index>=draft.length||(direction!==-1&&direction!==1))return;
   const next=index+direction;
   if(next<0||next>=draft.length)return;
   [draft[next],draft[index]]=[draft[index],draft[next]];
