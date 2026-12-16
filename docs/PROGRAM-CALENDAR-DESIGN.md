@@ -25,3 +25,6 @@ Physiotherapy remains authoritative for plan revisions and patient assignment; C
 12. Integration acceptance on supported Nextcloud versions using synthetic patients A/B: cross-patient reads/writes denied, no clinical metadata in calendar payloads, no invitations without confirmation.
 
 Calendar absence or unsupported API must leave the existing planner functional. No actual patient data in tests or logs. Review retention, access revocation and audit requirements before deployment.
+
+## Availability and parallel training
+Home sessions use event-level TRANSP:TRANSPARENT in the therapist calendar; supervised sessions use OPAQUE. Do not mark a mixed calendar globally transparent, because that would hide supervised availability. Same-patient and incompatible supervised overlaps are advisory warnings, not write prohibitions. Group sessions may share a therapist and time. Patient-facing availability must be evaluated separately. No patient identifiers or clinical titles in iCalendar payloads. See https://docs.nextcloud.com/server/stable/user_manual/en/groupware/calendar.html .
