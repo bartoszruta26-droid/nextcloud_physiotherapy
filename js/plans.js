@@ -78,10 +78,10 @@
    if(selected.size>1000000)throw Error('Limit pliku: 1 MB');
    const doc=JSON.parse(await selected.text());if(ticket!==importTicket)return;
    const p=doc?.plan;
-   if(doc?.format!=='nextcloud-physiotherapy-plan'||doc.version!==1||typeof p?.title!=='string'||!Array.isArray(p.items)||p.items.length<1||p.items.length>100)throw Error('Nieobsługiwany format konspektu');
+   if(doc?.format!=='nextcloud-physiotherapy-plan'||doc.version!==1||typeof p?.title!=='string'||!p.title.trim()||!Array.isArray(p.items)||p.items.length<1||p.items.length>100)throw Error('Nieobsługiwany format konspektu');
    el(preview,'h3',p.title.slice(0,160));el(preview,'p',typeof p.description==='string'?p.description.slice(0,6000):'');
    for(const item of p.items){
-    if(!item||typeof item.title!=='string')throw Error('Nieprawidłowa pozycja');
+    if(!item||typeof item.title!=='string'||!item.title.trim())throw Error('Nieprawidłowa pozycja');
     el(preview,'h4',item.title.slice(0,160));
     for(const k of ['instructions','precautions','equipment','notes'])if(typeof item[k]==='string'&&item[k])el(preview,'p',item[k].slice(0,16000));
     el(preview,'p', ['sets','repetitions','durationSeconds','restSeconds'].map(k=>Number.isSafeInteger(item[k])?String(item[k]):'—').join(' / '));
