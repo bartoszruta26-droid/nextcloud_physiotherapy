@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {formatReview,createReview}=require('../js/public-plan-review.js');
+const {formatReview,createReview,nativeFileUrl}=require('../js/public-plan-review.js');
 const {format}=require('../js/plan-text.js');
 const ID='a'.repeat(32);
 const payload=(revision=1,title='Synthetic exercise')=>({revision,requiresReview:true,plan:{title:'Synthetic plan',description:'Private description',patientId:'private-id',items:[{title,section:'Warmup',instructions:'Fixture instruction',precautions:'Fixture caution',equipment:'Chair',notes:'Private note',exerciseId:'private-id',sets:2,repetitions:3,durationSeconds:5,restSeconds:2}]}});
@@ -87,7 +87,7 @@ test('browser submits one explicit native Files save and no patient text or path
  get('physio-app').dataset={publicPreviewApi:'/fixture-preview',publicFileApi:'/fixture-file'};
  const p=payload();p.text=formatReview(p,1,format);p.reviewDigest='b'.repeat(64);
  let writes=[],resolve;
- const context={document:{readyState:'complete',getElementById:get,activeElement:get('fixture-opener')},OC:{requestToken:'fixture-token'},PhysioPlanText:{format},
+ const context={URL,location:{href:'https://example.invalid/apps/physio'},document:{readyState:'complete',getElementById:get,activeElement:get('fixture-opener')},OC:{requestToken:'fixture-token'},PhysioPlanText:{format},
  fetch:async(url,request)=>{if(url==='/fixture-preview')return {ok:true,json:async()=>p};
  assert.equal(url,'/fixture-file');assert.equal(request.headers.requesttoken,'fixture-token');writes.push(JSON.parse(request.body));
  return new Promise(r=>resolve=r);}};
@@ -97,7 +97,14 @@ test('browser submits one explicit native Files save and no patient text or path
  confirm.checked=true;confirm.change();assert.equal(button.disabled,false);
  const saving=button.click();await button.click();assert.equal(writes.length,1);
  assert.deepEqual(writes[0],{planId:ID,revision:1,reviewDigest:p.reviewDigest,reviewed:true});
- resolve({ok:true,json:async()=>({name:'konspekt-fixture.txt',revision:1,shared:false})});await saving;
+ resolve({ok:true,json:async()=>({name:'konspekt-fixture.txt',revision:1,shared:false,fileUrl:'/index.php/f/42'})});await saving;
  assert.equal(button.disabled,true);assert.match(get('physio-public-review-status').textContent,/Zapisano plik/);
- await button.click();assert.equal(writes.length,1);
+ const link=get('physio-public-review-file-link');assert.equal(link.hidden,false);assert.equal(link.href,'https://example.invalid/index.php/f/42');
+ await button.click();assert.equal(writes.length,1);get('physio-public-review-close').click();assert.equal(link.hidden,true);
+});
+
+test('native file handoff accepts only same-origin HTTP(S) navigation',()=>{
+ const base='https://example.invalid/apps/physio';
+ assert.equal(nativeFileUrl('/index.php/f/42',base),'https://example.invalid/index.php/f/42');
+ for(const url of ['https://other.invalid/f/42','//other.invalid/f/42','javascript:void(0)','https://user:pass@example.invalid/f/42','data:text/plain,x',''])assert.equal(nativeFileUrl(url,base),null);
 });
