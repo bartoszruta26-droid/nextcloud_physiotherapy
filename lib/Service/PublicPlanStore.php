@@ -36,4 +36,14 @@ final class PublicPlanStore {
    ->andWhere($q->expr()->eq('plan_id',$q->createNamedParameter($planId)))
    ->andWhere($q->expr()->isNull('revoked_at'))->executeStatement();
  }
+ public function purgeInactive(string $owner,int $now):int {
+  if($owner===''||$now<0)return 0;
+  $q=$this->db->getQueryBuilder();
+  return $q->delete('physio_public_plans')
+   ->where($q->expr()->eq('owner',$q->createNamedParameter($owner)))
+   ->andWhere($q->expr()->orX(
+    $q->expr()->lte('expires_at',$q->createNamedParameter($now,IQueryBuilder::PARAM_INT)),
+    $q->expr()->isNotNull('revoked_at')
+   ))->executeStatement();
+ }
 }
