@@ -54,5 +54,25 @@ for (const termination of ['pointerup', 'pointercancel', 'lostpointercapture']) 
     assert.deepEqual(fits, [[0, 4, 8], [1, 25, 23], [1, 29, 27]]);
     assert.equal(left.p.drag, null);
     assert.equal(right.p.drag.id, 8);
+
+    // Restart both panels from the previous offsets instead of a reset origin.
+    right.emit(termination, 8, 59, 52);
+    assert.equal(right.p.drag, null);
+    left.emit('pointerdown', 17, 300, 300);
+    right.emit('pointerdown', 18, 400, 400);
+    assert.deepEqual([left.captures, right.captures], [[7, 17], [8, 18]]);
+
+    // Events queued from the retired captures must not affect either restart.
+    left.emit('pointermove', 7, 360, 370);
+    right.emit('pointermove', 8, 460, 470);
+    left.emit(termination, 7, 360, 370);
+    right.emit(termination, 8, 460, 470);
+    assert.deepEqual(fits, [[0, 4, 8], [1, 25, 23], [1, 29, 27]]);
+    assert.equal(left.p.drag.id, 17);
+    assert.equal(right.p.drag.id, 18);
+
+    left.emit('pointermove', 17, 298, 303);
+    right.emit('pointermove', 18, 405, 396);
+    assert.deepEqual(fits.slice(3), [[0, 2, 11], [1, 34, 23]]);
   });
 }
