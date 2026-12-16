@@ -15,7 +15,11 @@ final class ExerciseController extends Controller {
  private function uid(): string {return $this->session->getUser()->getUID();}
  private function missing(): JSONResponse {return new JSONResponse(['error'=>'Not found'],404);}
  #[NoAdminRequired]
- public function index(): JSONResponse {return new JSONResponse($this->store->list($this->uid()));}
+ public function index(string $q='',string $category='',string $muscle='',string $difficulty='',string $equipment=''): JSONResponse {
+  $equipment=mb_substr(trim($equipment),0,100,'UTF-8');
+  $muscle=mb_substr(trim($muscle),0,100,'UTF-8');
+  return new JSONResponse(ExerciseData::filter($this->store->list($this->uid()),$q,$category,$muscle,$difficulty,$equipment));
+ }
  #[NoAdminRequired]
  public function create(array $exercise): JSONResponse {
   try {$data=ExerciseData::validate($exercise);} catch (InvalidArgumentException $e) {return new JSONResponse(['error'=>$e->getMessage()],400);}
