@@ -18,3 +18,9 @@ test('invalid revision rejected',()=>assert.throws(()=>make().add(s({revision:0}
 test('range includes both boundaries and excludes outside dates',()=>{const p=make();p.add(s({date:'2026-12-15'}));p.add(s({id:'2',date:'2026-12-16'}));p.add(s({id:'3',date:'2026-12-17'}));assert.deepEqual(p.range('2026-12-16','2026-12-17').map(x=>x.id),['2','3']);});
 test('range rejects reversed and invalid dates',()=>{const p=make();assert.throws(()=>p.range('2026-12-17','2026-12-16'));assert.throws(()=>p.range('2026-02-30','2026-03-01'));});
 test('range returns independent collection',()=>{const p=make();p.add(s());p.range('2026-12-16','2026-12-16').pop();assert.equal(p.list().length,1);});
+
+test('conflicts exclude parallel home sessions for different patients',()=>{const p=make();p.add(s());p.add(s({id:'2',patientId:'B'}));assert.deepEqual(p.conflicts(),[]);});
+test('conflicts report each pair once in deterministic order',()=>{const p=make();p.add(s({id:'2',mode:'individual'}));p.add(s({mode:'individual'}));assert.deepEqual(p.conflicts(),[{firstId:'1',secondId:'2',kind:'patient-overlap'},{firstId:'1',secondId:'2',kind:'therapist-overlap'}]);});
+test('conflicts recomputed after update and removal',()=>{const p=make();p.add(s());p.add(s({id:'2'}));assert.equal(p.conflicts().length,1);p.update(s({id:'2',start:'10:00'}));assert.deepEqual(p.conflicts(),[]);p.update(s({id:'2'}));p.remove('1');assert.deepEqual(p.conflicts(),[]);});
+test('shared group does not block therapist',()=>{const p=make();p.add(s({mode:'group',groupId:'G'}));p.add(s({id:'2',mode:'group',groupId:'G',patientId:'B'}));assert.deepEqual(p.conflicts(),[]);});
+test('conflicts do not survive clear',()=>{const p=make();p.add(s());p.add(s({id:'2'}));p.clear();assert.deepEqual(p.conflicts(),[]);});
