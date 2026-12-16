@@ -26,6 +26,31 @@ final class CalendarMappingRepository {
   return $value;
  }
 
+ public function insert(string $calendarId, string $sessionId, string $uid, string $etag, int $sequence): void {
+  $owner = $this->owner();
+  $calendarId = $this->identifier($calendarId);
+  $sessionId = $this->identifier($sessionId);
+  if (!preg_match('/^physio-[a-f0-9]{32}$/D', $uid) || !preg_match('/^"[\x21\x23-\x7e]+"$/D', $etag) || $sequence < 0 || $sequence > 2147483647) {
+   throw new InvalidArgumentException('Invalid mapping');
+  }
+  $qb = $this->db->getQueryBuilder();
+  $qb->insert('physio_cal_map');
+  $values = [
+   'owner_id' => $owner,
+   'scope_key' => hash('sha256', json_encode([$calendarId, $sessionId], JSON_THROW_ON_ERROR)),
+   'uid_key' => hash('sha256', json_encode([$calendarId, $uid], JSON_THROW_ON_ERROR)),
+   'calendar_id' => $calendarId,
+   'session_id' => $sessionId,
+   'event_uid' => $uid,
+   'etag' => $etag,
+  ];
+  foreach ($values as $column => $value) {
+   $qb->setValue($column, $qb->createNamedParameter($value));
+  }
+  $qb->setValue('sequence_no', $qb->createNamedParameter($sequence, \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_INT));
+  $qb->executeStatement();
+ }
+
  public function find(string $calendarId, string $sessionId): ?array {
   $owner = $this->owner();
   $calendarId = $this->identifier($calendarId);
