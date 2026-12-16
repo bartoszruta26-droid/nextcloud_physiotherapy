@@ -26,6 +26,10 @@ final class AnatomyCatalogue {
   }
   return $records;
  }
+ /** Resolve a local catalogue identifier without depending on display language. */
+ public static function find(string $id): ?array {
+  return self::records()[$id] ?? null;
+ }
  public static function groups(): array {
   return [
    'Body regions'=>['Head'=>'Caput','Neck'=>'Collum','Thorax'=>'Thorax','Abdomen'=>'Abdomen','Pelvis'=>'Pelvis','Back'=>'Dorsum','Upper limb'=>'Membrum superius','Lower limb'=>'Membrum inferius'],
