@@ -22,6 +22,7 @@ jobs:
       - run: php tests/ExerciseDataTest.php
       - run: php tests/PlanDataTest.php
       - run: php tests/PlanShareDataTest.php
+      - run: php tests/NativePublicPlanPolicyTest.php
       - run: php tests/PatientDataTest.php
       - run: php tests/MedicalEntryDataTest.php
       - run: php tests/MeasurementHistoryTest.php

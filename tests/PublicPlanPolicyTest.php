@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__.'/../lib/Service/PlanShareData.php';
+require_once __DIR__.'/../lib/Service/PlanData.php';
 require_once __DIR__.'/../lib/Service/PublicPlanData.php';
 require_once __DIR__.'/../lib/Service/PublicPlanPolicy.php';
 
