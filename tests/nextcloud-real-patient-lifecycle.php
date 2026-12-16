@@ -197,6 +197,24 @@ foreach([[$recipient,$pid,2],[$uid,$pid,1],[$uid,str_repeat('f',32),2]] as [$rev
  try{$previewService->prepare($reviewOwner,$reviewId,$reviewRevision);}catch(\InvalidArgumentException $e){$denied=true;}
  check($denied,'unavailable owner review denied');
 }
+$stage='native Files handout export';
+$admin=$accountDirectory->get('smoke_admin');
+check($admin!==null&&$admin->isEnabled(),'disposable export account exists');
+$nativePid=$plans->create('smoke_admin',$plan);
+$nativeReview=$previewService->prepare('smoke_admin',$nativePid,1);
+$rootFolder=\OCP\Server::get(\OCP\Files\IRootFolder::class);
+$export=new \OCA\NextcloudPhysiotherapy\Service\PublicPlanFileExport($previewService,$rootFolder,$session);
+$node=null;
+try{
+ $session->setUser($admin);
+ $savedFile=$export->saveText('smoke_admin',$nativePid,1,$nativeReview['reviewDigest'],true);
+ check($savedFile['shared']===false&&$savedFile['revision']===1,'native export creates no share');
+ $node=$rootFolder->getUserFolder('smoke_admin')->get($savedFile['name']);
+ check($node->getContent()===$nativeReview['text'],'native Files content matches reviewed bytes');
+ check(!str_contains($node->getContent(),$eid),'native file excludes internal exercise reference');
+}finally{
+ try{if($node!==null)$node->delete();}finally{$session->setUser(null);$plans->delete('smoke_admin',$nativePid);}
+}
 $stage='stable plan ordering';
 $orderingOwner='smoke_plan_order';
 for($i=0;$i<12;$i++)$plans->create($orderingOwner,$plan);
