@@ -143,3 +143,9 @@ test('player rendering keeps countdown and progress on one clock snapshot',()=>{
  assert.equal(get('pause').disabled,true);
  assert.match(get('status').textContent,/Czas minął/);
 });
+
+ test('cached progress matches reference totals at every seek position',()=>{
+ const steps=Array.from({length:257},(_,i)=>({seconds:i%7}));
+ const player=new Player(steps,()=>0);
+ for(let i=steps.length-1;i>=0;i--){player.seek(i);const tail=steps.slice(i);assert.deepEqual(player.progress(),{completed:i,total:steps.length,remainingTimedMs:tail.reduce((n,s)=>n+s.seconds*1000,0),manualRemaining:tail.filter(s=>s.seconds===0).length});}
+ });
