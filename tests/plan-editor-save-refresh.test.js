@@ -28,7 +28,7 @@ test('distinguish a confirmed save followed by a failed list refresh from a fail
     for (const field of Object.values(form.elements)) field.value = '';
   };
   vm.runInNewContext(source, {
-    document:{getElementById:get, createElement:element}, window:{},
+    document:{getElementById:get, createElement:element}, window:{addEventListener(){}},
     OC:{requestToken:'offline-fixture'},
     fetch:async (url, req) => {
       if (req.method === 'POST') {
@@ -91,7 +91,7 @@ test('submit guard remains active during write and refresh',async()=>{
 
 
 for(const [name,startMarker,endMarker,ticket] of [
- ['catalogue',' async function refreshCatalogue(){',' function reset()', 'catalogueTicket'],
+ ['catalogue',' async function refreshCatalogue(){',' function draftSignature()', 'catalogueTicket'],
  ['plans',' async function load(){',"\n form.addEventListener('submit'",'loadTicket']
 ]){
  function harness(){
