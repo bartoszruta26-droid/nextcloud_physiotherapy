@@ -10,7 +10,7 @@ final class PublicPlanFileExport {
  public function __construct(private PublicPlanPreview $preview,private IRootFolder $root,private IUserSession $session){}
  public function saveText(string $owner,string $planId,int $revision,string $reviewDigest,bool $reviewed):array {
   $created=$this->createReviewedFile($owner,$planId,$revision,$reviewDigest,$reviewed);
-  return ['name'=>$created['name'],'revision'=>$revision,'shared'=>false];
+  return ['name'=>$created['name'],'fileId'=>$created['node']->getId(),'revision'=>$revision,'shared'=>false];
  }
  /** Internal service only. Never serialize the returned native file node. */
  public function createReviewedFile(string $owner,string $planId,int $revision,string $reviewDigest,bool $reviewed):array {
