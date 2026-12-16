@@ -303,7 +303,7 @@ function clipboardFixture(){
  const start=source.indexOf(' let sectionTemplate='),end=source.indexOf(' function renderDraft(',start);
  assert.ok(start>=0&&end>start);
  const draft=['A','A','B'].map((section,i)=>({section,title:String(i),exerciseId:'e'+i,sourceIndex:i,sets:i+1})),catalogue=draft.map(x=>({id:x.exerciseId})),focus=[],status={textContent:''};
- const api=vm.runInNewContext(source.slice(start,end)+';({captureSection,pasteSection})',{draft,catalogue,status,renderDraft:i=>focus.push(i)});
+ const api=vm.runInNewContext(source.slice(start,end)+';({captureSection,pasteSection,clearSectionClipboard})',{draft,catalogue,status,renderDraft:i=>focus.push(i)});
  return {draft,catalogue,focus,status,...api};
 }
 test('empty section clipboard is inert',()=>{const h=clipboardFixture();h.pasteSection();assert.equal(h.draft.length,3);assert.equal(h.focus.length,0);});
@@ -316,4 +316,11 @@ test('missing catalogue exercise prevents atomic paste',()=>{const h=clipboardFi
 test('clipboard capacity rejects whole section',()=>{const h=clipboardFixture();h.captureSection(0);while(h.draft.length<99)h.draft.push({});assert.throws(()=>h.pasteSection(),/Limit/);assert.equal(h.draft.length,99);});
 test('clipboard accepts exact capacity',()=>{const h=clipboardFixture();h.captureSection(0);while(h.draft.length<98)h.draft.push({});h.pasteSection();assert.equal(h.draft.length,100);});
 test('invalid capture leaves previous clipboard intact',()=>{const h=clipboardFixture();h.captureSection(0);h.captureSection(-1);h.pasteSection();assert.equal(h.draft.length,5);});
+
+test('clipboard clearing is safe even when empty',()=>{const h=clipboardFixture();h.clearSectionClipboard();h.pasteSection();assert.equal(h.draft.length,3);});
+test('clipboard clearing prevents further paste',()=>{const h=clipboardFixture();h.captureSection(0);h.clearSectionClipboard();h.pasteSection();assert.equal(h.draft.length,3);assert.equal(h.focus.length,0);});
+test('clipboard clearing leaves already pasted items intact',()=>{const h=clipboardFixture();h.captureSection(0);h.pasteSection();h.clearSectionClipboard();assert.equal(h.draft.length,5);});
+test('clipboard can be reused after clearing',()=>{const h=clipboardFixture();h.captureSection(0);h.clearSectionClipboard();h.captureSection(2);h.pasteSection();assert.equal(h.draft.map(x=>x.title).join(''),'0122');});
+test('clipboard clear reports status',()=>{const h=clipboardFixture();h.clearSectionClipboard();assert.match(h.status.textContent,/Wyczyszczono/);});
+
 }
