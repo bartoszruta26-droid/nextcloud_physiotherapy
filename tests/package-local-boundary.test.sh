@@ -9,7 +9,7 @@ out="$tmp/output"
 mkdir -p "$repo/scripts"
 cp -- "$root/scripts/package-nextcloud.sh" "$root/scripts/verify-nextcloud-package.sh" "$repo/scripts/"
 printf 'fixture license\n' > "$repo/LICENSE"
-apps=(nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus)
+apps=(nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus nextcloud_anatomy_atlas nextcloud_exercise_atlas)
 for app in "${apps[@]}"; do
   base="$repo"
   if [[ "$app" != nextcloud_physiotherapy ]]; then base="$repo/apps/$app"; fi
@@ -45,5 +45,5 @@ for app in "${apps[@]}"; do
     exit 1
   fi
 done
-[[ "$(find "$out" -maxdepth 1 -type f -name '*.tar.gz' | wc -l)" -eq 3 ]]
-echo 'Three isolated packages contain their own markers and no local-client files.'
+[[ "$(find "$out" -maxdepth 1 -type f -name '*.tar.gz' | wc -l)" -eq "${#apps[@]}" ]]
+echo 'Five isolated packages contain their own markers and no local-client files.'

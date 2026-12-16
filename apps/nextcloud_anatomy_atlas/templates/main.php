@@ -1,0 +1,63 @@
+<?php declare(strict_types=1); ?>
+<div id="app-content">
+<details><summary><?php p($l->t('Available companion apps')); ?></summary><ul><?php foreach ($_['optionalApps'] as $app => $url): ?><li><a href="<?php p($url); ?>"><?php p($app); ?></a></li><?php endforeach; ?></ul></details>
+ <h2><?php p($l->t('Anatomy Atlas')); ?></h2>
+ <p><a href="<?php p($_['viewerUrl']); ?>" target="_blank" rel="noopener noreferrer"><?php p($l->t('3D anatomy demonstration')); ?></a></p>
+ <p><?php p($l->t('Synthetic demonstration model, not clinically validated.')); ?></p>
+ <p><?php p($l->t('Schematic body regions for educational use.')); ?></p>
+ <img src="<?php p($_['diagram']); ?>" alt="<?php p($l->t('Schematic body regions')); ?>" width="320" height="540">
+ <details><summary><?php p($l->t('Muscle illustrations')); ?></summary>
+ <p><?php p($l->t('Educational illustrations, not clinically validated.')); ?></p>
+ <?php foreach (['Male front','Male back','Female front','Female back'] as $index=>$label): ?>
+ <figure><img src="<?php p($_['muscleDiagrams'][$index]); ?>" alt="<?php p($l->t($label)); ?>" width="240" height="360" loading="lazy"><figcaption><?php p($l->t($label)); ?></figcaption></figure>
+ <?php endforeach; ?>
+ <p><?php p($l->t('Illustrations derived from MuscleMap (MIT).')); ?></p>
+ </details>
+ <form method="get">
+ <fieldset><legend><?php p($l->t('Muscle illustrations')); ?></legend>
+ <?php foreach (['sex'=>['male'=>'Male','female'=>'Female'],'view'=>['front'=>'Front','back'=>'Back']] as $key=>$options): ?>
+ <label for="anatomy-<?php p($key); ?>"><?php p($l->t($key==='sex'?'Body model':'Body view')); ?></label>
+ <select id="anatomy-<?php p($key); ?>" name="<?php p($key); ?>">
+ <?php foreach ($options as $value=>$label): ?><option value="<?php p($value); ?>" <?php if ($value===$_['muscleSelection'][$key]): ?>selected<?php endif; ?>><?php p($l->t($label)); ?></option><?php endforeach; ?>
+ </select>
+ <?php endforeach; ?>
+ <?php $labels=\OCA\NextcloudAnatomyAtlas\Service\MuscleDiagram::filterOptions(); ?>
+ <?php if (!empty($_['musclePaths'])): ?>
+ <figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1536" width="240" height="360" aria-label="<?php p($l->t('Muscle illustrations')); ?>">
+ <?php foreach ($_['musclePaths'] as $shape): $id=$shape['catalogueId']; $label=$labels[$id??'']??null; $selected=$label!==null && $_['query']===$label; ?>
+ <?php if ($label!==null): ?><a href="<?php p('?'.http_build_query(['q'=>$label,'sex'=>$_['muscleSelection']['sex'],'view'=>$_['muscleSelection']['view']])); ?>" aria-label="<?php p($l->t($label)); ?>" <?php if ($selected): ?>aria-current="true"<?php endif; ?>><?php endif; ?>
+ <path d="<?php p($shape['d']); ?>" fill="<?php p($selected?'#e8b44d':$shape['fill']); ?>" stroke="<?php p($selected?'#222':'#555'); ?>" stroke-width="<?php p($selected?'5':'1'); ?>"/>
+ <?php if ($label!==null): ?></a><?php endif; ?>
+ <?php endforeach; ?></svg></figure>
+ <?php else: ?>
+ <figure><img src="<?php p($_['muscleDiagrams'][($_['muscleSelection']['sex']==='female'?2:0)+($_['muscleSelection']['view']==='back'?1:0)]); ?>" alt="<?php p($l->t('Muscle illustrations')); ?>" width="240" height="360"></figure>
+ <?php endif; ?>
+ <nav aria-label="<?php p($l->t('Muscle illustrations')); ?>">
+ <?php foreach ($labels as $id=>$label): ?>
+ <a href="<?php p('?'.http_build_query(['q'=>$label,'sex'=>$_['muscleSelection']['sex'],'view'=>$_['muscleSelection']['view']])); ?>" <?php if ($_['query']===$label): ?>aria-current="true"<?php endif; ?>><?php p($l->t($label)); ?></a>
+ <?php endforeach; ?>
+ <a href="<?php p('?'.http_build_query(['sex'=>$_['muscleSelection']['sex'],'view'=>$_['muscleSelection']['view']])); ?>"><?php p($l->t('All groups')); ?></a>
+ </nav>
+ </fieldset>
+ <label for="anatomy-query"><?php p($l->t('Search anatomy')); ?></label>
+ <input id="anatomy-query" type="search" name="q" maxlength="160" value="<?php p($_['query']); ?>">
+ <label for="anatomy-group"><?php p($l->t('Anatomical group')); ?></label>
+ <select id="anatomy-group" name="group">
+ <option value=""><?php p($l->t('All groups')); ?></option>
+ <?php foreach ($_['groupNames'] as $name): ?>
+ <option value="<?php p($name); ?>" <?php if ($name === $_['group']): ?>selected<?php endif; ?>><?php p($l->t($name)); ?></option>
+ <?php endforeach; ?>
+ </select>
+ <button type="submit"><?php p($l->t('Search')); ?></button>
+ </form>
+ <p><?php p($l->t('Matching structures')); ?>: <?php p((string)array_sum(array_map('count',$_['groups']))); ?></p>
+ <?php if (!$_['groups']): ?><p><?php p($l->t('No matching structures.')); ?></p><?php endif; ?>
+ <?php foreach ($_['groups'] as $group => $entries): ?>
+ <h3><?php p($l->t($group)); ?></h3>
+ <dl>
+ <?php foreach ($entries as $name => $latin): ?>
+ <dt><?php p($l->t($name)); ?></dt><dd><span lang="la"><?php p($latin); ?></span> · <a href="<?php p('https://pl.wikipedia.org/wiki/Specjalna:Szukaj?search='.rawurlencode(\OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::polishLabels()[$name]??$name)); ?>" rel="noreferrer noopener"><?php p($l->t('Wikipedia')); ?></a></dd>
+ <?php endforeach; ?>
+ </dl>
+ <?php endforeach; ?>
+</div>

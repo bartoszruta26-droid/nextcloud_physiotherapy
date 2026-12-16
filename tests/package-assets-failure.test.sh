@@ -15,6 +15,9 @@ for app in nextcloud_patients nextcloud_dicomplus; do
   for part in appinfo lib templates js css img; do mkdir -p "$repo/apps/$app/$part"; done
   printf 'synthetic fixture\n' > "$repo/apps/$app/README.md"
 done
+for app in nextcloud_anatomy_atlas nextcloud_exercise_atlas; do
+  for part in appinfo lib templates img; do mkdir -p "$repo/apps/$app/$part"; done
+done
 printf '{}\n' > "$repo/apps/nextcloud_dicomplus/package.json"
 cat > "$repo/apps/nextcloud_dicomplus/build-assets.sh" <<'ASSET_STUB'
 printf '%s\n' 'synthetic asset build failed' >&2
@@ -24,7 +27,7 @@ cat > "$repo/scripts/verify-nextcloud-package.sh" <<'VERIFY_STUB'
 printf '%s\n' 'verification must not begin' >&2
 exit 74
 VERIFY_STUB
-for app in nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus; do
+for app in nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus nextcloud_anatomy_atlas nextcloud_exercise_atlas; do
   printf 'previous synthetic %s\n' "$app" > "$out/$app.tar.gz"
 done
 (cd -- "$out" && sha256sum -- *.tar.gz) > "$tmp/before"
@@ -39,4 +42,4 @@ fi
 (cd -- "$out" && sha256sum -- *.tar.gz) > "$tmp/after"
 cmp "$tmp/before" "$tmp/after"
 [[ -z "$(find "$TMPDIR" -mindepth 1 -print -quit)" ]]
-echo 'Asset failure propagated, staging cleaned, three previous outputs unchanged.'
+echo 'Asset failure propagated, staging cleaned, five previous outputs unchanged.'

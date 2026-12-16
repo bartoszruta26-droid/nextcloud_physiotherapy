@@ -20,6 +20,14 @@ fixture_app(){
 fixture_app nextcloud_physiotherapy "$repo"
 fixture_app nextcloud_patients "$repo/apps/nextcloud_patients"
 fixture_app nextcloud_dicomplus "$repo/apps/nextcloud_dicomplus"
+fixture_app nextcloud_anatomy_atlas "$repo/apps/nextcloud_anatomy_atlas"
+fixture_app nextcloud_exercise_atlas "$repo/apps/nextcloud_exercise_atlas"
+for app in nextcloud_anatomy_atlas nextcloud_exercise_atlas; do
+ mkdir -p "$repo/apps/$app/l10n"
+ printf '{}\n' > "$repo/apps/$app/l10n/pl.json"
+done
+mkdir -p "$repo/apps/nextcloud_exercise_atlas/third_party/musclemap"
+printf 'synthetic MIT notice\n' > "$repo/apps/nextcloud_exercise_atlas/third_party/musclemap/LICENSE"
 printf 'synthetic license\n' > "$repo/LICENSE"
 printf '{}\n' > "$repo/apps/nextcloud_dicomplus/package.json"
 cat > "$repo/apps/nextcloud_dicomplus/build-assets.sh" <<'STUB'
@@ -36,7 +44,11 @@ STUB
 bash "$repo/scripts/package-nextcloud.sh" "$out"
 (
  cd -- "$out"
- [[ $(find . -maxdepth 1 -name '*.tar.gz' -type f | wc -l) -eq 3 ]]
+ [[ $(find . -maxdepth 1 -name '*.tar.gz' -type f | wc -l) -eq 5 ]]
+ for app in nextcloud_anatomy_atlas nextcloud_exercise_atlas; do
+  [[ "$(tar -xOzf "$app.tar.gz" "$app/l10n/pl.json")" == '{}' ]]
+ done
+ [[ "$(tar -xOzf nextcloud_exercise_atlas.tar.gz nextcloud_exercise_atlas/third_party/musclemap/LICENSE)" == 'synthetic MIT notice' ]]
  sha256sum ./*.tar.gz > "$tmp/original.sha256"
 )
 printf 'changed root fixture\n' > "$repo/LICENSE"
@@ -46,7 +58,7 @@ if MISSING_VENDOR_LICENSE=1 bash "$repo/scripts/package-nextcloud.sh" "$out" > "
 fi
 grep -Fq 'Missing js/vendor/dicom-parser.LICENSE' "$tmp/failed.log"
 (cd -- "$out" && sha256sum -c "$tmp/original.sha256")
-echo 'All three previous candidates survive failure of the last staged archive.'
+echo 'All five previous candidates survive failure of DICOM verification.'
 
 # Fail while writing the second candidate, before the verifier can inspect it.
 real_tar="$(command -v tar)"
@@ -85,9 +97,9 @@ for mode in extra empty; do
 done
 echo 'Invalid output arguments leave all candidates unchanged.'
 
-# A successful rebuild must publish all three updated archive contents.
+# A successful rebuild must publish all five updated archive contents.
 bash "$repo/scripts/package-nextcloud.sh" "$out"
-for app in nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus; do
+for app in nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus nextcloud_anatomy_atlas nextcloud_exercise_atlas; do
  bash "$repo/scripts/verify-nextcloud-package.sh" "$out/$app.tar.gz" "$app"
  [[ "$(tar -xOzf "$out/$app.tar.gz" "$app/LICENSE")" == 'changed root fixture' ]]
 done
@@ -96,7 +108,7 @@ if cmp -s "$tmp/original.sha256" "$tmp/rebuilt.sha256"; then
  echo 'Rebuilt candidate hashes unexpectedly unchanged' >&2
  exit 1
 fi
-echo 'Successful rebuild publishes all three verified updated archives.'
+echo 'Successful rebuild publishes all five verified updated archives.'
 
 # A directory at an expected archive name must not affect other outputs.
 blocked="$tmp/blocked publication"
