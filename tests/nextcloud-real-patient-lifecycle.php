@@ -185,6 +185,18 @@ check($plans->update($uid,$pid,$plan,1),'update plan');
 check(!$plans->update($uid,$pid,array_replace($plan,['title'=>'Stale fixture']),1),'reject stale plan update');
 $saved=$plans->find($uid,$pid);
 check($saved!==null&&$saved['revision']===2&&$saved['data']===$plan,'persist plan revision');
+$stage='owner publication preview';
+$previewService=new \OCA\NextcloudPhysiotherapy\Service\PublicPlanPreview($plans);
+$review=$previewService->prepare($uid,$pid,2);
+check($review['requiresReview']===true&&$review['revision']===2,'current owner review prepared');
+check(array_keys($review['plan'])===['title','items'],'review contains only intended plan fields');
+check($review['plan']['title']===$plan['title'],'review retains saved title');
+check(!array_key_exists('exerciseId',$review['plan']['items'][0])&&!array_key_exists('notes',$review['plan']['items'][0]),'review omits private item fields');
+foreach([[$recipient,$pid,2],[$uid,$pid,1],[$uid,str_repeat('f',32),2]] as [$reviewOwner,$reviewId,$reviewRevision]){
+ $denied=false;
+ try{$previewService->prepare($reviewOwner,$reviewId,$reviewRevision);}catch(\InvalidArgumentException $e){$denied=true;}
+ check($denied,'unavailable owner review denied');
+}
 $stage='stable plan ordering';
 $orderingOwner='smoke_plan_order';
 for($i=0;$i<12;$i++)$plans->create($orderingOwner,$plan);
