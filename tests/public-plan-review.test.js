@@ -44,3 +44,23 @@ test('malformed identifier does not invoke fetch',async()=>{
  let calls=0;const states=[];const review=createReview(async()=>{calls++;return payload();},format,s=>states.push(s));
  await review.open('invalid',1);assert.equal(calls,0);assert.equal(states.at(-1).state,'error');
 });
+
+test('browser print action requires an approved current review and resets on close',async()=>{
+ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+ const source=fs.readFileSync(path.join(__dirname,'../js/public-plan-review.js'),'utf8');
+ const nodes=new Map();
+ function get(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true,checked:false,disabled:false,isConnected:true,dataset:{},focus(){},addEventListener(type,fn){this[type]=fn;}});return nodes.get(id);}
+ get('physio-app').dataset.publicPreviewApi='/fixture-preview';
+ let opened=[],blocked=false;
+ const context={document:{readyState:'complete',getElementById:get,activeElement:get('fixture-opener')},OC:{requestToken:'fixture-token'},
+  PhysioPlanText:{format},PhysioPublicPrint:{open(text){if(blocked)throw Error('fixture');opened.push(text);}},
+  fetch:async(url,request)=>{assert.equal(url,'/fixture-preview');assert.equal(request.method,'POST');assert.equal(request.headers.requesttoken,'fixture-token');return {ok:true,json:async()=>payload()};}};
+ vm.runInNewContext(source,context);
+ const print=get('physio-public-review-print'),confirm=get('physio-public-review-confirm');
+ await context.PhysioPublicReview.open({id:ID,revision:1});assert.equal(print.disabled,true);
+ print.click();assert.equal(opened.length,0);
+ confirm.checked=true;confirm.change();assert.equal(print.disabled,false);
+ print.click();assert.equal(opened.length,1);assert.doesNotMatch(opened[0],/Private|private-id/);
+ blocked=true;print.click();assert.match(get('physio-public-review-status').textContent,/Nie można/);
+ get('physio-public-review-close').click();assert.equal(print.disabled,true);print.click();assert.equal(opened.length,1);
+});
