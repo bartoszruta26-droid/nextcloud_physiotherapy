@@ -1,0 +1,16 @@
+/* SPDX-License-Identifier: MIT */
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {create}=require('../js/program-training-schedule.js');
+const make=()=>create(require('../js/program-calendar-dates.js'),require('../js/program-training-time.js'));
+const s=(extra={})=>({id:'1',date:'2026-12-16',start:'09:00',duration:60,mode:'home',patientId:'A',therapistId:'T',planId:'P',revision:1,...extra});
+test('parallel home sessions retained',()=>{const p=make();p.add(s());assert.deepEqual(p.add(s({id:'2',patientId:'B'})),[]);assert.equal(p.list().length,2);});
+test('supervised overlap warns without blocking',()=>{const p=make();p.add(s({mode:'individual'}));assert.deepEqual(p.add(s({id:'2',mode:'individual',patientId:'B'})),[{sessionId:'1',kind:'therapist-overlap'}]);assert.equal(p.list().length,2);});
+test('duplicate rejected',()=>{const p=make();p.add(s());assert.throws(()=>p.add(s()));});
+test('update excludes self',()=>{const p=make();p.add(s());assert.deepEqual(p.update(s({start:'10:00'})),[]);assert.equal(p.list()[0].start,'10:00');});
+test('missing update rejected',()=>assert.throws(()=>make().update(s())));
+test('invalid input leaves draft unchanged',()=>{const p=make();p.add(s());assert.throws(()=>p.update(s({date:'2026-02-30'})));assert.equal(p.list()[0].date,'2026-12-16');});
+test('sort and removal',()=>{const p=make();p.add(s({start:'11:00'}));p.add(s({id:'2'}));assert.equal(p.list()[0].id,'2');assert.equal(p.remove('2'),true);});
+test('draft isolation',()=>{const p=make(),q=make();const input=s();p.add(input);input.patientId='B';assert.equal(p.list()[0].patientId,'A');assert.equal(q.list().length,0);p.clear();assert.equal(p.list().length,0);});
+test('group requires identifier',()=>assert.throws(()=>make().add(s({mode:'group'}))));
+test('invalid revision rejected',()=>assert.throws(()=>make().add(s({revision:0}))));
