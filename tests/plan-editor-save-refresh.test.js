@@ -79,7 +79,7 @@ test('submit guard remains active during write and refresh',async()=>{
  let submit,writeDone,loadDone,writes=0,loads=0,resets=0,prevented=0;
  const b={disabled:false},status={textContent:''};
  const form={elements:{id:{value:''},title:{value:'Synthetic'},description:{value:''}},querySelector:()=>b,addEventListener(_,fn){submit=fn;}};
- vm.runInNewContext(source.slice(start,end),{form,status,api:'/fixture',revision:0,draft:[],req(){writes++;return new Promise(ok=>writeDone=ok);},reset(){resets++;},load(){loads++;return new Promise(ok=>loadDone=ok);}});
+ vm.runInNewContext(source.slice(start,end),{form,status,api:'/fixture',revision:0,draft:[],draftSignature:()=> 'unchanged',req(){writes++;return new Promise(ok=>writeDone=ok);},reset(){resets++;},load(){loads++;return new Promise(ok=>loadDone=ok);}});
  const fire=()=>submit({preventDefault(){prevented++;}});
  const first=fire();await fire();assert.equal(writes,1);assert.equal(b.disabled,true);
  writeDone();await new Promise(setImmediate);await fire();
@@ -185,3 +185,13 @@ test('clean draft does not block page exit',()=>{const h=unloadFixture();h.run(h
 test('dirty draft requests browser warning',()=>{const h=unloadFixture();h.change('edited');h.run(h.event);assert.equal(h.calls(),1);assert.equal(h.event.returnValue,'');});
 test('reverted draft permits page exit',()=>{const h=unloadFixture();h.change('edited');h.change('initial');h.run(h.event);assert.equal(h.calls(),0);});
 }
+
+test('save completion preserves edits made during pending request',async()=>{
+ const start=source.indexOf(" form.addEventListener('submit'"),end=source.indexOf("\n const file=",start);
+ let submit,finish,resets=0,loads=0;
+ const b={disabled:false},status={textContent:''},draft=[];
+ const form={elements:{id:{value:'fixture'},title:{value:'Before'},description:{value:''}},querySelector:()=>b,addEventListener(_,fn){submit=fn;}};
+ vm.runInNewContext(source.slice(start,end),{form,status,api:'/fixture',revision:1,draft,draftSignature:()=>JSON.stringify([form.elements.title.value,draft]),req:()=>new Promise(ok=>finish=ok),reset(){resets++;},async load(){loads++;}});
+ const pending=submit({preventDefault(){}});form.elements.title.value='After';finish({ok:true});await pending;
+ assert.equal(form.elements.title.value,'After');assert.equal(resets,0);assert.equal(loads,1);assert.equal(b.disabled,false);assert.match(status.textContent,/Zachowano nowsze zmiany/);
+});
