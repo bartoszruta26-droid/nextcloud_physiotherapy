@@ -91,3 +91,16 @@ echo "$passed/10 optional field regressions\n";if($passed!==10)exit(1);
  $r=PatientData::validate(array_replace($base,['phone'=>str_repeat('1',40)]));
  if($r['phone']!==str_repeat('1',40))throw new RuntimeException('Valid phone boundary rejected');
  echo "Synthetic schema and mixed Unicode boundaries OK\n";
+
+ // Missing optional fields remain valid; explicit null is not a string.
+ foreach(['givenName','familyName','birthDate','phone','email'] as $field){
+  $rejected=false;
+  try{PatientData::validate(array_replace($base,[$field=>null]));}
+  catch(InvalidArgumentException $e){$rejected=true;}
+  if(!$rejected)throw new RuntimeException('Explicit null accepted: '.$field);
+ }
+ $minimal=PatientData::validate(['givenName'=>'Synthetic','familyName'=>'Fixture']);
+ foreach(['birthDate','phone','email'] as $field){
+  if($minimal[$field]!=='')throw new RuntimeException('Missing optional field changed: '.$field);
+ }
+ echo "Explicit null and omitted field regressions OK\n";
