@@ -278,3 +278,22 @@ for(const [index,name] of [[-1,'New'],[4,'New'],[0.5,'New'],[0,null],[0,42],[0,'
  test('invalid or unchanged section rename '+index+'/'+String(name),()=>{const h=renameFixture();h.rename(index,name);assert.deepEqual(h.draft.map(x=>x.section),['A','A','B','A']);assert.equal(h.focus.length,0);});
 }
 }
+
+{
+function removeSectionFixture(sections=['A','A','B','A'],answer=true){
+ const start=source.indexOf(' function removeSection('),end=source.indexOf(' function renderDraft(',start);
+ assert.ok(start>=0&&end>start);
+ const draft=sections.map((section,i)=>({section,title:String(i)})),focus=[],prompts=[];
+ let titleFocus=0;
+ const remove=vm.runInNewContext(source.slice(start,end)+';removeSection',{draft,renderDraft:i=>focus.push(i),confirm:msg=>{prompts.push(msg);return answer;},form:{elements:{title:{focus(){titleFocus++;}}}}});
+ return {draft,focus,prompts,remove,titleFocus:()=>titleFocus};
+}
+for(const [index,expected,focus] of [[0,'23',0],[1,'23',0],[2,'013',2],[3,'012',2]]){
+ test('remove section at '+index,()=>{const h=removeSectionFixture();h.remove(index);assert.equal(h.draft.map(x=>x.title).join(''),expected);assert.deepEqual(h.focus,[focus]);assert.equal(h.prompts.length,1);assert.equal(h.titleFocus(),0);});
+}
+for(const index of [-1,4,0.5,NaN]){
+ test('invalid section removal '+index,()=>{const h=removeSectionFixture();h.remove(index);assert.equal(h.draft.length,4);assert.equal(h.prompts.length,0);assert.equal(h.focus.length,0);});
+}
+test('cancel section removal preserves draft',()=>{const h=removeSectionFixture(undefined,false);h.remove(0);assert.equal(h.draft.length,4);assert.equal(h.focus.length,0);assert.match(h.prompts[0],/2 ćwiczeń/);});
+test('removing final section focuses plan title',()=>{const h=removeSectionFixture(['A','A']);h.remove(1);assert.equal(h.draft.length,0);assert.deepEqual(h.focus,[-1]);assert.equal(h.titleFocus(),1);});
+}
