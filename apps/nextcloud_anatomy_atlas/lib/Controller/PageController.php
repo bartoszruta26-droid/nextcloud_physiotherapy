@@ -8,11 +8,12 @@ use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\IRequest;
 use OCP\IURLGenerator;
 use OCA\NextcloudAnatomyAtlas\Service\OptionalApps;
+use OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue;
 final class PageController extends Controller {
  public function __construct(IRequest $request, private IURLGenerator $urls, private OptionalApps $optionalApps) { parent::__construct('nextcloud_anatomy_atlas',$request); }
  #[NoAdminRequired]
  #[NoCSRFRequired]
  public function index(): TemplateResponse {
-  return new TemplateResponse('nextcloud_anatomy_atlas','main',['optionalApps'=>$this->optionalApps->links(),'diagram'=>$this->urls->imagePath('nextcloud_anatomy_atlas','body-regions.svg')]);
+  return new TemplateResponse('nextcloud_anatomy_atlas','main',['groups'=>AnatomyCatalogue::groups(),'optionalApps'=>$this->optionalApps->links(),'diagram'=>$this->urls->imagePath('nextcloud_anatomy_atlas','body-regions.svg')]);
  }
 }
