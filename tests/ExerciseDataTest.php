@@ -164,3 +164,11 @@ check(array_column($atlasClass::order($ordered,'-title'),'id')===['b','a','c']);
 check(array_column($atlasClass::order($ordered,'difficulty'),'id')===['c','a','b']);
 check(array_column($atlasClass::order($ordered,'-difficulty'),'id')===['b','a','c']);
 check($atlasClass::order([],'title')===[]);
+
+// Page metadata is calculated after filtering, before slicing.
+check($atlasClass::pageInfo(0,0,20)===['total'=>0,'offset'=>0,'limit'=>20,'previous'=>null,'next'=>null]);
+check($atlasClass::pageInfo(45,0,20)===['total'=>45,'offset'=>0,'limit'=>20,'previous'=>null,'next'=>20]);
+check($atlasClass::pageInfo(45,20,20)===['total'=>45,'offset'=>20,'limit'=>20,'previous'=>0,'next'=>40]);
+check($atlasClass::pageInfo(45,999,20)===['total'=>45,'offset'=>40,'limit'=>20,'previous'=>20,'next'=>null]);
+check($atlasClass::pageInfo(45,-1,0)===['total'=>45,'offset'=>0,'limit'=>20,'previous'=>null,'next'=>20]);
+check($atlasClass::pageInfo(450,0,500)['limit']===200);
