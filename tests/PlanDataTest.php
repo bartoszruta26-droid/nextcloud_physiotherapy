@@ -127,3 +127,11 @@ foreach(['sets'=>100,'repetitions'=>1000,'durationSeconds'=>86400,'restSeconds'=
  }
 }
 echo "Plan authoring and portable dosage boundary checks OK\n";
+
+foreach(['sets','repetitions','durationSeconds','restSeconds'] as $field){
+ $p=$fixturePortable;$p['plan']['items'][0][$field]=null;
+ foreach([fn()=>PlanData::validate(['title'=>'Fixture','items'=>[['exerciseId'=>'a',$field=>null]]],$fixtureCatalogue),fn()=>PlanData::importSnapshot($p)] as $attempt){
+  try{$attempt();}catch(InvalidArgumentException $e){continue;}throw new RuntimeException('Null dosage accepted');
+ }
+}
+echo "Explicit null dosage regressions OK\n";
