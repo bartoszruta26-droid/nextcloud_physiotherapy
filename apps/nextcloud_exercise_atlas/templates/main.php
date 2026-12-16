@@ -24,10 +24,12 @@
 <select id="atlas-difficulty" name="difficulty"><option value=""><?php p($l->t('All difficulties')); ?></option>
 <?php foreach (['beginner','intermediate','advanced'] as $level): ?><option value="<?php p($level); ?>" <?php if ($level === ($_['difficulty']??'')): ?>selected<?php endif; ?>><?php p($l->t($level)); ?></option><?php endforeach; ?>
 </select>
+<label for="atlas-equipment"><?php p($l->t('Equipment')); ?></label>
+<input id="atlas-equipment" name="equipment" type="search" maxlength="100" value="<?php p($_['equipment']??''); ?>">
 <button type="submit"><?php p($l->t('Filter')); ?></button>
 </form>
 <p><?php p($l->t('Exercises available')); ?>: <?php p((string)count($_['exercises'])); ?></p>
-<?php if (!$_['exercises']): ?><p><?php p(($_['query'] ?? '') !== '' || ($_['category'] ?? '') !== '' || ($_['muscle'] ?? '') !== '' || ($_['difficulty'] ?? '') !== '' ? $l->t('No matching exercises.') : $l->t('No exercises available.')); ?></p><?php endif; ?>
+<?php if (!$_['exercises']): ?><p><?php p(($_['query'] ?? '') !== '' || ($_['category'] ?? '') !== '' || ($_['muscle'] ?? '') !== '' || ($_['difficulty'] ?? '') !== '' || ($_['equipment'] ?? '') !== '' ? $l->t('No matching exercises.') : $l->t('No exercises available.')); ?></p><?php endif; ?>
 <?php foreach ($_['exercises'] as $exercise): ?>
 <article><p><?php p(!empty($exercise['editable']) ? $l->t('Own exercise') : $l->t('Shared exercise (read only)')); ?></p><h3><?php p($exercise['title'] ?? ''); ?></h3>
 <p><?php p($l->t($exercise['category'] ?? '')); ?> — <?php p($exercise['bodyRegion'] ?? ''); ?></p>

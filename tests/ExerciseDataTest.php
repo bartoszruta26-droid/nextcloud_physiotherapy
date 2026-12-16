@@ -137,3 +137,9 @@ $levels=[['title'=>'A','category'=>'strength','difficulty'=>'beginner'],['title'
 check($atlasClass::filter($levels,'','','','advanced')===[$levels[1]]);
 check($atlasClass::filter($levels,'A','strength','','advanced')===[]);
 check($atlasClass::filter($levels,'','','','')===$levels);
+
+$gear=[['title'=>'A','category'=>'strength','equipment'=>'Taśma','difficulty'=>'beginner'],['title'=>'B','category'=>'mobility','equipment'=>'Mata']];
+check($atlasClass::filter($gear,'','','','','TAŚMA')===[$gear[0]]);
+check($atlasClass::filter($gear,'','mobility','','','taśma')===[]);
+check($atlasClass::filter($gear,'','','','','')===$gear);
+check($atlasClass::filter($gear,'','','','','missing')===[]);
