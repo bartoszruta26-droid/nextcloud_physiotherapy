@@ -17,6 +17,12 @@
   }
   return result;
  }
+ function spokenInstruction(step){
+  if(!step||step.kind!=='exercise')return '';
+  const instructions=typeof step.instructions==='string'?step.instructions.trim():'';
+  const precautions=typeof step.precautions==='string'?step.precautions.trim():'';
+  return [instructions,precautions?'Środki ostrożności: '+precautions:''].filter(Boolean).join('\n');
+ }
  class Player{
   constructor(steps,now){if(!Array.isArray(steps)||!steps.length||steps.length>19999||typeof now!=='function')throw Error('Brak kroków');Object.defineProperty(this,'steps',{value:Object.freeze(Array.from(steps,step=>{if(!step||!Number.isInteger(step.seconds)||step.seconds<0||step.seconds>86400)throw Error('Nieprawidłowy czas kroku');return Object.freeze({...step});})),enumerable:true});const timedSuffix=new Array(this.steps.length+1).fill(0),manualSuffix=new Array(this.steps.length+1).fill(0);for(let i=this.steps.length-1;i>=0;i--){timedSuffix[i]=timedSuffix[i+1]+this.steps[i].seconds*1000;manualSuffix[i]=manualSuffix[i+1]+Number(this.steps[i].seconds===0);}Object.defineProperties(this,{timedSuffix:{value:Object.freeze(timedSuffix)},manualSuffix:{value:Object.freeze(manualSuffix)}});this.now=now;this.reset();}
   reset(){this.index=0;this.remaining=this.steps[0].seconds*1000;this.deadline=null;this.state='ready';}
@@ -31,5 +37,5 @@
   progress(){this.tick();const s=this.current();let remainingTimedMs=s?this.remaining:0,manualRemaining=s&&s.seconds===0?1:0;const tail=Math.min(this.index+1,this.steps.length);remainingTimedMs+=this.timedSuffix[tail];manualRemaining+=this.manualSuffix[tail];return {completed:Math.min(this.index,this.steps.length),total:this.steps.length,remainingTimedMs,manualRemaining};}
   next(){if(this.state==='finished')return;if(!this.seek(this.index+1)){this.index=this.steps.length;this.deadline=null;this.remaining=0;this.state='finished';}}
  }
- const api={queue,Player};if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioPlanPlayer=api;
+ const api={queue,Player,spokenInstruction};if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioPlanPlayer=api;
 })(globalThis);
