@@ -70,3 +70,21 @@ test('distinguish a confirmed save followed by a failed list refresh from a fail
   assert.equal(status.textContent, 'Zapisano konspekt');
   assert.deepEqual(writes, ['Próba A','Próba A','Próba B']);
 });
+
+
+test('submit guard remains active during write and refresh',async()=>{
+ const start=source.indexOf(" form.addEventListener('submit'");
+ const end=source.indexOf("\n const file=",start);
+ assert.ok(start>=0&&end>start);
+ let submit,writeDone,loadDone,writes=0,loads=0,resets=0,prevented=0;
+ const b={disabled:false},status={textContent:''};
+ const form={elements:{id:{value:''},title:{value:'Synthetic'},description:{value:''}},querySelector:()=>b,addEventListener(_,fn){submit=fn;}};
+ vm.runInNewContext(source.slice(start,end),{form,status,api:'/fixture',revision:0,draft:[],req(){writes++;return new Promise(ok=>writeDone=ok);},reset(){resets++;},load(){loads++;return new Promise(ok=>loadDone=ok);}});
+ const fire=()=>submit({preventDefault(){prevented++;}});
+ const first=fire();await fire();assert.equal(writes,1);assert.equal(b.disabled,true);
+ writeDone();await new Promise(setImmediate);await fire();
+ assert.equal(writes,1);assert.equal(loads,1);assert.equal(resets,1);assert.equal(b.disabled,true);
+ loadDone();await first;assert.equal(b.disabled,false);assert.equal(prevented,3);
+ const second=fire();assert.equal(writes,2);writeDone();await new Promise(setImmediate);loadDone();await second;
+ assert.equal(status.textContent,'Zapisano konspekt');
+});
