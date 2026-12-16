@@ -12,3 +12,8 @@ test('denied read unconfirmed',()=>assert.equal(verify({...base,observed:{status
 test('deletion requires missing resource',()=>assert.equal(verify({action:'delete',receipt:{state:'verify-deletion'},observed:{status:404}}).state,'confirmed-deletion'));
 test('existing resource not confirmed deleted',()=>assert.equal(verify({action:'delete',receipt:{state:'verify-deletion'},observed:{status:200}}).state,'unconfirmed'));
 test('invalid action rejected',()=>assert.throws(()=>verify({action:'none'})));
+
+test('missing write etag can be reconciled by exact readback',()=>assert.deepEqual(verify({...base,receipt:{state:'reconcile-required'}}),{state:'confirmed-write',etag:'"v1"'}));
+test('reconciliation rejects differing content',()=>assert.equal(verify({...base,receipt:{state:'reconcile-required'},observed:{...base.observed,content:'other'}}).state,'conflict'));
+test('reconciliation rejects missing readback etag',()=>assert.equal(verify({...base,receipt:{state:'reconcile-required'},observed:{...base.observed,etag:undefined}}).state,'conflict'));
+test('denied receipt cannot be reconciled as success',()=>assert.equal(verify({...base,receipt:{state:'denied'}}).state,'unconfirmed'));
