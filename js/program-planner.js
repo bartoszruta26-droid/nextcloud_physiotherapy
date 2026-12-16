@@ -57,6 +57,30 @@
   }
   const timingModel=window.PhysioProgramDayTiming&&window.PhysioProgramTrainingTime?window.PhysioProgramDayTiming.create(window.PhysioProgramTrainingTime):null;
   function defaults(){return {start:trainingTime.value,duration:Number(trainingDuration.value),mode:trainingMode.value};}
+  const exportButton=get('calendar-export');
+  const exportStatus=get('calendar-export-status');
+  const exportIds=new Map();
+  if(exportButton&&exportStatus)exportButton.addEventListener('click',()=>{
+   try{
+    const result=window.PhysioProgramCalendarPreview.create(window.PhysioProgramCalendarDates,planner,anchor.value,mode.value);
+    if(result.blocked.length||result.outside.length||!result.sessions.length)throw Error('Sprawdź wszystkie dni programu przed eksportem.');
+    const schedule=window.PhysioProgramTrainingSchedule.create(window.PhysioProgramCalendarDates,window.PhysioProgramTrainingTime);
+    for(const session of result.sessions){
+     const config=timingModel?timingModel.get(session.day,defaults()):defaults();
+     const id=session.date+':'+session.planId;
+     schedule.add({id,date:session.date,start:config.start,duration:config.duration,mode:config.mode,patientId:'local-draft',therapistId:'local-author',groupId:'local-group',planId:session.planId,revision:session.revision});
+    }
+    const exporter=window.PhysioProgramCalendarExport.create(schedule,window.PhysioProgramCalendarTimezone,window.PhysioProgramCalendarEvent);
+    const bundle=exporter.bundle({start:result.start,end:result.end,audience:'therapist',stamp:new Date().toISOString().replace(/\.\d{3}Z$/,'Z'),identity:id=>{
+     if(!exportIds.has(id)){const bytes=window.crypto.getRandomValues(new Uint8Array(16));exportIds.set(id,'physio-'+Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join(''));}
+     return {uid:exportIds.get(id),sequence:0};
+    }});
+    if(!bundle.ics)throw Error('Nie można wyeksportować wszystkich treningów.');
+    const url=window.URL.createObjectURL(new window.Blob([bundle.ics],{type:'text/calendar;charset=utf-8'}));
+    try{const link=document.createElement('a');link.href=url;link.download='physiotherapy-'+result.start+'.ics';link.click();}finally{window.setTimeout(()=>window.URL.revokeObjectURL(url),1000);}
+    exportStatus.textContent='Przygotowano plik kalendarza. Zaimportuj go ręcznie do prywatnego kalendarza.';
+   }catch(e){exportStatus.textContent='Eksport niedostępny. Sprawdź daty, godziny i aktualność konspektów.';}
+  });
   function renderCalendar(){
    if(!anchor||!mode||!calendarStatus||!calendarList)return;
    calendarList.replaceChildren();
