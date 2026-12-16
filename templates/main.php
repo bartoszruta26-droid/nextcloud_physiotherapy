@@ -10,6 +10,7 @@ script('nextcloud_physiotherapy','plan-text');
 script('nextcloud_physiotherapy','public-plan-print');
 script('nextcloud_physiotherapy','public-plan-review');
 script('nextcloud_physiotherapy','plan-section-templates');
+script('nextcloud_physiotherapy','plan-copy');
 script('nextcloud_physiotherapy','plans');
 script('nextcloud_physiotherapy','qrcode-vendor');
 script('nextcloud_physiotherapy','grant-qr');
