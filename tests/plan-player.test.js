@@ -230,3 +230,71 @@ test('close clears plan text and ignores a late timer callback',()=>{
  h.advance(5000);assert.equal(h.get('title').textContent,'');assert.equal(h.get('clock').textContent,'');
  h.open({items:[{title:'New'}]});assert.equal(h.get('title').textContent,'New');assert.match(h.get('upcoming').textContent,/ostatni krok/);
 });
+
+{
+ const api=require('../js/plan-player-core.js');
+ test('manual speech contains only instruction and precaution text',()=>{
+  const [step]=api.queue({items:[{title:'Synthetic',instructions:'  Instruction  ',precautions:'  Caution  ',notes:'Excluded',equipment:'Excluded',section:'Excluded'}]});
+  assert.equal(api.spokenInstruction(step),'Instruction\nŚrodki ostrożności: Caution');
+  assert.equal(api.spokenInstruction({kind:'exercise',instructions:42,precautions:'Caution'}),'Środki ostrożności: Caution');
+  assert.equal(api.spokenInstruction({kind:'rest',instructions:'Excluded'}),'');
+  assert.equal(api.spokenInstruction(null),'');
+ });
+ function ttsFixture(){
+  const nodes=new Map(),events={},spoken=[];let voices=[{localService:true,lang:'pl-PL'}],now=0,tick,cancelError=false,cancelCount=0;
+  const doc={hidden:false,activeElement:null,addEventListener(type,fn){events[type]=fn;},getElementById(id){
+   if(!nodes.has(id))nodes.set(id,{id,checked:false,textContent:'',hidden:true,value:'1',addEventListener(type,fn){this[type]=fn;},focus(){doc.activeElement=this;},contains(){return false;}});
+   return nodes.get(id);
+  }};
+  const synth={getVoices:()=>voices,cancel(){cancelCount++;if(cancelError)throw Error('fixture');},speak(u){spoken.push(u);},addEventListener(type,fn){events[type]=fn;}};
+  const window={speechSynthesis:synth,SpeechSynthesisUtterance:class{constructor(text){this.text=text;}},addEventListener(type,fn){events[type]=fn;}};
+  vm.runInNewContext(uiScript,{document:doc,window,PhysioPlanPlayer:api,performance:{now:()=>now},setInterval(fn){tick=fn;return 1;},clearInterval(){}});
+  return {get:id=>doc.getElementById('physio-player-'+id),open(plan){window.PhysioPlayerUI.open(plan??{items:[{title:'Synthetic',instructions:'Instruction',precautions:'Caution',notes:'Excluded',durationSeconds:5,restSeconds:2},{title:'Second'}]});},spoken,enable(){this.get('voice').checked=true;this.get('voice').change();},voices(v){voices=v;events.voiceschanged();},hide(){doc.hidden=true;events.visibilitychange();},advance(ms){now+=ms;tick?.();},cancelError(){cancelError=true;},count:()=>cancelCount};
+ }
+ test('no speech on opening or enabling local voice; explicit read only',()=>{
+  const h=ttsFixture();h.open();assert.equal(h.get('read-instruction').disabled,true);h.get('read-instruction').click();assert.equal(h.spoken.length,0);
+  h.enable();assert.equal(h.get('read-instruction').disabled,false);assert.equal(h.spoken.length,0);
+  h.get('read-instruction').click();assert.equal(h.spoken[0].text,'Instruction\nŚrodki ostrożności: Caution');
+  assert.match(h.get('status').textContent,/Gotowe/);
+ });
+ test('the original automatic speech still reads just the title',()=>{
+  const h=ttsFixture();h.open();h.enable();h.get('start').click();assert.equal(h.spoken[0].text,'Synthetic');
+ });
+ test('manual instructions are disabled when no local Polish voice exists',()=>{
+  const h=ttsFixture();h.open();h.enable();h.voices([{localService:false,lang:'pl-PL'},{localService:true,lang:'en-US'}]);assert.equal(h.get('read-instruction').disabled,true);
+  h.get('read-instruction').click();assert.equal(h.spoken.length,0);assert.match(h.get('voice-status').textContent,/Brak/);
+ });
+ test('voice availability controls refresh on voiceschanged',()=>{
+  const h=ttsFixture();h.voices([]);h.open();h.enable();assert.equal(h.get('read-instruction').disabled,true);h.voices([{localService:true,lang:'pl'}]);assert.equal(h.get('read-instruction').disabled,false);
+ });
+ test('manual speech tempo uses only the allowed settings',()=>{
+  const h=ttsFixture();h.open();h.enable();
+  for(const [input,expected] of [['0.75',0.75],['1',1],['1.25',1.25],['9',1],['invalid',1]]){
+   h.get('voice-rate').value=input;h.get('read-instruction').click();assert.equal(h.spoken.at(-1).rate,expected);
+  }
+ });
+ test('rest and empty instruction steps cannot be read manually',()=>{
+  const h=ttsFixture();h.open();h.enable();h.get('next').click();assert.equal(h.get('read-instruction').disabled,true);h.get('read-instruction').click();h.get('next').click();assert.equal(h.get('read-instruction').disabled,true);h.get('read-instruction').click();assert.equal(h.spoken.length,0);
+ });
+ test('stopping voice does not stop or change countdown',()=>{
+  const h=ttsFixture();h.open();h.enable();h.get('start').click();h.get('read-instruction').click();h.get('stop-voice').click();assert.match(h.get('voice-status').textContent,/zatrzymany/);
+  h.advance(1000);assert.equal(h.get('clock').textContent,'0:04');assert.match(h.get('status').textContent,/Odliczanie/);
+ });
+ test('old speech callbacks cannot overwrite a newer utterance',()=>{
+  const h=ttsFixture();h.open();h.enable();h.get('read-instruction').click();const old=h.spoken[0];h.get('read-instruction').click();old.onerror();old.onend();
+  assert.match(h.get('voice-status').textContent,/Odczytywanie/);h.spoken[1].onend();assert.match(h.get('voice-status').textContent,/Zakończono/);
+ });
+ test('current asynchronous speech error is shown; exercise state unchanged',()=>{
+  const h=ttsFixture();h.open();h.enable();h.get('read-instruction').click();h.spoken[0].onerror();assert.match(h.get('voice-status').textContent,/Nie można/);assert.match(h.get('status').textContent,/Gotowe/);
+ });
+ test('close and navigation ignore obsolete speech events',()=>{
+  const h=ttsFixture();h.open();h.enable();h.get('read-instruction').click();const old=h.spoken[0];h.get('next').click();old.onerror();assert.doesNotMatch(h.get('voice-status').textContent,/Nie można/);
+  h.get('previous').click();h.get('read-instruction').click();const last=h.spoken.at(-1);h.get('close').click();last.onerror();assert.equal(h.get('voice-status').textContent,'');assert.equal(h.get('read-instruction').disabled,true);
+ });
+ test('hidden document cannot start manual speech',()=>{
+  const h=ttsFixture();h.open();h.enable();h.hide();h.get('read-instruction').click();assert.equal(h.spoken.length,0);
+ });
+ test('cancellation failure prevents issuing another utterance',()=>{
+  const h=ttsFixture();h.open();h.enable();h.get('read-instruction').click();h.cancelError();h.get('read-instruction').click();assert.equal(h.spoken.length,1);assert.match(h.get('voice-status').textContent,/Nie można zatrzymać/);
+ });
+}
