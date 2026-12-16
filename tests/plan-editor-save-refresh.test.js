@@ -246,3 +246,19 @@ for(const [index,direction] of [[-1,1],[3,-1],[0.5,1],[NaN,1],[0,-1],[2,1],[1,0]
 }
 test('valid move preserves exercise identity and focuses destination',()=>{const h=moveFixture(),original=h.draft[1];h.move(1,-1);assert.equal(h.draft[0],original);assert.deepEqual(h.focus,[[0,-1]]);});
 }
+
+{
+function sectionMoveFixture(){
+ const start=source.indexOf(' function moveSection('),end=source.indexOf(' function renderDraft(',start);
+ assert.ok(start>=0&&end>start);
+ const draft=['X','X','Y','Z','Z'].map((section,i)=>({section,title:String(i),sets:i+1})),focus=[];
+ const move=vm.runInNewContext(source.slice(start,end)+';moveSection',{draft,renderDraft:i=>focus.push(i)});
+ return {draft,focus,move};
+}
+for(const [index,direction,order,focus] of [[0,1,'20134',1],[1,1,'20134',1],[2,-1,'20134',0],[2,1,'01342',4],[4,-1,'01342',2]]){
+ test('section movement '+index+'/'+direction,()=>{const h=sectionMoveFixture(),original=h.draft.slice();h.move(index,direction);assert.equal(h.draft.map(x=>x.title).join(''),order);assert.deepEqual(h.focus,[focus]);for(const x of original)assert.ok(h.draft.includes(x));});
+}
+for(const [index,direction] of [[0,-1],[4,1],[-1,1],[5,-1],[1,0],[1.5,1]]){
+ test('invalid section movement '+index+'/'+direction,()=>{const h=sectionMoveFixture();h.move(index,direction);assert.equal(h.draft.map(x=>x.title).join(''),'01234');assert.equal(h.focus.length,0);});
+}
+}
