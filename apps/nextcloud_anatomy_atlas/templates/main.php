@@ -30,6 +30,11 @@
  <?php if ($label!==null): ?></a><?php endif; ?>
  <?php endforeach; ?></svg></figure>
  <?php endif; ?>
+ <nav aria-label="<?php p($l->t('Muscle illustrations')); ?>">
+ <?php foreach ($labels as $id=>$label): ?>
+ <a href="<?php p('?'.http_build_query(['q'=>$label,'sex'=>$_['muscleSelection']['sex'],'view'=>$_['muscleSelection']['view']])); ?>" <?php if ($_['query']===$label): ?>aria-current="true"<?php endif; ?>><?php p($l->t($label)); ?></a>
+ <?php endforeach; ?>
+ </nav>
  </fieldset>
  <label for="anatomy-query"><?php p($l->t('Search anatomy')); ?></label>
  <input id="anatomy-query" name="q" maxlength="160" value="<?php p($_['query']); ?>">
