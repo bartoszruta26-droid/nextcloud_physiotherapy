@@ -24,14 +24,14 @@ final class PlanController extends Controller {
  #[NoAdminRequired]
  public function create(array $plan): JSONResponse {
   try{$data=$this->data($plan);}catch(InvalidArgumentException $e){return new JSONResponse(['error'=>$e->getMessage()],400);}
-  return new JSONResponse(['id'=>$this->plans->create($this->uid(),$data)],201);
+  return new JSONResponse(['id'=>$this->plans->create($this->uid(),$data),'revision'=>1],201);
  }
  #[NoAdminRequired]
  public function update(string $id,array $plan,int $revision=0): JSONResponse {
   $saved=$this->plans->find($this->uid(),$id);if($saved===null)return $this->missing();
   if($revision<1||$revision>=2147483647||$revision!==$saved['revision'])return new JSONResponse(['error'=>'Revision conflict'],409);
   try{$data=$this->data($plan,$saved['data']['items']);}catch(InvalidArgumentException $e){return new JSONResponse(['error'=>$e->getMessage()],400);}
-  return $this->plans->update($this->uid(),$id,$data,$revision)?new JSONResponse(['ok'=>true]):new JSONResponse(['error'=>'Revision conflict'],409);
+  return $this->plans->update($this->uid(),$id,$data,$revision)?new JSONResponse(['ok'=>true,'revision'=>$revision+1]):new JSONResponse(['error'=>'Revision conflict'],409);
  }
  /** @NoAdminRequired */
  #[NoAdminRequired]
