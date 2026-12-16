@@ -22,7 +22,7 @@
 <?php if (!empty($_['diagram']['paths'])): ?>
 <figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1536" width="240" aria-label="<?php p($l->t('Educational muscle diagram')); ?>">
 <?php foreach ($_['diagram']['paths'] as $shape): $id=$shape['catalogueId']; $selected=$id!==null && $id===$_['muscle']; ?>
-<?php if ($id!==null): ?><a href="<?php p('?'.http_build_query($diagramParams+['muscle'=>$id])); ?>" aria-label="<?php p($l->t($_['mappedMuscles'][$id])); ?>" <?php if ($selected): ?>aria-current="true"<?php endif; ?>><?php endif; ?>
+<?php if ($id!==null): ?><a href="<?php p('?'.http_build_query($diagramParams+['muscle'=>$id])); ?>" aria-label="<?php p($l->t($_['mappedMuscles'][$id]).' ('.($_['muscleCounts'][$id]??0).')'); ?>" <?php if ($selected): ?>aria-current="true"<?php endif; ?>><?php endif; ?>
 <path d="<?php p($shape['d']); ?>" fill="<?php p($selected?'#e8b44d':$shape['fill']); ?>" stroke="<?php p($selected?'#222':'#555'); ?>" stroke-width="<?php p($selected?'5':'1'); ?>"/>
 <?php if ($id!==null): ?></a><?php endif; ?>
 <?php endforeach; ?>
@@ -33,7 +33,7 @@
 <nav aria-label="<?php p($l->t('Muscle')); ?>">
 
 <?php foreach ($_['mappedMuscles'] as $id=>$label): ?>
-<a href="<?php p('?'.http_build_query($diagramParams+['muscle'=>$id])); ?>" <?php if ($id===$_['muscle']): ?>aria-current="true"<?php endif; ?>><?php p($l->t($label)); ?></a>
+<a href="<?php p('?'.http_build_query($diagramParams+['muscle'=>$id])); ?>" <?php if ($id===$_['muscle']): ?>aria-current="true"<?php endif; ?>><?php p($l->t($label).' ('.($_['muscleCounts'][$id]??0).')'); ?></a>
 <?php endforeach; ?>
 <a href="<?php p('?'.http_build_query($diagramParams+['muscle'=>''])); ?>"><?php p($l->t('All muscles')); ?></a>
 </nav>
@@ -51,7 +51,7 @@
 <select id="atlas-muscle" name="muscle">
 <option value=""><?php p($l->t('All muscles')); ?></option>
 <?php foreach (array_unique(array_merge(array_keys($_['mappedMuscles']??[]),$_['muscles']??[],empty($_['muscle'])?[]:[$_['muscle']])) as $muscle): ?>
-<option value="<?php p($muscle); ?>" <?php if ($muscle === ($_['muscle']??'')): ?>selected<?php endif; ?>><?php p(isset($_['mappedMuscles'][$muscle])?$l->t($_['mappedMuscles'][$muscle]):str_replace('-',' ',$muscle)); ?></option>
+<option value="<?php p($muscle); ?>" <?php if ($muscle === ($_['muscle']??'')): ?>selected<?php endif; ?>><?php p((isset($_['mappedMuscles'][$muscle])?$l->t($_['mappedMuscles'][$muscle]):str_replace('-',' ',$muscle)).' ('.($_['muscleCounts'][$muscle]??0).')'); ?></option>
 <?php endforeach; ?>
 </select>
 <label for="atlas-difficulty"><?php p($l->t('Difficulty')); ?></label>
