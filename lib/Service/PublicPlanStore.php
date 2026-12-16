@@ -46,4 +46,11 @@ final class PublicPlanStore {
     $q->expr()->isNotNull('revoked_at')
    ))->executeStatement();
  }
+ public function purgeExpired(int $now):int {
+  if($now<0)return 0;
+  $q=$this->db->getQueryBuilder();
+  return $q->delete('physio_public_plans')
+   ->where($q->expr()->lte('expires_at',$q->createNamedParameter($now,IQueryBuilder::PARAM_INT)))
+   ->executeStatement();
+ }
 }
