@@ -51,6 +51,7 @@ function init() {
         }
       })
     })
+    syncResults()
     status.textContent = 'Zaznaczono: ' + selected.size + ' · Ukryto: ' + hidden.size +
       (selected.size ? ' · ' + Array.from(selected, m => m.name || m.parent?.name || 'Siatka').slice(0,4).join(', ') : '')
     draw()
@@ -132,6 +133,56 @@ function init() {
   action('Odwróć przekrój', () => { side *= -1; section(axis) })
   slice.oninput = () => section(axis)
   tools.append(slice,list)
+  const search = document.createElement('input')
+  search.type = 'search'
+  search.placeholder = 'Szukaj w załadowanych warstwach'
+  search.setAttribute('aria-label', search.placeholder)
+  const count = document.createElement('span')
+  count.setAttribute('aria-live','polite')
+  const results = document.createElement('div')
+  results.dataset.meshResults = ''
+  const panel = document.createElement('div')
+  tools.append(panel)
+  let index = [], offset = 0
+  const pageSize = 8
+  const fold = text => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('ł','l').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
+  const back = action('Poprzednie wyniki', () => { offset -= pageSize; renderResults() })
+  const more = action('Następne wyniki', () => { offset += pageSize; renderResults() })
+  panel.append(search,count,back,more,results)
+  function renderResults() {
+    const terms = fold(search.value).split(' ').filter(Boolean)
+    const matches = terms.length ? index.filter(row => terms.every(t => row.key.includes(t))) : index
+    if (offset >= matches.length || offset < 0) offset = 0
+    count.textContent = ' Wyniki: ' + matches.length
+    back.disabled = !offset
+    more.disabled = offset + pageSize >= matches.length
+    results.replaceChildren()
+    for (const {mesh,title} of matches.slice(offset,offset+pageSize)) {
+      const item = document.createElement('button')
+      item.type = 'button'
+      item.textContent = title
+      item.onclick = event => {
+        hidden.delete(mesh)
+        choose(mesh,event.shiftKey)
+      }
+      item.mesh = mesh
+      results.append(item)
+    }
+    syncResults()
+  }
+  function syncResults() {
+    for (const item of results.children) {
+      item.setAttribute('aria-pressed',String(selected.has(item.mesh)))
+      item.title = hidden.has(item.mesh) ? 'Przywróć i zaznacz' : 'Zaznacz strukturę'
+    }
+  }
+  search.oninput = () => { offset = 0; renderResults() }
+  search.onkeydown = event => {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      results.firstElementChild?.click()
+    }
+  }
   function addLayer(key, label, root) {
     if (!model) {
       model = new T.Group()
@@ -139,6 +190,14 @@ function init() {
     }
     model.add(root)
     layers.set(key, root)
+    let serial = 0
+    root.traverse(mesh => {
+      if (!mesh.isMesh) return
+      const name = mesh.userData.name || mesh.name || mesh.parent?.name || 'Siatka'
+      const title = label + ' · ' + name.replaceAll('_',' ') + ' · ' + (++serial)
+      index.push({mesh, layer:key, title, key:fold(title + ' ' + key + ' ' + mesh.name + ' ' + (mesh.parent?.name || ''))})
+    })
+    renderResults()
     bounds.setFromObject(model)
     const remove = document.createElement('button')
     remove.type = 'button'
@@ -146,11 +205,23 @@ function init() {
     remove.onclick = () => {
       if (button.disabled) return
       if (layers.size === 1) return box.querySelector('[data-clear]').click()
-      reset()
+      root.traverse(mesh => {
+        selected.delete(mesh)
+        hidden.delete(mesh)
+        if (originals.has(mesh)) {
+          materials(mesh).forEach(m => m.dispose())
+          mesh.material = originals.get(mesh)
+          originals.delete(mesh)
+        }
+      })
+      if (!selected.size) isolated = false
+      index = index.filter(row => row.layer !== key)
+      renderResults()
       model.remove(root)
       release(root)
       layers.delete(key)
       remove.remove()
+      refresh()
       bounds.setFromObject(model)
       section(axis)
     }
@@ -165,20 +236,27 @@ function init() {
     const rect = canvas.getBoundingClientRect()
     ray.setFromCamera({x:2*(e.clientX-rect.left)/rect.width-1,y:1-2*(e.clientY-rect.top)/rect.height},camera)
     const mesh = ray.intersectObject(model,true).find(hit => hit.object.isMesh && hit.object.visible && (!axis || plane.distanceToPoint(hit.point) >= 0))?.object
-    if (!multi.checked && !e.shiftKey) selected.clear()
+    choose(mesh,e.shiftKey)
+  })
+  function choose(mesh,extend) {
+    if (!multi.checked && !extend) selected.clear()
     if (mesh) {
       if (selected.has(mesh)) selected.delete(mesh)
       else selected.add(mesh)
     }
     if (!selected.size) isolated = false
     refresh()
-    if (mesh) opacity.value = String(100*materials(mesh)[0].opacity/([].concat(originals.get(mesh))[0].opacity || 1))
-  })
+    if (mesh) opacity.value = String(coverage.get(mesh) ?? 100)
+  }
   function clear() {
     tools.hidden = true
     reset()
     if (!model) return
     scene.remove(model)
+    index = []
+    results.replaceChildren()
+    search.value = ''
+    offset = 0
     layers.clear()
     list.replaceChildren()
     release(model)
