@@ -22,13 +22,13 @@ async function run(){
  const source=[...options.matchAll(/value="([^"]+)">([^<]+)</g)].map(([,value,text])=>({value,text,dataset:{}}))
  const select={options:source,replaceChildren(...list){this.options=list},get selectedOptions(){return this.options.slice(0,1)},get value(){return this.options[0]?.value}}
  const picker={items:[],add(o){this.items.push(o)},replaceChildren(){this.items=[]}}
- const canvas={width:20,height:20,getContext:()=>({createImageData:()=>({data:new Uint8ClampedArray(1600)}),putImageData(){}})}
+ const canvas={setPointerCapture(){},getBoundingClientRect:()=>({left:0,top:0,width:20,height:20}),width:20,height:20,getContext:()=>({createImageData:()=>({data:new Uint8ClampedArray(1600)}),putImageData(){}})}
  const node=()=>({value:'',append(){},removeAttribute(){}})
  const container=init=>Object.assign(init,{querySelector(k){return this[k]??=node()},querySelectorAll:()=>[]})
- const viewer=container({select,canvas,dataset:{url:'MODELID'}})
+ const viewer=container({select,canvas:{...canvas},dataset:{url:'MODELID'}})
  const layers=container({select:picker,canvas,'[data-scale]':{value:100}})
  let pending=0,peak=0,scene
- const env={window:{atlasGPU:()=>({clear(){},draw(parts){scene=parts}})},TextDecoder,AbortController,
+ const env={window:{atlasGPU:()=>({clear(){},hit(x,y,through){return through?1:0},draw(parts){scene=parts}})},TextDecoder,AbortController,
   Option:class{constructor(text,value){Object.assign(this,{text,value})}},
   document:{querySelector:s=>s==='#bp-view'?viewer:layers,createElement:node},
   requestAnimationFrame:fn=>fn(),cancelAnimationFrame(){},
@@ -50,14 +50,46 @@ async function run(){
  assert(scene.length>200)
  assert.equal(peak,4)
  assert(scene.every(p=>p.group.label==='Kostno-stawowy'))
+ const click=shiftKey=>{
+  const event={clientX:5,clientY:5,shiftKey}
+  canvas.onpointerdown(event)
+  canvas.onpointerup(event)
+  return picker.selectedIndex
+ }
+ assert.equal(click(false),0)
+ assert.equal(click(true),1)
+ layers['[data-through]'].checked=true
+ assert.equal(click(false),1)
+ layers['[data-through]'].checked=false
  const before=scene.length
  await layers['[data-batch]'].onclick()
  assert.equal(scene.length,before+3)
  layers['[data-alpha]'].oninput({target:{value:50}})
- assert.equal(layers['[data-engine]'].textContent,'CPU')
+ assert.equal(layers['[data-engine]'].textContent,'WebGL 2')
  layers['[data-hide]'].onclick()
  assert.equal(layers['[data-engine]'].textContent,'WebGL 2')
  layers['[data-restore]'].onclick()
  assert(scene.every(p=>!p.hidden && p.alpha===1))
+ layers["[data-solo]"].onclick()
+ assert.equal(scene.filter(p=>!p.hidden).length,1)
+ layers["[data-solo-system]"].onclick()
+ assert.equal(scene.filter(p=>!p.hidden && !p.group.hidden).length,3)
+ layers["[data-alpha]"].oninput({target:{value:40}})
+ layers["[data-group-alpha]"].onclick()
+ assert.equal(scene.filter(p=>p.alpha===0.6).length,3)
+ layers["[data-restore]"].onclick()
+ await layers["[data-system-add]"].onclick()
+ assert.equal(scene.length,before+3)
+ const interrupted=layers["[data-body]"].onclick()
+ layers["[data-stop]"].onclick()
+ await interrupted
+ assert.equal(scene.length,before+3)
+ if(process.env.ATLAS_FULL_TEST){
+  await layers["[data-body]"].onclick()
+  assert.equal(scene.length,3210)
+  assert.equal(new Set(scene.map(p=>p.id)).size,3210)
+  assert.equal(new Set(scene.map(p=>p.group.label)).size,12)
+  console.log("Geometry bytes",scene.reduce((n,p)=>n+p.mesh[0].byteLength+p.mesh[1].byteLength,0))
+ }
 }
 run().catch(e=>{console.error(e);process.exitCode=1})

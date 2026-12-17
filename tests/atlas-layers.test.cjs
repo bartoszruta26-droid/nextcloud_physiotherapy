@@ -31,6 +31,16 @@ check([inner,outer],1,[255,0,0,255])
 outer.alpha=.5
 check([inner,outer],1,[128,0,128,255])
 check([outer,inner],0,[128,0,128,255])
+assert.equal(painter.hit(1,[outer,inner],false),0)
+assert.equal(painter.hit(1,[outer,inner],true),1)
+const middle=part(1.5,[0,255,0],.4)
+painter.paint([outer,middle,inner],0,0,1)
+assert.equal(painter.hit(1,[outer,middle,inner],true),2)
+assert.equal(painter.hit(0,[outer,middle,inner],true),-1)
+inner.group.hidden=true
+painter.paint([outer,middle,inner],0,0,1)
+assert.equal(painter.hit(1,[outer,middle,inner],true),-1)
+inner.group.hidden=false
 outer.hidden=true
 check([outer,inner],1,[0,0,255,255])
 outer.hidden=false
