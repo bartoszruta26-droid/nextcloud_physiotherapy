@@ -145,17 +145,71 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         redraw()
     }
     const marked=new Set()
-    function syncPlanSelection() {
-        const ids=new Set()
-        let skipped=0
-        for (const p of marked) {
-            const id=p.option.dataset.muscle
-            if (id) ids.add(id)
-            else skipped++
+    const history=[]
+    const undo=get('[data-layer-undo]')
+    let activeSlider=null
+    function remember(slider=null) {
+        if (!parts.length || (slider && slider===activeSlider)) return
+        activeSlider=slider
+        // Store only visibility, never geometry. Negative values encode hidden parts.
+        const state=new Float64Array(parts.length)
+        for (let i=0;i<parts.length;i++) {
+            const p=parts[i]
+            state[i]=p.hidden ? -p.alpha : p.alpha
         }
-        connectPlan(get('[data-mark-plan]'),[...ids].join(','))
+        if (history.length>=20) history.shift()
+        history.push({state,hidden:groups.map(g=>g.hidden)})
+        undo.disabled=false
+    }
+    for (const selector of ['[data-alpha]','[data-mark-alpha]']) {
+        get(selector).onchange=()=>{ activeSlider=null }
+    }
+    undo.onclick=()=>{
+        const snapshot=history.pop()
+        if (!snapshot) return
+        activeSlider=null
+        snapshot.state.forEach((value,i)=>{
+            parts[i].hidden=value<0 || Object.is(value,-0)
+            parts[i].alpha=Math.abs(value)
+        })
+        groups.forEach((g,i)=>{
+            g.hidden=snapshot.hidden[i]
+            g.check.checked=!g.hidden
+        })
+        undo.disabled=!history.length
+        describe()
+        redraw()
+    }
+    get('[data-mark-system]').onclick=()=>{
+        const selected=parts[picker.selectedIndex]
+        if (!selected) return
+        for (const p of parts) {
+            if (p.group!==selected.group || marked.has(p)) continue
+            marked.add(p)
+            p.choice.text='✓ '+p.option.text
+        }
+        syncPlanSelection()
+        describe()
+    }
+    const planModels=Object.entries(JSON.parse(root.dataset.planModels || '{}'))
+        .map(([key,list])=>[key,list.split(',')])
+    function syncPlanSelection() {
+        const ids=new Set(), models=new Set(), linked=new Set(), keys=[]
+        for (const p of marked) {
+            models.add(p.id)
+            if (p.option.dataset.muscle) {
+                ids.add(p.option.dataset.muscle)
+                linked.add(p.id)
+            }
+        }
+        for (const [key,list] of planModels) {
+            if (!list.every(id=>models.has(id))) continue
+            keys.push(key)
+            for (const id of list) linked.add(id)
+        }
+        connectPlan(get('[data-mark-plan]'),[...ids].join(','),undefined,keys.join(','))
         get('[data-mark-summary]').textContent=marked.size
-            ? 'Mięśnie w filtrze: '+ids.size+' · Struktury bez powiązania: '+skipped : ''
+            ? 'Mięśnie w filtrze: '+ids.size+' · Pozostałe filtry: '+keys.length+' · Struktury bez powiązania: '+(marked.size-linked.size) : ''
     }
     function mark(part) {
         if (!part) return
@@ -175,6 +229,7 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
     get('[data-unmark]').onclick=unmark
     function applyMarked(action,alpha=1) {
         if (!marked.size) return
+        remember(action==='opacity' ? 'marked' : null)
         if (action==='solo') {
             for (const p of parts) p.hidden=!marked.has(p)
         }
@@ -210,7 +265,7 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         if (!part) return
         get('[data-alpha]').value = Math.round(100*(1-part.alpha))
         get('[data-percent]').textContent = get('[data-alpha]').value+'%'
-        get('[data-hide]').textContent = part.hidden || part.alpha===0 ? 'Przywróć' : 'Ukryj'
+        get('[data-hide]').textContent = part.hidden || part.group.hidden || part.alpha===0 ? 'Przywróć' : 'Ukryj'
         const slug = part.option.dataset.muscle
         const title = part.option.dataset.polish
         const [,pl,en] = preset[part.id] || (slug && title ? [1,title,slug.replaceAll('-',' ')+' muscle'] : [])
@@ -229,7 +284,7 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         check.type='checkbox'
         check.checked=true
         check.disabled=true
-        check.onchange=()=>{ group.hidden=!check.checked; describe(); redraw() }
+        check.onchange=()=>{ remember(); group.hidden=!check.checked; describe(); redraw() }
         group.check=check
         label.append(check,group.label)
         get('[data-groups]').append(label)
@@ -243,6 +298,9 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         marked.clear()
         syncPlanSelection()
         get('[data-multi]').checked=false
+        history.length=0
+        activeSlider=null
+        undo.disabled=true
         pairedMeshes.clear()
         parts.length=0
         picker.replaceChildren()
@@ -378,6 +436,7 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
     }
     get('[data-empty]').onclick=clear
     get('[data-restore]').onclick=()=>{
+        remember()
         for (const p of parts) { p.hidden=false; p.alpha=1; p.group.hidden=false; p.group.check.checked=true }
         describe()
         redraw()
@@ -385,6 +444,10 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
     picker.onchange=describe
     get('[data-alpha]').oninput=e=>{
         const p=parts[picker.selectedIndex]
+        if (!p) return
+        remember(p)
+        p.group.hidden=false
+        p.group.check.checked=true
         p.alpha=1-e.target.value/100
         p.hidden=false
         describe()
@@ -393,6 +456,7 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
     function isolate(system) {
         const selected=parts[picker.selectedIndex]
         if (!selected) return
+        remember()
         for (const p of parts) {
             p.hidden=!system && p!==selected
             if (system ? p.group===selected.group : p===selected) p.alpha=1
@@ -405,6 +469,7 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
     get('[data-group-alpha]').onclick=()=>{
         const selected=parts[picker.selectedIndex]
         if (!selected) return
+        remember()
         for (const p of parts) if (p.group===selected.group) p.alpha=selected.alpha
         describe()
         redraw()
@@ -413,7 +478,14 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
     get('[data-solo-system]').onclick=()=>isolate(true)
     get('[data-hide]').onclick=()=>{
         const p=parts[picker.selectedIndex]
-        if (p.alpha===0) { p.alpha=1; p.hidden=false }
+        if (!p) return
+        remember()
+        if (p.hidden || p.group.hidden || p.alpha===0) {
+            p.group.hidden=false
+            p.group.check.checked=true
+            if (p.alpha===0) p.alpha=1
+            p.hidden=false
+        }
         else p.hidden=!p.hidden
         describe()
         redraw()

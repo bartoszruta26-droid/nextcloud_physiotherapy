@@ -296,14 +296,24 @@
    muscle.value=key;
    return true;
   }
-  function choose(id){
-   if(!selectMuscles(id))return;
+  function applySelection(id,raw){
+   if(raw===undefined)return selectMuscles(id);
+   if(!joints || typeof raw!=='string' || raw.length>4096)return false;
+   const keys=new Set(raw.split(','));
+   if(![...keys].every(key=>catalogue.has(key)))return false;
+   if(id!=='' && !selectMuscles(id))return false;
+   if(id==='')muscle.value='';
+   for(const option of joints.options)option.selected=keys.has(option.value);
+   return true;
+  }
+  function choose(id,structures){
+   if(!applySelection(id,structures))return;
    update();
    panel.scrollIntoView({block:'center'});
    muscle.focus();
   }
-  const initial=/^#plan-muscle-([a-z0-9,-]+)$/.exec(location.hash);
-  if(initial && selectMuscles(initial[1])) {
+  const initial=/^#plan-muscle-([a-z0-9,-]*)(?:&structures=([a-z0-9,-]+))?$/.exec(location.hash);
+  if(initial && applySelection(initial[1],initial[2])) {
    panel.scrollIntoView({block:'center'});
   }
   if(pick){
@@ -317,7 +327,7 @@
    };
    window.addEventListener('message',event=>{
     if(!child || event.source!==child || event.origin!==location.origin || event.data?.type!=='physio-select-muscle')return;
-    choose(event.data.muscle);
+    choose(event.data.muscle,event.data.structures);
    });
   }
   return rows=>{

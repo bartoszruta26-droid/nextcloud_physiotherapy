@@ -119,3 +119,25 @@ test('plan filters combine sided structures with muscles and deduplicate model I
  assert(preview.hidden)
  assert.equal(preview.href,undefined)
 })
+
+test('mixed atlas links validate the entire selection before changing filters',()=>{
+ for(const [hash,expected] of [['soleus&structures=shoulder-left',[1]],['&structures=shoulder-left',[0,1]],['soleus&structures=unknown',[0,1,2]],['unknown&structures=shoulder-left',[0,1,2]]]){
+  const {env}=start('',{options:[{value:'shoulder-left',dataset:{models:'FJ3262,FJ3279'}}]})
+  env.location.hash='#plan-muscle-'+hash
+  const joints={options:[],add(o){this.options.push(o)},get selectedOptions(){return this.options.filter(o=>o.selected)}}
+  const controls={select:{value:'',add(){}},output:{},'[data-plan-structures]':joints,'[data-clear-structures]':{}}
+  env.document.getElementById=()=>({querySelector:q=>controls[q],scrollIntoView(){}})
+  const filter=env.PhysioAtlas.planPicker(()=>{})
+  const rows=[{structures:['shoulder-left']},{structures:['shoulder-left'],primaryMuscles:['soleus']},{structures:['shoulder-right'],secondaryMuscles:['soleus']}]
+  assert.deepEqual(filter(rows),expected.map(i=>rows[i]))
+ }
+})
+
+test('standalone atlas reproduces all plan structure model sets',()=>{
+ const php=fs.readFileSync(require.resolve('../lib/Service/ExerciseData.php'),'utf8')
+ const template=fs.readFileSync(require.resolve('../apps/nextcloud_anatomy_atlas/templates/models.php'),'utf8')
+ const pairs=(s,re)=>Object.fromEntries(Array.from(s.matchAll(re),m=>[m[1],m[2]]))
+ const expected=pairs(php,/'([a-z-]+)' => \['[^']+', '([^']+)'\]/g)
+ assert.equal(Object.keys(expected).length,38)
+ assert.deepEqual(pairs(template,/'([a-z-]+)' => '(FJ[^']+)'/g),expected)
+})
