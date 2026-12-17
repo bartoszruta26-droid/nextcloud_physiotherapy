@@ -257,6 +257,41 @@ const fs = require('node:fs')
     page.on('console', m => { if (m.type()==='error') console.error(m.text().slice(0,200)) })
     page.on('response', r => { if (r.status()>=400) console.error(r.status(),new URL(r.url()).pathname) })
     await page.goto(base+'/apps/nextcloud_anatomy_atlas/',{waitUntil:'domcontentloaded'})
+    await page.evaluate(() => {
+      const models = document.querySelector('select[aria-label="Model anatomiczny"]')
+      const query = document.querySelector('input[placeholder*="FMA lub FJ"]')
+      const rows = Array.from(models.options)
+      const other = rows.filter(o => o.dataset.region === 'Pozostałe')
+      const counts = {}
+      for (const o of other) {
+        const {system,fma} = o.dataset
+        if (!system || system === 'Pozostałe' || !/^FMA[0-9]+$/.test(fma)) throw Error('Unclassified '+o.value)
+        counts[system] = (counts[system] || 0)+1
+      }
+      if (other.length !== 651 || new Set(other.map(o=>o.value)).size !== 651 ||
+          new Set(other.map(o=>o.dataset.fma)).size !== 425 || Object.keys(counts).length !== 12)
+        throw Error('Review BodyParts3D baseline '+JSON.stringify(counts))
+      const search = text => {
+        query.value = text
+        query.dispatchEvent(new Event('input',{bubbles:true}))
+      }
+      const target = other.find(o => other.some(x => x !== o && x.dataset.fma === o.dataset.fma))
+      const expected = rows.filter(o => o.dataset.fma === target.dataset.fma).map(o=>o.value)
+      search(target.value.replace('FJ','fj: '))
+      if (models.length !== 1 || models.value !== target.value) throw Error('Exact FJ lookup')
+      const related = document.querySelector('[data-same-fma]')
+      if (related.hidden) throw Error('Missing related models')
+      related.click()
+      const check = () => {
+        if (JSON.stringify(Array.from(models.options,o=>o.value)) !== JSON.stringify(expected)) throw Error('FMA group mismatch')
+      }
+      check()
+      search(target.dataset.fma.replace('FMA','fma: '))
+      check()
+      search('')
+      if (models.length !== rows.length) throw Error('Incomplete catalogue after reset')
+    })
+    console.log('Chrome verified 651 classified models, 425 FMA IDs and exact group lookup')
     const box = page.locator('#z-view')
     const downloads = []
     page.on('request', request => {
