@@ -1,0 +1,63 @@
+// Run with Playwright and Chromium. Serve local manifest assets without a Nextcloud instance.
+const fs=require('node:fs'),zlib=require('node:zlib'),assert=require('node:assert/strict')
+const root=__dirname+'/../apps/nextcloud_anatomy_atlas/'
+const read=p=>fs.readFileSync(root+p,'utf8')
+const dirs=[...read('lib/Service/ModelLibrary.php').split('private const GROUPS = [')[1].split('];')[0].matchAll(/'([^']*)' => '([^']+)'/g)]
+const assets=new Map()
+let options=''
+for(const [,dir,group] of dirs){
+ const base=root+'third_party/bodyparts3d-43/'+dir
+ for(const line of fs.readFileSync(base+'manifest.tsv','utf8').trim().split(/\r?\n/).slice(1)){
+  const f=line.split('\t'), glb=dir==='muscle-packs/'
+  const id=glb?f[1]:f[6].split('/').pop().split('_')[0]
+  options+='<option value="'+id+'">'+(f[10]||group)+' · '+f[glb?3:2]+' · '+f[glb?2:1]+' · '+id+'</option>'
+  assets.set(id,()=>{
+   const data=fs.readFileSync(base+f[0]+(glb?'.glb':''))
+   return f[10]?zlib.gunzipSync(data.subarray(+f[7],+f[7]+ +f[8])):data
+  })
+ }
+}
+const vm=require('node:vm')
+async function run(){
+ const source=[...options.matchAll(/value="([^"]+)">([^<]+)</g)].map(([,value,text])=>({value,text,dataset:{}}))
+ const select={options:source,replaceChildren(...list){this.options=list},get selectedOptions(){return this.options.slice(0,1)},get value(){return this.options[0]?.value}}
+ const picker={items:[],add(o){this.items.push(o)},replaceChildren(){this.items=[]}}
+ const canvas={width:20,height:20,getContext:()=>({createImageData:()=>({data:new Uint8ClampedArray(1600)}),putImageData(){}})}
+ const node=()=>({value:'',append(){},removeAttribute(){}})
+ const container=init=>Object.assign(init,{querySelector(k){return this[k]??=node()},querySelectorAll:()=>[]})
+ const viewer=container({select,canvas,dataset:{url:'MODELID'}})
+ const layers=container({select:picker,canvas,'[data-scale]':{value:100}})
+ let pending=0,peak=0,scene
+ const env={window:{atlasGPU:()=>({clear(){},draw(parts){scene=parts}})},TextDecoder,AbortController,
+  Option:class{constructor(text,value){Object.assign(this,{text,value})}},
+  document:{querySelector:s=>s==='#bp-view'?viewer:layers,createElement:node},
+  requestAnimationFrame:fn=>fn(),cancelAnimationFrame(){},
+  fetch:async id=>{
+   pending++;peak=Math.max(peak,pending)
+   await Promise.resolve()
+   pending--
+   const data=assets.get(id)()
+   return {ok:true,arrayBuffer:async()=>data.buffer.slice(data.byteOffset,data.byteOffset+data.length)}
+  }}
+ for(const name of ['systems','layers','models']) vm.runInNewContext(read('js/'+name+'.js'),env)
+ const filter=viewer['[data-system-filter]']
+ filter.value='Limfatyczny'
+ filter.onchange()
+ assert.equal(select.options.length,3)
+ await layers['[data-skeleton]'].onclick()
+ console.log(layers.output.textContent)
+ assert(!layers.output.textContent.includes('Błąd'))
+ assert(scene.length>200)
+ assert.equal(peak,4)
+ assert(scene.every(p=>p.group.label==='Kostno-stawowy'))
+ const before=scene.length
+ await layers['[data-batch]'].onclick()
+ assert.equal(scene.length,before+3)
+ layers['[data-alpha]'].oninput({target:{value:50}})
+ assert.equal(layers['[data-engine]'].textContent,'CPU')
+ layers['[data-hide]'].onclick()
+ assert.equal(layers['[data-engine]'].textContent,'WebGL 2')
+ layers['[data-restore]'].onclick()
+ assert(scene.every(p=>!p.hidden && p.alpha===1))
+}
+run().catch(e=>{console.error(e);process.exitCode=1})

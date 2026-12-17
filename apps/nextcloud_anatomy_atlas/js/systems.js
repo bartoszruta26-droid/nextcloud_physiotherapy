@@ -1,0 +1,327 @@
+'use strict'
+
+// Reviewed English names from the 4.3 collection manifest, with laterality removed.
+const atlasNames = new Map()
+for (const name of [
+    "atlas",
+    "axis",
+    "capitate",
+    "hamate",
+    "inferior nasal concha",
+    "interosseous membrane of forearm",
+    "interosseous membrane of leg",
+    "lunate",
+    "manubrium",
+    "maxilla",
+    "perpendicular plate of ethmoid",
+    "pisiform",
+    "scaphoid",
+    "talus",
+    "trapezium",
+    "trapezoid",
+    "triquetral",
+    "xiphoid process"
+]) atlasNames.set(name,'Kostno-stawowy')
+for (const name of [
+    "aryepiglotticus",
+    "coccygeus",
+    "common tendinous ring",
+    "diaphragm",
+    "digastric",
+    "external anal sphincter",
+    "genioglossus",
+    "humeral head of pronator teres",
+    "hyoglossus",
+    "iliococcygeus",
+    "inferior pharyngeal constrictor",
+    "intermediate tendon",
+    "interspinalis thoracis",
+    "lateral crico-arytenoid",
+    "lateral lumbar intertransversarius",
+    "linea alba",
+    "medial lumbar intertransversarius",
+    "middle pharyngeal constrictor",
+    "palatopharyngeus",
+    "pharyngeal raphe",
+    "platysma",
+    "posterior crico-arytenoid",
+    "pterygomandibular raphe",
+    "pubococcygeus",
+    "puborectalis",
+    "rectus capitis anterior",
+    "salpingopharyngeus",
+    "semispinalis cervicis",
+    "set of anterior cervical intertransversarii",
+    "set of interspinales cervicis",
+    "set of interspinales lumborum",
+    "set of palmar interossei of hand",
+    "set of posterior cervical intertransversarii",
+    "spinalis",
+    "straight part of cricothyroid",
+    "stylohyoid",
+    "stylopharyngeus",
+    "superior pharyngeal constrictor",
+    "tensor veli palatini",
+    "thyro-arytenoid",
+    "thyro-arytenoid proper",
+    "thyrohyoid",
+    "transverse arytenoid",
+    "transversus thoracis",
+    "ulnar head of pronator teres",
+    "vertical intermediate part of longus colli",
+    "vocalis"
+]) atlasNames.set(name,'Mięśniowy')
+for (const name of [
+    "anterior cusp of pulmonary valve",
+    "anterior intercavernous sinus",
+    "anterior leaflet of mitral valve",
+    "anterior leaflet of tricuspid valve",
+    "arteria princeps pollicis",
+    "arteria radialis indicis",
+    "carotid sinus",
+    "cavernous sinus",
+    "cavity of ventricle",
+    "celiac trunk",
+    "coronary sinus",
+    "costocervical trunk",
+    "deep palmar arch",
+    "inferior palpebral arch",
+    "inferior petrosal sinus",
+    "inferior sagittal sinus",
+    "marginal sinus",
+    "occipital sinus",
+    "plantar arch",
+    "posterior cusp of pulmonary valve",
+    "posterior intercavernous sinus",
+    "posterior leaflet of mitral valve",
+    "posterior leaflet of tricuspid valve",
+    "pterygoid plexus",
+    "pulmonary trunk",
+    "septal leaflet of tricuspid valve",
+    "sigmoid sinus",
+    "sinus confluence",
+    "sphenoparietal sinus",
+    "straight sinus",
+    "superior palpebral arch",
+    "superior petrosal sinus",
+    "superior sagittal sinus",
+    "thyrocervical trunk",
+    "transverse sinus",
+    "wall of atrium",
+    "wall of ventricle"
+]) atlasNames.set(name,'Krwionośny')
+for (const name of [
+    "lobe of thymus"
+]) atlasNames.set(name,'Limfatyczny')
+for (const name of [
+    "amygdala",
+    "angular gyrus",
+    "anterior commissure",
+    "anterior orbital gyrus",
+    "anterior part of superior temporal gyrus",
+    "brachium of inferior colliculus",
+    "brachium of superior colliculus",
+    "cauda equina",
+    "caudate nucleus",
+    "choroid plexus of lateral ventricle",
+    "cingulate gyrus",
+    "commissure of fornix of forebrain",
+    "corpus callosum",
+    "cuneus",
+    "fornix of forebrain",
+    "fourth ventricle",
+    "fusiform gyrus",
+    "globus pallidus",
+    "habenula",
+    "inferior colliculus",
+    "inferior frontal gyrus",
+    "inferior root of ansa cervicalis",
+    "inferior temporal gyrus",
+    "insula",
+    "internal capsule",
+    "interpeduncular fossa",
+    "interventricular foramen",
+    "lamina terminalis",
+    "lateral geniculate body",
+    "lateral hypothalamic nucleus",
+    "lateral occipital gyrus",
+    "lateral orbital gyrus",
+    "lateral preoptic nucleus",
+    "lateral ventricle",
+    "lingual gyrus",
+    "mammillary body",
+    "medial geniculate body",
+    "medial orbital gyrus",
+    "medial preoptic nucleus",
+    "middle frontal gyrus",
+    "middle temporal gyrus",
+    "olfactory tract",
+    "optic chiasm",
+    "optic tract",
+    "parahippocampal gyrus",
+    "periventricular nucleus",
+    "pons",
+    "postcentral gyrus",
+    "posterior commissure",
+    "posterior orbital gyrus",
+    "posterior part of superior temporal gyrus",
+    "precentral gyrus",
+    "precuneus",
+    "putamen",
+    "red nucleus",
+    "septum of telencephalon",
+    "straight gyrus",
+    "stria terminalis",
+    "substantia nigra",
+    "subthalamic nucleus",
+    "superior colliculus",
+    "superior frontal gyrus",
+    "superior occipital gyrus",
+    "superior parietal lobule",
+    "superior root of ansa cervicalis",
+    "superior temporal gyrus",
+    "suprachiasmatic nucleus",
+    "supramarginal gyrus",
+    "supraoptic nucleus",
+    "third ventricle",
+    "tuber cinereum",
+    "white matter of temporal lobe"
+]) atlasNames.set(name,'Nerwowy')
+for (const name of [
+    "anterior inferior tributary of hepatic biliary tree",
+    "anterior superior tributary of hepatic biliary tree",
+    "appendix",
+    "caudate lobe tributary of hepatic biliary tree",
+    "common hepatic duct",
+    "cystic duct",
+    "hepatic duct",
+    "lateral inferior tributary of hepatic biliary tree",
+    "lateral superior tributary of hepatic biliary tree",
+    "lip",
+    "mandibular gingiva",
+    "maxillary gingiva",
+    "medial inferior tributary of hepatic biliary tree",
+    "medial superior tributary of hepatic biliary tree",
+    "mesentery of small intestine",
+    "mesoappendix",
+    "pancreatic duct tree",
+    "posterior inferior tributary of hepatic biliary tree",
+    "posterior part of abdominal peritoneum",
+    "posterior superior tributary of hepatic biliary tree",
+    "rectum",
+    "sublingual gland",
+    "submandibular gland",
+    "taenia libera",
+    "taenia mesocolica",
+    "taenia omentalis",
+    "tongue",
+    "transverse mesocolon"
+]) atlasNames.set(name,'Pokarmowy')
+for (const name of [
+    "anterior basal segmental bronchial tree",
+    "anterior segmental bronchial tree",
+    "apical segmental bronchial tree",
+    "apicoposterior segmental bronchial tree",
+    "conus elasticus",
+    "epiglottis",
+    "inferior lingular bronchial tree",
+    "lateral basal segmental bronchial tree",
+    "lateral segmental bronchial tree",
+    "laterobasal part of posterior basal segmental bronchial tree",
+    "main bronchus",
+    "main bronchus proper",
+    "medial basal segmental bronchial tree",
+    "medial segmental bronchial tree",
+    "mediobasal part of posterior basal segmental bronchial tree",
+    "parenchyma of anterior basal bronchopulmonary segment",
+    "parenchyma of anterior bronchopulmonary segment",
+    "parenchyma of apical bronchopulmonary segment",
+    "parenchyma of apicoposterior bronchopulmonary segment",
+    "parenchyma of inferior lingular bronchopulmonary segment",
+    "parenchyma of lateral basal bronchopulmonary segment",
+    "parenchyma of lateral bronchopulmonary segment",
+    "parenchyma of medial bronchopulmonary segment",
+    "parenchyma of posterior basal bronchopulmonary segment",
+    "parenchyma of posterior bronchopulmonary segment",
+    "parenchyma of superior bronchopulmonary segment",
+    "parenchyma of superior lingular bronchopulmonary segment",
+    "posterior basal segmental bronchial tree",
+    "posterior segmental bronchial tree",
+    "superior lingular bronchial tree",
+    "superior segmental bronchial tree",
+    "thyrohyoid membrane",
+    "trachea"
+]) atlasNames.set(name,'Oddechowy')
+for (const name of [
+    "anterior chamber of eyeball",
+    "choroid",
+    "cornea",
+    "corona ciliaris",
+    "external ear",
+    "iris",
+    "lacrimal canaliculus",
+    "lacrimal gland",
+    "lacrimal lake",
+    "lacrimal sac",
+    "lens",
+    "nasolacrimal duct",
+    "optic part of retina",
+    "sclera",
+    "tarsal plate of lower eyelid",
+    "tarsal plate of upper eyelid",
+    "vitreous body"
+]) atlasNames.set(name,'Narządy zmysłów')
+for (const name of [
+    "eyebrow",
+    "hair of head",
+    "pubic hair",
+    "skin",
+    "skin of umbilicus"
+]) atlasNames.set(name,'Powłokowy')
+for (const name of [
+    "adrenal gland",
+    "inferior parathyroid gland",
+    "isthmus of thyroid gland",
+    "lobe of thyroid gland",
+    "pineal body",
+    "pituitary gland",
+    "superior parathyroid gland"
+]) atlasNames.set(name,'Dokrewny')
+for (const name of [
+    "corpus cavernosum of penis",
+    "corpus spongiosum of penis",
+    "deferent duct",
+    "epididymis",
+    "glans penis",
+    "prostate",
+    "seminal vesicle",
+    "testis"
+]) atlasNames.set(name,'Rozrodczy')
+for (const name of [
+    "ureter",
+    "urethra"
+]) atlasNames.set(name,'Moczowy')
+
+// A primary display layer, not a claim that the structure has only one function.
+window.atlasSystem = (region, name) => {
+    const key = name.toLowerCase().replace(/\b(left|right) /g,'')
+    if (region === 'Pozostałe') return atlasNames.get(key) || region
+    if (/^hepatovenous segment | tooth$/.test(key)) return 'Pokarmowy'
+    if (region === 'Narządy wewnętrzne') return key === 'urinary bladder' ? 'Moczowy' : 'Pokarmowy'
+    if (region === 'Tułów i narządy') {
+        if (key === 'spleen') return 'Limfatyczny'
+        if (key === 'stomach') return 'Pokarmowy'
+        if (key === 'kidney') return 'Moczowy'
+        if (key === 'external oblique') return 'Mięśniowy'
+        if (key === 'neural tissue of spinal cord') return 'Nerwowy'
+        if (['descending aorta','inferior vena cava'].includes(key)) return 'Krwionośny'
+        return 'Pozostałe'
+    }
+    if (region === 'Kostno-stawowy') {
+        if (/nasal cartilage|alar cartilage|cricoid|arytenoid|corniculate|cuneiform cartilage|thyroid cartilage|vocal ligament|epiglottic ligament|thyrohyoid|cricothyroid/.test(key)) return 'Oddechowy'
+        if (/ligament of (lens|lateral rectus|medial rectus)/.test(key)) return 'Narządy zmysłów'
+    }
+    if (region.startsWith('Mięśnie') || /calcaneal tendon|retinaculum/.test(key)) return 'Mięśniowy'
+    if (region.startsWith('Ścięgna') || ['Kończyny','Kręgosłup','Klatka piersiowa','Ręce','Stopy','Czaszka i zęby'].includes(region)) return 'Kostno-stawowy'
+    return region
+}

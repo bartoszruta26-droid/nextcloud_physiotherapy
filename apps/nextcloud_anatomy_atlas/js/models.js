@@ -118,6 +118,21 @@
         const select = get('select'), search = get('[type=search]'), output = get('output')
         const canvas = get('canvas'), zoom = get('[type=range]'), button = get('[data-load]')
         const options = Array.from(select.options)
+        const filter = get('[data-system-filter]')
+        if (filter?.append && typeof window.atlasSystem === 'function') {
+            const counts = new Map()
+            for (const option of options) {
+                const [region,name] = option.text.split(' · ')
+                const system = window.atlasSystem(region,name)
+                option.dataset.system = system
+                counts.set(system,(counts.get(system)||0)+1)
+                option.text = [system,name,...option.text.split(' · ').slice(2)].join(' · ')
+                option.dataset.region = region
+            }
+            for (const [label,count] of [...counts].sort(([a],[b])=>a.localeCompare(b,'pl')))
+                filter.append(new Option(label+' ('+count+')',label))
+            filter.onchange = () => search.oninput()
+        }
         const all = get('[data-all]')
         const exercises = get('a[data-exercises]')
         const muscle = root.dataset.muscle
@@ -136,12 +151,14 @@
         }
         search.oninput = () => {
             const q = search.value.toLowerCase().trim()
-            select.replaceChildren(...scope.filter(o => o.text.toLowerCase().includes(q)))
+            select.replaceChildren(...scope.filter(o => (!filter?.value || filter.value===o.dataset.system) &&
+                (o.text.toLowerCase().includes(q) || o.dataset?.region?.toLowerCase().includes(q))))
             clear()
         }
         select.onchange = clear
         all.onclick = () => {
             scope = options
+            if (filter) filter.value = ""
             search.value = ''
             all.hidden = true
             search.oninput()

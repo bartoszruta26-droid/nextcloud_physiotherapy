@@ -1,4 +1,6 @@
 <?php
+script('nextcloud_anatomy_atlas', 'gpu');
+script('nextcloud_anatomy_atlas', 'systems');
 script('nextcloud_anatomy_atlas', 'layers');
 script('nextcloud_anatomy_atlas', 'models');
 style('nextcloud_anatomy_atlas', 'models');
@@ -15,6 +17,7 @@ $polish = \OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::polishLabels();
   <option data-polish="<?php p($polish[$muscleNames[$parts[$id] ?? ''] ?? ''] ?? ''); ?>" data-muscle="<?php p($parts[$id] ?? ''); ?>" data-exercises="<?php p($exerciseLinks[$parts[$id] ?? ''] ?? ''); ?>" value="<?php p($id); ?>"><?php p($model['label']); ?></option>
  <?php endforeach; ?>
  </select>
+ <label>Układ anatomiczny <select data-system-filter><option value="">Wszystkie układy</option></select></label>
  <button type="button" data-all hidden><?php p($l->t('All models')); ?></button>
  <a data-plan-muscle hidden>Dobierz ćwiczenie do konspektu</a>
  <a data-exercises hidden><?php p($l->t('Find exercises')); ?></a>
@@ -35,6 +38,9 @@ $polish = \OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::polishLabels();
  <summary>Warstwy 3D · odsłanianie struktur</summary>
  <p>Wczytaj przykład tułowia lub dodaj model wybrany powyżej. Dotknij struktury na obrazie albo wybierz ją z listy. Przeciągnięcie obraca widok.</p>
  <button type="button" data-trunk>Wczytaj tułów</button>
+ <button type="button" data-skeleton>Wczytaj szkielet całego ciała</button>
+ <button type="button" data-batch>Dodaj do 12 kolejnych wyników wyszukiwania</button>
+ <span data-engine></span>
  <button type="button" data-add>Dodaj wybrany model</button>
  <button type="button" data-empty>Wyczyść scenę</button>
  <output aria-live="polite"></output>

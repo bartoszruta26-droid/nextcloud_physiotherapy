@@ -60,7 +60,10 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
     const groups = [
         ['Kostno-stawowy',[255,229,182]], ['Mięśniowy',[246,121,99]],
         ['Krwionośny',[247,69,124]], ['Limfatyczny',[91,224,158]],
-        ['Nerwowy',[255,220,72]], ['Narządy wewnętrzne',[183,149,255]],
+        ['Nerwowy',[255,220,72]], ['Pokarmowy',[183,149,255]],
+        ['Oddechowy',[98,196,255]], ['Moczowy',[238,174,88]],
+        ['Rozrodczy',[225,146,197]], ['Dokrewny',[181,212,90]],
+        ['Narządy zmysłów',[145,182,242]], ['Powłokowy',[213,171,140]],
         ['Pozostałe',[170,210,239]]
     ].map(([label,color])=>({label,color,hidden:false}))
     const preset = {
@@ -76,9 +79,25 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
     }
     const parts = [], painter = layerPainter(canvas)
     let yaw=0, pitch=0, frame, start, controller
+    let gpu
+    try { gpu=window.atlasGPU?.(canvas) } catch { gpu=null }
+    const args=()=>[parts,painter.scene,yaw,pitch,get('[data-scale]').value/100]
+    const accelerated=()=>gpu && parts.length && parts.every(p=>p.hidden || p.group.hidden || p.alpha===0 || p.alpha===1)
+    function paint() {
+        if (accelerated()) {
+            try {
+                gpu.draw(...args())
+                get('[data-engine]').textContent='WebGL 2'
+                return
+            } catch { gpu.clear(); gpu=null }
+        }
+        get('[data-engine]').textContent=parts.length?'CPU':''
+        for (const p of parts) if (!p.draw) p.draw=renderer(canvas,...p.mesh,painter.scene)
+        painter.paint(parts,yaw,pitch,get('[data-scale]').value/100)
+    }
     const redraw = () => {
         cancelAnimationFrame(frame)
-        frame = requestAnimationFrame(()=>painter.paint(parts,yaw,pitch,get('[data-scale]').value/100))
+        frame = requestAnimationFrame(paint)
     }
     function fit() {
         const {scene} = painter
@@ -88,7 +107,7 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
             scene.min[i%3] = Math.min(scene.min[i%3],value)
             scene.max[i%3] = Math.max(scene.max[i%3],value)
         })
-        for (const part of parts) part.draw = renderer(canvas,...part.mesh,scene)
+        for (const part of parts) part.draw = null
         redraw()
     }
     function describe() {
@@ -124,6 +143,7 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
     }
     function clear() {
         controller?.abort()
+        gpu?.clear()
         parts.length=0
         picker.replaceChildren()
         for (const group of groups) {
@@ -141,36 +161,65 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
     async function load(ids) {
         controller?.abort()
         const current = controller = new AbortController()
-        const errors=[]
-        for (const id of ids) {
+        const errors=[], staged=[]
+        const pending = new Map()
+        async function fetchPart(id) {
+            const response=await fetch(root.dataset.url.replace('MODELID',id),{signal:current.signal})
+            if (!response.ok) throw Error()
+            return response.arrayBuffer()
+        }
+        const queue=ids.filter(id=>id && options.has(id) && !parts.some(p=>p.id===id))
+        for (const [i,id] of queue.entries()) {
+            if (current.signal.aborted) return
+            for (const next of queue.slice(i,i+4)) {
+                if (!pending.has(next)) pending.set(next,fetchPart(next).catch(()=>null))
+            }
             if (!id || parts.some(p=>p.id===id)) continue
             const option=options.get(id)
             status.textContent='Wczytywanie '+id+'…'
             try {
-                const response=await fetch(root.dataset.url.replace('MODELID',id),{signal:current.signal})
-                if (!response.ok || !option) throw Error()
-                const data=await response.arrayBuffer()
+                const data=await pending.get(id)
+                pending.delete(id)
+                if (!data) throw Error()
                 if (current.signal.aborted) return
                 const mesh=decode(data,id)
-                const region=option.text.split(' · ')[0]
-                const system = groups.findIndex(g => g.label === region)
-                const type = preset[id]?.[0] ?? (system >= 0 ? system : region.startsWith('Mięśnie') ? 1 : region.startsWith('Ścięgna') ? 6 : 0)
-                const group=groups[type]
-                group.check.disabled=false
-                parts.push({id,mesh,option,group,hidden:false,alpha:1})
-                picker.add(new Option(option.text,id))
+                const group = groups.find(g=>g.label===option.dataset.system) ?? groups[groups.length-1]
+                staged.push({id,mesh,option,group,hidden:false,alpha:1})
             } catch {
                 if (current.signal.aborted) return
                 errors.push(id)
             }
         }
         if (current.signal.aborted) return
+        for (const part of staged) {
+            part.group.check.disabled=false
+            parts.push(part)
+            picker.add(new Option(part.option.text,part.id))
+        }
         status.textContent='Struktury: '+parts.length+(errors.length?' · Błąd pobierania: '+errors.join(', '):'')
         picker.selectedIndex=parts.length-1
         describe()
         fit()
     }
     get('[data-trunk]').onclick=()=>{ clear(); load(Object.keys(preset)) }
+    get('[data-skeleton]').onclick=()=>{
+        clear()
+        const seen=new Set()
+        const skeleton=[]
+        for (const [id,o] of options) {
+            if (o.dataset.system!=='Kostno-stawowy') continue
+            const name=o.text.split(' · ')[1].toLowerCase()
+            if (seen.has(name) || /bony part of|ligament|membrane/.test(name)) continue
+            seen.add(name)
+            skeleton.push(id)
+        }
+        return load(skeleton)
+    }
+    get('[data-batch]').onclick=()=>{
+        const ids=Array.from(source.options,o=>o.value).filter(id=>!parts.some(p=>p.id===id))
+        if (ids.length) return load(ids.slice(0,12))
+        else status.textContent='Brak kolejnych wyników.'
+    }
     get('[data-add]').onclick=()=>{
         if (!source.value) return
         const index=parts.findIndex(p=>p.id===source.value)
@@ -222,7 +271,12 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         const x=Math.floor((e.clientX-rect.left)*canvas.width/rect.width)
         const y=Math.floor((e.clientY-rect.top)*canvas.height/rect.height)
         if (x<0 || x>=canvas.width || y<0 || y>=canvas.height) return
-        const index=painter.hits[y*canvas.width+x]
+        let index
+        if (accelerated()) {
+            try { index=gpu.hit(x,y,...args()) }
+            catch { gpu.clear(); gpu=null; paint() }
+        }
+        if (index===undefined) index=painter.hits[y*canvas.width+x]
         if (parts[index]) {picker.selectedIndex=index;describe()}
     }
     canvas.onkeydown=e=>{
