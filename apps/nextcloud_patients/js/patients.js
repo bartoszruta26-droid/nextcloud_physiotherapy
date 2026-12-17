@@ -105,9 +105,45 @@
  const historySelect=document.getElementById('medical-history-group'),historyStatus=document.getElementById('medical-history-status'),historyBody=document.getElementById('medical-history-body');
  let historyTicket=0,historyGroups=[];
  function clearHistory(){historyTicket++;historyGroups=[];historySelect.replaceChildren();historySelect.disabled=true;historyBody.replaceChildren();historyStatus.textContent='';}
+ function compareMeasurements(parent,group){
+  const points=group.points;
+  if(points.length<2)return;
+  const panel=el(parent,'fieldset');
+  el(panel,'legend','Porównaj dwa pomiary');
+  function picker(label,index){
+   const select=el(el(panel,'label',label),'select');
+   points.forEach((point,i)=>{
+    const option=el(select,'option',point.date+' · nr '+point.sequence+' · '+point.value+' '+group.unit);
+    option.value=String(i);
+   });
+   select.value=String(index);
+   select.addEventListener('change',update);
+   return select;
+  }
+  const start=picker('Wcześniejszy pomiar',points.length-2);
+  const end=picker('Późniejszy pomiar',points.length-1);
+  const output=el(panel,'output');
+  output.setAttribute('aria-live','polite');
+  function update(){
+   const i=Number(start.value),j=Number(end.value);
+   if(i>=j){
+    output.textContent='Wybierz dwa różne wpisy w kolejności chronologicznej.';
+    return;
+   }
+   const a=points[i],b=points[j];
+   // Stored values have at most six fractional digits.
+   const delta=(Math.round(Number(b.value)*1e6)-Math.round(Number(a.value)*1e6))/1e6;
+   const days=(Date.parse(b.date+'T00:00:00Z')-Date.parse(a.date+'T00:00:00Z'))/86400000;
+   const interval=days===0?'Ten sam dzień':days===1?'1 dzień':days+' dni';
+   const change=(delta>0?'+':'')+delta.toLocaleString('pl-PL',{maximumFractionDigits:6});
+   output.textContent=interval+' · '+a.value+' → '+b.value+' '+group.unit+' · różnica '+change+' '+group.unit;
+  }
+  update();
+ }
  function renderHistory(){
   historyBody.replaceChildren();const group=historyGroups[Number(historySelect.value)];if(!group)return;
   const points=group.points;el(historyBody,'p','Metoda: '+group.method+'; jednostka: '+group.unit);if(group.kind==='functional_scale'){el(historyBody,'p','Wersja: '+group.version+' · deklarowany zakres: '+group.minimum+'–'+group.maximum);if(group.context)el(historyBody,'p','Kontekst: '+group.context);}
+  compareMeasurements(historyBody,group);
   if(group.summary){
    const s=group.summary,format=v=>typeof v==='number'&&Number.isFinite(v)?v.toLocaleString('pl-PL',{maximumFractionDigits:6}):'—';
    const table=el(historyBody,'table'),header=el(el(table,'thead'),'tr');for(const t of ['Statystyka opisowa','Wartość'])el(header,'th',t);
