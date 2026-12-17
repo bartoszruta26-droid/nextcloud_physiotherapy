@@ -31,7 +31,7 @@
         return [values(primitive.attributes.POSITION), values(primitive.indices)]
     }
 
-    function renderer(canvas, vertices, faces) {
+    function renderer(canvas, vertices, faces, scene = null) {
         const count = vertices.length / 3
         if (!count || !faces.length || faces.length % 3 || faces.some(i => !Number.isInteger(i) || i < 0 || i >= count)) throw Error()
         const min = [Infinity, Infinity, Infinity], max = min.map(v => -v)
@@ -39,13 +39,14 @@
             min[i % 3] = Math.min(min[i % 3], v)
             max[i % 3] = Math.max(max[i % 3], v)
         })
+        if (scene) { min.splice(0, 3, ...scene.min); max.splice(0, 3, ...scene.max) }
         const extent = Math.max(...max.map((v, i) => v - min[i]))
         if (!(extent > 0)) throw Error()
         const points = Float32Array.from(vertices, (v, i) => (v - (min[i%3] + max[i%3]) / 2) / extent)
         const ctx = canvas.getContext('2d')
         const size = canvas.width
-        const pixels = ctx.createImageData(size, size)
-        const depth = new Float32Array(size * size)
+        const pixels = scene?.pixels ?? ctx.createImageData(size, size)
+        const depth = scene?.depth ?? new Float32Array(size * size)
         const projected = new Float32Array(points.length)
         return (yaw, pitch, zoom) => {
             const c = Math.cos(yaw), s = Math.sin(yaw), u = Math.cos(pitch), v = Math.sin(pitch)
@@ -88,7 +89,7 @@
                     pixels.data[4*at+3] = 255
                 }
             }
-            ctx.putImageData(pixels, 0, 0)
+            if (!scene) ctx.putImageData(pixels, 0, 0)
         }
     }
 
@@ -96,6 +97,7 @@
         const root = document.querySelector('#bp-view')
         if (!root) return
         const get = selector => root.querySelector(selector)
+        if (typeof window !== 'undefined') window.AtlasLayers?.(root, decode, renderer)
         const select = get('select'), search = get('[type=search]'), output = get('output')
         const canvas = get('canvas'), zoom = get('[type=range]'), button = get('[data-load]')
         const options = Array.from(select.options)

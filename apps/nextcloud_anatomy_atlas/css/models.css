@@ -3,3 +3,10 @@
 #bp-view canvas { width: min(100%, 520px); height: auto; touch-action: none; background: #102539; border-radius: 12px; cursor: grab; }
 #bp-view output, #bp-view small { display: block; padding: 8px 0; }
 #bp-view a { text-decoration: underline; }
+#bp-layers { padding: 12px; max-width: 760px; }
+#bp-layers summary { cursor: pointer; font-weight: bold; }
+#bp-layers canvas { display: block; width: min(100%, 440px); background: #102539; border-radius: 12px; touch-action: none; }
+#bp-layers label { display: inline-block; margin: 6px; }
+#bp-layers select { width: 100%; max-width: 100%; }
+#bp-layers output, #bp-layers small { display: block; }
+#bp-layers a { text-decoration: underline; }
