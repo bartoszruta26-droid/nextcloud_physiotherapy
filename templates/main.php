@@ -28,7 +28,7 @@ script('nextcloud_physiotherapy','grant-qr');
 script('nextcloud_physiotherapy','plan-grants');
 script('nextcloud_physiotherapy','session-timer');
 ?>
-<div id="physio-app" data-api="<?php p($_['api']); ?>" data-plans-api="<?php p($_['plansApi']); ?>" data-grants-api="<?php p($_['grantsApi']); ?>" data-public-preview-api="<?php p($_['publicPreviewApi']); ?>" data-public-file-api="<?php p($_['publicFileApi']); ?>">
+<div id="physio-app" data-api="<?php p($_['api']); ?>" data-plans-api="<?php p($_['plansApi']); ?>" data-grants-api="<?php p($_['grantsApi']); ?>" data-public-preview-api="<?php p($_['publicPreviewApi']); ?>" data-plan-link-api="<?php p($_['planLinkApi'] ?? ''); ?>" data-public-file-api="<?php p($_['publicFileApi']); ?>">
  <h1>Fizjoterapia – katalog ćwiczeń</h1>
  <nav id="physio-links" aria-label="Atlasy" data-api="<?php p($_['atlasLinks']['api'] ?? ''); ?>">
  <?php foreach (['anatomy'=>'Atlas anatomii', 'exercise'=>'Atlas ćwiczeń'] as $key=>$label): ?>
@@ -71,6 +71,12 @@ script('nextcloud_physiotherapy','session-timer');
  <label>Obszar ciała<input name="bodyRegion" maxlength="160"></label>
  <fieldset id="physio-muscles"><legend>Mięśnie powiązane z atlasami</legend>
  <label>Główne <select multiple size="4" name="primaryMuscles"></select></label>
+ <label>Stawy, więzadła, ścięgna i troczki
+ <select multiple size="6" name="structures">
+ <?php foreach (\OCA\NextcloudPhysiotherapy\Service\ExerciseData::STRUCTURES as $key=>[$caption,$models]): ?>
+ <option value="<?php p($key); ?>" data-models="<?php p($models); ?>"><?php p($caption); ?></option>
+ <?php endforeach; ?>
+ </select></label>
  <label>Pomocnicze <select multiple size="4" name="secondaryMuscles"></select></label>
  </fieldset>
  <label>Sprzęt<input name="equipment" maxlength="1000"></label>
@@ -90,11 +96,27 @@ script('nextcloud_physiotherapy','session-timer');
  <input id="physio-import-file" type="file" accept=".json,.csv,application/json,text/csv"><p id="physio-import-status" role="status"></p><label>Szukaj w imporcie <input id="physio-import-search" type="search"></label><p id="physio-import-count"></p><button id="physio-import-prev" type="button" disabled>Poprzednia</button><button id="physio-import-next" type="button" disabled>Następna</button><button id="physio-import-select-page" type="button">Zaznacz stronę</button><button id="physio-import-clear" type="button">Odznacz wszystko</button><div id="physio-import-preview"></div><button id="physio-import-save" type="button" disabled>Importuj zaznaczone</button></details>
  <section id="physio-plans"><h2>Konspekty prywatne</h2><p id="physio-plan-status" role="status"></p>
  <form id="physio-plan-form"><input type="hidden" name="id"><label>Nazwa <input name="title" maxlength="160" required></label><label>Opis <textarea name="description" maxlength="6000"></textarea></label>
- <fieldset id="physio-plan-muscles"><legend>Dobierz ćwiczenie do mięśnia</legend>
+ <fieldset id="physio-plan-muscles"><legend>Dobierz ćwiczenie do struktur anatomicznych</legend>
  <label>Mięsień główny lub pomocniczy <select id="physio-plan-muscle"><option value="">Wszystkie mięśnie</option></select></label>
  <?php if (!empty($_['atlasLinks']['anatomy'])): ?>
  <button type="button" id="physio-pick-model">Wybierz w atlasie 3D</button>
  <?php endif; ?>
+ <details><summary>Stawy i więzadła</summary>
+ <p>Wybierz dowolną liczbę struktur. Jeśli wskażesz też mięśnie, ćwiczenie musi pasować do obu grup.</p>
+ <label>Stawy i więzadła z podziałem na strony <select multiple size="6" data-plan-structures></select></label>
+ <button type="button" data-clear-structures>Wyczyść wybór stawów i więzadeł</button>
+ <a hidden data-view-structures target="_blank" rel="noopener noreferrer">Pokaż zaznaczone struktury w 3D</a>
+ </details>
+ <label>Szukaj ćwiczenia po nazwie <input type="search" data-plan-query maxlength="160"></label>
+ <?php if (!empty($_['atlasLinks']['api'])): ?>
+ <label>Źródło ćwiczeń <select data-plan-source>
+  <option value="">Wszystkie źródła</option>
+  <option value="local">Fizjoterapia</option>
+  <option value="atlas">Atlas ćwiczeń</option>
+ </select></label>
+ <p>Własne ćwiczenia oznaczone [Atlas] możesz dodać bezpośrednio do konspektu bez tworzenia kopii w katalogu.</p>
+ <?php endif; ?>
+ <button type="button" data-plan-clear>Wyczyść wszystkie filtry ćwiczeń</button>
  <output aria-live="polite"></output>
  </fieldset>
  <label>Ćwiczenie <select id="physio-plan-exercise"></select></label><div id="physio-plan-actions"></div>
@@ -117,7 +139,12 @@ script('nextcloud_physiotherapy','session-timer');
  <p id="physio-public-review-status" role="status" tabindex="-1"></p>
  <pre id="physio-public-review-body"></pre>
  <label><input id="physio-public-review-confirm" type="checkbox" disabled> Sprawdziłem treść; nie zawiera danych identyfikujących pacjenta.</label>
- <button id="physio-public-review-save" type="button" disabled>Pobierz TXT</button><button id="physio-public-review-print" type="button" disabled>Drukuj / PDF</button><button id="physio-public-review-file" type="button" disabled>Zapisz w Plikach Nextcloud</button><p id="physio-public-review-file-status" role="status"></p><a id="physio-public-review-file-link" hidden>Otwórz plik w Nextcloud</a><button id="physio-public-review-close" type="button">Zamknij</button>
+ <button id="physio-public-review-save" type="button" disabled>Pobierz TXT</button><button id="physio-public-review-print" type="button" disabled>Drukuj / PDF</button><button id="physio-public-review-file" type="button" disabled>Zapisz w Plikach Nextcloud</button><p id="physio-public-review-file-status" role="status"></p><a id="physio-public-review-file-link" hidden>Otwórz plik w Nextcloud</a><div id="physio-link-check" hidden>
+ <p>W Plikach wybierz udostępnianie kopii. Dla dostępu bez konta utwórz link tylko do odczytu, ustaw hasło i datę wygaśnięcia. Hasło przekaż osobno. Jeśli korzystasz z konta gościa, udostępnij plik temu kontu i sprawdź dostęp po zalogowaniu.</p>
+ <button type="button" id="physio-check-links">Sprawdź moje linki publiczne do tej kopii</button>
+ <p role="status" id="physio-link-result"></p>
+ <p>Kontrola obejmuje bezpośrednie linki do pliku. Pomija udostępnienia folderów i kont. Otwórz link w prywatnym oknie bez logowania i sprawdź, czy treść jest dostępna dopiero po wpisaniu hasła.</p>
+ </div><button id="physio-public-review-close" type="button">Zamknij</button>
  </section>
  <details><summary>Szablon programu wielodniowego</summary>
  <p>Szkic zniknie po odświeżeniu strony. Sprawdzenie wysyła szkic na serwer bez zapisu. Nie wpisuj danych pacjenta.</p>
