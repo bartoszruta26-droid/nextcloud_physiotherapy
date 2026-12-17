@@ -1,7 +1,25 @@
-<?php declare(strict_types=1); ?>
+<?php declare(strict_types=1);
+use OCA\NextcloudAnatomyAtlas\Service\MuscleLinks;
+$exerciseAtlas = $_['optionalApps']['nextcloud_exercise_atlas'] ?? null;
+$exerciseLinks = [];
+if ($exerciseAtlas) {
+    $base = explode('#', $exerciseAtlas, 2)[0];
+    foreach (MuscleLinks::LABELS as $slug => $muscleName) {
+        $exerciseLinks[$slug] = $base . (str_contains($base, '?') ? '&' : '?') . http_build_query([
+            'muscle' => $slug,
+            'sex' => $_['muscleSelection']['sex'],
+            'view' => $_['muscleSelection']['view'],
+        ]);
+    }
+}
+$activeMuscle = array_search($_['query'], MuscleLinks::LABELS, true);
+?>
 <div id="app-content">
 <details><summary><?php p($l->t('Available companion apps')); ?></summary><ul><?php foreach ($_['optionalApps'] as $app => $url): ?><li><a href="<?php p($url); ?>"><?php p($app); ?></a></li><?php endforeach; ?></ul></details>
  <h2><?php p($l->t('Anatomy Atlas')); ?></h2>
+ <?php if ($activeMuscle && isset($exerciseLinks[$activeMuscle])): ?>
+ <p><a href="<?php p($exerciseLinks[$activeMuscle]); ?>"><?php p($l->t('Find exercises')); ?> · <?php p($l->t($_['query'])); ?></a></p>
+ <?php endif; ?>
  <?php require __DIR__ . "/models.php"; ?>
  <p><?php p($l->t('Schematic body regions for educational use.')); ?></p>
  <img src="<?php p($_['diagram']); ?>" alt="<?php p($l->t('Schematic body regions')); ?>" width="320" height="540">
@@ -55,7 +73,14 @@
  <h3><?php p($l->t($group)); ?></h3>
  <dl>
  <?php foreach ($entries as $name => $latin): ?>
- <dt><?php p($l->t($name)); ?></dt><dd><span lang="la"><?php p($latin); ?></span> · <a href="<?php p('https://pl.wikipedia.org/wiki/Specjalna:Szukaj?search='.rawurlencode(\OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::polishLabels()[$name]??$name)); ?>" rel="noreferrer noopener"><?php p($l->t('Wikipedia')); ?></a></dd>
+ <dt><?php p($l->t($name)); ?></dt><dd><span lang="la"><?php p($latin); ?></span> · <a href="<?php p('https://pl.wikipedia.org/wiki/Specjalna:Szukaj?search='.rawurlencode(\OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::polishLabels()[$name]??$name)); ?>" rel="noreferrer noopener"><?php p($l->t('Wikipedia')); ?></a>
+ <?php $slug = array_search($name, MuscleLinks::LABELS, true); ?>
+ <?php if ($slug && isset($exerciseLinks[$slug])): ?>
+ · <a href="<?php p($exerciseLinks[$slug]); ?>"><?php p($l->t('Find exercises')); ?></a>
+ <?php endif; ?>
+ <?php if ($slug && in_array($slug, MuscleLinks::MODELS, true)): ?>
+ · <a href="<?php p('?'.http_build_query(['q'=>$name, 'sex'=>$_['muscleSelection']['sex'], 'view'=>$_['muscleSelection']['view']]).'#bp-view'); ?>">3D</a>
+ <?php endif; ?></dd>
  <?php endforeach; ?>
  </dl>
  <?php endforeach; ?>

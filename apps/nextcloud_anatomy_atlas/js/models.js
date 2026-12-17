@@ -99,21 +99,38 @@
         const select = get('select'), search = get('[type=search]'), output = get('output')
         const canvas = get('canvas'), zoom = get('[type=range]'), button = get('[data-load]')
         const options = Array.from(select.options)
+        const all = get('[data-all]')
+        const exercises = get('a[data-exercises]')
+        const muscle = root.dataset.muscle
+        let scope = muscle ? options.filter(o => o.dataset.muscle === muscle) : options
         let request, draw, yaw, pitch, frame, last
         function clear() {
             request?.abort()
             cancelAnimationFrame(frame)
             canvas.hidden = get('[data-controls]').hidden = true
+            const url = select.selectedOptions[0]?.dataset?.exercises
+            exercises.hidden = !url
+            exercises.href = url || ''
             button.disabled = !select.value
             output.textContent = 'Wyniki: ' + select.length
         }
         search.oninput = () => {
             const q = search.value.toLowerCase().trim()
-            select.replaceChildren(...options.filter(o => o.text.toLowerCase().includes(q)))
+            select.replaceChildren(...scope.filter(o => o.text.toLowerCase().includes(q)))
             clear()
         }
         select.onchange = clear
-        clear()
+        all.onclick = () => {
+            scope = options
+            search.value = ''
+            all.hidden = true
+            search.oninput()
+        }
+        all.hidden = !muscle
+        if (muscle) {
+            search.oninput()
+            if (!scope.length) output.textContent = 'Brak modelu 3D tego mięśnia. Opis znajdziesz poniżej.'
+        } else clear()
         function refresh() {
             cancelAnimationFrame(frame)
             frame = requestAnimationFrame(() => draw(yaw, pitch, zoom.value/100))
