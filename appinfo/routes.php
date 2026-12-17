@@ -17,6 +17,7 @@ return ['routes' => [
  ['name'=>'plan#importSnapshot','url'=>'/api/v1/plans/import-snapshot','verb'=>'POST'],
  ['name'=>'plan#duplicate','url'=>'/api/v1/plans/{id}/duplicate','verb'=>'POST'],
  ['name'=>'plan#delete','url'=>'/api/v1/plans/{id}','verb'=>'DELETE'],
+ ['name'=>'planLink#status','url'=>'/api/v1/plan-link-status','verb'=>'POST'],
  ['name'=>'publicPlan#saveFile','url'=>'/api/v1/public-plan-file','verb'=>'POST'],
  ['name'=>'publicPlan#preview','url'=>'/api/v1/public-plan-preview','verb'=>'POST'],
  ['name'=>'planShare#create','url'=>'/api/v1/plan-grants','verb'=>'POST'],

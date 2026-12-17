@@ -28,7 +28,7 @@ script('nextcloud_physiotherapy','grant-qr');
 script('nextcloud_physiotherapy','plan-grants');
 script('nextcloud_physiotherapy','session-timer');
 ?>
-<div id="physio-app" data-api="<?php p($_['api']); ?>" data-plans-api="<?php p($_['plansApi']); ?>" data-grants-api="<?php p($_['grantsApi']); ?>" data-public-preview-api="<?php p($_['publicPreviewApi']); ?>" data-public-file-api="<?php p($_['publicFileApi']); ?>">
+<div id="physio-app" data-api="<?php p($_['api']); ?>" data-plans-api="<?php p($_['plansApi']); ?>" data-grants-api="<?php p($_['grantsApi']); ?>" data-public-preview-api="<?php p($_['publicPreviewApi']); ?>" data-plan-link-api="<?php p($_['planLinkApi'] ?? ''); ?>" data-public-file-api="<?php p($_['publicFileApi']); ?>">
  <h1>Fizjoterapia – katalog ćwiczeń</h1>
  <nav id="physio-links" aria-label="Atlasy" data-api="<?php p($_['atlasLinks']['api'] ?? ''); ?>">
  <?php foreach (['anatomy'=>'Atlas anatomii', 'exercise'=>'Atlas ćwiczeń'] as $key=>$label): ?>
@@ -139,7 +139,12 @@ script('nextcloud_physiotherapy','session-timer');
  <p id="physio-public-review-status" role="status" tabindex="-1"></p>
  <pre id="physio-public-review-body"></pre>
  <label><input id="physio-public-review-confirm" type="checkbox" disabled> Sprawdziłem treść; nie zawiera danych identyfikujących pacjenta.</label>
- <button id="physio-public-review-save" type="button" disabled>Pobierz TXT</button><button id="physio-public-review-print" type="button" disabled>Drukuj / PDF</button><button id="physio-public-review-file" type="button" disabled>Zapisz w Plikach Nextcloud</button><p id="physio-public-review-file-status" role="status"></p><a id="physio-public-review-file-link" hidden>Otwórz plik w Nextcloud</a><button id="physio-public-review-close" type="button">Zamknij</button>
+ <button id="physio-public-review-save" type="button" disabled>Pobierz TXT</button><button id="physio-public-review-print" type="button" disabled>Drukuj / PDF</button><button id="physio-public-review-file" type="button" disabled>Zapisz w Plikach Nextcloud</button><p id="physio-public-review-file-status" role="status"></p><a id="physio-public-review-file-link" hidden>Otwórz plik w Nextcloud</a><div id="physio-link-check" hidden>
+ <p>W Plikach wybierz udostępnianie kopii. Dla dostępu bez konta utwórz link tylko do odczytu, ustaw hasło i datę wygaśnięcia. Hasło przekaż osobno. Jeśli korzystasz z konta gościa, udostępnij plik temu kontu i sprawdź dostęp po zalogowaniu.</p>
+ <button type="button" id="physio-check-links">Sprawdź moje linki publiczne do tej kopii</button>
+ <p role="status" id="physio-link-result"></p>
+ <p>Kontrola obejmuje bezpośrednie linki do pliku. Pomija udostępnienia folderów i kont. Otwórz link w prywatnym oknie bez logowania i sprawdź, czy treść jest dostępna dopiero po wpisaniu hasła.</p>
+ </div><button id="physio-public-review-close" type="button">Zamknij</button>
  </section>
  <details><summary>Szablon programu wielodniowego</summary>
  <p>Szkic zniknie po odświeżeniu strony. Sprawdzenie wysyła szkic na serwer bez zapisu. Nie wpisuj danych pacjenta.</p>
