@@ -18,3 +18,9 @@
  #medical-panel{padding:8px}
  #patient-app button{min-height:44px}
 }
+
+#care-links { padding: .75rem; border: 1px solid var(--color-border); }
+#care-links a { display:inline-block; padding:.5rem; text-decoration:underline; }
+#care-links pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:16rem; overflow:auto; }
+#care-links select { max-width:100%; }
+#care-links output { display:block; }

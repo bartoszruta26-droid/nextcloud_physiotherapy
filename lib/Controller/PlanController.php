@@ -13,6 +13,24 @@ use OCP\IUserSession;
 final class PlanController extends Controller {
  public function __construct(IRequest $request,private IUserSession $session,private PlanStore $plans,private ExerciseStore $exercises){parent::__construct('nextcloud_physiotherapy',$request);}
  private function uid(): string{return $this->session->getUser()->getUID();}
+ /**
+  * @NoAdminRequired
+  */
+ #[NoAdminRequired]
+ public function recommendations(): JSONResponse {
+  $result = [];
+  $fields = array_flip(['title','sets','repetitions','durationSeconds','restSeconds','precautions']);
+  foreach ($this->plans->list($this->uid()) as $plan) {
+   $result[] = [
+    'title' => $plan['title'],
+    'revision' => $plan['revision'],
+    'items' => array_map(static fn(array $item): array => array_intersect_key($item, $fields), $plan['items']),
+   ];
+  }
+  $response = new JSONResponse($result);
+  $response->addHeader('Cache-Control', 'private, no-store');
+  return $response;
+ }
  private function missing(): JSONResponse{return new JSONResponse(['error'=>'Not found'],404);}
  private function data(array $plan,array $saved=[]): array {
   // Only owned exercises can be copied into an independent plan snapshot.
