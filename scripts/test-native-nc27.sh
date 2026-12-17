@@ -301,6 +301,33 @@ const fs = require('node:fs')
       input.value = '45'
       input.dispatchEvent(new Event('input'))
     })
+    const view = name => box.getByRole('button',{name,exact:true}).click()
+    await view('Czołowy')
+    await slider.press('ArrowRight')
+    await box.locator('summary').click()
+    await view('Zapisz widok 1')
+    const snapshot = slot => page.evaluate(n => {
+      const key = Object.keys(localStorage).find(k => k.startsWith('["z-atlas-v1",') && k.endsWith(','+n+']'))
+      return JSON.parse(localStorage.getItem(key))
+    },slot)
+    const saved = await snapshot(1)
+    if (saved.states.filter(row => row[1] && row[3] === 45).length !== 2) throw Error('Wrong saved opacity')
+    await page.reload({waitUntil:'domcontentloaded'})
+    await box.locator('summary').click()
+    await view('Odtwórz widok 1')
+    await page.waitForFunction(() => document.querySelector('#z-view output').textContent.startsWith('Zaznaczono: 2'),null,{timeout:90000})
+    await view('Zapisz widok 2')
+    const restored = await snapshot(2)
+    for (const k of ['states','layers','side','axis','slice','multi','opacity','isolated']) {
+      if (JSON.stringify(saved[k]) !== JSON.stringify(restored[k])) throw Error('View mismatch '+k)
+    }
+    for (const k of ['camera','target']) {
+      if (saved[k].some((n,i) => Math.abs(n-restored[k][i])>1e-6)) throw Error('Camera mismatch')
+    }
+    await view('Usuń widok 1')
+    await view('Usuń widok 2')
+    if (await snapshot(1) || await snapshot(2)) throw Error('Local views still present')
+    console.log('Chrome saved views verified after reload')
     for (const name of ['Izoluj','Ukryj']) await box.getByRole('button',{name,exact:true}).click()
     if (!(await box.locator('output').innerText()).includes('Ukryto: 2')) throw Error('Hide failed')
     await box.getByRole('button',{name:'Pokaż wszystkie'}).click()
