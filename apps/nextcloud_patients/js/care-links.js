@@ -196,8 +196,51 @@
    link.href=url.href;
   }
  };
- let request,plans=[];
+ const detach=get('detach'), sources=get('sources');
+ let request,plans=[],loaded=false;
+ function sourceRef(plan){
+  return typeof plan?.id==='string' && /^[a-f0-9]{32}$/.test(plan.id) &&
+   Number.isSafeInteger(plan.revision) && plan.revision>0 && plan.revision<=9999999999
+   ? plan.id+':'+plan.revision : null;
+ }
+ const currentTarget=()=>form.querySelector('[data-detail="homeExercises"]');
+ function renderSources(){
+  const target=currentTarget();
+  const refs=target?.sourcePlans||[];
+  detach.hidden=sources.hidden=!refs.length;
+  sources.replaceChildren();
+  refs.forEach((ref,i)=>{
+   const [id,revision]=ref.split(':');
+   const plan=plans.find(p=>p.id===id);
+   const name=plan?.title || 'Konspekt '+(i+1);
+   const note=!loaded?'':!plan?' · brak na liście':sourceRef(plan)===ref?' · wersja zgodna':' · sprawdź wersję '+plan.revision;
+   const row=document.createElement('p');
+   row.textContent=name+' · wersja '+revision+note+' ';
+   const button=document.createElement('button');
+   button.type='button';
+   button.textContent='Odłącz i zachowaj tekst';
+   button.onclick=()=>{
+    if(target===currentTarget() && target.sourcePlans?.includes(ref))disconnect(target,ref);
+   };
+   row.append(button);
+   sources.append(row);
+  });
+ }
+ function disconnect(target,ref){
+  if(!target)return;
+  const remaining=ref ? (target.sourcePlans||[]).filter(value=>value!==ref) : [];
+  if(remaining.length)target.sourcePlans=remaining;
+  else delete target.sourcePlans;
+  renderSources();
+  selector.onchange();
+  status.textContent='Odłączono powiązanie. Tekst zaleceń pozostał bez zmian.';
+  target.dispatchEvent(new Event('input',{bubbles:true}));
+ }
+ detach.onclick=()=>disconnect(currentTarget());
  function reset(){
+  sources.replaceChildren();
+  sources.hidden=detach.hidden=true;
+  loaded=false;
   request?.abort();
   plans=[];
   selector.replaceChildren();
@@ -210,7 +253,24 @@
   panel.open=false;
   get('recommendations').hidden=!panel.dataset.plans || form.elements.kind.value!=='recommendation';
  }
- globalThis.PatientCareLinks={reset};
+ function showSources(parent,refs){
+  const physio=links.find(([link])=>link.dataset.app==='physio');
+  if(!Array.isArray(refs))return;
+  refs.forEach((ref,i)=>{
+   if(typeof ref!=='string'||!/^[a-f0-9]{32}:[1-9][0-9]{0,9}$/.test(ref))return;
+   const node=document.createElement(physio?'a':'p');
+   node.textContent='Konspekt '+(i+1)+' · wersja '+ref.split(':')[1]+' ';
+   if(physio){
+    const url=new URL(physio[1],location.href);
+    url.hash='plan-source-'+ref;
+    node.href=url.href;
+    node.target='_blank';
+    node.rel='noopener noreferrer';
+   }
+   parent.append(node);
+  });
+ }
+ globalThis.PatientCareLinks={reset,showSources};
  reset();
  function describe(items){
   const units={sets:'serie',repetitions:'powtórzenia',durationSeconds:'czas (s)',restSeconds:'przerwa (s)'};
@@ -222,8 +282,9 @@
  selector.onchange=()=>{
   const plan=plans[selector.selectedIndex-1];
   preview.textContent=plan?describe(plan.items):'';
-  insert.disabled=!preview.textContent;
-  status.textContent='';
+  const duplicate=currentTarget()?.sourcePlans?.includes(sourceRef(plan));
+  insert.disabled=!preview.textContent || Boolean(duplicate);
+  status.textContent=duplicate?'Ta wersja konspektu jest już powiązana ze szkicem.':'';
  };
  load.onclick=async()=>{
   if(form.elements.kind.value!=='recommendation' || !panel.dataset.plans)return;
@@ -232,6 +293,8 @@
   load.disabled=true;
   selector.hidden=true;
   plans=[];
+  loaded=false;
+  renderSources();
   selector.onchange();
   status.textContent='Wczytywanie…';
   try{
@@ -243,6 +306,8 @@
    if(token.signal.aborted)return;
    if(!Array.isArray(rows))throw Error();
    plans=rows.filter(p=>typeof p?.title==='string' && Array.isArray(p.items) && p.items.length);
+   loaded=true;
+   renderSources();
    selector.replaceChildren(new Option('Wybierz konspekt',''),...plans.map((p,i)=>new Option(p.title+' · wersja '+p.revision,String(i))));
    selector.hidden=!plans.length;
    status.textContent=plans.length?'':'Brak własnych konspektów.';
@@ -253,10 +318,21 @@
  insert.onclick=()=>{
   const target=form.querySelector('[data-detail="homeExercises"]');
   if(!target || form.hidden || form.elements.kind.value!=='recommendation' || !preview.textContent || insert.disabled)return;
+  const source=plans[selector.selectedIndex-1];
+  if(!source || describe(source.items)!==preview.textContent)return;
+  const ref=sourceRef(source);
+  if(ref && target.sourcePlans?.includes(ref))return;
   const next=[target.value,preview.textContent].filter(Boolean).join('\n');
   if(next.length>target.maxLength){
    status.textContent='Przekroczono limit pola. Nie zmieniono szkicu.';
    return;
+  }
+  if(ref){
+   const refs=new Set(target.sourcePlans||[]);
+   refs.add(ref);
+   if(refs.size>10){status.textContent='Limit 10 konspektów w jednym wpisie.';return;}
+   target.sourcePlans=[...refs];
+   renderSources();
   }
   target.value=next;
   target.dispatchEvent(new Event('input',{bubbles:true}));

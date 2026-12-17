@@ -56,6 +56,29 @@ $anatomyLink = static function (string $id) use ($atlas, $_): ?string {
 <?php endforeach; ?>
 <a href="<?php p('?'.http_build_query($diagramParams+['muscle'=>''])); ?>"><?php p($l->t('All muscles')); ?></a>
 </nav>
+<?php
+$linkedId = $_['muscle'] ?? '';
+$region = match ($linkedId) {
+ 'biceps-brachii', 'triceps-brachii' => 'arm',
+ 'latissimus-dorsi', 'trapezius' => 'torso',
+ default => null,
+};
+$peer = $_['optionalApps']['nextcloud_anatomy_atlas'] ?? '';
+$physio = $_['optionalApps']['nextcloud_physiotherapy'] ?? '';
+if ($region !== null && ($peer || $physio)):
+?>
+<p>
+ <?php if ($peer):
+  $baseUrl = explode('#', $peer, 2)[0];
+  $params = ['q' => $_['mappedMuscles'][$linkedId], 'sex' => $_['diagram']['sex'], 'view' => $_['diagram']['view']];
+ ?>
+ <a href="<?php p($baseUrl.(str_contains($baseUrl, '?') ? '&' : '?').http_build_query($params)); ?>"><?php p($l->t('View this muscle in Anatomy Atlas')); ?></a>
+ <?php endif; ?>
+ <?php if ($physio): ?>
+ <a href="<?php p(explode('#', $physio, 2)[0].'#physio-area-'.$region); ?>"><?php p($region === 'arm' ? $l->t('Physiotherapy: upper limb region') : $l->t('Physiotherapy: torso region')); ?></a>
+ <?php endif; ?>
+</p>
+<?php endif; ?>
 </fieldset>
 <label for="atlas-query"><?php p($l->t('Search exercises')); ?></label>
 <input id="atlas-query" name="q" type="search" maxlength="160" value="<?php p($_['query'] ?? ''); ?>">

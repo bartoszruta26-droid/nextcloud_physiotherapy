@@ -245,21 +245,91 @@
   const panel=document.getElementById('physio-plan-muscles');
   if(!panel) return;
   const muscle=panel.querySelector('select'), info=panel.querySelector('output');
-  const pick=panel.querySelector('button');
+  const pick=panel.querySelector('#physio-pick-model');
+  const joints=panel.querySelector('[data-plan-structures]');
+  const preview=panel.querySelector('[data-view-structures]');
+  if(joints){
+   for(const [key,option] of catalogue)joints.add(new Option(option.textContent,key));
+   joints.onchange=update;
+   panel.querySelector('[data-clear-structures]').onclick=()=>{
+    for(const option of joints.options)option.selected=false;
+    update();
+   };
+  }
+  function showModels(selected){
+   if(!preview)return;
+   preview.hidden=true;
+   preview.removeAttribute('href');
+   const atlas=nav.querySelector('[data-atlas="anatomy"]');
+   if(!atlas||!selected.size)return;
+   const models=new Set();
+   for(const key of selected){
+    for(const id of catalogue.get(key).dataset.models.split(',')){
+     if(/^FJ[0-9]{4}M?$/.test(id))models.add(id);
+    }
+   }
+   if(!models.size)return;
+   const url=new URL(atlas.href,location.href);
+   if(url.origin!==location.origin)return;
+   url.hash='structures='+[...models].join(',');
+   preview.href=url.href;
+   preview.hidden=false;
+  }
   for(const id of Object.keys(labels).sort((a,b)=>label(a).localeCompare(label(b),'pl'))) {
    muscle.add(new Option(label(id),id));
   }
+  const query=panel.querySelector('[data-plan-query]');
+  const source=panel.querySelector('[data-plan-source]');
+  const clear=panel.querySelector('[data-plan-clear]');
+  const normalize=text=>text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ł','l');
+  if(query){
+   query.oninput=update;
+   query.onkeydown=e=>{if(e.key==='Enter' && !e.isComposing)e.preventDefault()};
+  }
+  if(source)source.onchange=update;
+  if(clear)clear.onclick=()=>{
+   muscle.value='';
+   if(query)query.value='';
+   if(source)source.value='';
+   if(joints)for(const option of joints.options)option.selected=false;
+   update();
+  };
   muscle.onchange=update;
-  function choose(id){
-   if(typeof id!=='string' || !Object.hasOwn(labels,id)) return;
-   muscle.value=id;
+  let groupOption;
+  function selectMuscles(raw){
+   if(typeof raw!=='string'||raw.length>8192)return false;
+   const ids=[...new Set(raw.split(','))];
+   if(!ids.every(id=>Object.hasOwn(labels,id)))return false;
+   const key=ids.join(',');
+   if(ids.length>1){
+    if(!groupOption){
+     groupOption=new Option('','');
+     muscle.add(groupOption);
+    }
+    groupOption.text='Dowolny z wybranych ('+ids.length+'): '+ids.map(label).join(', ');
+    groupOption.value=key;
+   }
+   muscle.value=key;
+   return true;
+  }
+  function applySelection(id,raw){
+   if(raw===undefined)return selectMuscles(id);
+   if(!joints || typeof raw!=='string' || raw.length>4096)return false;
+   const keys=new Set(raw.split(','));
+   if(![...keys].every(key=>catalogue.has(key)))return false;
+   if(id!=='' && !selectMuscles(id))return false;
+   if(id==='')muscle.value='';
+   for(const option of joints.options)option.selected=keys.has(option.value);
+   return true;
+  }
+  function choose(id,structures){
+   if(!applySelection(id,structures))return;
    update();
    panel.scrollIntoView({block:'center'});
    muscle.focus();
   }
-  const initial=/^#plan-muscle-([a-z0-9-]+)$/.exec(location.hash);
-  if(initial && Object.hasOwn(labels,initial[1])) {
-   muscle.value=initial[1];
+  const initial=/^#plan-muscle-([a-z0-9,-]*)(?:&structures=([a-z0-9,-]+))?$/.exec(location.hash);
+  if(initial && applySelection(initial[1],initial[2])) {
    panel.scrollIntoView({block:'center'});
   }
   if(pick){
@@ -273,13 +343,26 @@
    };
    window.addEventListener('message',event=>{
     if(!child || event.source!==child || event.origin!==location.origin || event.data?.type!=='physio-select-muscle')return;
-    choose(event.data.muscle);
+    choose(event.data.muscle,event.data.structures);
    });
   }
   return rows=>{
-   const id=muscle.value;
-   const matches=id ? rows.filter(row=>fields.some(f=>Array.isArray(row[f]) && row[f].includes(id))) : rows;
-   info.textContent=matches.length ? 'Własne ćwiczenia: '+matches.length : 'Brak pasujących ćwiczeń. Zmień filtr lub skopiuj ćwiczenie z atlasu.';
+   const ids=new Set(muscle.value.split(','));
+   const selected=new Set(Array.from(joints?.selectedOptions||[],o=>o.value).filter(key=>catalogue.has(key)));
+   showModels(selected);
+   const scoped=selected.size ? rows.filter(row=>Array.isArray(row.structures)&&row.structures.some(key=>selected.has(key))) : rows;
+   const terms=normalize(query?.value||'').split(/\s+/).filter(Boolean);
+   const matches=scoped.filter(row=>{
+    if(source?.value && (row.fromAtlas===true)!==(source.value==='atlas'))return false;
+    if(muscle.value && !fields.some(f=>Array.isArray(row[f]) && row[f].some(id=>ids.has(id))))return false;
+    if(!terms.length)return true;
+    const title=normalize(row.title||'');
+    return terms.every(term=>title.includes(term));
+   });
+   const atlasCount=matches.reduce((n,row)=>n+Number(row.fromAtlas===true),0);
+   info.textContent=matches.length ? 'Pasujące ćwiczenia: '+matches.length+
+    (source?' · Fizjoterapia: '+(matches.length-atlasCount)+' · Atlas: '+atlasCount:'')
+    : 'Brak pasujących ćwiczeń. Zmień lub wyczyść filtry.';
    return matches;
   };
  }
