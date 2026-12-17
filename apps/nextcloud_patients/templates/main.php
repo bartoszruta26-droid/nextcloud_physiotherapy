@@ -1,8 +1,9 @@
 <?php script('nextcloud_patients','care-links');script('nextcloud_patients','patients');style('nextcloud_patients','patients'); ?>
-<main id="patient-app" data-api="<?php p($_['api']); ?>">
+<main id="patient-app" data-role="<?php p($_['role']); ?>" data-api="<?php p($_['api']); ?>">
 <h1>Kartoteka pacjentów</h1><p>Prototyp — używaj wyłącznie danych testowych do czasu walidacji.</p>
+<?php if ($_["role"]==="read"): ?><p>Tryb tylko do odczytu. Nie możesz zmieniać kartotek ani dopisywać dokumentacji.</p><?php elseif ($_["role"]==="append"): ?><p>Możesz dopisywać dokumentację bez zmiany danych pacjenta.</p><?php endif; ?>
 <p id="patient-status" role="status"></p>
-<form id="patient-form" autocomplete="off" aria-describedby="patient-form-required">
+<form id="patient-form" <?php if ($_["role"]!=="manage") p("hidden"); ?> autocomplete="off" aria-describedby="patient-form-required">
  <p id="patient-form-required">Pola wymagane: imię i nazwisko.</p>
  <input type="hidden" name="id"><input type="hidden" name="revision">
  <label>Imię <input name="givenName" required maxlength="100"></label>

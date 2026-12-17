@@ -21,27 +21,27 @@ final class PatientController extends Controller{
  }
  #[NoAdminRequired]
  public function create(array $patient):JSONResponse{
-  if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
+  if(($uid=$this->access->uid(Access::MANAGE))===null)return $this->reply(['error'=>'Forbidden'],403);
   try{$data=PatientData::validate($patient);}catch(InvalidArgumentException $e){return $this->reply(['error'=>$e->getMessage()],400);}
   return $this->reply(['id'=>$this->store->create($uid,$data)],201);
  }
  #[NoAdminRequired]
  public function update(string $id,int $revision,array $patient):JSONResponse{
-  if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
+  if(($uid=$this->access->uid(Access::MANAGE))===null)return $this->reply(['error'=>'Forbidden'],403);
   if(!preg_match('/^[a-f0-9]{32}$/D',$id)||$revision<1||$revision>=2147483647)return $this->reply(['error'=>'Invalid revision or ID'],400);
   try{$data=PatientData::validate($patient);}catch(InvalidArgumentException $e){return $this->reply(['error'=>$e->getMessage()],400);}
   return $this->store->change($uid,$id,$revision,$data,false)?$this->reply(['ok'=>true]):$this->reply(['error'=>'Record unavailable or revision conflict'],409);
  }
  #[NoAdminRequired]
  public function archive(string $id,int $revision):JSONResponse{
-  if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
+  if(($uid=$this->access->uid(Access::MANAGE))===null)return $this->reply(['error'=>'Forbidden'],403);
   if(!preg_match('/^[a-f0-9]{32}$/D',$id)||$revision<1||$revision>=2147483647)return $this->reply(['error'=>'Invalid revision or ID'],400);
   return $this->store->change($uid,$id,$revision,null,true)?$this->reply(['ok'=>true]):$this->reply(['error'=>'Record unavailable or revision conflict'],409);
  }
  /** @NoAdminRequired */
  #[NoAdminRequired]
  public function restore(string $id,int $revision):JSONResponse{
-  if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
+  if(($uid=$this->access->uid(Access::MANAGE))===null)return $this->reply(['error'=>'Forbidden'],403);
   if(!preg_match('/^[a-f0-9]{32}$/D',$id)||$revision<1||$revision>=2147483647)return $this->reply(['error'=>'Invalid revision or ID'],400);
   return $this->store->restore($uid,$id,$revision)?$this->reply(['ok'=>true]):$this->reply(['error'=>'Record unavailable or revision conflict'],409);
  }
@@ -72,7 +72,7 @@ final class PatientController extends Controller{
  /** @NoAdminRequired */
  #[NoAdminRequired]
  public function medicalAppend(string $id,int $revision,array $entry):JSONResponse {
-  if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
+  if(($uid=$this->access->uid(Access::APPEND))===null)return $this->reply(['error'=>'Forbidden'],403);
   if(!preg_match('/^[a-f0-9]{32}$/D',$id)||$revision<1||$revision>=2147483647)return $this->reply(['error'=>'Invalid revision or ID'],400);
   try{$data=MedicalEntryData::validate($entry);$r=$this->store->appendEntry($uid,$id,$revision,$data);}catch(InvalidArgumentException $e){return $this->reply(['error'=>'Invalid entry'],400);}
   return $r===null?$this->reply(['error'=>'Record unavailable or revision conflict'],409):$this->reply($r,201);
