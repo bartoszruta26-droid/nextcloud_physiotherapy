@@ -231,6 +231,7 @@ PHP
       echo "HTTP model verified $model_id"
     done < "$tmp/models.tsv"
     if [[ ${GITHUB_ACTIONS:-} == true ]]; then
+      occ app:disable firstrunwizard
       npm install --prefix "$tmp/browser" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
       BASE="$base" JAR="$jar" NODE_PATH="$tmp/browser/node_modules" node <<'NODE'
 const { chromium } = require('playwright-core')
