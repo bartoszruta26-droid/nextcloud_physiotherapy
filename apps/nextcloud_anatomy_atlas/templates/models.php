@@ -27,6 +27,7 @@ $polish = \OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::polishLabels();
  <small>Wspólna nazwa nie oznacza identycznej geometrii. Porównaj identyfikatory FJ i modele w warstwach.</small>
  <button type="button" data-all hidden><?php p($l->t('All models')); ?></button>
  <a data-plan-muscle hidden>Dobierz ćwiczenie do konspektu</a>
+ <button type="button" data-choose-structure hidden>Użyj struktury w pomiarze</button>
  <a data-exercises hidden><?php p($l->t('Find exercises')); ?></a>
  <button type="button" data-load>Otwórz model</button>
  <output aria-live="polite"></output>
@@ -72,6 +73,7 @@ $polish = \OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::polishLabels();
   <button type="button" data-solo-system>Pokaż tylko ten układ</button>
   <button type="button" data-group-alpha>Zastosuj przezroczystość do układu</button>
   <a data-plan-muscle hidden>Dobierz ćwiczenie do konspektu</a>
+ <button type="button" data-choose-structure hidden>Użyj struktury w pomiarze</button>
   <fieldset>
    <legend>Wybór wielu struktur</legend>
    <label><input type="checkbox" data-multi> Kliknięcie na modelu dodaje lub usuwa strukturę z wyboru</label>
