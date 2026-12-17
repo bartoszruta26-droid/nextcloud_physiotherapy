@@ -34,3 +34,15 @@ foreach([['value'=>'-1'],['value'=>'101'],['value'=>'100,000001'],['unit'=>'cm']
     } catch(InvalidArgumentException $expected){continue;}
     throw new RuntimeException('Invalid VAS measurement accepted');
 }
+$exam=['kind'=>'examination']+$entry;
+$marker=['markerType'=>'Blizna','markerRegion'=>'FJ1554M · test','markerSide'=>'Lewa','markerNote'=>'Test'];
+MedicalEntryData::validate($exam);
+foreach(['Blizna','Uraz','Obszar terapii'] as $type){
+    MedicalEntryData::validate($exam+['details'=>['markerType'=>$type]+$marker]);
+}
+foreach([['markerSide'=>''],['markerRegion'=>' '],['markerType'=>'unknown'],['markerNote'=>str_repeat('a',501)]] as $change){
+    try {
+        MedicalEntryData::validate($exam+['details'=>$change+$marker]);
+    } catch(InvalidArgumentException $expected){continue;}
+    throw new RuntimeException('Invalid marker accepted');
+}

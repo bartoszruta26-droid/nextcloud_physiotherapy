@@ -7,7 +7,7 @@
         const data = event.data
         if (data?.type !== 'atlas-structure' || typeof data.id !== 'string' || !/^FJ[0-9]{4}M?$/.test(data.id) ||
             typeof data.name !== 'string' || !data.name.trim() || /[\x00-\x1f<>]/.test(data.name)) return
-        const {region, previous, status} = pending
+        const {region, previous, status, refresh} = pending
         reset()
         if (region.value !== previous) {
             status.textContent = 'Zmieniono okolicę w formularzu. Zachowano wpis ręczny.'
@@ -15,10 +15,71 @@
         }
         region.value = (data.id + ' · ' + data.name.trim()).slice(0,160)
         status.textContent = 'Wybrano ' + region.value + '. Sprawdź stronę ciała.'
+        refresh?.()
         region.focus()
     })
+    function marker(box) {
+        const panel = document.createElement('fieldset')
+        const legend = document.createElement('legend')
+        legend.textContent = 'Mapa ciała · oznaczenie w badaniu'
+        panel.appendChild(legend)
+        function control(key,label,options) {
+            const wrapper = document.createElement('label')
+            wrapper.textContent = label
+            const input = document.createElement(options ? 'select' : 'input')
+            input.dataset.detail = key
+            if (options) for (const name of ['',...options]) {
+                const option = document.createElement('option')
+                option.value = name
+                option.textContent = name || 'Wybierz'
+                input.appendChild(option)
+            }
+            wrapper.appendChild(input)
+            panel.appendChild(wrapper)
+            return input
+        }
+        const type = control('markerType','Rodzaj',['Uraz','Blizna','Obszar terapii'])
+        const region = control('markerRegion','Okolica lub struktura')
+        region.maxLength = 160
+        const side = control('markerSide','Strona',['Lewa','Prawa','Obustronnie','Linia pośrodkowa','Nie dotyczy'])
+        const note = control('markerNote','Opis oznaczenia (opcjonalny)')
+        note.maxLength = 500
+        const status = document.createElement('span')
+        status.setAttribute('role','status')
+        const refresh = () => {
+            const active = [type,region,side,note].some(input=>input.value.trim())
+            type.required = region.required = side.required = active
+            region.setCustomValidity(active && !region.value.trim() ? 'Podaj okolicę ciała.' : '')
+        }
+        panel.addEventListener('input',refresh)
+        panel.addEventListener('change',refresh)
+        atlasPicker(region,status,(label,handler)=>{
+            const button = document.createElement('button')
+            button.type = 'button'
+            button.textContent = label
+            button.onclick = handler
+            panel.appendChild(button)
+        },refresh)
+        panel.appendChild(status)
+        box.appendChild(panel)
+    }
+    function atlasPicker(region,status,action,refresh) {
+        const link = document.querySelector('#care-links a[data-app="anatomy"]')
+        if (link && new URL(link.href).origin === location.origin) {
+            action('Wybierz okolicę w atlasie 3D', () => {
+                reset()
+                const url = new URL(link.href)
+                if (url.origin !== location.origin) return
+                url.hash = 'choose-for-measurement'
+                const child = window.open(url.href, '_blank')
+                if (child) pending = {child, region, previous:region.value, status, refresh}
+                status.textContent = child ? 'W atlasie wybierz „Użyj struktury w pomiarze”.' : 'Przeglądarka zablokowała atlas. Wpisz okolicę ręcznie.'
+            })
+        }
+    }
     function mount(box, kind) {
         reset()
+        if (kind === 'examination') return marker(box)
         if (kind !== 'measurement') return
         const field = key => box.querySelector('[data-detail="' + key + '"]')
         const status = document.createElement('span')
@@ -64,18 +125,7 @@
             movement.appendChild(option)
         }
         // Keep the movement in method so history groups each movement separately.
-        const link = document.querySelector('#care-links a[data-app="anatomy"]')
-        if (link && new URL(link.href).origin === location.origin) {
-            action('Wybierz okolicę w atlasie 3D', () => {
-                reset()
-                const url = new URL(link.href)
-                if (url.origin !== location.origin) return
-                url.hash = 'choose-for-measurement'
-                const child = window.open(url.href, '_blank')
-                if (child) pending = {child, region, previous:region.value, status}
-                status.textContent = child ? 'W atlasie wybierz „Użyj struktury w pomiarze”.' : 'Przeglądarka zablokowała atlas. Wpisz okolicę ręcznie.'
-            })
-        }
+        atlasPicker(region,status,action)
         box.appendChild(movement)
         for (const [label,key,unit,method] of [
             ['Zakres czynny','ROM czynny','°','Goniometria czynna'],
