@@ -31,7 +31,7 @@
         return [values(primitive.attributes.POSITION), values(primitive.indices)]
     }
 
-    function renderer(canvas, vertices, faces, scene = null) {
+    function renderer(canvas, vertices, faces, scene = null, tint = [255,218,170]) {
         const count = vertices.length / 3
         if (!count || !faces.length || faces.length % 3 || faces.some(i => !Number.isInteger(i) || i < 0 || i >= count)) throw Error()
         const min = [Infinity, Infinity, Infinity], max = min.map(v => -v)
@@ -83,9 +83,9 @@
                     const at = j*size+k
                     if (distance <= depth[at]) continue
                     depth[at] = distance
-                    pixels.data[4*at] = light*255
-                    pixels.data[4*at+1] = light*218
-                    pixels.data[4*at+2] = light*170
+                    pixels.data[4*at] = light*tint[0]
+                    pixels.data[4*at+1] = light*tint[1]
+                    pixels.data[4*at+2] = light*tint[2]
                     pixels.data[4*at+3] = 255
                 }
             }
@@ -202,6 +202,7 @@
             refresh()
         }
     }
+    if (typeof window !== "undefined") window.AtlasMesh = {decode, renderer}
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init)
     else init()
 })()
