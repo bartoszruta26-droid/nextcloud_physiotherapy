@@ -88,7 +88,66 @@
   ms.textContent='Widoczne wpisy: '+visible.length+' / '+medicalRows.length+' na stronie';
  }
  medicalFilter.addEventListener('change',renderMedical);
- mf.elements.kind.addEventListener('change',()=>{if(mf.elements.kind.value!=='correction')mf.elements.corrects.value='';renderDetailInputs();});
+ function orthopedicTests(box){
+  const target=box.querySelector('[data-detail="functionalTests"]');
+  if(!target)return;
+  const panel=el(box,'fieldset');
+  el(panel,'legend','Testy ortopedyczne');
+  const list=el(panel,'datalist');list.id='patient-orthopedic-tests';
+  for(const name of ['Lachmana','McMurraya','Apleya','Szuflady przedniej','Szuflady tylnej','Neera','Hawkinsa-Kennedy’ego','Jobe’a','Phalena','Tinela','FABER','FADIR','Thompsona','Lasègue’a']){
+   el(list,'option').value=name;
+  }
+  const rows=el(panel,'div'),items=new Map();
+  const add=el(panel,'button','Dodaj test');add.type='button';
+  const notice=el(panel,'p');notice.setAttribute('role','status');
+  function select(row,label,choices){
+   const input=el(el(row,'label',label),'select');
+   input.required=true;
+   for(const choice of ['',...choices])el(input,'option',choice||'Wybierz').value=choice;
+   return input;
+  }
+  function text(row,label,max){
+   const input=el(el(row,'label',label),'input');
+   input.maxLength=max;
+   return input;
+  }
+  function collect(){
+   const lines=[];
+   for(const {name,region,side,result,note} of items.values()){
+    const values=[name,region,side,result,note].map(input=>input.value.trim());
+    if(values.slice(0,4).some(v=>!v))return null;
+    lines.push('Test · '+values.filter(Boolean).join(' · '));
+   }
+   return [target.value,...lines].filter(Boolean).join('\n');
+  }
+  function refresh(){
+   const value=collect();
+   const error=value===null?'Uzupełnij nazwę, okolicę, stronę i wynik lub usuń niepełny test.':
+    value.length>2000?'Opis i testy przekraczają łącznie 2000 znaków.':'';
+   target.setCustomValidity(error);
+   notice.textContent=error||('Liczba testów · '+items.size+' · wykorzystano '+value.length+' z 2000 znaków');
+  }
+  add.onclick=()=>{
+   const row=el(rows,'fieldset');
+   el(row,'legend','Test ortopedyczny');
+   const name=text(row,'Nazwa testu lub własny wpis',120);
+   name.required=true;name.setAttribute('list',list.id);
+   const region=text(row,'Okolica ciała',120);region.required=true;
+   const side=select(row,'Strona',['Lewa','Prawa','Obustronnie','Linia pośrodkowa','Nie dotyczy']);
+   const result=select(row,'Wynik',['Dodatni','Ujemny','Niejednoznaczny','Nie wykonano']);
+   const note=text(row,'Uwagi (opcjonalnie)',300);
+   items.set(row,{name,region,side,result,note});
+   const remove=el(row,'button','Usuń test');remove.type='button';
+   remove.onclick=()=>{items.delete(row);row.remove();refresh();add.focus();};
+   refresh();name.focus();
+  };
+  panel.addEventListener('input',refresh);
+  panel.addEventListener('change',refresh);
+  target.addEventListener('input',refresh);
+  target.collectTests=collect;
+  refresh();
+ }
+ mf.elements.kind.addEventListener('change',()=>{if(mf.elements.kind.value!=='correction')mf.elements.corrects.value='';renderDetailInputs();if(mf.elements.kind.value==='examination')orthopedicTests(detailBox);});
  document.getElementById('medical-close').addEventListener('click',closeMedical);
  document.getElementById('medical-new').addEventListener('click',resetEntry);
  mp.addEventListener('click',()=>{if(!mp.disabled)loadMedical(Math.max(0,medicalOffset-50)).catch(e=>ms.textContent=e.message);});
@@ -98,6 +157,14 @@
   const current=medicalPatient,submit=mf.querySelector('button[type=submit]');if(submit.disabled)return;submit.disabled=true;
   try{
    const kind=mf.elements.kind.value,entry={kind,eventDate:mf.elements.eventDate.value,body:mf.elements.body.value,corrects:kind==='correction'?mf.elements.corrects.value:null,details:readDetails()};
+   if(kind==='examination'){
+    const field=detailBox.querySelector('[data-detail="functionalTests"]');
+    if(field?.collectTests){
+     const tests=field.collectTests();
+     if(tests===null||tests.length>2000){ms.textContent='Sprawdź kompletność i długość testów.';return;}
+     if(tests.trim())entry.details.functionalTests=tests;
+    }
+   }
    const result=await req('/'+encodeURIComponent(current.id)+'/medical','POST',{revision:current.revision,entry});
    if(medicalPatient!==current)return;if(!Number.isSafeInteger(result?.revision)||result.revision<=current.revision){ms.textContent='Nie potwierdzono rewizji zapisu. Zachowano szkic; przed ponowieniem sprawdź dokumentację.';return;}current.revision=result.revision;clearHistory();clearAudit();const sameDraft=mf.elements.kind.value===entry.kind&&mf.elements.eventDate.value===entry.eventDate&&mf.elements.body.value===entry.body&&(entry.kind!=='correction'||mf.elements.corrects.value===entry.corrects)&&JSON.stringify(readDetails())===JSON.stringify(entry.details);if(sameDraft)resetEntry();try{await loadMedical(0);await load();if(medicalPatient===current)ms.textContent=sameDraft?'Dodano nowy wpis.':'Dodano wpis. Zachowano bieżący szkic.';}catch{if(medicalPatient===current)ms.textContent='Dodano wpis, ale nie udało się odświeżyć dokumentacji.';}
   }catch(e){if(medicalPatient===current)ms.textContent=e.message+' — przy konflikcie otwórz kartotekę ponownie.';}finally{submit.disabled=false;}

@@ -1,0 +1,51 @@
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const vm=require('node:vm')
+const src=require('node:fs').readFileSync(__dirname+'/../apps/nextcloud_patients/js/patients.js','utf8')
+function form(){
+ const nodes=[]
+ function el(parent,tag,label){
+  const node={tag,label,value:'',focus(){},remove(){},setAttribute(){},addEventListener(key,fn){this[key]=fn},setCustomValidity(v){this.error=v}}
+  nodes.push(node)
+  return node
+ }
+ const field=el(null,'textarea')
+ field.value='Opis własny'
+ const mount=vm.runInNewContext('('+src.slice(src.indexOf(' function orthopedicTests'),src.indexOf(' mf.elements.kind.addEventListener')).trim()+')',{el})
+ mount({querySelector:()=>field})
+ const add=()=>nodes.find(n=>n.label==='Dodaj test').onclick()
+ const fill=(side,result)=>{
+  add()
+  const fields=nodes.filter(n=>['input','select'].includes(n.tag)).slice(-5)
+  fields.forEach((f,i)=>f.value=['Lachmana','Kolano',side,result,''][i])
+  nodes.find(n=>n.tag==='fieldset').input()
+ }
+ return {field,add,fill,remove:()=>nodes.find(n=>n.label==='Usuń test').onclick()}
+}
+test('two sides retain separate results and retries do not duplicate notes',()=>{
+ const {field,fill}=form()
+ fill('Lewa','Ujemny')
+ fill('Prawa','Niejednoznaczny')
+ const expected='Opis własny\nTest · Lachmana · Kolano · Lewa · Ujemny\nTest · Lachmana · Kolano · Prawa · Niejednoznaczny'
+ assert.equal(field.collectTests(),expected)
+ assert.equal(field.collectTests(),expected)
+ assert.equal(field.error,'')
+ assert.equal(field.value,'Opis własny')
+})
+test('no default finding, removal restores existing description',()=>{
+ const {field,add,remove}=form()
+ add()
+ assert.equal(field.collectTests(),null)
+ assert(field.error)
+ remove()
+ assert.equal(field.error,'')
+ assert.equal(field.collectTests(),'Opis własny')
+})
+test('combined length is checked without truncation and forms are isolated',()=>{
+ const {field,fill}=form()
+ field.value='a'.repeat(1999)
+ fill('Lewa','Dodatni')
+ assert.match(field.error,/2000/)
+ assert.equal(field.value.length,1999)
+ assert.equal(form().field.collectTests(),'Opis własny')
+})
