@@ -152,7 +152,8 @@ window.AtlasLayers = function(root,decode,renderer) {
                 if (current.signal.aborted) return
                 const mesh=decode(data,id)
                 const region=option.text.split(' · ')[0]
-                const type=preset[id]?.[0] ?? (region.startsWith('Mięśnie') ? 1 : region.startsWith('Ścięgna') ? 6 : 0)
+                const system = groups.findIndex(g => g.label === region)
+                const type = preset[id]?.[0] ?? (system >= 0 ? system : region.startsWith('Mięśnie') ? 1 : region.startsWith('Ścięgna') ? 6 : 0)
                 const group=groups[type]
                 group.check.disabled=false
                 parts.push({id,mesh,option,group,hidden:false,alpha:1})
