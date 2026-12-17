@@ -273,7 +273,7 @@ const fs = require('node:fs')
       for (const x of [0,-1,1,-2,2,-3,3]) {
         await canvas.click({position:{x:rect.width/2+x*rect.height/32,y:rect.height*y}})
         const label = await box.locator('output').innerText()
-        count = Number(label.match(/Zaznaczono: (\\d+)/)?.[1] || 0)
+        count = Number(label.match(/Zaznaczono: ([0-9]+)/)?.[1] || 0)
         if (count === 2) break
         if (count === 1) break
       }
