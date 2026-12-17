@@ -25,8 +25,9 @@ final class PageController extends Controller {
   $muscle=mb_substr(trim($muscle),0,100,'UTF-8');
   if (!in_array($difficulty,['beginner','intermediate','advanced'],true)) $difficulty='';
   $equipment=mb_substr(trim($equipment),0,100,'UTF-8');
-  $exercises=\OCA\NextcloudExerciseAtlas\Service\ExerciseData::filter($exercises,$q,$category,$muscle,$difficulty,$equipment);
+  $exercises=\OCA\NextcloudExerciseAtlas\Service\ExerciseData::filter($exercises,$q,$category,'',$difficulty,$equipment);
   $muscleCounts=\OCA\NextcloudExerciseAtlas\Service\ExerciseData::muscleCounts($exercises);
+  if ($muscle!=='') $exercises=\OCA\NextcloudExerciseAtlas\Service\ExerciseData::filter($exercises,'','',$muscle);
   $exercises=\OCA\NextcloudExerciseAtlas\Service\ExerciseData::order($exercises,$ordering);
   $page=\OCA\NextcloudExerciseAtlas\Service\ExerciseData::pageInfo(count($exercises),$offset,$limit);
   $exercises=\OCA\NextcloudExerciseAtlas\Service\ExerciseData::page($exercises,$page['offset'],$page['limit']);

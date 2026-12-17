@@ -21,11 +21,16 @@ final class PageController extends Controller {
  #[NoCSRFRequired]
  public function model(string $id): \OCP\AppFramework\Http\Response {
   $model = ModelLibrary::models()[$id] ?? null;
-  if (!$model || !is_readable(ModelLibrary::ROOT . $model['file'])) {
+  if (!$model) {
    return new \OCP\AppFramework\Http\JSONResponse([], 404);
   }
+  $data = ModelLibrary::read($model);
+  if ($data === null) {
+   return new \OCP\AppFramework\Http\JSONResponse([], 503);
+  }
+  $filename = isset($model['offset']) ? $id . '.obj' : basename($model['file']);
   return new \OCP\AppFramework\Http\DataDownloadResponse(
-   file_get_contents(ModelLibrary::ROOT . $model['file']), basename($model['file']), 'application/octet-stream'
+   $data, $filename, 'application/octet-stream'
   );
  }
  /**

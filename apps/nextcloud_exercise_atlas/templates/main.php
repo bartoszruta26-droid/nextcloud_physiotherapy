@@ -1,4 +1,18 @@
-<?php declare(strict_types=1); ?>
+<?php declare(strict_types=1);
+use OCA\NextcloudExerciseAtlas\Service\MuscleLinks;
+$atlas = $_['optionalApps']['nextcloud_anatomy_atlas'] ?? null;
+$anatomyLink = static function (string $id) use ($atlas, $_): ?string {
+    if (!$atlas || !isset(MuscleLinks::LABELS[$id])) {
+        return null;
+    }
+    $base = explode('#', $atlas, 2)[0];
+    return $base . (str_contains($base, '?') ? '&' : '?') . http_build_query([
+        'q' => MuscleLinks::LABELS[$id],
+        'sex' => $_['diagram']['sex'],
+        'view' => $_['diagram']['view'],
+    ]);
+};
+?>
 <div id="app-content">
 <details><summary><?php p($l->t('Available companion apps')); ?></summary><ul><?php foreach ($_['optionalApps'] as $app => $url): ?><li><a href="<?php p($url); ?>"><?php p($app); ?></a></li><?php endforeach; ?></ul></details>
 <h2><?php p($l->t('Exercise Atlas')); ?></h2>
@@ -69,6 +83,9 @@
 <button type="submit"><?php p($l->t('Filter')); ?></button>
 <input type="hidden" name="limit" value="<?php p((string)$_['page']['limit']); ?>">
 </form>
+<?php if ($url = $anatomyLink($_['muscle'] ?? '')): ?>
+<p><a href="<?php p($url); ?>"><?php p($l->t('Open in Anatomy Atlas')); ?></a></p>
+<?php endif; ?>
 <p><?php p($l->t('Exercises available')); ?>: <?php p((string)($_['page']['total'] ?? count($_['exercises']))); ?></p>
 <?php if (!$_['exercises']): ?><p><?php p(($_['query'] ?? '') !== '' || ($_['category'] ?? '') !== '' || ($_['muscle'] ?? '') !== '' || ($_['difficulty'] ?? '') !== '' || ($_['equipment'] ?? '') !== '' ? $l->t('No matching exercises.') : $l->t('No exercises available.')); ?></p><?php endif; ?>
 <?php foreach ($_['exercises'] as $exercise): ?>
@@ -91,7 +108,16 @@
 <?php endforeach; ?>
 <?php foreach (['primaryMuscles'=>'Primary muscles','secondaryMuscles'=>'Secondary muscles'] as $field=>$label): ?>
 <?php if (!empty($exercise[$field])): ?>
-<dt><?php p($l->t($label)); ?></dt><dd><?php p(implode(', ',array_map(static fn(string $id): string => isset($_['mappedMuscles'][$id]) ? $l->t($_['mappedMuscles'][$id]) : str_replace('-',' ',$id),$exercise[$field]))); ?></dd>
+<dt><?php p($l->t($label)); ?></dt>
+<dd>
+<?php foreach ($exercise[$field] as $i => $id): ?>
+<?php if ($i > 0) p(', '); ?>
+<?php $url = $anatomyLink($id); ?>
+<?php if ($url): ?><a href="<?php p($url); ?>"><?php endif; ?>
+<?php p(isset(MuscleLinks::LABELS[$id]) ? $l->t(MuscleLinks::LABELS[$id]) : str_replace('-', ' ', $id)); ?>
+<?php if ($url): ?></a><?php endif; ?>
+<?php endforeach; ?>
+</dd>
 <?php endif; ?>
 <?php endforeach; ?>
 </dl></article>

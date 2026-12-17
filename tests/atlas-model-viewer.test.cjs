@@ -12,7 +12,7 @@ const canvas = { width:128, getContext: () => ({
     createImageData: () => ({data:new Uint8ClampedArray(128*128*4)}),
     putImageData: image => { painted = image.data.some(v => v > 0) }
 })}
-for (const group of ['', 'extras','muscles','hands','feet','skull','thorax','spine','muscle-packs']) {
+for (const group of ['', 'extras','trunk','muscles','hands','feet','skull','thorax','spine','muscle-packs']) {
     const rows = fs.readFileSync(path.join(dir,group,'manifest.tsv'),'utf8').trim().split('\n').slice(1)
     for (const row of rows) {
         const [file,,,,triangles,,source] = row.split('\t')
@@ -27,8 +27,8 @@ for (const group of ['', 'extras','muscles','hands','feet','skull','thorax','spi
         assert(painted,id)
     }
 }
-assert.equal(ids.size,580)
-console.log('Rendered all 580 parts')
+assert.equal(ids.size,589)
+console.log('Rendered all 589 parts')
 
 // Exercise selection and failures without a running Nextcloud instance.
 async function controls() {
