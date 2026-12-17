@@ -133,6 +133,11 @@
         const filter = get('[data-system-filter]')
         const review = get('[data-review]')
         const frequencies = new Map()
+        const fmaCounts = new Map()
+        const identifier = text => {
+            const match = /^(FMA|FJ)[\s:_-]*(\d+)(M?)$/i.exec(text.trim())
+            return match ? (match[1]+match[2]+match[3]).toUpperCase() : ''
+        }
         // Byte-identical decoded vertices and indices, verified by ATLAS_FULL_TEST.
         const twins = new Map()
         for (const pair of ["FJ1684:FJ5108","FJ1702:FJ5224","FJ1703:FJ5225","FJ1712:FJ5157","FJ1916:FJ2386","FJ1924:FJ2394","FJ2440:FJ2769","FJ2653:FJ3664","FJ2654:FJ3665","FJ2772:FJ3201"]) {
@@ -145,6 +150,11 @@
             for (const option of options) {
                 const [region,name] = option.text.split(' · ')
                 const system = window.atlasSystem(region,name)
+                const fma = identifier(option.text.split(' · ')[2] || '')
+                if (fma.startsWith('FMA')) {
+                    option.dataset.fma = fma
+                    fmaCounts.set(fma,(fmaCounts.get(fma)||0)+1)
+                }
                 option.dataset.system = system
                 counts.set(system,(counts.get(system)||0)+1)
                 option.text = [system,name,...option.text.split(' · ').slice(2)].join(' · ')
@@ -158,6 +168,7 @@
             if (review) review.onchange = () => search.oninput()
             filter.onchange = () => search.oninput()
         }
+        const related = get('[data-same-fma]')
         const all = get('[data-all]')
         const exercises = get('a[data-exercises]')
         const muscle = root.dataset.muscle
@@ -172,16 +183,34 @@
             exercises.hidden = !url
             exercises.href = url || ''
             button.disabled = !select.value
+            if (related) {
+                const fma = select.selectedOptions[0]?.dataset?.fma
+                const count = fmaCounts.get(fma) || 0
+                related.hidden = count < 2
+                related.textContent = 'Pokaż modele ' + fma + ' (' + count + ')'
+            }
             output.textContent = 'Wyniki: ' + select.length
         }
         search.oninput = () => {
             const q = search.value.toLowerCase().trim()
+            const exact = identifier(q)
             select.replaceChildren(...scope.filter(o =>
                 (!review?.value || (review.value==='mesh' ? twins.has(o.value) : o.dataset.region==='Pozostałe' &&
                     (review.value!=='repeat' || frequencies.get(o.dataset.sourceName)>1))) &&
                 (!filter?.value || filter.value===o.dataset.system) &&
-                (o.text.toLowerCase().includes(q) || o.dataset?.region?.toLowerCase().includes(q))))
+                (exact ? (o.dataset?.fma === exact || o.value === exact) :
+                 o.text.toLowerCase().includes(q) || o.dataset?.region?.toLowerCase().includes(q))))
             clear()
+        }
+        if (related) related.onclick = () => {
+            const fma = select.selectedOptions[0]?.dataset?.fma
+            if (!fma) return
+            scope = options
+            if (review) review.value = ''
+            if (filter) filter.value = ''
+            search.value = fma
+            all.hidden = false
+            search.oninput()
         }
         select.onchange = clear
         all.onclick = () => {
