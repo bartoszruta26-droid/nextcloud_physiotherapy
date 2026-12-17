@@ -183,7 +183,7 @@ function init() {
       results.firstElementChild?.click()
     }
   }
-  function addLayer(key, label, root) {
+  function addLayer(key, label, root, associations) {
     if (!model) {
       model = new T.Group()
       scene.add(model)
@@ -195,7 +195,10 @@ function init() {
       if (!mesh.isMesh) return
       const name = mesh.userData.name || mesh.name || mesh.parent?.name || 'Siatka'
       const title = label + ' · ' + name.replaceAll('_',' ') + ' · ' + (++serial)
-      index.push({mesh, layer:key, title, key:fold(title + ' ' + key + ' ' + mesh.name + ' ' + (mesh.parent?.name || ''))})
+      let owner = mesh
+      while (owner && associations.get(owner)?.nodes == null) owner = owner.parent
+      const node = associations.get(owner)?.nodes
+      index.push({mesh, node, layer:key, title, key:fold(title + ' ' + key + ' ' + mesh.name + ' ' + (mesh.parent?.name || ''))})
     })
     renderResults()
     bounds.setFromObject(model)
@@ -318,7 +321,7 @@ function init() {
       const loader = new GLTFLoader().setDRACOLoader(decoder)
       const result = await loader.loadAsync(url('z-anatomy/' + system + '.glb'))
       if (isolated) isolated = false
-      addLayer(system, select.selectedOptions[0].textContent, result.scene)
+      addLayer(system, select.selectedOptions[0].textContent, result.scene, result.parser.associations)
       refresh()
       const sphere = new T.Box3().setFromObject(model).getBoundingSphere(new T.Sphere())
       const radius = sphere.radius
@@ -342,6 +345,89 @@ function init() {
       overlay.disabled = select.disabled = button.disabled = false
     }
   }
+  // Only metadata is fetched while searching. Load geometry on explicit selection.
+  const globalPanel = document.createElement('div')
+  const query = document.createElement('input')
+  query.placeholder = 'Szukaj we wszystkich układach Z-Anatomy'
+  query.setAttribute('aria-label',query.placeholder)
+  const summary = document.createElement('span')
+  summary.setAttribute('aria-live','polite')
+  const matches = document.createElement('div')
+  matches.dataset.globalResults = ''
+  const previous = document.createElement('button')
+  const next = document.createElement('button')
+  previous.type = next.type = 'button'
+  previous.textContent = 'Wstecz'
+  next.textContent = 'Dalej'
+  globalPanel.append(query,summary,previous,next,matches)
+  tools.before(globalPanel)
+  const systemMenu = box.querySelector('select')
+  const labels = new Map(Array.from(systemMenu.options,o => [o.value,o.textContent]))
+  let catalog, pending, page = 0
+  async function lookup() {
+    const terms = fold(query.value).split(' ').filter(Boolean)
+    matches.replaceChildren()
+    previous.hidden = next.hidden = true
+    summary.textContent = ''
+    if (!terms.length) return
+    if (!catalog) {
+      if (pending) return
+      pending = true
+      try {
+        const response = await fetch(url('z-anatomy/structures.json'))
+        if (!response.ok) throw Error()
+        catalog = (await response.json()).map(([layer,node,name,alias]) => {
+          if (!labels.has(layer) || !Number.isInteger(node)) throw Error()
+          const title = labels.get(layer)+' · '+name.replaceAll('_',' ')+' · #'+node
+          return {layer,node,title,key:fold(title+' '+alias+' '+layer)}
+        })
+      } catch {
+        summary.textContent = 'Nie udało się pobrać indeksu. Spróbuj ponownie.'
+        return
+      } finally { pending = false }
+      return lookup()
+    }
+    const rows = catalog.filter(row => terms.every(t => row.key.includes(t)))
+    summary.textContent = ' Wyniki: '+rows.length
+    previous.hidden = page === 0
+    next.hidden = (page+1)*pageSize >= rows.length
+    for (const row of rows.slice(page*pageSize,(page+1)*pageSize)) {
+      const item = document.createElement('button')
+      item.type = 'button'
+      item.textContent = row.title
+      item.onclick = async event => {
+        if (button.disabled) return
+        if (!layers.has(row.layer)) {
+          systemMenu.value = row.layer
+          await load(true)
+          if (!layers.has(row.layer)) return
+        }
+        const group = index.filter(x => x.layer === row.layer && x.node === row.node)
+        if (!group.length) {
+          status.textContent = 'Nie znaleziono struktury w tej wersji modelu.'
+          return
+        }
+        if (!multi.checked && !event.shiftKey) selected.clear()
+        for (const {mesh} of group) {
+          hidden.delete(mesh)
+          selected.add(mesh)
+        }
+        opacity.value = String(coverage.get(group[0].mesh) ?? 100)
+        refresh()
+      }
+      matches.append(item)
+    }
+  }
+  previous.onclick = () => { page--; lookup() }
+  next.onclick = () => { page++; lookup() }
+  query.oninput = () => { page = 0; lookup() }
+  query.onkeydown = event => {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      matches.firstElementChild?.click()
+    }
+  }
+  lookup()
   // Three local slots per Nextcloud account. Never persist patient data or free text.
   const owner = OC.getCurrentUser?.()?.uid
   if (owner) {
