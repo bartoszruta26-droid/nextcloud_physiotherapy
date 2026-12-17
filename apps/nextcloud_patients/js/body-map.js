@@ -49,6 +49,28 @@
     svg('title',path,{}).textContent=label
     return path
  }
+ const jointViews=new Map([
+  ['Bark',['shoulder','acromioclavicular']],['Łokieć',['elbow']],
+  ['Nadgarstek',['radiocarpal']],['Biodro i miednica',['hip','sacroiliac']],
+  ['Okolica pośladkowa',['hip','sacroiliac']],['Kolano',['knee']],
+  ['Staw skokowy',['ankle','subtalar']]
+ ])
+ function atlasLink(host,name,direction){
+  const joints=jointViews.get(name.split(' · ')[0])
+  if(!joints)return
+  const base=document.querySelector?.('#care-links a[data-app="anatomy"]')
+  if(!base)return
+  let url
+  try {url=new URL(base.href)} catch {return}
+  if(url.origin!==location.origin || url.username || url.password)return
+  const sides=direction===2?['left','right']:[direction===0?'left':'right']
+  url.search=''
+  url.hash='joints='+sides.flatMap(side=>joints.map(key=>key+'-'+side)).join(',')
+  const link=add('a',host,'Otwórz widok kostny okolicy w atlasie 3D')
+  link.href=url.href
+  link.target='_blank'
+  link.rel='noopener noreferrer'
+ }
  function preview(parent,name,side,title,history){
   const directions=[['left','Lewa'],['right','Prawa'],['bilateral','Obustronnie']]
   const direction=directions.findIndex(pair=>pair.includes(side))
@@ -72,6 +94,7 @@
     }
    }
    add('p',panel,'Zaznaczono okolicę orientacyjnie. Strona odnosi się do pacjenta.')
+   atlasLink(panel,name,direction)
    if(!history)return
    const {points,max,unit}=history
    const select=add('select',panel)
@@ -125,9 +148,12 @@
    button.onclick=()=>show(i)
    return button
   })
+  const atlas=add('div',panel)
   let choices=[],pending
   function choose(key){
    const item=choices[key]
+   atlas.replaceChildren()
+   if(item)atlasLink(atlas,item.name,item.left?0:1)
    pending=item && {item,region:region.value,side:side.value}
    for(const c of choices)c.path.classList.toggle('selected',c===item)
    apply.disabled=!item
@@ -144,7 +170,7 @@
     const {name,label,pl,left}=area
     const path=outline(figure,area)
     const key=String(choices.length)
-    choices.push({name,label,path,value:marker?pl:left?'left':'right'})
+    choices.push({name,label,path,left,value:marker?pl:left?'left':'right'})
     add('option',select,label).value=key
     path.onclick=()=>{select.value=key;choose(key)}
    }

@@ -3,17 +3,17 @@ const assert=require('node:assert/strict')
 const vm=require('node:vm')
 const fs=require('node:fs')
 const src=fs.readFileSync(require.resolve('../apps/nextcloud_patients/js/body-map.js'),'utf8')
-function setup(marker=false){
+function setup(marker=false,href){
  const node=tag=>({tag,style:{},children:[],classList:{toggle(){}},setAttribute(k,v){this[k]=v},getAttribute(k){return this[k]},
   appendChild(n){this.children.push(n)},replaceChildren(){this.children=[]}})
- const ctx={Event,document:{createElement:node,createElementNS:(_,tag)=>node(tag)}}
+ const ctx={Event,URL,location:{origin:"https://cloud.example"},document:{querySelector:()=>href?{href}:null,createElement:node,createElementNS:(_,tag)=>node(tag)}}
  vm.runInNewContext(src,ctx)
  const parent=node(),events=[]
  const field=()=>({value:'',dispatchEvent(e){events.push(e.type)}})
  const region=field(),side=field()
  ctx.PatientBodyMap(parent,region,side,marker,()=>events.push('changed'))
  const [,,views,svg,select,message,apply]=parent.children[0].children
- return {api:ctx.PatientBodyPreview,region,side,events,svg,select,message,apply,back:views.children[1]}
+ return {atlas:parent.children[0].children.at(-1),api:ctx.PatientBodyPreview,region,side,events,svg,select,message,apply,back:views.children[1]}
 }
 test('front and rear use patient laterality for every path, with explicit confirmation',()=>{
  const {region,side,events,svg,back,apply}=setup()
@@ -121,4 +121,51 @@ test('no inferred zone for free text, mesh IDs, unspecified sides or invalid sca
  const base={metric:'NRS',unit:'pkt',bodyRegion:'Kolano · przód',side:'left',points:[{value:'5'}]}
  for(const diff of [{bodyRegion:'Kolano'},{bodyRegion:'FJ1234 · Kolano · przód'},{side:'midline'},{unit:'mm'},{points:[{value:'11'}]},{points:[{value:'1.2'}]}])api.history(host,{...base,...diff})
  assert.equal(host.children.length,0)
+})
+
+const layerCode=fs.readFileSync(require.resolve('../apps/nextcloud_anatomy_atlas/js/layers.js'),'utf8')
+const resolveJoints=vm.runInNewContext(layerCode+'\natlasJointSelection',{window:{}})
+const template=fs.readFileSync(require.resolve('../apps/nextcloud_anatomy_atlas/templates/models.php'),'utf8')
+const catalogue=Array.from(template.matchAll(/'([a-z-]+)' => '(FJ[^']+)'/g),m=>[m[1],m[2].split(',')])
+const options=new Set(catalogue.flatMap(([,ids])=>ids))
+const baseUrl='https://cloud.example/atlas?patient=private#muscles=old'
+test('24 mapped zones use sided sets from the atlas and omit patient context',()=>{
+ const {svg,back,atlas}=setup(false,baseUrl)
+ let count=0
+ for(const rear of [false,true]){
+  if(rear)back.onclick()
+  for(const [i,path] of svg.children.entries()){
+   path.onclick()
+   const link=atlas.children[0]
+   if(!link)continue
+   count++
+   const url=new URL(link.href)
+   assert.equal(url.search,'')
+   assert.equal(link.rel,'noopener noreferrer')
+   const side=Boolean(i%2)!==rear?'left':'right'
+   assert(url.hash.slice(8).split(',').every(key=>key.endsWith('-'+side)))
+   const {ids}=resolveJoints(url.hash,options,catalogue)
+   assert(ids.length>=2)
+   assert.equal(ids.length,new Set(ids).size)
+  }
+ }
+ assert.equal(count,24)
+})
+test('bilateral history resolves both sides and rejects partial sets',()=>{
+ const {api}=setup(true,baseUrl)
+ const host=record()
+ api.marker(host,{markerType:'Uraz',markerRegion:'Kolano · tył',markerSide:'Obustronnie'})
+ const link=expand(host).at(-1)
+ assert.equal(link.href,'https://cloud.example/atlas#joints=knee-left,knee-right')
+ const hash=new URL(link.href).hash
+ assert.equal(resolveJoints(hash,options,catalogue).ids.length,6)
+ const partial=new Set(options)
+ partial.delete('FJ3259')
+ assert.equal(resolveJoints(hash,partial,catalogue).ids.length,0)
+ assert.equal(resolveJoints(hash+',unknown',options,catalogue).ids.length,0)
+})
+test('external atlas origins never receive a region link',()=>{
+ const {svg,atlas}=setup(false,'https://other.example/atlas')
+ svg.children[24].onclick()
+ assert.equal(atlas.children.length,0)
 })

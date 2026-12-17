@@ -507,9 +507,10 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
     }
     canvas.onpointercancel=()=>{start=null}
     // The fragment selects only local catalogue IDs. Opening a link never starts a bulk download.
-    if (typeof location !== 'undefined' && /^#(muscles|structures)=/.test(location.hash)) {
-        const direct=location.hash.startsWith('#structures=')
-        const selection = direct ? atlasStructureSelection(location.hash,options) : atlasMuscleSelection(location.hash, options)
+    if (typeof location !== 'undefined' && /^#(muscles|structures|joints)=/.test(location.hash)) {
+        const joints=location.hash.startsWith('#joints=')
+        const direct=joints || location.hash.startsWith('#structures=')
+        const selection = joints ? atlasJointSelection(location.hash,options,planModels) : direct ? atlasStructureSelection(location.hash,options) : atlasMuscleSelection(location.hash, options)
         box.open=true
         const summary=document.createElement('p')
         summary.textContent='Powiązane modele: '+selection.ids.length+
@@ -517,7 +518,8 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         const show=document.createElement('button')
         show.type='button'
         show.textContent=direct?'Dodaj struktury do sceny':'Dodaj zaznaczone mięśnie do sceny'
-        show.disabled=!selection.ids.length
+        if(joints)summary.textContent+=' · Widok kostny okolicy. Nie określa miejsca urazu.'
+        show.disabled=!selection.ids.length || (joints && selection.missing.length>0)
         show.onclick=()=>load(selection.ids)
         status.before(summary,show)
         box.scrollIntoView?.()
@@ -572,4 +574,21 @@ function atlasStructureSelection(hash, options) {
         else missing.push(id)
     }
     return {ids,missing}
+}
+
+// Resolve only complete, locally defined joint sets. Never load a partial side.
+function atlasJointSelection(hash,options,planModels) {
+    const invalid={ids:[],missing:['nieznany zestaw stawowy']}
+    if(hash.length>256 || !hash.startsWith('#joints='))return invalid
+    const keys=hash.slice(8).split(',')
+    if(keys.length>4)return invalid
+    const catalogue=new Map(planModels)
+    const ids=new Set()
+    for(const key of keys){
+        const list=catalogue.get(key)
+        if(!list?.length || !list.every(id=>/^FJ[0-9]{4}M?$/.test(id)))return invalid
+        for(const id of list)ids.add(id)
+    }
+    const missing=[...ids].filter(id=>!options.has(id))
+    return {ids:missing.length?[]:[...ids],missing}
 }
