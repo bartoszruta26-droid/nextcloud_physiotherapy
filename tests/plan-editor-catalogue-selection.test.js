@@ -51,3 +51,31 @@ test('refresh keeps the current exercise when it is still editable',async()=>{
  assert.equal(chooser.value,'');
  assert.deepEqual(options,[]);
 });
+
+test('owned atlas choices are merged once and stale responses cannot replace local choices',async()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../js/plans.js'),'utf8');
+ const refresh=source.slice(source.indexOf(' async function refreshCatalogue()'),source.indexOf(' function draftSignature()'));
+ const local={id:'a'.repeat(32),editable:true,title:'Local'};
+ const atlas={id:'b'.repeat(32),editable:true,title:'Exercise'};
+ const labels=[];
+ let read=()=>[atlas,atlas,{...atlas,id:local.id},{...atlas,id:'c'.repeat(32),editable:false}];
+ const sandbox=vm.createContext({
+  exercises:'/local',api:'/plans',document:{getElementById:()=>({dataset:{api:'/enabled'}})},
+  chooser:{replaceChildren(){labels.length=0;}},catalogue:[],catalogueTicket:0,status:{},
+  refreshTemplateControls(){},el(parent,tag,label){labels.push(label);return {};},
+  req(url){if(url==='/local')return [local];assert.equal(url,'/plans/atlas');return read();}
+ });
+ const run=vm.runInContext(refresh+'\nrefreshCatalogue',sandbox);
+ await run();
+ assert.deepEqual(labels,['Local','[Atlas] Exercise']);
+ assert.equal(sandbox.catalogue[1].title,'Exercise');
+ let finish;
+ read=()=>new Promise(resolve=>{finish=resolve;});
+ const stale=run();
+ await Promise.resolve();
+ read=()=>{throw Error('offline');};
+ await run();
+ finish([atlas]);await stale;
+ assert.deepEqual(labels,['Local']);
+ assert.match(sandbox.status.textContent,/Atlas niedostępny/);
+});
