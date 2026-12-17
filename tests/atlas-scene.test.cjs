@@ -41,6 +41,29 @@ async function run(){
   }}
  for(const name of ['systems','layers','models']) vm.runInNewContext(read('js/'+name+'.js'),env)
  const filter=viewer['[data-system-filter]']
+ const review=viewer['[data-review]']
+ review.value='mesh'
+ review.onchange()
+ assert.equal(select.options.length,20)
+ review.value='other'
+ review.onchange()
+ assert.equal(select.options.length,651)
+ review.value='repeat'
+ review.onchange()
+ assert.equal(select.options.length,297)
+ assert.equal(new Set(select.options.map(o=>o.dataset.sourceName)).size,71)
+ filter.value='Pokarmowy'
+ filter.onchange()
+ assert(select.options.every(o=>o.dataset.system==='Pokarmowy'))
+ const search=viewer['[type=search]']
+ search.value='Cystic duct'
+ search.oninput()
+ await layers['[data-compare]'].onclick()
+ assert.deepEqual(Array.from(scene,p=>p.id).sort(),['FJ3080','FJ4526'])
+ await layers['[data-compare]'].onclick()
+ assert.equal(scene.length,2)
+ viewer['[data-all]'].onclick()
+ assert.equal(select.options.length,3210)
  filter.value='Limfatyczny'
  filter.onchange()
  assert.equal(select.options.length,3)
@@ -120,6 +143,19 @@ async function run(){
  if(process.env.ATLAS_FULL_TEST){
   await layers["[data-body]"].onclick()
   assert.equal(scene.length,3210)
+  const hashes=new Map()
+  for(const p of scene){
+   const hash=require("node:crypto").createHash("sha256").update(p.mesh[0]).update(p.mesh[1]).digest("hex")
+   if(hashes.has(hash)){
+    const other=hashes.get(hash)
+    assert.equal(p.option.dataset.twin,other.id)
+    assert.equal(other.option.dataset.twin,p.id)
+    assert.notEqual(p.option.dataset.region,'Pozostałe')
+    assert.notEqual(other.option.dataset.region,'Pozostałe')
+   }
+   hashes.set(hash,p)
+  }
+  assert.equal(hashes.size,3200)
   assert.equal(new Set(scene.map(p=>p.id)).size,3210)
   assert.equal(new Set(scene.map(p=>p.group.label)).size,12)
   const representatives=new Map(scene.map((p,i)=>[p.group,i]))

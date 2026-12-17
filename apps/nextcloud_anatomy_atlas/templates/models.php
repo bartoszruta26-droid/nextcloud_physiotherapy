@@ -18,6 +18,13 @@ $polish = \OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::polishLabels();
  <?php endforeach; ?>
  </select>
  <label>Układ anatomiczny <select data-system-filter><option value="">Wszystkie układy</option></select></label>
+ <label>Weryfikacja klasyfikacji <select data-review>
+  <option value="">Wszystkie źródła</option>
+  <option value="other">Dawna kategoria „Pozostałe”</option>
+  <option value="mesh">Identyczna geometria pod różnymi identyfikatorami FJ</option>
+  <option value="repeat">Powtarzające się nazwy w „Pozostałych”</option>
+ </select></label>
+ <small>Wspólna nazwa nie oznacza identycznej geometrii. Porównaj identyfikatory FJ i modele w warstwach.</small>
  <button type="button" data-all hidden><?php p($l->t('All models')); ?></button>
  <a data-plan-muscle hidden>Dobierz ćwiczenie do konspektu</a>
  <a data-exercises hidden><?php p($l->t('Find exercises')); ?></a>
@@ -43,6 +50,7 @@ $polish = \OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::polishLabels();
  <button type="button" data-system-add>Dodaj układ wybrany powyżej</button>
  <button type="button" data-stop disabled>Zatrzymaj ładowanie</button>
  <small>Całe ciało obejmuje wszystkie modele, także warianty nakładające się na siebie. Pobranie wymaga kilkuset MB. Ponowne kliknięcie uzupełni brakujące modele.</small>
+ <button type="button" data-compare>Dodaj z wyników modele o tej samej nazwie lub geometrii</button>
  <button type="button" data-batch>Dodaj do 12 kolejnych wyników wyszukiwania</button>
  <span data-engine></span>
  <button type="button" data-add>Dodaj wybrany model</button>

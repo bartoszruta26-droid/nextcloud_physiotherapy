@@ -329,6 +329,20 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         }
         return load(skeleton)
     }
+    get('[data-compare]').onclick=()=>{
+        const name=source.selectedOptions[0]?.dataset.sourceName
+        const ids=[]
+        const selected=source.selectedOptions[0]
+        const byMesh=root.querySelector('[data-review]')?.value==='mesh'
+        if (name) for (const o of source.options) {
+            if (byMesh ? o===selected || o.value===selected.dataset.twin : o.dataset.sourceName===name) ids.push(o.value)
+        }
+        if (ids.length<2) {
+            status.textContent='W wynikach brakuje drugiego pasującego modelu. Sprawdź filtry.'
+            return
+        }
+        return load(ids)
+    }
     get('[data-batch]').onclick=()=>{
         const loaded=new Set(parts.map(p=>p.id))
         const ids=[]
