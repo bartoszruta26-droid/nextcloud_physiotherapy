@@ -53,6 +53,10 @@ function init() {
       }
       clear()
       decoder = new DRACOLoader().setDecoderPath(url('draco/')).setDecoderConfig({type:'js'}).setWorkerLimit(2)
+      // Nextcloud 27 permits same-origin scripts but blocks blob workers.
+      decoder._initDecoder = async () => {
+        decoder.workerSourceURL = url('draco/worker.js')
+      }
       const loader = new GLTFLoader().setDRACOLoader(decoder)
       const system = box.querySelector('select').value
       const result = await loader.loadAsync(url('z-anatomy/' + system + '.glb'))
