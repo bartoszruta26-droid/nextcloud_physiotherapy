@@ -117,7 +117,7 @@
    }
    el(historyBody,'p','Statystyki opisują zapisane obserwacje. Znak różnicy nie oznacza poprawy ani pogorszenia; nie uwzględnia niepewności pomiaru.');
   }
-  globalThis.PatientNrsPreview?.(historyBody,group);
+  globalThis.PatientNrsPreview?.(historyBody,group,historyGroups);
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
   svg.setAttribute('viewBox','0 0 640 200');svg.setAttribute('role','img');svg.setAttribute('aria-label','Wykres zapisanych wartości pomiaru; dane szczegółowe w tabeli');
   const times=points.map(p=>Date.parse(p.date+'T00:00:00Z')),values=points.map(p=>Number(p.value));

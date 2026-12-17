@@ -1,6 +1,44 @@
 (() => {
     'use strict'
-    globalThis.PatientNrsPreview = (parent, group) => {
+    function tint(value) {
+        const t = Number(value)/10
+        return [40+210*t,160-120*t,220-180*t]
+    }
+    function companions(groups, group, id, date) {
+        const matches = new Map()
+        if (!group.side || !group.method) return []
+        for (const other of groups) {
+            const key = /^(FJ[0-9]{4}M?) · /.exec(other.bodyRegion)?.[1]
+            if (!key || key === id || other.kind || other.metric !== 'NRS' ||
+                other.unit !== 'pkt' || other.method !== group.method || other.side !== group.side) continue
+            for (const p of other.points) {
+                if (p.date !== date || !/^(10|[0-9])$/.test(p.value)) continue
+                const previous = matches.get(key)
+                if (!previous || previous.point.sequence < p.sequence)
+                    matches.set(key,{key,point:p,label:other.bodyRegion})
+            }
+        }
+        return [...matches.values()]
+    }
+    function combined(mesh, canvas, parts) {
+        const ctx = canvas.getContext('2d')
+        const size = canvas.width
+        const scene = {sharedDepth:true, pixels:ctx.createImageData(size,size),
+            depth:new Float32Array(size*size), min:[Infinity,Infinity,Infinity], max:[-Infinity,-Infinity,-Infinity]}
+        for (const part of parts) part.geometry[0].forEach((v,i)=>{
+            const axis = i%3
+            scene.min[axis] = Math.min(scene.min[axis],v)
+            scene.max[axis] = Math.max(scene.max[axis],v)
+        })
+        const draws = parts.map(p=>mesh.renderer(canvas,...p.geometry,scene,tint(p.point.value)))
+        return (...angles)=>{
+            scene.depth.fill(-Infinity)
+            scene.pixels.data.fill(0)
+            for (const render of draws) render(...angles)
+            ctx.putImageData(scene.pixels,0,0)
+        }
+    }
+    globalThis.PatientNrsPreview = (parent, group, groups = []) => {
         const mesh = window.AtlasMesh
         const url = document.getElementById('patient-mesh')?.dataset.url
         const id = /^(FJ[0-9]{4}M?) · /.exec(group.bodyRegion)?.[1]
@@ -45,15 +83,63 @@
                 angle.value = '0'
                 angle.setAttribute('aria-label','Obrót modelu w stopniach')
                 let draw
+                const extras = add('div','',preview)
                 angle.oninput = () => draw(Number(angle.value)*Math.PI/180,0,1)
                 visit.onchange = () => {
                     const point = group.points[visit.selectedIndex]
-                    const t = Number(point.value)/10
-                    const color = [40+210*t,160-120*t,220-180*t]
+                    extras.replaceChildren()
+                    const color = tint(point.value)
                     draw = mesh.renderer(canvas,...geometry,null,color)
                     angle.oninput()
                     status.textContent = group.bodyRegion+' · '+point.date+' · NRS '+point.value+'/10 · 0 niebieski, 10 czerwony'
                     canvas.setAttribute('aria-label',status.textContent)
+                    const options = companions(groups,group,id,point.date)
+                    if (!options.length) return
+                    const panel = add('fieldset','',extras)
+                    add('legend','Ta sama data, strona i metoda · ostatni wpis każdej dodatkowej struktury',panel)
+                    const choices = options.map(part=>{
+                        const label = add('label',part.label+' · nr '+part.point.sequence+' · NRS '+part.point.value+'/10',panel)
+                        const input = add('input','',label)
+                        input.type = 'checkbox'
+                        return {part,input}
+                    })
+                    const apply = add('button','Pokaż zaznaczone razem (do 7 dodatkowych)',panel)
+                    apply.type = 'button'
+                    const note = add('p','',panel)
+                    note.setAttribute('role','status')
+                    const single = draw
+                    apply.onclick = async () => {
+                        const selected = choices.filter(c=>c.input.checked)
+                        draw = single
+                        angle.oninput()
+                        if (selected.length > 7) {
+                            note.textContent = 'Wybierz najwyżej 7 dodatkowych struktur.'
+                            return
+                        }
+                        if (!selected.length) { note.textContent = ''; return }
+                        panel.disabled = true
+                        note.textContent = 'Wczytywanie struktur…'
+                        try {
+                            const parts = [{geometry,point}]
+                            for (const {part} of selected) {
+                                const target = new URL(url.replace('MODELID',part.key),location.href)
+                                if (target.origin !== location.origin) throw Error()
+                                const response = await fetch(target.href,{referrerPolicy:'no-referrer',redirect:'error'})
+                                if (!response.ok) throw Error()
+                                const bytes = await response.arrayBuffer()
+                                if (!panel.isConnected) return
+                                parts.push({geometry:mesh.decode(bytes,part.key),point:part.point})
+                            }
+                            draw = combined(mesh,canvas,parts)
+                            angle.oninput()
+                            note.textContent = 'Na modelu razem z główną strukturą · '+selected.map(({part})=>part.label+' ('+part.point.value+'/10)').join(', ')
+                        } catch {
+                            if (!panel.isConnected) return
+                            draw = single
+                            angle.oninput()
+                            note.textContent = 'Nie wczytano kompletu. Widoczna jest tylko główna struktura.'
+                        } finally { panel.disabled = false }
+                    }
                 }
                 visit.onchange()
                 load.hidden = true

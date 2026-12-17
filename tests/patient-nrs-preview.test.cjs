@@ -34,3 +34,30 @@ test('skip unrelated or invalid data',()=>{
  for(const data of [{metric:'MRC'},{bodyRegion:'manual'},{points:[{value:'11'}]}])
   assert.equal(setup(data).nodes.button,undefined)
 })
+const helpers=vm.runInNewContext(source.replace('globalThis.PatientNrsPreview =','return {companions,combined}; globalThis.PatientNrsPreview ='))
+test('match day, method and side, keep latest per other structure',()=>{
+ const base={bodyRegion:'FJ1234 · test',side:'left',method:'same',metric:'NRS',unit:'pkt',
+  points:[{date:'a',sequence:1,value:'2'},{date:'a',sequence:2,value:'0'},{date:'b',sequence:3,value:'9'}]}
+ const group={...base,bodyRegion:'FJ1000 · primary'}
+ const rows=helpers.companions([group,base,{...base,side:'right',bodyRegion:'FJ2222 · right'},
+  {...base,method:'different',bodyRegion:'FJ3333 · other'}],group,'FJ1000','a')
+ assert.equal(rows.length,1)
+ assert.equal(rows[0].point.sequence,2)
+ assert.equal(helpers.companions([base],group,'FJ1000','c').length,0)
+})
+test('real renderer keeps the front surface independent of order and resets on rotation',()=>{
+ const code=require('node:fs').readFileSync(__dirname+'/../apps/nextcloud_anatomy_atlas/js/models.js','utf8')
+ const mesh=vm.runInNewContext(code.slice(0,code.indexOf('    function init()'))+'return {renderer}})()')
+ let image
+ const canvas={width:64,getContext:()=>({createImageData:()=>({data:new Uint8ClampedArray(64*64*4)}),putImageData:p=>image=p.data})}
+ const part=(z,value)=>({geometry:[[-1,-1,z,1,-1,z,0,1,z],[0,1,2]],point:{value}})
+ const parts=[part(0,'0'),part(1,'10')]
+ for(const order of [parts,[...parts].reverse()]){
+  const draw=helpers.combined(mesh,canvas,order)
+  const i=4*(32*64+32)
+  draw(0,0,1)
+  assert(image[i]>image[i+2])
+  draw(Math.PI,0,1)
+  assert(image[i]<image[i+2])
+ }
+})
