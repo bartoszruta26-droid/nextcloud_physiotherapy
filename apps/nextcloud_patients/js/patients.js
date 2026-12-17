@@ -93,6 +93,7 @@
    if(entry.kind==='examination' && entry.details?.markerType){
     const d=entry.details;
     el(a,'strong',[d.markerType,d.markerRegion,d.markerSide].join(' · '));
+    globalThis.PatientBodyPreview?.marker(a,d);
     if(d.markerNote)el(a,'p',d.markerNote);
     const id=/^(FJ[0-9]{4}M?) · /.exec(d.markerRegion)?.[1];
     const link=document.querySelector('#care-links a[data-app="anatomy"]');
@@ -262,6 +263,7 @@
    }
    el(historyBody,'p','Statystyki opisują zapisane obserwacje. Znak różnicy nie oznacza poprawy ani pogorszenia; nie uwzględnia niepewności pomiaru.');
   }
+  globalThis.PatientBodyPreview?.history(historyBody,group);
   globalThis.PatientNrsPreview?.(historyBody,group,historyGroups);
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
   svg.setAttribute('viewBox','0 0 640 200');svg.setAttribute('role','img');svg.setAttribute('aria-label','Wykres zapisanych wartości pomiaru; dane szczegółowe w tabeli');
