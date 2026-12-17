@@ -212,7 +212,7 @@ function init() {
       results.firstElementChild?.click()
     }
   }
-  function addLayer(key, label, root, json) {
+  function addLayer(key, label, root, json, append) {
     // Reused glTF meshes may share loader associations. Map each scene occurrence
     // in preorder, including one renderable per primitive on multi-part nodes.
     const nodes = []
@@ -232,6 +232,14 @@ function init() {
       release(root)
       throw Error('Scene node count mismatch '+actual+' / '+nodes.length)
     }
+    const incoming = new T.Box3().setFromObject(root).getBoundingSphere(new T.Sphere())
+    if (!(incoming.radius > 0) || ![...incoming.center.toArray(),incoming.radius].every(Number.isFinite)) {
+      release(root)
+      throw Error('Invalid layer bounds')
+    }
+    // Keep the current scene until the replacement has been decoded and validated.
+    if (!append) clear()
+    isolated = false
     if (!model) {
       model = new T.Group()
       scene.add(model)
@@ -357,7 +365,6 @@ function init() {
         observer = new ResizeObserver(resize)
         observer.observe(canvas)
       }
-      if (!append) clear()
       decoder = new DRACOLoader().setDecoderPath(url('draco/')).setDecoderConfig({type:'js'}).setWorkerLimit(economy ? 1 : 2)
       // Nextcloud 27 permits same-origin scripts but blocks blob workers.
       decoder._initDecoder = async () => {
@@ -365,15 +372,17 @@ function init() {
       }
       const loader = new GLTFLoader().setDRACOLoader(decoder)
       const result = await loader.loadAsync(url('z-anatomy/' + system + '.glb'))
-      if (isolated) isolated = false
-      addLayer(system, select.selectedOptions[0].textContent, result.scene, result.parser.json)
+      const keepCamera = append && layers.size > 0
+      addLayer(system, select.selectedOptions[0].textContent, result.scene, result.parser.json, append)
       refresh()
       const sphere = new T.Box3().setFromObject(model).getBoundingSphere(new T.Sphere())
       const radius = sphere.radius
       if (!(radius > 0 && Number.isFinite(radius))) throw Error('Invalid bounds')
-      controls.target.copy(sphere.center)
-      camera.position.copy(sphere.center)
-      camera.position.z += 3.2 * radius / Math.min(1, camera.aspect)
+      if (!keepCamera) {
+        controls.target.copy(sphere.center)
+        camera.position.copy(sphere.center)
+        camera.position.z += 3.2 * radius / Math.min(1, camera.aspect)
+      }
       camera.near = radius / 1000
       camera.far = radius * 100
       camera.updateProjectionMatrix()
@@ -381,10 +390,12 @@ function init() {
       draw()
       tools.hidden = false
       status.textContent = 'Obróć przeciągnięciem. Kliknij strukturę, aby ją zaznaczyć.'
+      return true
     } catch (error) {
-      if (!append) clear()
+      if (!model) canvas.hidden = true
       status.textContent = 'Nie udało się wyświetlić modelu. Sprawdź WebGL i dostęp do plików atlasu.'
       console.error(error)
+      return false
     } finally {
       decoder?.dispose()
       overlay.disabled = select.disabled = button.disabled = false
@@ -502,10 +513,10 @@ function init() {
           new Set(v.layers).size !== v.layers.length || !vector(v.camera) || !vector(v.target) ||
           !['','x','y','z'].includes(v.axis) || ![1,-1].includes(v.side) ||
           !Number.isFinite(v.slice) || !Array.isArray(v.states)) throw Error()
-      for (const [i,key] of v.layers.entries()) {
+      const reuse = layers.size === v.layers.length && [...layers.keys()].every((k,i) => k === v.layers[i])
+      if (!reuse) for (const [i,key] of v.layers.entries()) {
         select.value = key
-        await load(i !== 0)
-        if (!layers.has(key)) throw Error()
+        if (!await load(i !== 0)) throw Error()
       }
       const all = meshes()
       if (all.length !== v.states.length || all.some((m,i) => {
@@ -513,6 +524,7 @@ function init() {
         return !Array.isArray(row) || row[0] !== m.name ||
           !Number.isFinite(row[3]) || row[3] < 5 || row[3] > 100
       })) throw Error()
+      if (reuse) reset()
       // Clone only materials that need per-mesh changes before applying saved values.
       all.forEach((m,i) => { if (v.states[i][3] !== 100) selected.add(m) })
       refresh()
