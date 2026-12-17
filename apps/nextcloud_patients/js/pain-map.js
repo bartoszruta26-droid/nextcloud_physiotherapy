@@ -53,6 +53,7 @@
         }
         panel.addEventListener('input',refresh)
         panel.addEventListener('change',refresh)
+        globalThis.PatientBodyMap?.(panel,region,side,true,()=>{reset();refresh();status.textContent=""})
         atlasPicker(region,status,(label,handler)=>{
             const button = document.createElement('button')
             button.type = 'button'
@@ -125,6 +126,7 @@
             movement.appendChild(option)
         }
         // Keep the movement in method so history groups each movement separately.
+        globalThis.PatientBodyMap?.(box,region,field("side"),false,()=>{reset();status.textContent=""})
         atlasPicker(region,status,action)
         box.appendChild(movement)
         for (const [label,key,unit,method] of [

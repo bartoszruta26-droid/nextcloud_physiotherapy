@@ -35,9 +35,9 @@
  }
  async function load(){return loadPage(offset);}
  let confirmedPage=false;
- async function loadPage(requestedOffset){const ticket=++loadTicket;pageLoaded=false;let received;try{received=await req('?offset='+requestedOffset);if(!Array.isArray(received)||received.length>100||Array.from(received).some(r=>!r||typeof r!=='object'||Array.isArray(r)))throw Error('Nieprawidłowa odpowiedź kartoteki');}catch(e){if(ticket!==loadTicket)return;pageLoaded=confirmedPage;if(pageLoaded)render();throw e;}if(ticket!==loadTicket)return;offset=requestedOffset;rows=received;pageLoaded=confirmedPage=true;prev.disabled=offset===0;next.disabled=rows.length<100;render();status.textContent='Załadowano rekordy na stronie: '+rows.length;}
+ async function loadPage(requestedOffset, activated){const ticket=++loadTicket;pageLoaded=false;let received;try{received=await req('?offset='+requestedOffset);if(!Array.isArray(received)||received.length>100||Array.from(received).some(r=>!r||typeof r!=='object'||Array.isArray(r)))throw Error('Nieprawidłowa odpowiedź kartoteki');}catch(e){if(ticket!==loadTicket)return;pageLoaded=confirmedPage;if(pageLoaded)render();throw e;}if(ticket!==loadTicket)return;const keepFocus=activated&&typeof document!=='undefined'&&document.activeElement===activated;offset=requestedOffset;rows=received;pageLoaded=confirmedPage=true;prev.disabled=offset===0;next.disabled=rows.length<100;render();if(keepFocus&&activated.disabled){const other=activated===prev?next:prev;(other.disabled?search:other).focus();}status.textContent='Załadowano rekordy na stronie: '+rows.length;}
  const foldToggle=typeof document==='undefined'?null:document.getElementById('patient-search-fold');if(foldToggle){const update=()=>{search.dataset.foldDiacritics=String(foldToggle.checked);render();};foldToggle.addEventListener('change',update);search.dataset.foldDiacritics=String(foldToggle.checked);}
- search.addEventListener('input',render);state.addEventListener('change',render);prev.addEventListener('click',()=>{if(!prev.disabled)return loadPage(Math.max(0,offset-100)).catch(e=>status.textContent=e.message);});next.addEventListener('click',()=>{if(!next.disabled)return loadPage(offset+100).catch(e=>status.textContent=e.message);});
+ search.addEventListener('input',render);state.addEventListener('change',render);prev.addEventListener('click',()=>{if(!prev.disabled)return loadPage(Math.max(0,offset-100),prev).catch(e=>status.textContent=e.message);});next.addEventListener('click',()=>{if(!next.disabled)return loadPage(offset+100,next).catch(e=>status.textContent=e.message);});
  form.addEventListener('submit',async e=>{
   e.preventDefault();if(form.hidden)return;
   const submit=form.querySelector('button[type=submit]');
@@ -93,6 +93,7 @@
    if(entry.kind==='examination' && entry.details?.markerType){
     const d=entry.details;
     el(a,'strong',[d.markerType,d.markerRegion,d.markerSide].join(' · '));
+    globalThis.PatientBodyPreview?.marker(a,d);
     if(d.markerNote)el(a,'p',d.markerNote);
     const id=/^(FJ[0-9]{4}M?) · /.exec(d.markerRegion)?.[1];
     const link=document.querySelector('#care-links a[data-app="anatomy"]');
@@ -262,6 +263,7 @@
    }
    el(historyBody,'p','Statystyki opisują zapisane obserwacje. Znak różnicy nie oznacza poprawy ani pogorszenia; nie uwzględnia niepewności pomiaru.');
   }
+  globalThis.PatientBodyPreview?.history(historyBody,group);
   globalThis.PatientNrsPreview?.(historyBody,group,historyGroups);
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
   svg.setAttribute('viewBox','0 0 640 200');svg.setAttribute('role','img');svg.setAttribute('aria-label','Wykres zapisanych wartości pomiaru; dane szczegółowe w tabeli');

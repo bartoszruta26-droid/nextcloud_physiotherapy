@@ -1,5 +1,5 @@
 // Open Anatomy Atlas - UI controller.
-/* global AtlasRenderer, Atlas, buildProceduralAtlas, wikiSummary */
+/* global bindAtlasCamera, AtlasRenderer, Atlas, buildProceduralAtlas, wikiSummary */
 (() => {
   'use strict';
 
@@ -82,6 +82,14 @@
       for (const x of pieces) { all.set(x, o); o += x.length; }
       bin = all.buffer;
     }
+    if (index.sha256) {
+      if (bin.byteLength !== total) throw new Error('Incomplete anatomy model');
+      if (globalThis.crypto?.subtle) {
+        const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bin));
+        const digest = Array.from(hash, b => b.toString(16).padStart(2, '0')).join('');
+        if (digest !== index.sha256) throw new Error('Anatomy model checksum mismatch');
+      }
+    }
     let glossary = null;
     try { const g = await fetch(base + 'glossary.json', { cache: 'no-cache' }); if (g.ok) glossary = await g.json(); } catch (_) { /* optional */ }
     return { index, bin, glossary };
@@ -105,10 +113,11 @@
     return ids.includes(site.default) ? site.default : ids[0];
   }
   async function loadSiteAtlas(id) {
+    const data = id === 'demo' ? buildProceduralAtlas() : await fetchAtlas(`data/${id}/`);
     siteAtlas = id;
     try { localStorage.setItem('oaa.atlas', id); } catch (_) { /* storage blocked */ }
     if (location.hash !== '#atlas=' + id) history.replaceState(null, '', '#atlas=' + id);
-    return fetchAtlas(`data/${id}/`);
+    return data;
   }
 
   async function loadBest() {
@@ -178,8 +187,36 @@
     for (const e of els) { userHidden[e] = 0; catOn[atlas.elements[e].t] = true; }
   }
 
+  function buildStudyViews(list) {
+    $('#studyViews')?.remove();
+    const views = atlas.studyViews();
+    if (!views.length) return;
+    const panel = el('section', {id:'studyViews', class:'pane-foot'});
+    panel.hidden = mode !== 'explore';
+    const bones = el('input', {type:'checkbox', class:'toggle'});
+    bones.checked = true;
+    panel.appendChild(el('strong', {text:'Widoki do nauki'}));
+    panel.appendChild(el('label', {class:'check'}, [bones, document.createTextNode(' Dołącz sąsiednie kości')]));
+    for (const view of views) {
+      panel.appendChild(el('button', {type:'button', text:view.label, onclick:() => {
+        if (mode !== 'explore') return;
+        const keep = bones.checked ? view.focus.concat(view.bones) : view.focus;
+        clearSelection();
+        setPlane('none');
+        setXray(false);
+        userHidden.fill(1);
+        ensureVisible(keep);
+        applyVisibility();
+        renderer.frame(atlas.bbox(keep));
+      }}));
+    }
+    panel.appendChild(el('button', {type:'button', class:'text-btn', text:'Przywróć cały model', onclick:resetAll}));
+    list.after(panel);
+  }
+
   function buildLayers() {
     const list = $('#layerList');
+    buildStudyViews(list);
     list.innerHTML = '';
     for (const [k, cat] of Object.entries(atlas.categories)) {
       const n = atlas.catCount[k] || 0;
@@ -358,6 +395,19 @@
     const text = $('#wikiText'), link = $('#wikiLink'), img = $('#wikiImg'), src = $('#wikiSource');
     img.hidden = true; link.hidden = true; src.textContent = '';
     const gl = atlas.glossaryOf(ci);
+    if (atlas.index.searchAliases && atlas.index.sourceUrl) {
+      const meshes = atlas.concepts[ci].el.map(i => atlas.elements[i]);
+      const triangles = meshes.reduce((sum, mesh) => sum + mesh.n / 3, 0);
+      text.textContent = 'Prawa kończyna górna · Liczba siatek: ' + meshes.length +
+        ' · Liczba trójkątów: ' + triangles.toLocaleString('pl-PL');
+      src.textContent = atlas.index.attribution;
+      if (meshes.length === 1 && /^FMA[0-9]+$/.test(meshes[0].k)) {
+        link.href = atlas.index.sourceUrl.replace('/tree/', '/blob/') + '/' + meshes[0].k + '.stl';
+        link.textContent = 'Oryginalna siatka STL na GitHubie';
+        link.hidden = false;
+      }
+      return;
+    }
     if (gl && gl.def && gl.def.text) {
       // Offline definition shipped with Z-Anatomy (from Wikipedia, CC BY-SA).
       text.textContent = gl.def.text;
@@ -593,6 +643,8 @@
 
   function setMode(m) {
     mode = m;
+    const views = $('#studyViews');
+    if (views) views.hidden = mode !== 'explore';
     $('#modeExplore').classList.toggle('on', m === 'explore');
     $('#modeQuiz').classList.toggle('on', m === 'quiz');
     $('#modeExplore').setAttribute('aria-selected', m === 'explore');
@@ -627,7 +679,13 @@
     return null;
   }
   async function setActiveAtlas(id) {
-    if (site) { $('#dataDialog').close(); useAtlas(await loadSiteAtlas(id)); return; }
+    if (site) {
+      try {
+        useAtlas(await loadSiteAtlas(id));
+        $('#dataDialog').close();
+      } finally { $('#loading').hidden = true; }
+      return;
+    }
     if (host) await host.setActive(id);
     else { const r = await fetch('api/active?id=' + encodeURIComponent(id), { method: 'POST' }); if (!r.ok) throw new Error((await r.json()).error); }
     useAtlas(await fetchAtlas(host ? host.dataBase : 'data/'));
@@ -635,7 +693,8 @@
 
   async function openDataDialog() {
     $('#dlError').textContent = '';
-    if (site) $('#dataLead').textContent = `This online version includes ${site.atlases.length === 1 ? 'one atlas' : site.atlases.length + ' atlases'}. ${site.atlases.length > 1 ? 'Choose one to load it in your browser. ' : ''}To install the app and other atlases on your own computer, see the project page.`;
+    if (site?.bundled) $('#dataLead').textContent = 'Modele dostępne lokalnie · Do celów edukacyjnych.';
+    else if (site) $('#dataLead').textContent = `This online version includes ${site.atlases.length === 1 ? 'one atlas' : site.atlases.length + ' atlases'}. ${site.atlases.length > 1 ? 'Choose one to load it in your browser. ' : ''}To install the app and other atlases on your own computer, see the project page.`;
     $('#optMirrorRow').hidden = !host;
     $('#optCommercialRow').hidden = !host;
     $('#dlImport').hidden = !host;
@@ -656,14 +715,14 @@
       return;
     }
     for (const a of st.atlases) {
-      const active = a.id === st.active && !atlas.isDemo;
+      const active = atlas.isDemo ? a.id === 'demo' : a.id === st.active;
       const li = el('li', { class: active ? 'active' : '' });
       li.appendChild(el('div', { class: 'head' }, [
         el('span', { class: 'title', text: a.title }),
         el('span', { class: 'state', text: active ? 'Showing now' : a.ready ? (site ? `Available online, ${a.size}` : 'Installed') : a.size }),
       ]));
       li.appendChild(el('p', { text: a.summary }));
-      if (a.ready) li.appendChild(el('p', { text: `${a.counts.elements.toLocaleString()} meshes${a.counts.mirrored ? ` (${a.counts.mirrored} mirrored)` : ''}, ${a.counts.concepts.toLocaleString()} named structures, ${a.counts.triangles.toLocaleString()} triangles. Licence: ${a.license}.` }));
+      if (a.ready && a.counts) li.appendChild(el('p', { text: `${a.counts.elements.toLocaleString()} meshes${a.counts.mirrored ? ` (${a.counts.mirrored} mirrored)` : ''}, ${a.counts.concepts.toLocaleString()} named structures, ${a.counts.triangles.toLocaleString()} triangles. Licence: ${a.license}.` }));
       const actions = el('div', { class: 'row-actions' });
       if (a.ready && !active) actions.appendChild(el('button', { type: 'button', class: 'primary', text: 'Show this atlas', onclick: () => runSafe(() => setActiveAtlas(a.id)) }));
       if (host) {
@@ -726,25 +785,22 @@
 
   function bindStage() {
     const canvas = $('#viewport');
-    let drag = null;
     let hoverTimer = 0;
-    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-    canvas.addEventListener('pointerdown', (e) => {
-      canvas.focus({ preventScroll: true });
-      drag = { x: e.clientX, y: e.clientY, btn: e.button, pan: e.button !== 0 || e.shiftKey, moved: false };
-      canvas.setPointerCapture(e.pointerId);
+    function dismissHover() {
+      clearTimeout(hoverTimer);
       $('#hoverTip').hidden = true;
-    });
+    }
+    const controls = bindAtlasCamera(canvas, renderer, e => {
+      if (!atlas) return;
+      const i = renderer.pick(e.clientX, e.clientY);
+      if (mode === 'quiz') quizPick(i);
+      else if (i < 0) clearSelection();
+      else select(atlas.conceptOf(i));
+    }, dismissHover);
+    window.addEventListener('blur', controls.reset);
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     canvas.addEventListener('pointermove', (e) => {
-      if (drag) {
-        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-        if (!drag.moved && Math.hypot(dx, dy) < 3) return;
-        drag.moved = true;
-        canvas.classList.add('dragging');
-        drag.x = e.clientX; drag.y = e.clientY;
-        if (drag.pan) renderer.pan(dx, dy); else renderer.orbit(dx, dy);
-        return;
-      }
+      if (!atlas || controls.active() || e.pointerType === 'touch') return;
       if (mode === 'quiz') return; // hovering would give answers away
       clearTimeout(hoverTimer);
       hoverTimer = setTimeout(() => {
@@ -758,23 +814,13 @@
         tip.hidden = false;
       }, atlas.index.counts.triangles > 4e6 ? 220 : 80);
     });
-    canvas.addEventListener('pointerleave', () => { clearTimeout(hoverTimer); $('#hoverTip').hidden = true; });
-    canvas.addEventListener('pointerup', (e) => {
-      canvas.classList.remove('dragging');
-      if (drag && !drag.moved && drag.btn === 0) {
-        const i = renderer.pick(e.clientX, e.clientY);
-        if (mode === 'quiz') quizPick(i);
-        else if (i < 0) clearSelection();
-        else select(atlas.conceptOf(i));
-      }
-      drag = null;
-    });
+    canvas.addEventListener('pointerleave', dismissHover);
     canvas.addEventListener('dblclick', (e) => {
-      if (mode === 'quiz') return;
+      if (!atlas || controls.active() || mode === 'quiz') return;
       const i = renderer.pick(e.clientX, e.clientY);
       if (i >= 0) select(atlas.conceptOf(i), { focus: true }); else renderer.frame(atlas.index.bbox);
     });
-    canvas.addEventListener('wheel', (e) => { e.preventDefault(); renderer.zoom(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
+    canvas.addEventListener('wheel', (e) => { e.preventDefault(); dismissHover(); renderer.zoom(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
   }
 
   function resetAll() {

@@ -1,0 +1,24 @@
+{
+  "bundled": true,
+  "default": "arm",
+  "atlases": [
+    {
+      "id": "arm",
+      "title": "BodyParts3D · Prawa kończyna górna",
+      "size": "2817 KiB",
+      "summary": "Kości (w tym 27 kości ręki), mięśnie i ich części (w tym przedramię i ręka), tętnica i żyła podobojczykowa. Wybrane struktury, bez walidacji klinicznej.",
+      "license": "CC BY-SA 2.1 JP",
+      "counts": {
+        "elements": 78,
+        "concepts": 83,
+        "triangles": 137144
+      }
+    },
+    {
+      "id": "demo",
+      "title": "Manekin demonstracyjny",
+      "size": "built-in",
+      "summary": "Uproszczone kształty całego ciała. Bez danych anatomicznych."
+    }
+  ]
+}
