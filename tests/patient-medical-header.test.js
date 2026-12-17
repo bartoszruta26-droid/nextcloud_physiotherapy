@@ -13,3 +13,16 @@ for(const [row,name] of [[{givenName:'Fixture'},'Fixture'],[{familyName:'Example
   await open(row);assert.equal(mt.textContent,name);assert.equal(medical.hidden,false);assert.equal(mf.hidden,row.archived);
  });
 }
+for(const [role,archived,hidden] of [['read',false,true],['read',true,true],['append',false,false],['append',true,true],['manage',false,false]]){
+ test('history remains available with role '+role+' archived='+archived,async()=>{
+  const mf={dataset:{role}},medical={hidden:true};
+  let loads=0;
+  const open=vm.runInNewContext('let medicalPatient=null;\n'+source.slice(start,end)+'\nopenMedical',{
+   mt:{},mf,medical,closeMedical(){},resetEntry(){},loadMedical:async()=>{loads++}
+  });
+  await open({archived});
+  assert.equal( medical.hidden,false);
+  assert.equal(mf.hidden,hidden);
+  assert.equal(loads,1);
+ });
+}

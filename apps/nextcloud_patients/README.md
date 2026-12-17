@@ -25,3 +25,19 @@ Historia pomiarów i skal: statystyki opisowe wyłącznie w porównywalnej grupi
 Opcjonalne pola obejmują preferowane imię (100 znaków), język (60 znaków) i kanał kontaktu (telefon, e-mail lub osobiście). Preferencja nie stanowi zgody na kontakt. Filtr na bieżącej stronie rozpoznaje imię formalne i preferowane w obu kolejnościach z nazwiskiem. Dotychczasowe kartoteki pozostają czytelne. Przy aktualizacji przez PUT klient powinien zachować komplet pól, ponieważ brakujące preferencje są zapisywane jako puste.
 
 Historia sprawdza poprawność grup, dat, jednostek, kolejności, zakresów skal i statystyk przed wyświetleniem. Niepełna albo niespójna odpowiedź nie powinna służyć do interpretacji wyników.
+
+## Ograniczenia uprawnień użytkowników
+
+Wymagane są aktywne konto i grupa Nextcloud `physio-clinicians`. Dodatkowe
+grupy ograniczają dostęp do własnych kartotek. Nie nadają dostępu do cudzych.
+
+| Dodatkowe grupy | Odczyt | Dopisywanie wpisów i sprostowań | Tworzenie, edycja, archiwizacja i przywracanie kartotek |
+|---|---|---|---|
+| Brak | Tak | Tak | Tak |
+| `physio-patients-documentation` | Tak | Tak | Nie |
+| `physio-patients-readonly` lub obie | Tak | Nie | Nie |
+
+Usunięcie grupy ograniczającej może rozszerzyć uprawnienia. Aby odebrać dostęp
+do modułu, usuń członkostwo w grupie podstawowej. Przy nadawaniu ograniczonego
+dostępu dodaj grupę ograniczającą przed podstawową. API sprawdza uprawnienia
+przy każdym żądaniu. Po zmianie grup odśwież stronę, aby uaktualnić formularze.

@@ -148,3 +148,19 @@ foreach(['sets','repetitions','durationSeconds','restSeconds'] as $field){
  }
 }
 echo "Explicit null dosage regressions OK\n";
+
+require __DIR__.'/../lib/Service/PlanAtlas.php';
+use OCA\NextcloudPhysiotherapy\Service\PlanAtlas;
+$raw=str_repeat('a',32);
+$own=['id'=>$raw,'title'=>'Atlas','editable'=>true,'sets'=>4,'instructions'=>'Original'];
+$rows=PlanAtlas::references([$own,['editable'=>false]+$own,['editable'=>1]+$own,['id'=>'bad']+$own]);
+if(count($rows)!==1 || $rows[0]['id']===$raw || PlanAtlas::references([$own])!==$rows)throw new RuntimeException('Atlas ownership or identity');
+$input=['title'=>'Atlas','items'=>[['exerciseId'=>$rows[0]['id'],'instructions'=>'Fake']]];
+$snapshot=PlanData::validate($input,array_merge([['id'=>$raw,'title'=>'Local']],$rows));
+if($snapshot['items'][0]['instructions']!=='Original'||$snapshot['items'][0]['sets']!==4)throw new RuntimeException('Invalid atlas snapshot');
+try {
+ PlanData::validate($input,[]);
+ throw new RuntimeException('Missing atlas source accepted');
+} catch(InvalidArgumentException $expected) {}
+$input['items'][0]['sourceIndex']=0;
+if(PlanData::validate($input,[],$snapshot['items'])!==$snapshot)throw new RuntimeException('Lost atlas snapshot');
