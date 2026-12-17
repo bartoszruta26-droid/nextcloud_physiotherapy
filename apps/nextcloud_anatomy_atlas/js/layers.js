@@ -329,6 +329,20 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         }
         return load(skeleton)
     }
+    get('[data-compare]').onclick=()=>{
+        const name=source.selectedOptions[0]?.dataset.sourceName
+        const ids=[]
+        const selected=source.selectedOptions[0]
+        const byMesh=root.querySelector('[data-review]')?.value==='mesh'
+        if (name) for (const o of source.options) {
+            if (byMesh ? o===selected || o.value===selected.dataset.twin : o.dataset.sourceName===name) ids.push(o.value)
+        }
+        if (ids.length<2) {
+            status.textContent='W wynikach brakuje drugiego pasującego modelu. Sprawdź filtry.'
+            return
+        }
+        return load(ids)
+    }
     get('[data-batch]').onclick=()=>{
         const loaded=new Set(parts.map(p=>p.id))
         const ids=[]
@@ -404,6 +418,22 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         redraw()
     }
     canvas.onpointercancel=()=>{start=null}
+    // The fragment selects only local catalogue IDs. Opening a link never starts a bulk download.
+    if (typeof location !== 'undefined' && /^#(muscles|structures)=/.test(location.hash)) {
+        const direct=location.hash.startsWith('#structures=')
+        const selection = direct ? atlasStructureSelection(location.hash,options) : atlasMuscleSelection(location.hash, options)
+        box.open=true
+        const summary=document.createElement('p')
+        summary.textContent='Powiązane modele: '+selection.ids.length+
+            (selection.missing.length?' · Brak modelu: '+selection.missing.join(', '):'')
+        const show=document.createElement('button')
+        show.type='button'
+        show.textContent=direct?'Dodaj struktury do sceny':'Dodaj zaznaczone mięśnie do sceny'
+        show.disabled=!selection.ids.length
+        show.onclick=()=>load(selection.ids)
+        status.before(summary,show)
+        box.scrollIntoView?.()
+    }
     canvas.onpointerup=e=>{
         if (!start || start.moved) return
         start=null
@@ -431,4 +461,27 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         pitch+=0.15*((e.key==='ArrowDown')-(e.key==='ArrowUp'))
         redraw()
     }
+}
+
+function atlasMuscleSelection(hash, options) {
+    const wanted=new Set(hash.slice('#muscles='.length).split(',').filter(id=>
+        id.length<=100 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)))
+    const ids=[], found=new Set()
+    for (const [id,option] of options) {
+        const slug=option.dataset.muscle
+        if (!wanted.has(slug)) continue
+        ids.push(id)
+        found.add(slug)
+    }
+    return {ids,missing:[...wanted].filter(id=>!found.has(id))}
+}
+
+function atlasStructureSelection(hash, options) {
+    const ids=[],missing=[]
+    for (const id of new Set(hash.slice('#structures='.length).split(','))) {
+        if (!/^FJ[0-9]{4}M?$/.test(id)) continue
+        if (options.has(id)) ids.push(id)
+        else missing.push(id)
+    }
+    return {ids,missing}
 }

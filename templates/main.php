@@ -71,6 +71,12 @@ script('nextcloud_physiotherapy','session-timer');
  <label>Obszar ciała<input name="bodyRegion" maxlength="160"></label>
  <fieldset id="physio-muscles"><legend>Mięśnie powiązane z atlasami</legend>
  <label>Główne <select multiple size="4" name="primaryMuscles"></select></label>
+ <label>Stawy, więzadła, ścięgna i troczki
+ <select multiple size="6" name="structures">
+ <?php foreach (\OCA\NextcloudPhysiotherapy\Service\ExerciseData::STRUCTURES as $key=>[$caption,$models]): ?>
+ <option value="<?php p($key); ?>" data-models="<?php p($models); ?>"><?php p($caption); ?></option>
+ <?php endforeach; ?>
+ </select></label>
  <label>Pomocnicze <select multiple size="4" name="secondaryMuscles"></select></label>
  </fieldset>
  <label>Sprzęt<input name="equipment" maxlength="1000"></label>
@@ -90,11 +96,17 @@ script('nextcloud_physiotherapy','session-timer');
  <input id="physio-import-file" type="file" accept=".json,.csv,application/json,text/csv"><p id="physio-import-status" role="status"></p><label>Szukaj w imporcie <input id="physio-import-search" type="search"></label><p id="physio-import-count"></p><button id="physio-import-prev" type="button" disabled>Poprzednia</button><button id="physio-import-next" type="button" disabled>Następna</button><button id="physio-import-select-page" type="button">Zaznacz stronę</button><button id="physio-import-clear" type="button">Odznacz wszystko</button><div id="physio-import-preview"></div><button id="physio-import-save" type="button" disabled>Importuj zaznaczone</button></details>
  <section id="physio-plans"><h2>Konspekty prywatne</h2><p id="physio-plan-status" role="status"></p>
  <form id="physio-plan-form"><input type="hidden" name="id"><label>Nazwa <input name="title" maxlength="160" required></label><label>Opis <textarea name="description" maxlength="6000"></textarea></label>
- <fieldset id="physio-plan-muscles"><legend>Dobierz ćwiczenie do mięśnia</legend>
+ <fieldset id="physio-plan-muscles"><legend>Dobierz ćwiczenie do struktur anatomicznych</legend>
  <label>Mięsień główny lub pomocniczy <select id="physio-plan-muscle"><option value="">Wszystkie mięśnie</option></select></label>
  <?php if (!empty($_['atlasLinks']['anatomy'])): ?>
  <button type="button" id="physio-pick-model">Wybierz w atlasie 3D</button>
  <?php endif; ?>
+ <details><summary>Stawy i więzadła</summary>
+ <p>Wybierz dowolną liczbę struktur. Jeśli wskażesz też mięśnie, ćwiczenie musi pasować do obu grup.</p>
+ <label>Stawy i więzadła z podziałem na strony <select multiple size="6" data-plan-structures></select></label>
+ <button type="button" data-clear-structures>Wyczyść wybór stawów i więzadeł</button>
+ <a hidden data-view-structures target="_blank" rel="noopener noreferrer">Pokaż zaznaczone struktury w 3D</a>
+ </details>
  <output aria-live="polite"></output>
  </fieldset>
  <label>Ćwiczenie <select id="physio-plan-exercise"></select></label><div id="physio-plan-actions"></div>
