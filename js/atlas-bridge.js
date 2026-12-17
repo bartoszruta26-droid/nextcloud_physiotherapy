@@ -132,7 +132,49 @@
    }
   }
  }
- globalThis.PhysioAtlas={fill,collect,links};
+ function planPicker(update){
+  const panel=document.getElementById('physio-plan-muscles');
+  if(!panel) return;
+  const muscle=panel.querySelector('select'), info=panel.querySelector('output');
+  const pick=panel.querySelector('button');
+  for(const id of Object.keys(labels).sort((a,b)=>label(a).localeCompare(label(b),'pl'))) {
+   muscle.add(new Option(label(id),id));
+  }
+  muscle.onchange=update;
+  function choose(id){
+   if(typeof id!=='string' || !Object.hasOwn(labels,id)) return;
+   muscle.value=id;
+   update();
+   panel.scrollIntoView({block:'center'});
+   muscle.focus();
+  }
+  const initial=/^#plan-muscle-([a-z0-9-]+)$/.exec(location.hash);
+  if(initial && Object.hasOwn(labels,initial[1])) {
+   muscle.value=initial[1];
+   panel.scrollIntoView({block:'center'});
+  }
+  if(pick){
+   let child=null;
+   pick.onclick=()=>{
+    const url=new URL(nav.querySelector('[data-atlas="anatomy"]').href);
+    if(url.origin!==location.origin)return;
+    url.hash='choose-for-plan';
+    child=window.open(url.href,'_blank');
+    if(!child)info.textContent='Przeglądarka zablokowała otwarcie atlasu. Wybierz mięsień z listy.';
+   };
+   window.addEventListener('message',event=>{
+    if(!child || event.source!==child || event.origin!==location.origin || event.data?.type!=='physio-select-muscle')return;
+    choose(event.data.muscle);
+   });
+  }
+  return rows=>{
+   const id=muscle.value;
+   const matches=id ? rows.filter(row=>fields.some(f=>Array.isArray(row[f]) && row[f].includes(id))) : rows;
+   info.textContent=matches.length ? 'Własne ćwiczenia: '+matches.length : 'Brak pasujących ćwiczeń. Zmień filtr lub skopiuj ćwiczenie z atlasu.';
+   return matches;
+  };
+ }
+ globalThis.PhysioAtlas={fill,collect,links,planPicker};
  fill({});
  if (!nav.dataset.api) return;
  const load=nav.querySelector('[data-load]'), copy=nav.querySelector('[data-copy]');

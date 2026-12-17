@@ -50,7 +50,7 @@ function layerPainter(canvas) {
     return {scene,paint,hits}
 }
 
-window.AtlasLayers = function(root,decode,renderer) {
+window.AtlasLayers = function(root,decode,renderer,connectPlan) {
     const box = document.querySelector('#bp-layers')
     if (!box) return
     const get = selector => box.querySelector(selector)
@@ -94,6 +94,7 @@ window.AtlasLayers = function(root,decode,renderer) {
     function describe() {
         const part = parts[picker.selectedIndex]
         get('[data-edit]').disabled = !part
+        connectPlan(get('[data-plan-muscle]'), part?.option.dataset.muscle)
         if (!part) return
         get('[data-alpha]').value = Math.round(100*(1-part.alpha))
         get('[data-percent]').textContent = get('[data-alpha]').value+'%'

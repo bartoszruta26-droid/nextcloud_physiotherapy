@@ -52,3 +52,26 @@ test('never send request token to another origin',async()=>{
  assert.equal(called,false)
  assert.equal(el['[data-copy]'].hidden,true)
 })
+test('plan picker accepts only the opened atlas and filters both muscle roles',()=>{
+ const {env}=start('')
+ const child={},button={},select={value:'',add(){},focus(){}},output={}
+ const panel={querySelector:q=>({button,select,output}[q]),scrollIntoView(){}}
+ env.document.getElementById=()=>panel
+ let receive,changes=0
+ env.window={open:()=>child,addEventListener:(event,fn)=>{receive=fn}}
+ const filter=env.PhysioAtlas.planPicker(()=>changes++)
+ const rows=[{primaryMuscles:['soleus']},{secondaryMuscles:['soleus']},{title:'soleus'}]
+ assert.equal(filter(rows).length,3)
+ button.onclick()
+ const message={origin:env.location.origin,source:child,data:{type:'physio-select-muscle',muscle:'soleus'}}
+ receive({...message,source:{}})
+ receive({...message,origin:'https://outside.example'})
+ receive({...message,data:{...message.data,muscle:'unknown'}})
+ assert.equal(changes,0)
+ receive(message)
+ assert.equal(changes,1)
+ assert.equal(select.value,'soleus')
+ assert.deepEqual(filter(rows),rows.slice(0,2))
+ select.value=''
+ assert.equal(filter(rows).length,3)
+})

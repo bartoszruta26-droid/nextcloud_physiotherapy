@@ -90,6 +90,13 @@ script('nextcloud_physiotherapy','session-timer');
  <input id="physio-import-file" type="file" accept=".json,.csv,application/json,text/csv"><p id="physio-import-status" role="status"></p><label>Szukaj w imporcie <input id="physio-import-search" type="search"></label><p id="physio-import-count"></p><button id="physio-import-prev" type="button" disabled>Poprzednia</button><button id="physio-import-next" type="button" disabled>Następna</button><button id="physio-import-select-page" type="button">Zaznacz stronę</button><button id="physio-import-clear" type="button">Odznacz wszystko</button><div id="physio-import-preview"></div><button id="physio-import-save" type="button" disabled>Importuj zaznaczone</button></details>
  <section id="physio-plans"><h2>Konspekty prywatne</h2><p id="physio-plan-status" role="status"></p>
  <form id="physio-plan-form"><input type="hidden" name="id"><label>Nazwa <input name="title" maxlength="160" required></label><label>Opis <textarea name="description" maxlength="6000"></textarea></label>
+ <fieldset id="physio-plan-muscles"><legend>Dobierz ćwiczenie do mięśnia</legend>
+ <label>Mięsień główny lub pomocniczy <select id="physio-plan-muscle"><option value="">Wszystkie mięśnie</option></select></label>
+ <?php if (!empty($_['atlasLinks']['anatomy'])): ?>
+ <button type="button" id="physio-pick-model">Wybierz w atlasie 3D</button>
+ <?php endif; ?>
+ <output aria-live="polite"></output>
+ </fieldset>
  <label>Ćwiczenie <select id="physio-plan-exercise"></select></label><div id="physio-plan-actions"></div>
  <details><summary>Szablony sekcji — bieżąca sesja</summary>
  <p>Skopiuj sekcję z edytora. Szablony pozostają tylko w otwartej stronie; nie zapisuj danych pacjentów.</p>
