@@ -58,6 +58,7 @@ function init() {
   function reset() {
     for (const [mesh, source] of originals) {
       materials(mesh).forEach(m => m.dispose())
+      coverage.delete(mesh)
       mesh.material = source
     }
     originals.clear()
@@ -84,14 +85,19 @@ function init() {
   action('Izoluj', () => { if (selected.size) isolated = true; refresh() })
   action('Pokaż wszystkie', () => { hidden.clear(); isolated = false; refresh() })
   action('Resetuj widok struktur', reset)
-  opacity.oninput = () => {
-    for (const mesh of selected) materials(mesh).forEach((m,i) => {
+  const coverage = new WeakMap()
+  function setCoverage(mesh, value) {
+    coverage.set(mesh, value)
+    materials(mesh).forEach((m,i) => {
       const base = [].concat(originals.get(mesh))[i]
-      m.opacity = base.opacity * Number(opacity.value) / 100
+      m.opacity = base.opacity * value / 100
       m.transparent = base.transparent || m.opacity < 1
       m.depthWrite = base.depthWrite && m.opacity === 1
       m.needsUpdate = true
     })
+  }
+  opacity.oninput = () => {
+    for (const mesh of selected) setCoverage(mesh, Number(opacity.value))
     draw()
   }
   const layers = new Map()
@@ -256,6 +262,98 @@ function init() {
     } finally {
       decoder?.dispose()
       overlay.disabled = select.disabled = button.disabled = false
+    }
+  }
+  // Three local slots per Nextcloud account. Never persist patient data or free text.
+  const owner = OC.getCurrentUser?.()?.uid
+  if (owner) {
+    const shelf = document.createElement('details')
+    const heading = document.createElement('summary')
+    heading.textContent = 'Moje widoki na tym urządzeniu'
+    shelf.append(heading)
+    tools.before(shelf)
+    const select = box.querySelector('select')
+    const systems = Array.from(select.options, o => o.value)
+    const meshes = () => {
+      const result = []
+      model.traverse(o => { if (o.isMesh) result.push(o) })
+      return result
+    }
+    function capture() {
+      return {
+        layers: [...layers.keys()], axis, side, slice: Number(slice.value),
+        camera: camera.position.toArray(), target: controls.target.toArray(),
+        isolated, multi: multi.checked, opacity: Number(opacity.value),
+        states: meshes().map(m => [m.name, selected.has(m), hidden.has(m), coverage.get(m) ?? 100])
+      }
+    }
+    async function restore(v) {
+      const vector = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite)
+      if (!Array.isArray(v.layers) || !v.layers.length || !v.layers.every(k => systems.includes(k)) ||
+          new Set(v.layers).size !== v.layers.length || !vector(v.camera) || !vector(v.target) ||
+          !['','x','y','z'].includes(v.axis) || ![1,-1].includes(v.side) ||
+          !Number.isFinite(v.slice) || !Array.isArray(v.states)) throw Error()
+      for (const [i,key] of v.layers.entries()) {
+        select.value = key
+        await load(i !== 0)
+        if (!layers.has(key)) throw Error()
+      }
+      const all = meshes()
+      if (all.length !== v.states.length || all.some((m,i) => {
+        const row = v.states[i]
+        return !Array.isArray(row) || row[0] !== m.name ||
+          !Number.isFinite(row[3]) || row[3] < 5 || row[3] > 100
+      })) throw Error()
+      // Clone only materials that need per-mesh changes before applying saved values.
+      all.forEach((m,i) => { if (v.states[i][3] !== 100) selected.add(m) })
+      refresh()
+      selected.clear()
+      all.forEach((m,i) => {
+        const [,picked,invisible,value] = v.states[i]
+        if (value !== 100) setCoverage(m,value)
+        if (picked) selected.add(m)
+        if (invisible) hidden.add(m)
+      })
+      multi.checked = v.multi
+      opacity.value = v.opacity
+      isolated = Boolean(v.isolated)
+      camera.position.fromArray(v.camera)
+      controls.target.fromArray(v.target)
+      controls.update()
+      side = v.side
+      slice.value = v.slice
+      section(v.axis)
+      refresh()
+    }
+    for (let slot = 1; slot <= 3; slot++) {
+      const key = JSON.stringify(['z-atlas-v1',location.pathname,owner,slot])
+      const row = document.createElement('div')
+      shelf.append(row)
+      for (const label of ['Zapisz','Odtwórz','Usuń']) {
+        const b = document.createElement('button')
+        b.type = 'button'
+        b.textContent = label + ' widok ' + slot
+        row.append(b)
+        b.onclick = async () => {
+          if (button.disabled) return
+          try {
+            if (label === 'Zapisz') {
+              if (!model) { status.textContent = 'Najpierw wczytaj model.'; return }
+              localStorage.setItem(key,JSON.stringify(capture()))
+              status.textContent = 'Zapisano widok ' + slot
+            } else if (label === 'Usuń') {
+              localStorage.removeItem(key)
+              status.textContent = 'Usunięto widok ' + slot
+            } else {
+              const data = localStorage.getItem(key)
+              if (!data) { status.textContent = 'Brak zapisanego widoku.'; return }
+              await restore(JSON.parse(data))
+            }
+          } catch {
+            status.textContent = 'Nie udało się wykonać operacji. Sprawdź pamięć przeglądarki i wersję modeli.'
+          }
+        }
+      }
     }
   }
   box.querySelector('[data-clear]').onclick = () => {
