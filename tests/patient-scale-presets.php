@@ -50,3 +50,15 @@ foreach([['score'=>'27'],['tinettiItems'=>'1,2'],['instrumentVersion'=>'Other'],
     } catch(InvalidArgumentException $expected){continue;}
     throw new RuntimeException('Invalid Tinetti assessment accepted');
 }
+
+$nih=['instrument'=>'NIHSS','instrumentVersion'=>'NIHSS 0–42','minimum'=>'0',
+      'maximum'=>'42','method'=>'Test','score'=>'42','nihssItems'=>'3,2,2,2,3,3,4,4,4,4,2,2,3,2,2'];
+MedicalEntryData::validate($entry+['details'=>$nih]);
+MedicalEntryData::validate($entry+['details'=>['score'=>'0','nihssItems'=>implode(',',array_fill(0,15,'0'))]+$nih]);
+foreach([['score'=>'41'],['nihssItems'=>'0,UN'],['instrumentVersion'=>'Other'],
+         ['nihssItems'=>'2,3,2,2,3,3,4,4,4,4,2,2,3,2,2']] as $change){
+    try {
+        MedicalEntryData::validate($entry+['details'=>$change+$nih]);
+    } catch(InvalidArgumentException $expected){continue;}
+    throw new RuntimeException('Invalid NIHSS assessment accepted');
+}

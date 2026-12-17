@@ -146,3 +146,28 @@ test('Tinetti shows independent subtotals and never treats missing scores as zer
  assert.equal(f.score.value,'0')
  assert.match(buttons[5].textContent,/Równowaga 0\/16 · Chód 0\/12/)
 })
+
+test('NIHSS requires all numeric components and preserves incomplete work',()=>{
+ const {buttons,fields:f}=form()
+ let saved
+ f.score.parentElement={append(n){saved=n},querySelector(){return {remove(){saved=null}}}}
+ buttons.find(b=>b.textContent==='NIHSS · oblicz z 15 ocen').onclick()
+ const inputs=buttons[7].children.slice(2).map(label=>label.children[0])
+ const limits=[3,2,2,2,3,3,4,4,4,4,2,2,3,2,2]
+ assert.equal(inputs.length,15)
+ const set=(i,v)=>{inputs[i].value=String(v);inputs[i].onchange()}
+ limits.forEach((v,i)=>set(i,v))
+ assert.equal(saved.dataset.detail,'nihssItems')
+ assert.equal(saved.value,limits.join(','))
+ assert.equal(f.score.value,'42')
+ set(13,'UN')
+ assert.equal(saved.value,'')
+ set(13,'')
+ assert.equal(f.score.value,'')
+ buttons[6].onclick()
+ assert.equal(f.instrument.value,'NIHSS')
+ inputs.forEach((input,i)=>set(i,0))
+ assert.equal(f.score.value,'0')
+ set(1,3)
+ assert.equal(f.score.value,'')
+})
