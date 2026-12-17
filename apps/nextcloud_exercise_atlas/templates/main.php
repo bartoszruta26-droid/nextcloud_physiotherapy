@@ -83,7 +83,10 @@ $anatomyLink = static function (string $id) use ($atlas, $_): ?string {
 <button type="submit"><?php p($l->t('Filter')); ?></button>
 <input type="hidden" name="limit" value="<?php p((string)$_['page']['limit']); ?>">
 </form>
-<?php if ($url = $anatomyLink($_['muscle'] ?? '')): ?>
+<?php if (!empty($_['optionalApps']['nextcloud_physiotherapy']) && isset(MuscleLinks::LABELS[$_['muscle']])): ?>
+<a href="<?php p(explode('#', $_['optionalApps']['nextcloud_physiotherapy'], 2)[0].'#plan-muscle-'.$_['muscle']); ?>"><?php p($l->t('Choose exercises for plan')); ?></a>
+<?php endif; ?>
+ <?php if ($url = $anatomyLink($_['muscle'] ?? '')): ?>
 <p><a href="<?php p($url); ?>"><?php p($l->t('Open in Anatomy Atlas')); ?></a></p>
 <?php endif; ?>
 <p><?php p($l->t('Exercises available')); ?>: <?php p((string)($_['page']['total'] ?? count($_['exercises']))); ?></p>

@@ -1,4 +1,4 @@
-<?php script('nextcloud_patients','patients');style('nextcloud_patients','patients'); ?>
+<?php script('nextcloud_patients','care-links');script('nextcloud_patients','patients');style('nextcloud_patients','patients'); ?>
 <main id="patient-app" data-api="<?php p($_['api']); ?>">
 <h1>Kartoteka pacjentów</h1><p>Prototyp — używaj wyłącznie danych testowych do czasu walidacji.</p>
 <p id="patient-status" role="status"></p>
@@ -44,6 +44,24 @@
 <form id="medical-form" autocomplete="off" aria-describedby="medical-form-required">
 <p id="medical-form-required">Pola wymagane: data zdarzenia i treść.</p>
 <label>Rodzaj <select name="kind"><option value="visit">Wizyta</option><option value="assessment">Ocena</option><option value="treatment">Postępowanie</option><option value="history">Wywiad</option><option value="examination">Badanie przedmiotowe</option><option value="diagnosis">Rozpoznanie (wpis specjalisty)</option><option value="recommendation">Zalecenia</option><option value="result">Wynik badania</option><option value="measurement">Pomiar</option><option value="functional_scale">Skala funkcjonalna (wynik ręczny)</option><option value="correction">Sprostowanie</option></select></label>
+<?php if (!empty($_['links'])): ?>
+<details id="care-links" data-plans="<?php p($_['links']['plans'] ?? ''); ?>">
+ <summary>Atlasy i konspekty fizjoterapii</summary>
+ <label>Mięsień <select data-muscle><option value="">Bez filtra</option></select></label>
+ <?php foreach (['anatomy'=>'Anatomia 3D','exercise'=>'Ćwiczenia','physio'=>'Edytor konspektu'] as $key=>$label): ?>
+ <?php if (!empty($_['links'][$key])): ?>
+ <a target="_blank" rel="noopener noreferrer" data-app="<?php p($key); ?>" href="<?php p($_['links'][$key]); ?>"><?php p($label); ?></a>
+ <?php endif; endforeach; ?>
+ <div data-recommendations hidden>
+  <p>Wybierz własny konspekt. Sprawdź zgodność z bieżącą kartoteką. Kopia nie aktualizuje się po zmianie konspektu.</p>
+  <button type="button" data-load>Wczytaj konspekty</button>
+  <select data-plan aria-label="Konspekt do zaleceń" hidden></select>
+  <pre data-preview></pre>
+  <button type="button" data-insert disabled>Dopisz do ćwiczeń domowych</button>
+  <output aria-live="polite"></output>
+ </div>
+</details>
+<?php endif; ?>
 <label>Data zdarzenia <input name="eventDate" type="date" required></label>
 <label>ID sprostowanego wpisu (tylko sprostowanie) <input name="corrects" readonly></label>
 <fieldset><legend>Pola uzupełniające (opcjonalne)</legend><div id="medical-details"></div></fieldset><label>Treść <textarea name="body" required maxlength="8000" rows="6"></textarea></label>

@@ -78,6 +78,9 @@ $activeMuscle = array_search($_['query'], MuscleLinks::LABELS, true);
  <?php if ($slug && isset($exerciseLinks[$slug])): ?>
  · <a href="<?php p($exerciseLinks[$slug]); ?>"><?php p($l->t('Find exercises')); ?></a>
  <?php endif; ?>
+ <?php if (!empty($_['optionalApps']['nextcloud_physiotherapy']) && isset(MuscleLinks::LABELS[$slug])): ?>
+<a href="<?php p(explode('#', $_['optionalApps']['nextcloud_physiotherapy'], 2)[0].'#plan-muscle-'.$slug); ?>"><?php p($l->t('Choose exercises for plan')); ?></a>
+<?php endif; ?>
  <?php if ($slug && in_array($slug, MuscleLinks::MODELS, true)): ?>
  · <a href="<?php p('?'.http_build_query(['q'=>$name, 'sex'=>$_['muscleSelection']['sex'], 'view'=>$_['muscleSelection']['view']]).'#bp-view'); ?>">3D</a>
  <?php endif; ?></dd>
