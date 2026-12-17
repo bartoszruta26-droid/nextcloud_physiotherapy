@@ -64,6 +64,23 @@ $polish = \OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::polishLabels();
   <button type="button" data-solo-system>Pokaż tylko ten układ</button>
   <button type="button" data-group-alpha>Zastosuj przezroczystość do układu</button>
   <a data-plan-muscle hidden>Dobierz ćwiczenie do konspektu</a>
+  <fieldset>
+   <legend>Wybór wielu struktur</legend>
+   <label><input type="checkbox" data-multi> Kliknięcie na modelu dodaje lub usuwa strukturę z wyboru</label>
+   <button type="button" data-mark>Dodaj do wyboru</button>
+   <span role="status" data-mark-count></span>
+   <fieldset data-mark-actions disabled>
+    <legend>Zaznaczone struktury</legend>
+    <a data-mark-plan hidden>Dobierz ćwiczenia do zaznaczonych mięśni</a>
+    <span data-mark-summary></span>
+    <button type="button" data-mark-solo>Pokaż tylko zaznaczone</button>
+    <button type="button" data-mark-hide>Ukryj zaznaczone</button>
+    <button type="button" data-mark-show>Przywróć zaznaczone</button>
+    <label>Przezroczystość zaznaczonych <input type="range" min="0" max="100" value="0" data-mark-alpha></label>
+    <span data-mark-percent></span>
+    <button type="button" data-unmark>Wyczyść wybór</button>
+   </fieldset>
+  </fieldset>
   <p data-about></p>
   <a data-pl target="_blank" rel="noopener noreferrer">Wikipedia PL</a> ·
   <a data-en target="_blank" rel="noopener noreferrer">Wikipedia EN</a>

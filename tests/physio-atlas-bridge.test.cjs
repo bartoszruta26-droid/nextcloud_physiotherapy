@@ -72,6 +72,12 @@ test('plan picker accepts only the opened atlas and filters both muscle roles',(
  assert.equal(changes,1)
  assert.equal(select.value,'soleus')
  assert.deepEqual(filter(rows),rows.slice(0,2))
+ receive({...message,data:{...message.data,muscle:'soleus,biceps-brachii,soleus'}})
+ assert.equal(select.value,'soleus,biceps-brachii')
+ const both=[...rows,{secondaryMuscles:['biceps-brachii']},{primaryMuscles:['soleus','biceps-brachii']}]
+ assert.deepEqual(filter(both),[both[0],both[1],both[3],both[4]])
+ receive({...message,data:{...message.data,muscle:'soleus,unknown'}})
+ assert.equal(select.value,'soleus,biceps-brachii')
  select.value=''
  assert.equal(filter(rows).length,3)
 })

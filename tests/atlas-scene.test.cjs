@@ -61,6 +61,39 @@ async function run(){
  layers['[data-through]'].checked=true
  assert.equal(click(false),1)
  layers['[data-through]'].checked=false
+ env.URL=URL
+ env.location=new URL('https://cloud.example/atlas')
+ viewer.dataset.physio='/plans'
+ scene[0].option.dataset.muscle='soleus'
+ scene[1].option.dataset.muscle='biceps-brachii'
+ layers['[data-multi]'].checked=true
+ click(false)
+ click(true)
+ assert.equal(layers['[data-mark-plan]'].href,'https://cloud.example/plans#plan-muscle-soleus,biceps-brachii')
+ assert.equal(layers['[data-mark-count]'].textContent,'Zaznaczono: 2')
+ assert(picker.items[0].text.startsWith('✓ '))
+ layers['[data-mark-alpha]'].oninput({target:{value:75}})
+ assert.equal(scene.filter(p=>p.alpha===.25).length,2)
+ layers['[data-mark-hide]'].onclick()
+ assert.equal(scene.filter(p=>p.hidden).length,2)
+ layers['[data-mark-show]'].onclick()
+ assert(scene.every(p=>!p.hidden && p.alpha===1))
+ layers['[data-mark-solo]'].onclick()
+ assert.equal(scene.filter(p=>!p.hidden).length,2)
+ layers['[data-mark]'].onclick()
+ assert.equal(layers['[data-mark-count]'].textContent,'Zaznaczono: 1')
+ layers['[data-unmark]'].onclick()
+ assert(layers['[data-mark-actions]'].disabled)
+ assert(layers['[data-mark-plan]'].hidden)
+ delete scene[0].option.dataset.muscle
+ delete scene[1].option.dataset.muscle
+ click(false)
+ assert(layers['[data-mark-plan]'].hidden)
+ assert.match(layers['[data-mark-summary]'].textContent,/bez powiązania: 1/)
+ layers['[data-unmark]'].onclick()
+ assert(!picker.items[0].text.startsWith('✓ '))
+ layers['[data-restore]'].onclick()
+ layers['[data-multi]'].checked=false
  const before=scene.length
  await layers['[data-batch]'].onclick()
  assert.equal(scene.length,before+3)
@@ -89,7 +122,20 @@ async function run(){
   assert.equal(scene.length,3210)
   assert.equal(new Set(scene.map(p=>p.id)).size,3210)
   assert.equal(new Set(scene.map(p=>p.group.label)).size,12)
+  const representatives=new Map(scene.map((p,i)=>[p.group,i]))
+  for(const index of representatives.values()){
+   picker.selectedIndex=index
+   layers["[data-mark]"].onclick()
+  }
+  layers["[data-mark-solo]"].onclick()
+  assert.equal(scene.filter(p=>!p.hidden && !p.group.hidden).length,12)
+  layers["[data-mark-alpha]"].oninput({target:{value:40}})
+  assert.equal(scene.filter(p=>p.alpha===.6).length,12)
+  layers["[data-restore]"].onclick()
+  assert.equal(scene.filter(p=>!p.hidden && !p.group.hidden && p.alpha===1).length,3210)
   console.log("Geometry bytes",scene.reduce((n,p)=>n+p.mesh[0].byteLength+p.mesh[1].byteLength,0))
+  layers["[data-empty]"].onclick()
+  assert.equal(layers["[data-mark-count]"].textContent,"Zaznaczono: 0")
  }
 }
 run().catch(e=>{console.error(e);process.exitCode=1})

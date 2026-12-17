@@ -141,16 +141,31 @@
    muscle.add(new Option(label(id),id));
   }
   muscle.onchange=update;
+  let groupOption;
+  function selectMuscles(raw){
+   if(typeof raw!=='string'||raw.length>8192)return false;
+   const ids=[...new Set(raw.split(','))];
+   if(!ids.every(id=>Object.hasOwn(labels,id)))return false;
+   const key=ids.join(',');
+   if(ids.length>1){
+    if(!groupOption){
+     groupOption=new Option('','');
+     muscle.add(groupOption);
+    }
+    groupOption.text='Dowolny z wybranych ('+ids.length+'): '+ids.map(label).join(', ');
+    groupOption.value=key;
+   }
+   muscle.value=key;
+   return true;
+  }
   function choose(id){
-   if(typeof id!=='string' || !Object.hasOwn(labels,id)) return;
-   muscle.value=id;
+   if(!selectMuscles(id))return;
    update();
    panel.scrollIntoView({block:'center'});
    muscle.focus();
   }
-  const initial=/^#plan-muscle-([a-z0-9-]+)$/.exec(location.hash);
-  if(initial && Object.hasOwn(labels,initial[1])) {
-   muscle.value=initial[1];
+  const initial=/^#plan-muscle-([a-z0-9,-]+)$/.exec(location.hash);
+  if(initial && selectMuscles(initial[1])) {
    panel.scrollIntoView({block:'center'});
   }
   if(pick){
@@ -168,8 +183,8 @@
    });
   }
   return rows=>{
-   const id=muscle.value;
-   const matches=id ? rows.filter(row=>fields.some(f=>Array.isArray(row[f]) && row[f].includes(id))) : rows;
+   const ids=new Set(muscle.value.split(','));
+   const matches=muscle.value ? rows.filter(row=>fields.some(f=>Array.isArray(row[f]) && row[f].some(id=>ids.has(id)))) : rows;
    info.textContent=matches.length ? 'Własne ćwiczenia: '+matches.length : 'Brak pasujących ćwiczeń. Zmień filtr lub skopiuj ćwiczenie z atlasu.';
    return matches;
   };

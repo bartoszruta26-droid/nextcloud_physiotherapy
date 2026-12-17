@@ -129,9 +129,68 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         }
         redraw()
     }
+    const marked=new Set()
+    function syncPlanSelection() {
+        const ids=new Set()
+        let skipped=0
+        for (const p of marked) {
+            const id=p.option.dataset.muscle
+            if (id) ids.add(id)
+            else skipped++
+        }
+        connectPlan(get('[data-mark-plan]'),[...ids].join(','))
+        get('[data-mark-summary]').textContent=marked.size
+            ? 'Mięśnie w filtrze: '+ids.size+' · Struktury bez powiązania: '+skipped : ''
+    }
+    function mark(part) {
+        if (!part) return
+        if (marked.has(part)) marked.delete(part)
+        else marked.add(part)
+        syncPlanSelection()
+        part.choice.text=(marked.has(part)?'✓ ':'')+part.option.text
+        describe()
+    }
+    function unmark() {
+        for (const p of marked) p.choice.text=p.option.text
+        marked.clear()
+        syncPlanSelection()
+        describe()
+    }
+    get('[data-mark]').onclick=()=>mark(parts[picker.selectedIndex])
+    get('[data-unmark]').onclick=unmark
+    function applyMarked(action,alpha=1) {
+        if (!marked.size) return
+        if (action==='solo') {
+            for (const p of parts) p.hidden=!marked.has(p)
+        }
+        for (const p of marked) {
+            p.hidden=action==='hide'
+            if (p.hidden) continue
+            p.alpha=alpha
+            p.group.hidden=false
+            p.group.check.checked=true
+        }
+        describe()
+        redraw()
+    }
+    for (const action of ['solo','hide','show']) {
+        get('[data-mark-'+action+']').onclick=()=>applyMarked(action)
+    }
+    get('[data-mark-alpha]').oninput=e=>applyMarked('opacity',1-e.target.value/100)
     function describe() {
         const part = parts[picker.selectedIndex]
         get('[data-edit]').disabled = !part
+        get('[data-mark]').textContent=marked.has(part)?'Usuń z wyboru':'Dodaj do wyboru'
+        get('[data-mark-count]').textContent='Zaznaczono: '+marked.size
+        get('[data-mark-actions]').disabled=!marked.size
+        if (marked.size) {
+            const alpha=marked.values().next().value.alpha
+            let mixed=false
+            for (const p of marked) if (p.alpha!==alpha) {mixed=true; break}
+            const percent=Math.round(100*(1-alpha))
+            get('[data-mark-alpha]').value=percent
+            get('[data-mark-percent]').textContent=mixed?'Różne wartości':percent+'%'
+        } else get('[data-mark-percent]').textContent=''
         connectPlan(get('[data-plan-muscle]'), part?.option.dataset.muscle)
         if (!part) return
         get('[data-alpha]').value = Math.round(100*(1-part.alpha))
@@ -166,6 +225,9 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         get('[data-stop]').onclick=null
         gpu?.clear()
         get('[data-through]').checked=false
+        marked.clear()
+        syncPlanSelection()
+        get('[data-multi]').checked=false
         parts.length=0
         picker.replaceChildren()
         for (const group of groups) {
@@ -192,7 +254,8 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
             for (const part of staged) {
                 part.group.check.disabled=false
                 parts.push(part)
-                picker.add(new Option(part.option.text,part.id))
+                part.choice=new Option(part.option.text,part.id)
+                picker.add(part.choice)
             }
             staged.length=0
             picker.selectedIndex=queue.length>12 && selected>=0 ? selected : parts.length-1
@@ -267,7 +330,12 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         return load(skeleton)
     }
     get('[data-batch]').onclick=()=>{
-        const ids=Array.from(source.options,o=>o.value).filter(id=>!parts.some(p=>p.id===id))
+        const loaded=new Set(parts.map(p=>p.id))
+        const ids=[]
+        for (const o of source.options) {
+            if (!loaded.has(o.value)) ids.push(o.value)
+            if (ids.length===12) break
+        }
         if (ids.length) return load(ids.slice(0,12))
         else status.textContent='Brak kolejnych wyników.'
     }
@@ -350,7 +418,11 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
             catch { gpu.clear(); gpu=null; paint() }
         }
         if (index===undefined) index=painter.hit(y*canvas.width+x,parts,through)
-        if (parts[index]) {picker.selectedIndex=index;describe()}
+        if (parts[index]) {
+            picker.selectedIndex=index
+            if (get('[data-multi]').checked || e.ctrlKey || e.metaKey) mark(parts[index])
+            else describe()
+        }
     }
     canvas.onkeydown=e=>{
         if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) return
