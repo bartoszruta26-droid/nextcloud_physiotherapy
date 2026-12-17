@@ -183,7 +183,26 @@ function init() {
       results.firstElementChild?.click()
     }
   }
-  function addLayer(key, label, root, associations) {
+  function addLayer(key, label, root, json) {
+    // Reused glTF meshes may share loader associations. Map each scene occurrence
+    // in preorder, including one renderable per primitive on multi-part nodes.
+    const nodes = []
+    function visit(id) {
+      const node = json.nodes[id]
+      if (node.mesh !== undefined) {
+        for (const primitive of json.meshes[node.mesh].primitives) {
+          if (primitive.mode === undefined || primitive.mode >= 4) nodes.push(id)
+        }
+      }
+      for (const child of node.children || []) visit(child)
+    }
+    for (const id of json.scenes[json.scene ?? 0].nodes) visit(id)
+    let actual = 0
+    root.traverse(o => { if (o.isMesh) actual++ })
+    if (actual !== nodes.length) {
+      release(root)
+      throw Error('Scene node count mismatch '+actual+' / '+nodes.length)
+    }
     if (!model) {
       model = new T.Group()
       scene.add(model)
@@ -195,9 +214,7 @@ function init() {
       if (!mesh.isMesh) return
       const name = mesh.userData.name || mesh.name || mesh.parent?.name || 'Siatka'
       const title = label + ' · ' + name.replaceAll('_',' ') + ' · ' + (++serial)
-      let owner = mesh
-      while (owner && associations.get(owner)?.nodes == null) owner = owner.parent
-      const node = associations.get(owner)?.nodes
+      const node = nodes[serial-1]
       index.push({mesh, node, layer:key, title, key:fold(title + ' ' + key + ' ' + mesh.name + ' ' + (mesh.parent?.name || ''))})
     })
     renderResults()
@@ -321,7 +338,7 @@ function init() {
       const loader = new GLTFLoader().setDRACOLoader(decoder)
       const result = await loader.loadAsync(url('z-anatomy/' + system + '.glb'))
       if (isolated) isolated = false
-      addLayer(system, select.selectedOptions[0].textContent, result.scene, result.parser.associations)
+      addLayer(system, select.selectedOptions[0].textContent, result.scene, result.parser.json)
       refresh()
       const sphere = new T.Box3().setFromObject(model).getBoundingSphere(new T.Sphere())
       const radius = sphere.radius
