@@ -107,6 +107,16 @@ script('nextcloud_physiotherapy','session-timer');
  <button type="button" data-clear-structures>Wyczyść wybór stawów i więzadeł</button>
  <a hidden data-view-structures target="_blank" rel="noopener noreferrer">Pokaż zaznaczone struktury w 3D</a>
  </details>
+ <label>Szukaj ćwiczenia po nazwie <input type="search" data-plan-query maxlength="160"></label>
+ <?php if (!empty($_['atlasLinks']['api'])): ?>
+ <label>Źródło ćwiczeń <select data-plan-source>
+  <option value="">Wszystkie źródła</option>
+  <option value="local">Fizjoterapia</option>
+  <option value="atlas">Atlas ćwiczeń</option>
+ </select></label>
+ <p>Własne ćwiczenia oznaczone [Atlas] możesz dodać bezpośrednio do konspektu bez tworzenia kopii w katalogu.</p>
+ <?php endif; ?>
+ <button type="button" data-plan-clear>Wyczyść wszystkie filtry ćwiczeń</button>
  <output aria-live="polite"></output>
  </fieldset>
  <label>Ćwiczenie <select id="physio-plan-exercise"></select></label><div id="physio-plan-actions"></div>

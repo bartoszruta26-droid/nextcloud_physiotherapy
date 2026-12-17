@@ -278,6 +278,22 @@
   for(const id of Object.keys(labels).sort((a,b)=>label(a).localeCompare(label(b),'pl'))) {
    muscle.add(new Option(label(id),id));
   }
+  const query=panel.querySelector('[data-plan-query]');
+  const source=panel.querySelector('[data-plan-source]');
+  const clear=panel.querySelector('[data-plan-clear]');
+  const normalize=text=>text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ł','l');
+  if(query){
+   query.oninput=update;
+   query.onkeydown=e=>{if(e.key==='Enter' && !e.isComposing)e.preventDefault()};
+  }
+  if(source)source.onchange=update;
+  if(clear)clear.onclick=()=>{
+   muscle.value='';
+   if(query)query.value='';
+   if(source)source.value='';
+   if(joints)for(const option of joints.options)option.selected=false;
+   update();
+  };
   muscle.onchange=update;
   let groupOption;
   function selectMuscles(raw){
@@ -335,8 +351,18 @@
    const selected=new Set(Array.from(joints?.selectedOptions||[],o=>o.value).filter(key=>catalogue.has(key)));
    showModels(selected);
    const scoped=selected.size ? rows.filter(row=>Array.isArray(row.structures)&&row.structures.some(key=>selected.has(key))) : rows;
-   const matches=muscle.value ? scoped.filter(row=>fields.some(f=>Array.isArray(row[f]) && row[f].some(id=>ids.has(id)))) : scoped;
-   info.textContent=matches.length ? 'Własne ćwiczenia: '+matches.length : 'Brak pasujących ćwiczeń. Zmień filtr lub skopiuj ćwiczenie z atlasu.';
+   const terms=normalize(query?.value||'').split(/\s+/).filter(Boolean);
+   const matches=scoped.filter(row=>{
+    if(source?.value && (row.fromAtlas===true)!==(source.value==='atlas'))return false;
+    if(muscle.value && !fields.some(f=>Array.isArray(row[f]) && row[f].some(id=>ids.has(id))))return false;
+    if(!terms.length)return true;
+    const title=normalize(row.title||'');
+    return terms.every(term=>title.includes(term));
+   });
+   const atlasCount=matches.reduce((n,row)=>n+Number(row.fromAtlas===true),0);
+   info.textContent=matches.length ? 'Pasujące ćwiczenia: '+matches.length+
+    (source?' · Fizjoterapia: '+(matches.length-atlasCount)+' · Atlas: '+atlasCount:'')
+    : 'Brak pasujących ćwiczeń. Zmień lub wyczyść filtry.';
    return matches;
   };
  }
