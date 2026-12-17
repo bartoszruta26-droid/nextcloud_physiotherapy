@@ -171,6 +171,7 @@ test_http() {
   patient_api GET 200 "/$first/medical"
   php -r '$rows=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR);
     if (count($rows)!==1 || $rows[0]["sourcePlans"]!==[$argv[2].":2"]) exit(1);' "$tmp/result" "$plan_id"
+  cp "$tmp/result" "$tmp/recommendation.json"
   jar="$tmp/colleague.cookies"
   open_records
   patient_api GET 404 "/$first/medical"
@@ -180,6 +181,50 @@ test_http() {
   page exercise_atlas 200 atlas-query
   page physiotherapy 200 physio-app
   page dicomplus 403 dicom-app
+  jar="$tmp/clinician.cookies"
+  open_records
+  assert_history() {
+    patient_api GET 200 "/$first/medical"
+    cmp "$tmp/recommendation.json" "$tmp/result"
+    assert_record "$first" Gamma 3
+  }
+  assert_plan() {
+    physio_api GET plans 200 '{}'
+    php -r '$rows=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR);
+      if (count($rows)!==1 || $rows[0]["id"]!==$argv[2] ||
+          $rows[0]["revision"]!==(int)$argv[3] || $rows[0]["items"][0]["sets"]!==(int)$argv[4]) exit(1);
+    ' "$tmp/result" "$plan_id" "$1" "$2"
+  }
+  assert_plan 2 1
+  if [[ "$engine" == sqlite ]]; then
+    # The server is idle between synchronous requests. Store the copy outside the web root.
+    php -r '$db=new PDO("sqlite:data/owncloud.db");
+      $db->exec("VACUUM INTO ".$db->quote($argv[1]));' "$tmp/backup.db"
+  fi
+  printf -v revised '{"revision":2,"plan":{"title":"Changed","items":[{"exerciseId":"%s","sets":3}]}}' "$exercise_id"
+  physio_api PUT "plans/$plan_id" 200 "$revised"
+  assert_plan 3 3
+  recommend "$first" 3 2 409
+  assert_history
+  occ app:disable nextcloud_physiotherapy
+  open_records
+  assert_history
+  recommend "$first" 3 3 400
+  assert_history
+  occ app:enable nextcloud_physiotherapy
+  open_records
+  assert_plan 3 3
+  assert_history
+  if [[ "$engine" == sqlite ]]; then
+    # Restore only this temporary CI instance and verify through authenticated APIs.
+    php -r '$src=new SQLite3($argv[1],SQLITE3_OPEN_READONLY);
+      if ($src->querySingle("PRAGMA integrity_check")!=="ok" ||
+          !$src->backup(new SQLite3("data/owncloud.db",SQLITE3_OPEN_READWRITE))) exit(1);' "$tmp/backup.db"
+    open_records
+    assert_plan 2 1
+    assert_history
+    echo "SQLite restore verified through Physiotherapy and Patients"
+  fi
   login imaging
   page patients 403 patient-app
   page dicomplus 200 dicom-app
