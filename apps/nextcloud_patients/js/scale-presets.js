@@ -1,7 +1,33 @@
 (() => {
     'use strict'
+    const nihLabels = ['1a Świadomość','1b Pytania','1c Polecenia','2 Spojrzenie','3 Pole widzenia',
+        '4 Motoryka twarzy','5a Lewa ręka','5b Prawa ręka','6a Lewa noga','6b Prawa noga',
+        '7 Ataksja kończyn','8 Czucie','9 Funkcje językowe','10 Dyzartria','11 Wygaszanie i nieuwaga']
+    const nihLimits = [3,2,2,2,3,3,4,4,4,4,2,2,3,2,2]
+    globalThis.formatNihss = raw => raw.split(',').map((v,i)=>nihLabels[i]+' – '+v).join(' · ')
     const activities = ['Jedzenie','Kąpiel','Higiena osobista','Ubieranie','Kontrola stolca','Kontrola moczu','Toaleta','Przesiadanie się między łóżkiem a krzesłem','Poruszanie się po płaskim podłożu','Schody']
     globalThis.barthelLabels = activities
+    const pomaLabels = [
+        'Równowaga w siadzie','Wstawanie z krzesła','Próby wstania','Pierwsze 5 sekund stania',
+        'Równowaga w staniu','Reakcja na wychylenie','Stanie z zamkniętymi oczami',
+        'Obrót 360° – ciągłość','Obrót 360° – stabilność','Siadanie',
+        'Rozpoczęcie chodu','Długość kroku – prawa','Długość kroku – lewa',
+        'Unoszenie lewej stopy','Unoszenie prawej stopy','Symetria kroków','Ciągłość kroków',
+        'Tor chodu','Stabilność tułowia','Rozstaw pięt'
+    ]
+    const pomaLimits = [1,2,2,2,2,2,1,1,1,2, 1,1,1,1,1,1,1,2,2,1]
+    function subtotals(values) {
+        function section(start) {
+            const items = values.slice(start,start+10)
+            if (items.length!==10 || !items.every((v,i)=>/^[012]$/.test(v) && +v<=pomaLimits[start+i])) return '—'
+            return items.reduce((sum,v)=>sum+Number(v),0)
+        }
+        return 'Równowaga '+section(0)+'/16 · Chód '+section(10)+'/12'
+    }
+    globalThis.formatTinetti = raw => {
+        const values = raw.split(',')
+        return subtotals(values)+' · '+values.map((v,i)=>pomaLabels[i]+' – '+v).join(' · ')
+    }
     const panel = document.getElementById('scale-presets')
     const box = document.getElementById('medical-details')
     if (!panel || !box) return
@@ -15,7 +41,7 @@
         const status = document.createElement('p')
         status.setAttribute('role','status')
         const fields = ['instrument','instrumentVersion','minimum','maximum','method']
-        let bergButton, barthelButton
+        let bergButton, barthelButton, tinettiButton, nihButton
         for (const [instrument,preset] of Object.entries(presets)) {
             const button = document.createElement('button')
             button.type = 'button'
@@ -40,6 +66,8 @@
             }
             if (instrument === "Berg Balance Scale") bergButton = button
             if (instrument === 'Barthel Index') barthelButton = button
+            if (instrument === "NIHSS") nihButton = button
+            if (instrument === "Tinetti") tinettiButton = button
             panel.append(button)
         }
         const custom = document.createElement('button')
@@ -103,16 +131,23 @@
             const legend = document.createElement('legend')
             legend.textContent = title+' · oceny cząstkowe'
             grid.append(legend)
+            if (key === 'nihssItems') {
+                const help = document.createElement('p')
+                help.textContent = 'Przepisz oceny z arkusza NIHSS. Jeśli pozycja jest nieocenialna (UN), nie wpisuj zera. Kalkulator wymaga pełnej punktacji. Niepełne badanie opisz we wpisie badania przedmiotowego.'
+                grid.append(help)
+            }
             function update() {
                 const values = ratings.map(input=>input.value)
                 const count = values.filter((v,i)=>choices[i].includes(v)).length
                 saved.value = count===n ? values.join(',') : ''
                 score.value = count===n ? String(values.reduce((sum,v)=>sum+Number(v),0)) : ''
                 status.textContent = count===n ? 'Suma '+title+' · '+score.value+'/'+max : 'Oceniono '+count+' z '+n+' zadań.'
+                if (key === "tinettiItems") status.textContent += " · "+subtotals(values)
             }
             for (let i=1;i<=n;i++) {
                 const label = document.createElement('label')
                 label.textContent = labels[i-1] || 'Zadanie '+i
+                if (key === "tinettiItems") label.textContent = (i<=10 ? "Równowaga · " : "Chód · ")+label.textContent
                 const input = document.createElement('select')
                 input.required = true
                 for (const v of ['',...choices[i-1]]) {
@@ -131,7 +166,15 @@
         }
         toggle.onclick = () => calculate(bergButton,'Berg Balance Scale','Berg','bergItems',[],Array(14).fill(4))
         barthel.onclick = () => calculate(barthelButton,'Barthel Index','Barthel','barthelItems',activities,[10,5,5,10,10,10,10,15,15,10])
-        panel.append(toggle,grid,barthel)
+        const tinetti = document.createElement("button")
+        tinetti.type = "button"
+        tinetti.textContent = "Tinetti · równowaga i chód"
+        tinetti.onclick = () => calculate(tinettiButton,"Tinetti","Tinetti","tinettiItems",pomaLabels,pomaLimits)
+        const nih = document.createElement('button')
+        nih.type = 'button'
+        nih.textContent = 'NIHSS · oblicz z 15 ocen'
+        nih.onclick = () => calculate(nihButton,'NIHSS','NIHSS','nihssItems',nihLabels,nihLimits)
+        panel.append(toggle,grid,barthel,tinetti,nih)
     }
     new MutationObserver(mount).observe(box,{childList:true})
     mount()

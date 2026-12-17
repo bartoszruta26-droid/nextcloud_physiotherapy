@@ -120,3 +120,54 @@ test('Barthel enforces activity limits, retains partial work and separates zero 
  buttons[6].onclick()
  assert.equal(saved.dataset.detail,'bergItems')
 })
+test('Tinetti shows independent subtotals and never treats missing scores as zero',()=>{
+ const {buttons,fields:f}=form()
+ let saved
+ f.score.parentElement={append(n){saved=n},querySelector(){return {remove(){saved=null}}}}
+ buttons.find(b=>b.textContent==='Tinetti · równowaga i chód').onclick()
+ const inputs=buttons[7].children.slice(1).map(label=>label.children[0])
+ const limits=[1,2,2,2,2,2,1,1,1,2,1,1,1,1,1,1,1,2,2,1]
+ assert.equal(inputs.length,20)
+ const set=(i,v)=>{inputs[i].value=String(v);inputs[i].onchange()}
+ limits.slice(0,10).forEach((v,i)=>set(i,v))
+ assert.match(buttons[5].textContent,/Równowaga 16\/16 · Chód —\/12/)
+ assert.equal(f.score.value,'')
+ limits.slice(10).forEach((v,i)=>set(i+10,v))
+ assert.equal(saved.dataset.detail,'tinettiItems')
+ assert.equal(saved.value,limits.join(','))
+ assert.equal(f.score.value,'28')
+ set(0,2)
+ assert.equal(saved.value,'')
+ set(0,'')
+ assert.match(buttons[5].textContent,/Równowaga —\/16 · Chód 12\/12/)
+ buttons[8].onclick()
+ assert.equal(f.instrument.value,'Tinetti')
+ inputs.forEach((input,i)=>set(i,0))
+ assert.equal(f.score.value,'0')
+ assert.match(buttons[5].textContent,/Równowaga 0\/16 · Chód 0\/12/)
+})
+
+test('NIHSS requires all numeric components and preserves incomplete work',()=>{
+ const {buttons,fields:f}=form()
+ let saved
+ f.score.parentElement={append(n){saved=n},querySelector(){return {remove(){saved=null}}}}
+ buttons.find(b=>b.textContent==='NIHSS · oblicz z 15 ocen').onclick()
+ const inputs=buttons[7].children.slice(2).map(label=>label.children[0])
+ const limits=[3,2,2,2,3,3,4,4,4,4,2,2,3,2,2]
+ assert.equal(inputs.length,15)
+ const set=(i,v)=>{inputs[i].value=String(v);inputs[i].onchange()}
+ limits.forEach((v,i)=>set(i,v))
+ assert.equal(saved.dataset.detail,'nihssItems')
+ assert.equal(saved.value,limits.join(','))
+ assert.equal(f.score.value,'42')
+ set(13,'UN')
+ assert.equal(saved.value,'')
+ set(13,'')
+ assert.equal(f.score.value,'')
+ buttons[6].onclick()
+ assert.equal(f.instrument.value,'NIHSS')
+ inputs.forEach((input,i)=>set(i,0))
+ assert.equal(f.score.value,'0')
+ set(1,3)
+ assert.equal(f.score.value,'')
+})
