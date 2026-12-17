@@ -141,3 +141,32 @@ test('standalone atlas reproduces all plan structure model sets',()=>{
  assert.equal(Object.keys(expected).length,38)
  assert.deepEqual(pairs(template,/'([a-z-]+)' => '(FJ[^']+)'/g),expected)
 })
+
+test('direct atlas picker combines title, source and anatomy without changing exercise IDs',()=>{
+ const {env}=start()
+ const source={value:''},query={value:''},clear={},output={},select={value:'soleus',add(){}}
+ const controls={select,output,'[data-plan-query]':query,'[data-plan-source]':source,'[data-plan-clear]':clear}
+ env.document.getElementById=()=>({querySelector:q=>controls[q]})
+ let updates=0
+ const filter=env.PhysioAtlas.planPicker(()=>updates++)
+ const rows=[{id:'local',title:'Unoszenie pięt',primaryMuscles:['soleus']},
+  {id:'atlas',title:'Unoszenie pięt z obciążeniem',fromAtlas:true,secondaryMuscles:['soleus']},
+  {id:'other',title:'Unoszenie pięt',fromAtlas:true}]
+ query.value=' PIET  unoszenie '
+ query.oninput()
+ assert.deepEqual(filter(rows),rows.slice(0,2))
+ assert.match(output.textContent,/Fizjoterapia: 1 · Atlas: 1/)
+ source.value='atlas'
+ source.onchange()
+ assert.equal(filter(rows)[0],rows[1])
+ query.value='obciazeniem'
+ assert.deepEqual(filter(rows),[rows[1]])
+ source.value='local'
+ assert.deepEqual(filter(rows),[])
+ let blocked=false
+ query.onkeydown({key:'Enter',preventDefault(){blocked=true}})
+ assert(blocked)
+ clear.onclick()
+ assert.equal(updates,3)
+ assert.deepEqual(filter(rows),rows)
+})

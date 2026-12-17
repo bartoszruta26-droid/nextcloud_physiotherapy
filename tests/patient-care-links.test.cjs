@@ -4,12 +4,13 @@ const vm=require('node:vm')
 const fs=require('node:fs')
 const src=fs.readFileSync(require.resolve('../apps/nextcloud_patients/js/care-links.js'),'utf8')
 function setup(){
- const el={}, links=['physio','exercise','anatomy'].map(app=>({dataset:{app},href:'https://cloud.example/'+app}))
+ const node=()=>({children:[],append(child){this.children.push(child)},replaceChildren(){this.children=[]}})
+ const el={"[data-sources]":node()}, links=['physio','exercise','anatomy'].map(app=>({dataset:{app},href:'https://cloud.example/'+app}))
  const target={value:'Własny tekst',maxLength:2000,focus(){},dispatchEvent(){}}
  const form={elements:{kind:{value:'recommendation'}},querySelector:()=>target}
  const panel={dataset:{plans:'/plans'},querySelectorAll:()=>links,querySelector:q=>el[q]??={add(){},replaceChildren(...args){this.options=args}}}
  const env={Option:class{},Event:class{},URL,AbortController,OC:{requestToken:'token'},location:new URL('https://cloud.example/patients'),
-  document:{getElementById:id=>id==='medical-form'?form:panel}}
+  document:{createElement:node,getElementById:id=>id==='medical-form'?form:panel}}
  vm.runInNewContext(src,env)
  return {env,links,target,form,get:key=>el['[data-'+key+']']}
 }
@@ -67,4 +68,38 @@ test('versioned plan sources are unique, detachable and links exclude patient da
  get('detach').onclick()
  assert.equal(target.sourcePlans,undefined)
  assert.equal(target.value,text)
+})
+
+test('refresh flags missing and changed sources, selective detach preserves other references and text',async()=>{
+ const {env,get,target}=setup()
+ const base=(await response.json())[0]
+ const first={...base,id:'a'.repeat(32)},second={...base,id:'b'.repeat(32)}
+ let rows=[first,second]
+ env.fetch=async()=>({ok:true,json:async()=>rows})
+ await get('load').onclick()
+ const choose=i=>{
+  get('plan').selectedIndex=i
+  get('plan').onchange()
+  get('insert').onclick()
+ }
+ choose(1)
+ const once=target.value
+ choose(1)
+ assert.equal(target.value,once)
+ assert.equal(get('insert').disabled,true)
+ choose(2)
+ const both=target.value
+ rows=[{...first,revision:3}]
+ await get('load').onclick()
+ const list=get('sources')
+ assert.match(list.children[0].textContent,/sprawdź wersję 3/)
+ assert.match(list.children[1].textContent,/brak na liście/)
+ list.children[0].children[0].onclick()
+ assert.deepEqual([...target.sourcePlans],[second.id+':2'])
+ assert.equal(target.value,both)
+ assert.equal(list.children.length,1)
+ assert.equal(get('detach').hidden,false)
+ env.PatientCareLinks.reset()
+ assert.equal(list.children.length,0)
+ assert.equal(list.hidden,true)
 })
