@@ -3,7 +3,7 @@
 ## Wymagania
 - Osobny, zaufany lokalny host/runner testowy z Dockerem. Nie używać produkcyjnego serwera ani zdalnego kontekstu Docker.
 - Zaufany, lokalnie dostępny obraz Nextcloud Apache o dokładnej wersji 27.1.11 (lub innej jawnie zadanej wersji). Skrypt nie pobiera obrazu i nie zastępuje testu bezpieczeństwa starszej wersji.
-- Trzy archiwa z tego samego SHA kodu, wytworzone przez `scripts/package-nextcloud.sh` albo pobrane jako zweryfikowane artefakty CI. Nie przyjmować obcych archiwów.
+- Pięć archiwów z tego samego SHA kodu, wytworzone przez `scripts/package-nextcloud.sh` albo pobrane jako zweryfikowane artefakty CI. Nie przyjmować obcych archiwów.
 - Do testów sterowania skryptem wystarczą Bash, tar i PHP CLI; nie potrzeba działającego Dockera.
 
 ## Odbiór artefaktu CI przed próbą instalacji
@@ -21,7 +21,7 @@ expected_sha='WPISZ_PELNY_SHA_PRZEBIEGU'
 )
 ```
 
-Dopiero po sukcesie wszystkich kontroli porównaj listę `SHA256SUMS` z oczekiwanym kompletem: `nextcloud_physiotherapy.tar.gz`, `nextcloud_patients.tar.gz` i `nextcloud_dicomplus.tar.gz`. Potem sprawdź każdy plik przez `scripts/verify-nextcloud-package.sh ARCHIVE APP_ID` i odczytaj `BUILD_INFO.txt` dla wersji aplikacji. Błąd SHA lub sumy oznacza zatrzymanie odbioru i ponowne pobranie z właściwego przebiegu. Zgodne sumy sprawdzają integralność względem załączonej listy, nie zastępują zaufania do źródła i nie potwierdzają instalacji.
+Dopiero po sukcesie wszystkich kontroli porównaj listę `SHA256SUMS` z oczekiwanym kompletem: `nextcloud_physiotherapy.tar.gz`, `nextcloud_patients.tar.gz`, `nextcloud_dicomplus.tar.gz`, `nextcloud_anatomy_atlas.tar.gz` i `nextcloud_exercise_atlas.tar.gz`. Potem sprawdź każdy plik przez `scripts/verify-nextcloud-package.sh ARCHIVE APP_ID` i odczytaj `BUILD_INFO.txt` dla wersji aplikacji. Błąd SHA lub sumy oznacza zatrzymanie odbioru i ponowne pobranie z właściwego przebiegu. Zgodne sumy sprawdzają integralność względem załączonej listy, nie zastępują zaufania do źródła i nie potwierdzają instalacji.
 
 ## Procedura
 ```bash
@@ -30,7 +30,7 @@ bash scripts/package-nextcloud.sh ./dist
 bash scripts/smoke-nextcloud-install.sh ./dist nextcloud:27.1.11-apache 27.1.11
 ```
 
-Skrypt nie uruchamia serwera HTTP, nie montuje katalogów hosta, nie publikuje portów, nie łączy się z siecią i nie używa istniejących danych. Tworzy jednorazową instancję SQLite, nowe fikcyjne konto, weryfikuje dokładną wersję, aktywuje trzy aplikacje, sprawdza ich obecność na liście aktywnych i powtarza cykl wyłączenia/włączenia. Usuwa wyłącznie swój kontener i jego anonimowy wolumen przy zakończeniu. W razie awarii sprzątania sprawdzić komunikat i kontener oznaczony etykietą org.physiotherapy.smoke=true.
+Skrypt nie uruchamia serwera HTTP, nie montuje katalogów hosta, nie publikuje portów, nie łączy się z siecią i nie używa istniejących danych. Tworzy jednorazową instancję SQLite, nowe fikcyjne konto, weryfikuje dokładną wersję, aktywuje pięć aplikacji, sprawdza ich obecność na liście aktywnych i powtarza cykl wyłączenia/włączenia. Usuwa wyłącznie swój kontener i jego anonimowy wolumen przy zakończeniu. W razie awarii sprzątania sprawdzić komunikat i kontener oznaczony etykietą org.physiotherapy.smoke=true.
 
 ## Wyniki i granice
 
@@ -38,11 +38,11 @@ Skrypt nie uruchamia serwera HTTP, nie montuje katalogów hosta, nie publikuje p
 |---|---|
 | Kontrola argumentów | Brak argumentu lub niepełny numer wersji kończy próbę błędem |
 | Brak obrazu | Brak pobierania lub uruchomienia kontenera |
-| Weryfikacja archiwów | Wszystkie trzy przechodzą kontrolę zawartości |
+| Weryfikacja archiwów | Wszystkie pięć przechodzi kontrolę zawartości przed startem kontenera; brak dowolnego atlasu zatrzymuje próbę |
 | Instalacja | Polecenie occ maintenance:install kończy się powodzeniem |
 | Wersja | Zgodność versionstring z żądaniem |
-| Aktywacja | Trzy aplikacje są aktywne |
-| Ponowna aktywacja | Trzy aplikacje są aktywne po cyklu wyłączenie/włączenie |
+| Aktywacja | Pięć aplikacji jest aktywnych |
+| Ponowna aktywacja | Pięć aplikacji jest aktywnych po cyklu wyłączenie/włączenie |
 | Błąd aktywacji | Kod wyjścia różny od zera; brak komunikatu PASS |
 | Błąd wersji | Kod wyjścia różny od zera; brak komunikatu PASS |
 | Sprzątanie | Usunięcie własnego kontenera i wolumenu |
@@ -56,9 +56,11 @@ Dokumentacja referencyjna: https://docs.nextcloud.com/server/stable/admin_manual
 
 ## Rzeczywista próba na runnerze GitHub Actions
 
-Przebieg **Nextcloud real installation smoke** buduje trzy archiwa z jednego commitu, sprawdza ich sumy SHA-256, pobiera oficjalny obraz `docker.io/library/nextcloud:27.1.11-apache` i zapisuje jego identyfikator oraz digest. Obraz pobiera wyłącznie odizolowany runner CI; skrypt instalacyjny nadal działa z `--pull=never` i `--network none`, bez montowania katalogów hosta ani publikowania portów.
+Przebieg **Nextcloud real installation smoke** buduje pięć archiwów z jednego commitu, sprawdza ich sumy SHA-256, pobiera oficjalny obraz `docker.io/library/nextcloud:27.1.11-apache` i zapisuje jego identyfikator oraz digest. Obraz pobiera wyłącznie odizolowany runner CI; skrypt instalacyjny nadal działa z `--pull=never` i `--network none`, bez montowania katalogów hosta ani publikowania portów.
 
 Próba wymaga rzeczywistej instalacji SQLite, aktywacji i ponownej aktywacji aplikacji oraz udanego sprzątania. Wynik należy odczytać z konkretnego zakończonego przebiegu, nie z samej obecności konfiguracji CI. Po integracji workflow z gałęzią domyślną można uruchamiać go ręcznie. Brak obrazu lub błąd instalacji zatrzymuje przebieg. Nie oznacza to odbioru HTTP/API, zgodności wszystkich wersji serwera ani gotowości do użycia klinicznego.
+
+Wyniki historyczne poniżej, które wymieniają trzy aplikacje, nie obejmują atlasów. Włączenie obu atlasów do skryptu nie jest dowodem ich uruchomienia; wymagany jest nowy rzeczywisty wynik dla wszystkich pięciu aplikacji. Uwierzytelniony odbiór interfejsu atlasów pozostaje osobną próbą.
 
 ## Potwierdzony odbiór 27.1.11 i próba usług
 
@@ -92,7 +94,7 @@ Przebieg [49534336634](https://github.com/bartoszruta26-droid/nextcloud_physioth
 
 ## Kryteria końcowego odbioru
 
-Przed wydaniem oddzielnie odnotować: pełny SHA kodu, macierz wersji i wynik instalacji, znacznik pełnego cyklu usług, test HTTP na odizolowanym runnerze, próby migracji ze starszej wersji aplikacji, ręczną kontrolę interfejsu oraz integralność trzech artefaktów. Każdy punkt oznaczać jako zaliczony dopiero po uzyskaniu odpowiedniego dowodu; brak wykonania nie jest wynikiem pozytywnym. Nie utożsamiać instalacji z przydatnością kliniczną. Nie używać rzeczywistych danych medycznych w środowisku testowym.
+Przed wydaniem oddzielnie odnotować: pełny SHA kodu, macierz wersji i wynik instalacji, znacznik pełnego cyklu usług, test HTTP na odizolowanym runnerze, próby migracji ze starszej wersji aplikacji, ręczną kontrolę interfejsu oraz integralność pięciu artefaktów. Każdy punkt oznaczać jako zaliczony dopiero po uzyskaniu odpowiedniego dowodu; brak wykonania nie jest wynikiem pozytywnym. Nie utożsamiać instalacji z przydatnością kliniczną. Nie używać rzeczywistych danych medycznych w środowisku testowym.
 
 
 ## Próby 27–35 i rozszerzone scenariusze
@@ -138,7 +140,7 @@ Próba aktualizacji wymaga wskazania konkretnego poprzedniego wydania i jego pe�
 
 ## Odbiór pobranego artefaktu CI
 
-Pobierz artefakt `nextcloud-candidates-<SHA>` z konkretnego zakończonego przebiegu pakietowania. Po rozpakowaniu zestawu do osobnego katalogu sprawdź, czy `SOURCE_SHA` odpowiada wybranemu commitowi (w przebiegach PR może to być commit testowego scalenia), a `BUILD_INFO.txt` zawiera oczekiwane wersje. Z katalogu zestawu uruchom `sha256sum --strict -c SHA256SUMS`; z katalogu repozytorium wykonaj weryfikację każdego z trzech archiwów skryptem `scripts/verify-nextcloud-package.sh` z właściwym identyfikatorem aplikacji. Nie mieszaj archiwów z różnych przebiegów. Sumy kontrolne wykrywają uszkodzenia względem manifestu, nie zastępują potwierdzenia pochodzenia ani podpisu cyfrowego. Odbiór pakietu nie zastępuje testu instalacji ani migracji.
+Pobierz artefakt `nextcloud-candidates-<SHA>` z konkretnego zakończonego przebiegu pakietowania. Po rozpakowaniu zestawu do osobnego katalogu sprawdź, czy `SOURCE_SHA` odpowiada wybranemu commitowi (w przebiegach PR może to być commit testowego scalenia), a `BUILD_INFO.txt` zawiera oczekiwane wersje. Z katalogu zestawu uruchom `sha256sum --strict -c SHA256SUMS`; z katalogu repozytorium wykonaj weryfikację każdego z pięciu archiwów skryptem `scripts/verify-nextcloud-package.sh` z właściwym identyfikatorem aplikacji. Nie mieszaj archiwów z różnych przebiegów. Sumy kontrolne wykrywają uszkodzenia względem manifestu, nie zastępują potwierdzenia pochodzenia ani podpisu cyfrowego. Odbiór pakietu nie zastępuje testu instalacji ani migracji.
 
 ## Potwierdzona trwałość po restarcie
 
@@ -146,7 +148,7 @@ Przebieg [49552881930](https://github.com/bartoszruta26-droid/nextcloud_physioth
 
 ## Próba trwałości lokalnej – sposób odtworzenia
 
-Po zbudowaniu trzech pakietów z jednego commitu i uzyskaniu zaufanego lokalnego obrazu uruchom `PHYSIO_REAL_RESTART_TEST=1 PHYSIO_REAL_DB_TEST=1 PHYSIO_REAL_HTTP_TEST=1 bash scripts/smoke-nextcloud-install.sh ./dist nextcloud:27.1.11-apache 27.1.11`. Wymagaj obu dokładnych znaczników `PASS restart fixture seeded` i `PASS restart fixture verified`, znacznika pełnego cyklu usług, obu prób HTTP oraz końcowego sukcesu sprzątania. Brak któregokolwiek oznacza niepełny odbiór. Dla innych wersji podstaw zgodny tag obrazu i dokładny numer serwera. Restart kontenera z zachowaną bazą nie jest testem przywrócenia kopii zapasowej, usunięcia kontenera ani migracji aplikacji. Używaj wyłącznie danych syntetycznych.
+Po zbudowaniu pięciu pakietów z jednego commitu i uzyskaniu zaufanego lokalnego obrazu uruchom `PHYSIO_REAL_RESTART_TEST=1 PHYSIO_REAL_DB_TEST=1 PHYSIO_REAL_HTTP_TEST=1 bash scripts/smoke-nextcloud-install.sh ./dist nextcloud:27.1.11-apache 27.1.11`. Wymagaj obu dokładnych znaczników `PASS restart fixture seeded` i `PASS restart fixture verified`, znacznika pełnego cyklu usług, obu prób HTTP oraz końcowego sukcesu sprzątania. Brak któregokolwiek oznacza niepełny odbiór. Dla innych wersji podstaw zgodny tag obrazu i dokładny numer serwera. Restart kontenera z zachowaną bazą nie jest testem przywrócenia kopii zapasowej, usunięcia kontenera ani migracji aplikacji. Używaj wyłącznie danych syntetycznych.
 
 ## Potwierdzona macierz restartu 27–35
 

@@ -3,6 +3,16 @@
  'use strict';
  const textFields=['title','section','instructions','precautions','equipment'];
  const numericFields={sets:100,repetitions:1000,durationSeconds:86400,restSeconds:3600};
+ function linkSummary(data){
+  const valid=n=>Number.isInteger(n)&&n>=0&&n<=100;
+  if(!data || ![data.protected,data.unprotected,data.extended,data.noExpiry].every(valid))throw Error();
+  const total=data.protected+data.unprotected;
+  if(total>100||data.extended>total||data.noExpiry>total)throw Error();
+  if(!total)return 'Nie znaleziono aktywnych bezpośrednich linków publicznych utworzonych przez Ciebie.';
+  return (data.unprotected?'Uwaga! Bez hasła: '+data.unprotected+'. ':'')+
+   'Z hasłem: '+data.protected+'. Bez terminu ważności: '+data.noExpiry+
+   '. Uprawnienia inne niż sam odczyt: '+data.extended+'.';
+ }
  function formatReview(response,revision,formatter){
   if(!response||response.revision!==revision||response.requiresReview!==true||typeof formatter!=='function')throw Error('Nieprawidłowa wersja podglądu');
   const plan=response.plan;
@@ -60,6 +70,25 @@
   const file=document.getElementById('physio-public-review-file'),fileLink=document.getElementById('physio-public-review-file-link');
   const fileStatus=document.getElementById('physio-public-review-file-status')||status;
   let ready=false,opener=null,canSave=false,fileBusy=false,fileSaved=false,fileTicket=0;
+  const checkPanel=document.getElementById('physio-link-check'),check=document.getElementById('physio-check-links'),resultBox=document.getElementById('physio-link-result');
+  let savedCopy=null;
+  if(check && resultBox)check.addEventListener('click',async()=>{
+   if(!savedCopy||check.disabled)return;
+   const ticket=fileTicket;
+   check.disabled=true;
+   resultBox.textContent='Sprawdzanie…';
+   try{
+    const url=new URL(app.dataset.planLinkApi,root.location.href);
+    if(url.origin!==root.location.origin)throw Error();
+    const response=await fetch(url,{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
+     headers:{Accept:'application/json','Content-Type':'application/json',requesttoken:OC.requestToken},body:JSON.stringify(savedCopy)});
+    if(!response.ok)throw Error();
+    const summary=linkSummary(await response.json());
+    if(ticket===fileTicket)resultBox.textContent=summary;
+   }catch{
+    if(ticket===fileTicket)resultBox.textContent='Nie potwierdzono ustawień. Sprawdź udostępnianie w Plikach.';
+   }finally{if(ticket===fileTicket)check.disabled=false;}
+  });
   async function fetchPreview(planId,revision){
    const response=await fetch(app.dataset.publicPreviewApi,{
     method:'POST',credentials:'same-origin',cache:'no-store',
@@ -72,6 +101,10 @@
   const review=createReview(fetchPreview,root.PhysioPlanText.format,({state,text,canSave:available})=>{
    panel.hidden=state==='closed';body.textContent=text;confirm.checked=false;
    ready=state==='ready';confirm.disabled=!ready;save.disabled=true;if(print)print.disabled=true;
+   savedCopy=null;
+   if(checkPanel)checkPanel.hidden=true;
+   if(resultBox)resultBox.textContent='';
+   if(check)check.disabled=false;
    fileTicket++;fileBusy=false;fileSaved=false;canSave=available&&!!app.dataset.publicFileApi;if(file)file.disabled=true;
    if(fileLink){fileLink.hidden=true;fileLink.removeAttribute?.('href');}
    if(fileStatus!==status)fileStatus.textContent='';
@@ -89,6 +122,10 @@
     if(current!==fileTicket)return;
     if(result.shared!==false||result.revision!==request.revision||typeof result.name!=='string')throw Error('Nieznany wynik zapisu');
     fileSaved=true;fileStatus.textContent='Zapisano plik w Plikach Nextcloud: '+result.name+'. Udostępnij go osobno w aplikacji Pliki.';
+    if(checkPanel && app.dataset.planLinkApi && Number.isSafeInteger(result.fileId) && result.fileId>0){
+     savedCopy={name:result.name,fileId:result.fileId};
+     checkPanel.hidden=false;
+    }
     const url=nativeFileUrl(result.fileUrl,root.location?.href);
     if(fileLink&&url){fileLink.href=url;fileLink.hidden=false;}
    }catch(e){if(current===fileTicket){fileSaved=true;fileStatus.textContent='Nie potwierdzono zapisu. Sprawdź Pliki Nextcloud przed ponowieniem.';}}
@@ -114,7 +151,7 @@
   });
   root.PhysioPublicReview=Object.freeze({open(plan){opener=document.activeElement;panel.hidden=false;status.focus();return review.open(plan.id,plan.revision);}});
  }
- const api=Object.freeze({formatReview,createReview,nativeFileUrl});
+ const api=Object.freeze({formatReview,createReview,nativeFileUrl,linkSummary});
  if(typeof module==='object'&&module.exports)module.exports=api;
  else if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
  else init();

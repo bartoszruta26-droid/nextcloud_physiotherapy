@@ -49,3 +49,38 @@ test('combined length is checked without truncation and forms are isolated',()=>
  assert.equal(field.value.length,1999)
  assert.equal(form().field.collectTests(),'Opis własny')
 })
+test('medical submission retains tests and markers, blocks incomplete rows and preserves edits during save',async()=>{
+ const {field,fill,add,remove}=form()
+ field.dataset={detail:'functionalTests'}
+ field.value=''
+ const marker={dataset:{detail:'markerType'},value:'Blizna'}
+ const button={},ms={}
+ let submit,finish,sent,resets=0
+ const mf={elements:{kind:{value:'examination'},body:{value:'Test'},eventDate:{value:'2026-01-01'}},
+  querySelector:()=>button,addEventListener:(_,handler)=>{submit=handler}}
+ const context={mf,ms,detailBox:{querySelectorAll:()=>[field,marker]},medicalPatient:{id:'fixture',revision:1},
+  clearHistory(){},clearAudit(){},loadMedical(){},load(){},resetEntry(){resets++},
+  req:(_,method,payload)=>new Promise(resolve=>{sent=payload;finish=resolve})}
+ vm.runInNewContext(src.slice(src.indexOf(' function readDetails('),src.indexOf(' const fields='))+
+  src.slice(src.indexOf(" mf.addEventListener('submit'"),src.indexOf(' const historySelect=')),context)
+ const event={preventDefault(){}}
+ add()
+ await submit(event)
+ assert.equal(sent,undefined)
+ assert.equal(button.disabled,false)
+ remove()
+ fill('Lewa','Ujemny')
+ const pending=submit(event)
+ assert.equal(sent.entry.details.functionalTests,'Test · Lachmana · Kolano · Lewa · Ujemny')
+ assert.equal(sent.entry.details.markerType,'Blizna')
+ fill('Prawa','Niejednoznaczny')
+ finish({revision:2})
+ await pending
+ assert.equal(resets,0)
+ assert.match(ms.textContent,/Zachowano/)
+ const retry=submit(event)
+ assert.equal(sent.entry.details.functionalTests.split('\n').length,2)
+ finish({revision:3})
+ await retry
+ assert.equal(resets,1)
+})

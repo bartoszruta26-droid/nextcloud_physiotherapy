@@ -17,7 +17,7 @@ final class PageController extends Controller{
  #[NoAdminRequired]
  #[NoCSRFRequired]
  public function index():TemplateResponse{
-  $allowed=$this->access->uid()!==null;
+  $role=$this->access->role();$allowed=$role!==null;
   $links = [];
   if ($allowed) {
    foreach (['nextcloud_physiotherapy'=>'physio','nextcloud_anatomy_atlas'=>'anatomy','nextcloud_exercise_atlas'=>'exercise'] as $app=>$key) {
@@ -25,12 +25,13 @@ final class PageController extends Controller{
     try {
      $links[$key] = $this->urls->linkToRoute($app.'.page.index');
      if ($key==='physio') $links['plans'] = $this->urls->linkToRoute($app.'.plan.recommendations');
+     if ($key==='anatomy') $links['mesh'] = $this->urls->linkToRoute($app.'.page.model',['id'=>'MODELID']);
     } catch (\Symfony\Component\Routing\Exception\RouteNotFoundException $e) {
      // Older companion apps may not expose every route.
     }
    }
   }
-  $r=new TemplateResponse('nextcloud_patients',$allowed?'main':'forbidden',$allowed?['links'=>$links,'api'=>$this->urls->linkToRoute('nextcloud_patients.patient.index')]:[]);
+  $r=new TemplateResponse('nextcloud_patients',$allowed?'main':'forbidden',$allowed?['role'=>$role,'links'=>$links,'api'=>$this->urls->linkToRoute('nextcloud_patients.patient.index')]:[]);
   $r->setStatus($allowed?200:403);$r->addHeader('Cache-Control','no-store');return $r;
  }
 }
