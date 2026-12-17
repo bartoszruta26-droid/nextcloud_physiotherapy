@@ -13,7 +13,7 @@ function form(){
  for(const key of ['instrument','instrumentVersion','score','minimum','maximum','method','context'])
   fields[key]={value:'',validity:{},focus(){},removeAttribute(k){delete this[k]}}
  vm.runInNewContext(fs.readFileSync(root+'js/scale-presets.js','utf8'),{
-  document:{getElementById:id=>id==='scale-presets'?panel:box,createElement:()=>({value:'',dataset:{},children:[],append(n){this.children.push(n)},replaceChildren(){this.children=[]},focus(){},setAttribute(){}})},
+  document:{getElementById:id=>id==='scale-presets'?panel:box,createElement:()=>({value:'',dataset:{},children:[],append(n){this.children.push(n)},replaceChildren(){this.children=[]},focus(){},setAttribute(){},setCustomValidity(message){this.error=message}})},
   MutationObserver:class{constructor(fn){refresh=fn}observe(){}}
  })
  return {fields,buttons,refresh,panel}
@@ -170,4 +170,34 @@ test('NIHSS requires all numeric components and preserves incomplete work',()=>{
  assert.equal(f.score.value,'0')
  set(1,3)
  assert.equal(f.score.value,'')
+})
+
+test('ODI distinguishes missing, skipped and zero and updates the denominator',()=>{
+ const {buttons,fields:f}=form()
+ let saved
+ f.score.parentElement={append(n){saved=n},querySelector(){return {remove(){saved=null}}}}
+ buttons.find(b=>b.textContent?.startsWith('ODI')).onclick()
+ const inputs=buttons[7].children.slice(1).map(label=>label.children[0])
+ const set=(i,v)=>{inputs[i].value=String(v);inputs[i].onchange()}
+ assert.equal(inputs.length,10)
+ inputs.forEach((input,i)=>set(i,0))
+ assert.equal(f.score.value,'0')
+ assert.equal(f.maximum.value,'50')
+ ;[5,5,5,1].forEach((v,i)=>set(i,v))
+ assert.match(buttons[5].textContent,/32%/)
+ set(9,'')
+ assert.equal(f.score.value,'')
+ set(9,'X')
+ assert.equal(f.maximum.value,'45')
+ assert.equal(saved.value,'5,5,5,1,0,0,0,0,0,X')
+ assert.match(buttons[5].textContent,/35,56%/)
+ set(8,'X')
+ assert(inputs[8].error)
+ assert.equal(saved.value,'')
+ assert.equal(f.score.value,'')
+ set(8,0)
+ assert.equal(inputs[9].error,'')
+ inputs.forEach((input,i)=>set(i,5))
+ assert.equal(f.score.value,'50')
+ assert.match(buttons[5].textContent,/100%/)
 })

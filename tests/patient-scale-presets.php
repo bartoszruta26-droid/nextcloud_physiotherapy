@@ -62,3 +62,15 @@ foreach([['score'=>'41'],['nihssItems'=>'0,UN'],['instrumentVersion'=>'Other'],
     } catch(InvalidArgumentException $expected){continue;}
     throw new RuntimeException('Invalid NIHSS assessment accepted');
 }
+
+$odi=['instrument'=>'ODI','instrumentVersion'=>'ODI 2.0','minimum'=>'0','maximum'=>'50',
+      'method'=>'ODI · suma punktów z ocenionych sekcji','score'=>'16','odiItems'=>'5,5,5,1,0,0,0,0,0,0'];
+MedicalEntryData::validate($entry+['details'=>$odi]);
+MedicalEntryData::validate($entry+['details'=>['maximum'=>'45','odiItems'=>'5,5,5,1,0,0,0,0,0,X']+$odi]);
+foreach([['score'=>'15'],['maximum'=>'45'],['odiItems'=>'5,5,5,1,0,0,0,0,X,X'],
+         ['odiItems'=>'6,5,5,0,0,0,0,0,0,0'],['odiItems'=>'']] as $change){
+    try {
+        MedicalEntryData::validate($entry+['details'=>$change+$odi]);
+    } catch(InvalidArgumentException $expected){continue;}
+    throw new RuntimeException('Invalid ODI assessment accepted');
+}
