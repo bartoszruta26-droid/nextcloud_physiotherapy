@@ -137,6 +137,7 @@
   items.replaceChildren();
   draft.forEach((v,i)=>{
    const a=el(items,'article');a.className='physio-item';el(a,'h3',v.title);
+   globalThis.PhysioAtlas?.links(a,catalogue.find(x=>x.id===v.exerciseId));
    const section=editInput(a,'Sekcja',v.section,x=>v.section=x);
    editInput(a,'Uwagi',v.notes,x=>v.notes=x,'text',2000);
    for(const [k,[label,max]] of Object.entries(fields))editInput(a,label,v[k],x=>v[k]=x,'number',max);
@@ -202,6 +203,7 @@
  clipboardClear.addEventListener('click',templateAction(clearSectionClipboard));
  clipboardPreview.addEventListener('click',templateAction(previewSectionClipboard));
  refreshTemplateControls();
+ if(globalThis.PhysioAtlas) globalThis.PhysioAtlas.saved=()=>refreshCatalogue().catch(()=>{status.textContent='Odśwież katalog przed dodaniem ćwiczenia.';});
  button(document.getElementById('physio-plan-actions'),'Odśwież katalog',refreshCatalogue);
  button(document.getElementById('physio-plan-actions'),'Dodaj ćwiczenie',()=>{const x=catalogue.find(x=>x.id===chooser.value);if(!x)return;if(draft.length>=100)throw new Error('Limit 100 ćwiczeń');draft.push({exerciseId:x.id,title:x.title,section:'Część główna',notes:'',...Object.fromEntries(Object.keys(fields).map(k=>[k,x[k]??0]))});renderDraft();});
  function openEditor(p){

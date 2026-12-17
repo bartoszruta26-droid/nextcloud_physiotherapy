@@ -4,6 +4,13 @@ namespace OCA\NextcloudPhysiotherapy\Service;
 use InvalidArgumentException;
 final class ExerciseData {
  public const CATEGORIES=['gymnastics','fitness','rehabilitation'];
+ private static function muscleIds(mixed $value,string $field): array {
+  if (!is_array($value)||!array_is_list($value)||count($value)>32) throw new InvalidArgumentException('Invalid '.$field);
+  foreach ($value as $id) {
+   if (!is_string($id)||strlen($id)>100||!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D',$id)) throw new InvalidArgumentException('Invalid '.$field);
+  }
+  return array_values(array_unique($value));
+ }
  public static function validate(array $input): array {
   $result=[];
   foreach (['title'=>160,'description'=>12000,'instructions'=>16000,'precautions'=>6000,'equipment'=>1000,'bodyRegion'=>160,'mediaReference'=>1000] as $key=>$max) {
@@ -23,6 +30,8 @@ final class ExerciseData {
    if (!is_int($v)||$v<0||$v>$max) throw new InvalidArgumentException('Invalid '.$key);
    $result[$key]=$v;
   }
+  $result['primaryMuscles']=self::muscleIds($input['primaryMuscles']??[],'primaryMuscles');
+  $result['secondaryMuscles']=array_values(array_diff(self::muscleIds($input['secondaryMuscles']??[],'secondaryMuscles'),$result['primaryMuscles']));
   return $result;
  }
 }
