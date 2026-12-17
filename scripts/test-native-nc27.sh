@@ -29,7 +29,9 @@ case "$engine" in
   *) exit 2 ;;
 esac
 occ maintenance:install "${args[@]}" --admin-user testadmin --admin-pass "$(openssl rand -hex 24)"
-[[ $(occ config:system:get dbtype) == "$engine" ]]
+driver=$(occ config:system:get dbtype)
+echo "Requested $engine, configured $driver"
+[[ "$driver" == "$engine" || ( "$engine" == sqlite && "$driver" == sqlite3 ) ]]
 occ status --output=json | php -r '
 $s=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
 if (!$s["installed"] || $s["versionstring"] !== "27.1.11" || $s["needsDbUpgrade"]) exit(1);'
