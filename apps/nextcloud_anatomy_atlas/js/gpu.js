@@ -49,6 +49,8 @@ window.atlasGPU = function(canvas) {
     if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error('Atlas link')
     const loc = Object.fromEntries(['rotation','center','extent','zoom','color','picking','opacity','seed'].map(k=>[k,gl.getUniformLocation(program,k)]))
     const buffers = new Map()
+    const colors = new WeakMap()
+    const pickColor = new Float32Array(3)
     const ctx = canvas.getContext('2d')
     gl.useProgram(program)
     gl.enable(gl.DEPTH_TEST)
@@ -73,22 +75,32 @@ window.atlasGPU = function(canvas) {
         gl.uniform1f(loc.extent,Math.max(...scene.max.map((v,i)=>v-scene.min[i])))
         gl.uniform1f(loc.zoom,zoom)
         gl.uniform1i(loc.picking,pick?1:0)
-        const translucent=pick ? null : parts.filter(p=>!p.hidden && !p.group.hidden && p.alpha>0 && p.alpha<1)
-        const single=!pick && translucent.length===1 ? translucent[0] : null
+        let single=null, multiple=false
+        if (!pick) for (const p of parts) {
+            if (p.hidden || p.group.hidden || p.alpha<=0 || p.alpha>=1) continue
+            if (single) { multiple=true; single=null; break }
+            single=p
+        }
         function render(p,i) {
             if (p.hidden || p.group.hidden || p.alpha===0 || (pick && through && p.alpha<1)) return
-            if (!buffers.has(p)) buffers.set(p,[
+            if (!buffers.has(p.mesh)) buffers.set(p.mesh,[
                 upload(gl.ARRAY_BUFFER,p.mesh[0]),
                 upload(gl.ELEMENT_ARRAY_BUFFER,p.mesh[1])
             ])
-            const [vertices,faces]=buffers.get(p)
+            const [vertices,faces]=buffers.get(p.mesh)
             gl.bindBuffer(gl.ARRAY_BUFFER,vertices)
             gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0)
             gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,faces)
-            const color=pick?[(i+1)&255,(i+1)>>8,0]:p.group.color
-            gl.uniform3fv(loc.color,color.map(v=>v/255))
+            if (pick) {
+                pickColor[0]=((i+1)&255)/255
+                pickColor[1]=((i+1)>>8)/255
+                gl.uniform3fv(loc.color,pickColor)
+            } else {
+                if (!colors.has(p.group)) colors.set(p.group,p.group.color.map(v=>v/255))
+                gl.uniform3fv(loc.color,colors.get(p.group))
+            }
             gl.uniform1f(loc.opacity,pick?1:p.alpha)
-            gl.uniform1f(loc.seed,!pick && translucent.length>1 ? i+1 : 0)
+            gl.uniform1f(loc.seed,multiple ? i+1 : 0)
             gl.drawElements(gl.TRIANGLES,p.mesh[1].length,p.mesh[1].BYTES_PER_ELEMENT===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,0)
         }
         parts.forEach((p,i)=>{ if (p!==single) render(p,i) })
