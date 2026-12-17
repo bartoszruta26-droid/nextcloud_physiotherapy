@@ -202,6 +202,7 @@ foreach ($models as $id => $model) {
 $log = fopen('php://stderr','w');
 fprintf($log, "Installed BodyParts3D: %d %s\n", count($models), json_encode($counts));
 $compressed = 0;
+$required = array_flip(['skeletal','nervous','lymphatic','visceral','muscular','cardiovascular','joints']);
 foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/third_party')) as $file) {
     if (!$file->isFile()) continue;
     if (stripos($file->getFilename(), 'draco') !== false) fprintf($log, "Draco asset %s\n", $file);
@@ -217,14 +218,17 @@ foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/th
     if (in_array('KHR_draco_mesh_compression', $json['extensionsUsed'] ?? [], true)) {
         fprintf($log, "Draco GLB %s\n", $file);
         $compressed++;
+        if ($file->getPath() === $root.'/third_party/z-anatomy') unset($required[$file->getBasename('.glb')]);
     }
 }
 fprintf($log, "Draco GLB count %d\n", $compressed);
-if (count($models) < 3210) exit(1);
+if ($required) throw new RuntimeException('Missing Draco systems: '.implode(',', array_keys($required)));
+if (count($models) < 3210 || !isset($counts['obj'], $counts['glb'], $counts['packed'])) exit(1);
 PHP
     while read -r model_id digest; do
       curl -fsS -b "$jar" "$base/apps/nextcloud_anatomy_atlas/model/$model_id" -o "$tmp/model"
-      printf '%s  %s\\n' "$digest" "$tmp/model" | sha256sum -c -
+      [[ $(sha256sum "$tmp/model" | cut -d ' ' -f1) == "$digest" ]]
+      echo "HTTP model verified $model_id"
     done < "$tmp/models.tsv"
   fi
   page exercise_atlas 200 atlas-query
