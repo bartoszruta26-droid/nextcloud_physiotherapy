@@ -65,7 +65,7 @@ window.atlasGPU = function(canvas) {
         for (const pair of buffers.values()) for (const buffer of pair) gl.deleteBuffer(buffer)
         buffers.clear()
     }
-    function draw(parts,scene,yaw,pitch,zoom,pick=false) {
+    function draw(parts,scene,yaw,pitch,zoom,pick=false,through=false) {
         if (gl.isContextLost()) throw Error('WebGL unavailable')
         gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
         gl.uniform4f(loc.rotation,Math.cos(yaw),Math.sin(yaw),Math.cos(pitch),Math.sin(pitch))
@@ -73,10 +73,10 @@ window.atlasGPU = function(canvas) {
         gl.uniform1f(loc.extent,Math.max(...scene.max.map((v,i)=>v-scene.min[i])))
         gl.uniform1f(loc.zoom,zoom)
         gl.uniform1i(loc.picking,pick?1:0)
-        const translucent=parts.filter(p=>!p.hidden && !p.group.hidden && p.alpha>0 && p.alpha<1)
+        const translucent=pick ? null : parts.filter(p=>!p.hidden && !p.group.hidden && p.alpha>0 && p.alpha<1)
         const single=!pick && translucent.length===1 ? translucent[0] : null
         function render(p,i) {
-            if (p.hidden || p.group.hidden || p.alpha===0) return
+            if (p.hidden || p.group.hidden || p.alpha===0 || (pick && through && p.alpha<1)) return
             if (!buffers.has(p)) buffers.set(p,[
                 upload(gl.ARRAY_BUFFER,p.mesh[0]),
                 upload(gl.ELEMENT_ARRAY_BUFFER,p.mesh[1])
@@ -110,8 +110,15 @@ window.atlasGPU = function(canvas) {
             ctx.drawImage(surface,0,0)
         }
     }
-    function hit(x,y,...args) {
-        draw(...args,true)
+    function hit(x,y,through,...args) {
+        const row=canvas.height-1-y
+        gl.enable(gl.SCISSOR_TEST)
+        try {
+            gl.scissor(x,row,1,1)
+            draw(...args,true,through)
+        } finally {
+            gl.disable(gl.SCISSOR_TEST)
+        }
         const pixel=new Uint8Array(4)
         gl.readPixels(x,canvas.height-1-y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
         return pixel[0]+256*pixel[1]-1

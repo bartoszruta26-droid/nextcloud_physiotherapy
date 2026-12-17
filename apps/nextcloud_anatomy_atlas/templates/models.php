@@ -57,6 +57,8 @@ $polish = \OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::polishLabels();
   <select aria-label="Struktura w scenie"></select>
   <label>Przezroczystość <input type="range" min="0" max="100" value="0" data-alpha></label>
   <span data-percent></span>
+  <label><input type="checkbox" data-through> Pomijaj półprzezroczyste struktury przy wyborze</label>
+  <small>Przytrzymaj Shift podczas kliknięcia, aby jednorazowo pominąć półprzezroczyste warstwy.</small>
   <button type="button" data-hide>Ukryj</button>
   <button type="button" data-solo>Pokaż tylko tę strukturę</button>
   <button type="button" data-solo-system>Pokaż tylko ten układ</button>
