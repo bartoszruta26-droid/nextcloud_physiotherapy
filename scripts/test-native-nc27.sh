@@ -263,6 +263,31 @@ const fs = require('node:fs')
       return canvas.clientWidth > 0 && canvas.clientHeight > 0 && gl && !gl.isContextLost()
     })
     if (!drawn) throw Error('Missing WebGL canvas')
+    const pick = async count => box.locator('canvas').evaluate((canvas, target) => {
+      const rect = canvas.getBoundingClientRect()
+      const label = document.querySelector('#z-view output')
+      for (let y=1;y<20;y++) for (const x of [0,1,-1,2,-2,3,-3,4,-4]) {
+        for (const type of ['pointerdown','pointerup']) {
+          canvas.dispatchEvent(new PointerEvent(type,{pointerId:91,isPrimary:true,
+            clientX:rect.left+rect.width/2+x*rect.height/32,clientY:rect.top+rect.height*y/20}))
+        }
+        if (label.textContent.startsWith('Zaznaczono: '+target+' ·')) return true
+      }
+      return false
+    }, count)
+    if (!await pick(1)) throw Error('Could not select first mesh')
+    await box.locator('input[type=checkbox]').check()
+    if (!await pick(2)) throw Error('Could not select two meshes')
+    await box.locator('input[type=range]').evaluate(input => {
+      input.value = '45'
+      input.dispatchEvent(new Event('input'))
+    })
+    for (const name of ['Izoluj','Ukryj']) await box.getByRole('button',{name,exact:true}).click()
+    if (!(await box.locator('output').innerText()).includes('Ukryto: 2')) throw Error('Hide failed')
+    await box.getByRole('button',{name:'Pokaż wszystkie'}).click()
+    if (!(await box.locator('output').innerText()).includes('Ukryto: 0')) throw Error('Restore failed')
+    await box.getByRole('button',{name:'Resetuj widok struktur'}).click()
+    console.log('Chrome selection and visibility verified')
     await box.locator('[data-clear]').click()
     await box.locator('canvas').waitFor({state:'hidden'})
     console.log('Chrome WebGL2 lymphatic model loaded and closed')
