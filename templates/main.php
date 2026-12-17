@@ -71,6 +71,12 @@ script('nextcloud_physiotherapy','session-timer');
  <label>Obszar ciała<input name="bodyRegion" maxlength="160"></label>
  <fieldset id="physio-muscles"><legend>Mięśnie powiązane z atlasami</legend>
  <label>Główne <select multiple size="4" name="primaryMuscles"></select></label>
+ <label>Stawy, więzadła, ścięgna i troczki
+ <select multiple size="6" name="structures">
+ <?php foreach (\OCA\NextcloudPhysiotherapy\Service\ExerciseData::STRUCTURES as $key=>[$caption,$models]): ?>
+ <option value="<?php p($key); ?>" data-models="<?php p($models); ?>"><?php p($caption); ?></option>
+ <?php endforeach; ?>
+ </select></label>
  <label>Pomocnicze <select multiple size="4" name="secondaryMuscles"></select></label>
  </fieldset>
  <label>Sprzęt<input name="equipment" maxlength="1000"></label>
