@@ -178,13 +178,20 @@
   if(ticket!==catalogueTicket)return;
   if(!Array.isArray(received)||Array.from(received).some(x=>!x||typeof x!=='object'||Array.isArray(x)||typeof x.id!=='string'||typeof x.title!=='string'||typeof x.editable!=='boolean'))throw Error('Nieprawidłowa odpowiedź katalogu ćwiczeń');
   catalogue=received.filter(x=>x.editable);
-  const selected=chooser.value;
-  chooser.replaceChildren();
-  for(const x of catalogue){const o=el(chooser,'option',x.title);o.value=x.id;}
-  if(catalogue.some(x=>x.id===selected))chooser.value=selected;
+  updateChoices();
   refreshTemplateControls();
  }
 
+ let muscleFilter;
+ function updateChoices(){
+  const selected=chooser.value;
+  const matches=muscleFilter ? muscleFilter(catalogue) : catalogue;
+  chooser.replaceChildren();
+  for(const x of matches){const o=el(chooser,'option',x.title);o.value=x.id;}
+  if(matches.some(x=>x.id===selected))chooser.value=selected;
+  chooser.disabled=!matches.length;
+ }
+ muscleFilter=globalThis.PhysioAtlas?.planPicker?.(updateChoices);
  function draftSignature(){return JSON.stringify([form.elements.id.value,form.elements.title.value,form.elements.description.value,draft]);}
  let baseline=draftSignature();
  function mayDiscard(){if(form.querySelector('button[type=submit]')?.disabled){status.textContent='Poczekaj na zakończenie zapisywania konspektu.';return false;}return draftSignature()===baseline||confirm('Porzucić niezapisane zmiany konspektu?');}
@@ -205,7 +212,7 @@
  refreshTemplateControls();
  if(globalThis.PhysioAtlas) globalThis.PhysioAtlas.saved=()=>refreshCatalogue().catch(()=>{status.textContent='Odśwież katalog przed dodaniem ćwiczenia.';});
  button(document.getElementById('physio-plan-actions'),'Odśwież katalog',refreshCatalogue);
- button(document.getElementById('physio-plan-actions'),'Dodaj ćwiczenie',()=>{const x=catalogue.find(x=>x.id===chooser.value);if(!x)return;if(draft.length>=100)throw new Error('Limit 100 ćwiczeń');draft.push({exerciseId:x.id,title:x.title,section:'Część główna',notes:'',...Object.fromEntries(Object.keys(fields).map(k=>[k,x[k]??0]))});renderDraft();});
+ button(document.getElementById('physio-plan-actions'),'Dodaj ćwiczenie',()=>{const x=catalogue.find(x=>x.id===chooser.value);if(!x)throw Error('Wybierz ćwiczenie lub zmień filtr mięśnia.');if(draft.length>=100)throw new Error('Limit 100 ćwiczeń');draft.push({exerciseId:x.id,title:x.title,section:'Część główna',notes:'',...Object.fromEntries(Object.keys(fields).map(k=>[k,x[k]??0]))});renderDraft();});
  function openEditor(p){
   editorGeneration++;
   form.elements.id.value=p.id;form.elements.title.value=p.title;form.elements.description.value=p.description;revision=p.revision;
