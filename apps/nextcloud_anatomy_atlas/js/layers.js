@@ -85,6 +85,21 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
     for (const id of ['FJ3225','FJ3226','FJ3227','FJ3236','FJ3330','FJ3331','FJ3332','FJ3348']) {
         preset[id] = [0,'Żebro','Rib']
     }
+    // Only compare known candidates, and verify both arrays before sharing storage.
+    const pairedMeshes=new Map()
+    function shareMesh(id,option,mesh) {
+        const twin=option.dataset.twin
+        if (!twin) return mesh
+        const other=pairedMeshes.get(twin)
+        if (other && mesh.every((a,k)=>{
+            const b=other[k]
+            if (a.constructor!==b.constructor || a.byteLength!==b.byteLength) return false
+            const bytes=new Uint8Array(b.buffer,b.byteOffset,b.byteLength)
+            return new Uint8Array(a.buffer,a.byteOffset,a.byteLength).every((v,i)=>v===bytes[i])
+        })) return other
+        pairedMeshes.set(id,mesh)
+        return mesh
+    }
     const parts = [], painter = layerPainter(canvas)
     let yaw=0, pitch=0, frame, start, controller
     let gpu
@@ -191,7 +206,7 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
             get('[data-mark-alpha]').value=percent
             get('[data-mark-percent]').textContent=mixed?'Różne wartości':percent+'%'
         } else get('[data-mark-percent]').textContent=''
-        connectPlan(get('[data-plan-muscle]'), part?.option.dataset.muscle)
+        connectPlan(get('[data-plan-muscle]'), part?.option.dataset.muscle, part?.option)
         if (!part) return
         get('[data-alpha]').value = Math.round(100*(1-part.alpha))
         get('[data-percent]').textContent = get('[data-alpha]').value+'%'
@@ -228,6 +243,7 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         marked.clear()
         syncPlanSelection()
         get('[data-multi]').checked=false
+        pairedMeshes.clear()
         parts.length=0
         picker.replaceChildren()
         for (const group of groups) {
@@ -293,7 +309,7 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
                 // Detach packed views so a single GLB member never retains the entire pack.
                 const mesh=[new Float32Array(points),points.length/3<=65536 ? new Uint16Array(faces) : new Uint32Array(faces)]
                 const group = groups.find(g=>g.label===option.dataset.system) ?? groups[groups.length-1]
-                staged.push({id,mesh,option,group,hidden:false,alpha:1})
+                staged.push({id,mesh:shareMesh(id,option,mesh),option,group,hidden:false,alpha:1})
                 if (gpu && staged.length===128) publish()
             } catch {
                 if (current.signal.aborted) return

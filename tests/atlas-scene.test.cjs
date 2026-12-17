@@ -86,6 +86,20 @@ async function run(){
  layers['[data-through]'].checked=false
  env.URL=URL
  env.location=new URL('https://cloud.example/atlas')
+ const choose={hasAttribute:key=>key==='data-choose-structure'}
+ layers['[data-plan-muscle]'].nextElementSibling=choose
+ const sent=[]
+ env.window.opener={postMessage:(data,origin)=>sent.push([data,origin]),focus(){}}
+ env.location.hash='choose-for-measurement'
+ click(false)
+ assert.equal(choose.hidden,false)
+ choose.onclick()
+ assert.equal(sent[0][0].id,scene[0].id)
+ assert.deepEqual(Object.keys(sent[0][0]).sort(),['id','name','type'])
+ assert.equal(sent[0][1],env.location.origin)
+ env.location.hash=''
+ click(false)
+ assert.equal(choose.hidden,true)
  viewer.dataset.physio='/plans'
  scene[0].option.dataset.muscle='soleus'
  scene[1].option.dataset.muscle='biceps-brachii'
@@ -148,6 +162,8 @@ async function run(){
    const hash=require("node:crypto").createHash("sha256").update(p.mesh[0]).update(p.mesh[1]).digest("hex")
    if(hashes.has(hash)){
     const other=hashes.get(hash)
+    assert.equal(p.mesh,other.mesh)
+    assert.notEqual(p,other)
     assert.equal(p.option.dataset.twin,other.id)
     assert.equal(other.option.dataset.twin,p.id)
     assert.notEqual(p.option.dataset.region,'Pozostałe')
@@ -156,6 +172,9 @@ async function run(){
    hashes.set(hash,p)
   }
   assert.equal(hashes.size,3200)
+  const meshes=new Set(scene.map(p=>p.mesh))
+  assert.equal(meshes.size,3200)
+  console.log('Shared geometry bytes',[...meshes].reduce((n,[v,f])=>n+v.byteLength+f.byteLength,0))
   assert.equal(new Set(scene.map(p=>p.id)).size,3210)
   assert.equal(new Set(scene.map(p=>p.group.label)).size,12)
   const representatives=new Map(scene.map((p,i)=>[p.group,i]))

@@ -11,7 +11,7 @@ use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\IRequest;
 final class PatientController extends Controller{
- public function __construct(IRequest $request,private Access $access,private PatientStore $store){parent::__construct('nextcloud_patients',$request);}
+ public function __construct(IRequest $request,private Access $access,private PatientStore $store,private \OCP\App\IAppManager $apps,private \OCP\IDBConnection $db){parent::__construct('nextcloud_patients',$request);}
  private function reply(array $data,int $status=200):JSONResponse{$r=new JSONResponse($data,$status);$r->addHeader('Cache-Control','no-store');return $r;}
  #[NoAdminRequired]
  public function index(int $offset=0):JSONResponse{
@@ -21,27 +21,27 @@ final class PatientController extends Controller{
  }
  #[NoAdminRequired]
  public function create(array $patient):JSONResponse{
-  if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
+  if(($uid=$this->access->uid(Access::MANAGE))===null)return $this->reply(['error'=>'Forbidden'],403);
   try{$data=PatientData::validate($patient);}catch(InvalidArgumentException $e){return $this->reply(['error'=>$e->getMessage()],400);}
   return $this->reply(['id'=>$this->store->create($uid,$data)],201);
  }
  #[NoAdminRequired]
  public function update(string $id,int $revision,array $patient):JSONResponse{
-  if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
+  if(($uid=$this->access->uid(Access::MANAGE))===null)return $this->reply(['error'=>'Forbidden'],403);
   if(!preg_match('/^[a-f0-9]{32}$/D',$id)||$revision<1||$revision>=2147483647)return $this->reply(['error'=>'Invalid revision or ID'],400);
   try{$data=PatientData::validate($patient);}catch(InvalidArgumentException $e){return $this->reply(['error'=>$e->getMessage()],400);}
   return $this->store->change($uid,$id,$revision,$data,false)?$this->reply(['ok'=>true]):$this->reply(['error'=>'Record unavailable or revision conflict'],409);
  }
  #[NoAdminRequired]
  public function archive(string $id,int $revision):JSONResponse{
-  if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
+  if(($uid=$this->access->uid(Access::MANAGE))===null)return $this->reply(['error'=>'Forbidden'],403);
   if(!preg_match('/^[a-f0-9]{32}$/D',$id)||$revision<1||$revision>=2147483647)return $this->reply(['error'=>'Invalid revision or ID'],400);
   return $this->store->change($uid,$id,$revision,null,true)?$this->reply(['ok'=>true]):$this->reply(['error'=>'Record unavailable or revision conflict'],409);
  }
  /** @NoAdminRequired */
  #[NoAdminRequired]
  public function restore(string $id,int $revision):JSONResponse{
-  if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
+  if(($uid=$this->access->uid(Access::MANAGE))===null)return $this->reply(['error'=>'Forbidden'],403);
   if(!preg_match('/^[a-f0-9]{32}$/D',$id)||$revision<1||$revision>=2147483647)return $this->reply(['error'=>'Invalid revision or ID'],400);
   return $this->store->restore($uid,$id,$revision)?$this->reply(['ok'=>true]):$this->reply(['error'=>'Record unavailable or revision conflict'],409);
  }
@@ -72,9 +72,21 @@ final class PatientController extends Controller{
  /** @NoAdminRequired */
  #[NoAdminRequired]
  public function medicalAppend(string $id,int $revision,array $entry):JSONResponse {
-  if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
+  if(($uid=$this->access->uid(Access::APPEND))===null)return $this->reply(['error'=>'Forbidden'],403);
   if(!preg_match('/^[a-f0-9]{32}$/D',$id)||$revision<1||$revision>=2147483647)return $this->reply(['error'=>'Invalid revision or ID'],400);
-  try{$data=MedicalEntryData::validate($entry);$r=$this->store->appendEntry($uid,$id,$revision,$data);}catch(InvalidArgumentException $e){return $this->reply(['error'=>'Invalid entry'],400);}
+  try{$data=MedicalEntryData::validate($entry);
+   if(isset($entry['sourcePlans'])){
+    $refs=$entry['sourcePlans'];
+    if($data['kind']!=='recommendation'||empty($data['details']['homeExercises'])||!is_array($refs)||!array_is_list($refs)||count($refs)>10||!$this->apps->isEnabledForUser('nextcloud_physiotherapy')||!class_exists(\OCA\NextcloudPhysiotherapy\Service\PlanStore::class))throw new InvalidArgumentException();
+    $plans=new \OCA\NextcloudPhysiotherapy\Service\PlanStore($this->db);
+    foreach($refs as $ref){
+     if(!is_string($ref)||!preg_match('/^([a-f0-9]{32}):([1-9][0-9]{0,9})$/D',$ref,$parts))throw new InvalidArgumentException();
+     $plan=$plans->find($uid,$parts[1]);
+     if(!$plan||$plan['revision']!==(int)$parts[2])return $this->reply(['error'=>'Plan unavailable or changed'],409);
+    }
+    $data['sourcePlans']=array_values(array_unique($refs));
+   }
+   $r=$this->store->appendEntry($uid,$id,$revision,$data);}catch(InvalidArgumentException $e){return $this->reply(['error'=>'Invalid entry'],400);}
   return $r===null?$this->reply(['error'=>'Record unavailable or revision conflict'],409):$this->reply($r,201);
  }
 }

@@ -132,3 +132,5 @@ foreach (['givenName','familyName','phone','email','birthDate'] as $field) {
   throw new RuntimeException('Unicode control accepted: '.$field);
  }
 }
+
+require __DIR__.'/PatientAccessCases.php';
