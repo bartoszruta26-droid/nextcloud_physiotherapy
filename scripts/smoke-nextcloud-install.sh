@@ -16,7 +16,7 @@ for mode in "${PHYSIO_REAL_DB_TEST:-0}" "${PHYSIO_REAL_HTTP_TEST:-0}" "${PHYSIO_
 done
 command -v docker >/dev/null || { echo 'Docker not installed; installation smoke test not run' >&2; exit 2; }
 docker image inspect "$image" >/dev/null || { echo 'Required trusted image not present locally; no automatic pull' >&2; exit 2; }
-apps=(nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus)
+apps=(nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus nextcloud_anatomy_atlas nextcloud_exercise_atlas)
 for app in "${apps[@]}"; do
  bash "$root/scripts/verify-nextcloud-package.sh" "$out/$app.tar.gz" "$app"
 done
