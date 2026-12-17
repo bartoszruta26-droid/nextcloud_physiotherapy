@@ -375,6 +375,27 @@ const fs = require('node:fs')
     if (downloads.length !== requestsBeforeRestore ||
         !(await box.locator('output').innerText()).startsWith('Zaznaczono: 2')) throw Error('Scene reuse failed')
     console.log('Chrome verified failed replacement recovery and same-layer reuse')
+    await box.locator('select').selectOption('lymphatic')
+    await view('Wczytaj model')
+    await page.waitForFunction(() => document.querySelector('#z-view output').textContent.startsWith('Obróć'),null,{timeout:90000})
+    await view('Zapisz widok 2')
+    const beforeFailure = await snapshot(2)
+    if (beforeFailure.layers.join() !== 'lymphatic') throw Error('Wrong initial layer')
+    const missingJoint = '**/z-anatomy/joints.glb'
+    let intercepted = false
+    await page.route(missingJoint, route => {
+      intercepted = true
+      return route.fulfill({status:503,body:'Unavailable'})
+    })
+    await view('Odtwórz widok 1')
+    await page.waitForFunction(() => document.querySelector('#z-view output').textContent.startsWith('Nie udało się wykonać'),null,{timeout:90000})
+    await page.unroute(missingJoint)
+    await view('Zapisz widok 3')
+    if (!intercepted || JSON.stringify(beforeFailure) !== JSON.stringify(await snapshot(3)))
+      throw Error('Failed restore changed the previous scene')
+    await view('Usuń widok 3')
+    await view('Usuń widok 2')
+    console.log('Chrome verified second-layer failure preserved complete view')
     await page.reload({waitUntil:'domcontentloaded'})
     await box.locator('summary').click()
     await view('Odtwórz widok 1')
