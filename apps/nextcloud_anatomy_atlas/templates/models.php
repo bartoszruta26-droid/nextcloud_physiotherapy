@@ -77,6 +77,7 @@ $polish = \OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::polishLabels();
   <fieldset>
    <legend>Wybór wielu struktur</legend>
    <label><input type="checkbox" data-multi> Kliknięcie na modelu dodaje lub usuwa strukturę z wyboru</label>
+   <button type="button" data-mark-system>Dodaj cały wczytany układ do wyboru</button>
    <button type="button" data-mark>Dodaj do wyboru</button>
    <span role="status" data-mark-count></span>
    <fieldset data-mark-actions disabled>
@@ -95,6 +96,7 @@ $polish = \OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::polishLabels();
   <a data-pl target="_blank" rel="noopener noreferrer">Wikipedia PL</a> ·
   <a data-en target="_blank" rel="noopener noreferrer">Wikipedia EN</a>
  </fieldset>
+ <button type="button" data-layer-undo disabled>Cofnij zmianę widoczności</button>
  <button type="button" data-restore>Pokaż wszystkie struktury</button>
  <small>Wybrane modele edukacyjne. Ukrywanie jest odwracalne. Układy są niepełne. BodyParts3D © DBCLS, CC BY-SA 2.1 JP.</small>
 </details>
