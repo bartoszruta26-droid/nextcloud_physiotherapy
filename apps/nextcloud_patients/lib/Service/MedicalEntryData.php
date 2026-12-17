@@ -16,7 +16,7 @@ final class MedicalEntryData {
   'diagnosis'=>['codeSystem'=>80,'code'=>80,'clinicalReasoning'=>2000],
   'recommendation'=>['activity'=>2000,'homeExercises'=>2000,'followUp'=>1000,'precautions'=>2000],
   'result'=>['testName'=>160,'resultSummary'=>2000,'unit'=>80,'referenceRange'=>160],
-  'functional_scale'=>['instrument'=>160,'instrumentVersion'=>80,'score'=>32,'minimum'=>32,'maximum'=>32,'method'=>1000,'context'=>2000],
+  'functional_scale'=>['instrument'=>160,'instrumentVersion'=>80,'score'=>32,'minimum'=>32,'maximum'=>32,'method'=>1000,'context'=>2000,'bergItems'=>27],
   'measurement'=>['metric'=>160,'value'=>32,'unit'=>40,'bodyRegion'=>160,'side'=>20,'method'=>1000],
   'treatment'=>['procedure'=>2000,'bodyRegion'=>160,'response'=>2000],
  ];
@@ -42,6 +42,13 @@ final class MedicalEntryData {
    }
    if((float)$out['minimum']>=(float)$out['maximum']||(float)$out['score']<(float)$out['minimum']||(float)$out['score']>(float)$out['maximum'])throw new InvalidArgumentException('Score outside declared range');
    $preset=self::SCALE_PRESETS[$out['instrument']]??null;
+   if(isset($out['bergItems'])){
+    if($out['instrument']!=='Berg Balance Scale'||$out['instrumentVersion']!=='BBS 14'||
+       !preg_match('/^[0-4](?:,[0-4]){13}$/D',$out['bergItems'])||
+       (string)array_sum(explode(',',$out['bergItems']))!==$out['score']){
+     throw new InvalidArgumentException('Invalid Berg item scores or total');
+    }
+   }
    if($preset!==null && $out['instrumentVersion']===$preset['version']){
     if($out['minimum']!=='0'||$out['maximum']!==(string)$preset['max']||
        !preg_match('/^[0-9]+$/D',$out['score'])||(int)$out['score']%$preset['step']!==0){
