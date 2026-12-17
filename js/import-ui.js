@@ -27,7 +27,7 @@
    label.append(check,document.createTextNode(' '+row.exercise.title+' – '+row.exercise.bodyRegion+(row.done?' (zapisano)':'')));list.append(label);
   }
   updateSelection(selected,matching.length,pages);
-  prev.disabled=busy||page===0;next.disabled=busy||page+1>=pages;selectPage.disabled=busy||!matching.length;search.disabled=busy;
+  prev.disabled=busy||page===0;next.disabled=busy||page+1>=pages;selectPage.disabled=busy||!visible.some(([row])=>!row.done);search.disabled=busy;
  }
  function updateSelection(selected,matchingCount,pages){
   count.textContent='Zaznaczono: '+selected+' / 100 · wyniki: '+matchingCount+' · strona '+(page+1)+' / '+pages;
