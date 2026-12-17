@@ -31,3 +31,5 @@
 .patient-body-map path:hover,.patient-body-map path.selected {fill:var(--color-primary-element,#087aba);stroke-width:2}
 .patient-body-map button[aria-pressed=true] {outline:2px solid currentColor}
 .patient-body-map select {max-width:100%}
+.patient-map-preview svg {pointer-events:none}
+.patient-map-preview path.selected {stroke-width:3;stroke:var(--color-main-text,#333)}

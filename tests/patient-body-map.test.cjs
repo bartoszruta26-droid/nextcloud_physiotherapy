@@ -4,7 +4,7 @@ const vm=require('node:vm')
 const fs=require('node:fs')
 const src=fs.readFileSync(require.resolve('../apps/nextcloud_patients/js/body-map.js'),'utf8')
 function setup(marker=false){
- const node=tag=>({tag,children:[],classList:{toggle(){}},setAttribute(k,v){this[k]=v},getAttribute(k){return this[k]},
+ const node=tag=>({tag,style:{},children:[],classList:{toggle(){}},setAttribute(k,v){this[k]=v},getAttribute(k){return this[k]},
   appendChild(n){this.children.push(n)},replaceChildren(){this.children=[]}})
  const ctx={Event,document:{createElement:node,createElementNS:(_,tag)=>node(tag)}}
  vm.runInNewContext(src,ctx)
@@ -13,7 +13,7 @@ function setup(marker=false){
  const region=field(),side=field()
  ctx.PatientBodyMap(parent,region,side,marker,()=>events.push('changed'))
  const [,,views,svg,select,message,apply]=parent.children[0].children
- return {region,side,events,svg,select,message,apply,back:views.children[1]}
+ return {api:ctx.PatientBodyPreview,region,side,events,svg,select,message,apply,back:views.children[1]}
 }
 test('front and rear use patient laterality for every path, with explicit confirmation',()=>{
  const {region,side,events,svg,back,apply}=setup()
@@ -67,4 +67,58 @@ test('all 64 clickable zones agree with the list and mirror patient sides',()=>{
    assert.equal(side.value,Boolean(i%2)!==rear?'left':'right')
   }
  }
+})
+
+function record(){
+ return {children:[],appendChild(n){this.children.push(n)}}
+}
+function expand(host){
+ const panel=host.children[0]
+ assert.equal(panel.children.length,1)
+ panel.open=true
+ panel.ontoggle()
+ assert.equal(panel.ontoggle,null)
+ return panel.children
+}
+test('saved markers reproduce all 64 choices with lazy read-only geometry',()=>{
+ const {api,svg,apply,region,side,back}=setup(true)
+ for(const rear of [false,true]){
+  if(rear)back.onclick()
+  for(const [i,path] of svg.children.entries()){
+   path.onclick()
+   apply.onclick()
+   const host=record()
+   api.marker(host,{markerType:['Blizna','Uraz','Obszar terapii'][i%3],markerRegion:region.value,markerSide:side.value})
+   const [,figure]=expand(host)
+   const active=figure.children.filter(p=>p.class==='selected')
+   assert.equal(active.length,1)
+   assert.equal(active[0],figure.children[i])
+   assert.equal(active[0].onclick,undefined)
+  }
+ }
+})
+test('bilateral pain map switches between historical readings without mutating data',()=>{
+ const {api}=setup()
+ for(const [metric,unit,value] of [['NRS','pkt','10'],['VAS 100 mm','mm','50.5']]){
+  const host=record()
+  const group={metric,unit,bodyRegion:'Kolano · przód',side:'bilateral',points:['0',value].map((value,sequence)=>({date:'2026-12-10',value,sequence}))}
+  const before=JSON.stringify(group)
+  api.history(host,group)
+  const [,figure,,select,output]=expand(host)
+  const active=figure.children.filter(p=>p.class==='selected')
+  assert.equal(active.length,2)
+  assert(output.textContent.includes(value))
+  for(const path of active)assert.equal(path.style.fill,unit==='pkt'?'rgb(250,40,40)':'rgb(146,99,129)')
+  select.value='0'
+  select.onchange()
+  for(const path of active)assert.equal(path.style.fill,'rgb(40,160,220)')
+  assert.equal(JSON.stringify(group),before)
+ }
+})
+test('no inferred zone for free text, mesh IDs, unspecified sides or invalid scales',()=>{
+ const {api}=setup()
+ const host=record()
+ const base={metric:'NRS',unit:'pkt',bodyRegion:'Kolano · przód',side:'left',points:[{value:'5'}]}
+ for(const diff of [{bodyRegion:'Kolano'},{bodyRegion:'FJ1234 · Kolano · przód'},{side:'midline'},{unit:'mm'},{points:[{value:'11'}]},{points:[{value:'1.2'}]}])api.history(host,{...base,...diff})
+ assert.equal(host.children.length,0)
 })

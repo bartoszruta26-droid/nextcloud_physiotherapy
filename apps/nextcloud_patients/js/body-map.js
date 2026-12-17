@@ -20,7 +20,6 @@
   ['Staw skokowy','M69 429 H85 V446 H68Z'],
   ['Stopa','M68 447 H85 L88 464 H51 V458Z']
  ]
- globalThis.PatientBodyMap=(parent,region,side,marker,changed)=>{
   function add(tag,host,text=''){
    const node=document.createElement(tag)
    node.textContent=text
@@ -33,6 +32,81 @@
    host.appendChild(node)
    return node
   }
+ function regions(back){
+  const result=[]
+   for(const [front,d,rear] of zones)for(const mirrored of [false,true]){
+    const left=mirrored!==Boolean(back)
+    const name=(back && rear || front)+' · '+(back?'tył':'przód')
+    const pl=left?'Lewa':'Prawa'
+    const label=name+' · '+pl.toLowerCase()+' strona'
+    result.push({name,label,pl,left,mirrored,d})
+   }
+   return result
+ }
+ const views2d=[regions(false),regions(true)]
+ function outline(figure,{d,mirrored,label}){
+    const path=svg('path',figure,{d,transform:mirrored?'translate(200 0) scale(-1 1)':'translate(0 0)'})
+    svg('title',path,{}).textContent=label
+    return path
+ }
+ function preview(parent,name,side,title,history){
+  const directions=[['left','Lewa'],['right','Prawa'],['bilateral','Obustronnie']]
+  const direction=directions.findIndex(pair=>pair.includes(side))
+  const view=views2d.find(list=>list.some(area=>area.name===name))
+  if(direction<0 || !view)return
+  const panel=add('details',parent)
+  panel.className='patient-body-map patient-map-preview'
+  const caption=title+' · '+name+' · '+directions[direction][1].toLowerCase()
+  add('summary',panel,'Mapa 2D · '+caption)
+  // Allocate geometry only for records the user opens.
+  panel.ontoggle=()=>{
+   if(!panel.open)return
+   panel.ontoggle=null
+   const figure=svg('svg',panel,{viewBox:'0 0 200 470',role:'img','aria-label':caption})
+   const selected=[]
+   for(const area of view){
+    const path=outline(figure,area)
+    if(area.name===name && (direction===2 || area.left===(direction===0))){
+     path.setAttribute('class','selected')
+     selected.push(path)
+    }
+   }
+   add('p',panel,'Zaznaczono okolicę orientacyjnie. Strona odnosi się do pacjenta.')
+   if(!history)return
+   const {points,max,unit}=history
+   const select=add('select',panel)
+   select.setAttribute('aria-label','Pomiar bólu na mapie 2D')
+   points.forEach((point,i)=>{
+    add('option',select,point.date+' · nr '+point.sequence+' · '+point.value+unit).value=String(i)
+   })
+   const output=add('output',panel)
+   output.setAttribute('aria-live','polite')
+   select.onchange=()=>{
+    const point=points[select.value]
+    const t=Number(point.value)/max
+    for(const path of selected)path.style.fill='rgb('+[40+210*t,160-120*t,220-180*t].map(Math.round).join(',')+')'
+    output.textContent=title+' '+point.value+unit+' · 0 niebieski, '+max+' czerwony'
+    figure.setAttribute('aria-label',caption+' · '+point.date+' · nr '+point.sequence+' · '+point.value+unit)
+   }
+   select.value=String(points.length-1)
+   select.onchange()
+  }
+ }
+ globalThis.PatientBodyPreview={
+  marker(parent,d){
+   if(['Uraz','Blizna','Obszar terapii'].includes(d.markerType))preview(parent,d.markerRegion,d.markerSide,d.markerType)
+  },
+  history(parent,g){
+   if(g.kind || !g.points?.length)return
+   const nrs=g.metric==='NRS' && g.unit==='pkt'
+   if(!nrs && !(g.metric==='VAS 100 mm' && g.unit==='mm'))return
+   const max=nrs?10:100
+   const pattern=nrs?/^(?:[0-9]|10)$/:/^(?:0|[1-9][0-9]{0,2})(?:\.[0-9]{1,6})?$/
+   if(!g.points.every(p=>typeof p.value==='string' && pattern.test(p.value) && Number(p.value)<=max))return
+   preview(parent,g.bodyRegion,g.side,nrs?'NRS':'VAS',{points:g.points,max,unit:nrs?'/10':' mm'})
+  }
+ }
+ globalThis.PatientBodyMap=(parent,region,side,marker,changed)=>{
   const panel=add('details',parent)
   panel.className='patient-body-map'
   add('summary',panel,'Wybierz okolicę na mapie 2D')
@@ -66,13 +140,9 @@
    select.replaceChildren()
    add('option',select,'Wybierz okolicę').value=''
    choices=[]
-   for(const [front,d,rear] of zones)for(const mirrored of [false,true]){
-    const left=mirrored!==Boolean(back)
-    const name=(back && rear || front)+' · '+(back?'tył':'przód')
-    const pl=left?'Lewa':'Prawa'
-    const label=name+' · '+pl.toLowerCase()+' strona'
-    const path=svg('path',figure,{d,transform:mirrored?'translate(200 0) scale(-1 1)':'translate(0 0)'})
-    svg('title',path,{}).textContent=label
+   for(const area of views2d[back]){
+    const {name,label,pl,left}=area
+    const path=outline(figure,area)
     const key=String(choices.length)
     choices.push({name,label,path,value:marker?pl:left?'left':'right'})
     add('option',select,label).value=key
