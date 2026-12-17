@@ -7,7 +7,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 packages="$tmp/paczki próbne"
 mkdir -p "$tmp/bin" "$packages" "$tmp/tree"
-for app in nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus; do
+for app in nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus nextcloud_anatomy_atlas nextcloud_exercise_atlas; do
  d="$tmp/tree/$app"
  mkdir -p "$d"/{appinfo,lib/AppInfo,templates,js/vendor}
  printf '<info><id>%s</id></info>\n' "$app" > "$d/appinfo/info.xml"
@@ -29,6 +29,20 @@ control=0
 bash "$script" "$packages" > "$tmp/control" 2>&1 || control=$?
 [[ "$control" == 73 ]]
 [[ "$(cat "$MOCK_LOG")" == $'image\nrun' ]]
+for app in nextcloud_anatomy_atlas nextcloud_exercise_atlas; do
+ archive="$packages/$app.tar.gz"
+ mv -- "$archive" "$tmp/$app.tar.gz"
+ : > "$MOCK_LOG"
+ if bash "$script" "$packages" > "$tmp/missing-atlas" 2>&1; then
+  echo "Missing atlas archive accepted: $app" >&2; exit 1
+ fi
+ if [[ "$(cat "$MOCK_LOG")" != image ]]; then
+  echo "Container startup attempted without atlas archive: $app" >&2; exit 1
+ fi
+ grep -Fq "$app.tar.gz" "$tmp/missing-atlas"
+ if grep -Fq 'PASS:' "$tmp/missing-atlas"; then exit 1; fi
+ mv -- "$tmp/$app.tar.gz" "$archive"
+done
 app=nextcloud_dicomplus
 printf '<info><id>wrong_fixture</id></info>\n' > "$tmp/tree/$app/appinfo/info.xml"
 tar -C "$tmp/tree" -czf "$packages/$app.tar.gz" "$app"
@@ -37,7 +51,7 @@ if bash "$script" "$packages" > "$tmp/failure" 2>&1; then exit 1; fi
 [[ "$(cat "$MOCK_LOG")" == image ]]
 grep -Fq 'Mismatched application ID' "$tmp/failure"
 if grep -Fq 'PASS:' "$tmp/failure"; then exit 1; fi
-echo 'Preflight handles a package directory with spaces and Polish text; invalid third package still stops before creation (mock only).'
+echo 'Preflight handles a package directory with spaces and Polish text; either missing atlas or invalid DICOM Plus package stops before creation (mock only).'
 
 : > "$MOCK_LOG"
 status=0

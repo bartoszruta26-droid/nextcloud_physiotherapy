@@ -128,6 +128,8 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--film); }
 /* ---------- stage ---------- */
 .stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; background: radial-gradient(ellipse at 50% 40%, #27303b 0%, var(--stage) 70%); }
 #viewport { width: 100%; height: 100%; display: block; cursor: grab; outline: none; }
+#viewport { touch-action: none; }
+#viewport:focus-visible { outline: 3px solid currentColor; outline-offset: -4px; }
 #viewport.dragging { cursor: grabbing; }
 .stage-hint { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; margin: 0; color: var(--muted); font-size: 12px; pointer-events: none; opacity: 0.8; }
 .loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); pointer-events: none; }

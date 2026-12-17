@@ -1,0 +1,49 @@
+/* SPDX-License-Identifier: MIT */
+const assert = require('node:assert/strict');
+const {test} = require('node:test');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const source = fs.readFileSync(path.join(__dirname,'../apps/nextcloud_patients/js/patients.js'),'utf8');
+const start = source.indexOf(' function searchKey(');
+const end = source.indexOf('\n form.addEventListener(',start);
+assert.ok(start >= 0 && end > start);
+
+function fixture(offset) {
+ const document={activeElement:null,getElementById(){return null;}};
+ const status={}, requests=[];
+ let deliver;
+ function control(value='') {
+  const c={value,disabled:false,focus(){document.activeElement=c;},addEventListener(type,fn){c[type]=fn;}};
+  return c;
+ }
+ const prev=control(),next=control(),search=control('absent'),state=control('all');
+ vm.runInNewContext('let rows=[],offset='+offset+',loadTicket=0,pageLoaded=false;\n'+source.slice(start,end),{
+   document,status,prev,next,search,state,button(){},
+   list:{replaceChildren(){}},el(){},
+   req:url=>{requests.push(url);return new Promise(resolve=>{deliver=resolve;});}
+ });
+ return {document,prev,next,search,status,requests,deliver(count){
+  deliver(Array.from({length:count},(_,i)=>({id:'fixture-'+i,givenName:'Test',archived:false})));
+ }};
+}
+test('last page moves focus from disabled Next to available Previous',async()=>{
+ const f=fixture(0); f.next.focus();
+ const run=f.next.click(); f.deliver(0); await run;
+ assert.deepEqual(f.requests,['?offset=100']);
+ assert.equal(f.next.disabled,true);
+ assert.equal(f.document.activeElement,f.prev);
+});
+test('first full page moves focus from disabled Previous to Next',async()=>{
+ const f=fixture(100); f.prev.focus();
+ const run=f.prev.click(); f.deliver(100); await run;
+ assert.deepEqual(f.requests,['?offset=0']);
+ assert.equal(f.prev.disabled,true);
+ assert.equal(f.document.activeElement,f.next);
+});
+test('while navigation is pending, do not steal focus moved to search',async()=>{
+ const f=fixture(0); f.next.focus();
+ const run=f.next.click(); f.search.focus(); f.deliver(0); await run;
+ assert.equal(f.next.disabled,true);
+ assert.equal(f.document.activeElement,f.search);
+});

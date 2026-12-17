@@ -100,7 +100,7 @@ jobs:
           done
           docker image inspect --format '{{.Id}} {{json .RepoDigests}}' "$NEXTCLOUD_IMAGE"
           docker run --rm --pull=never --network none --entrypoint php "$NEXTCLOUD_IMAGE" -v
-      - name: Install and activate all three apps without network or host mounts
+      - name: Install and activate all five apps without network or host mounts
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/nc-install-packages"

@@ -6,7 +6,7 @@ root="$(cd -- "$(dirname -- "$0")/.." && pwd)"
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 mkdir -p "$tmp/bin" "$tmp/packages" "$tmp/tree"
-apps=(nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus)
+apps=(nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus nextcloud_anatomy_atlas nextcloud_exercise_atlas)
 for app in "${apps[@]}"; do
  d="$tmp/tree/$app"
  mkdir -p "$d/appinfo" "$d/lib/AppInfo" "$d/templates"
@@ -54,11 +54,19 @@ case "$1" in
     status) if [[ "${MOCK_MODE:-}" == wrong-version ]]; then echo '{"installed":true,"versionstring":"27.1.10"}'; else echo '{"installed":true,"versionstring":"27.1.11"}'; fi;;
     app:list)
      checks=$(grep -c ' app:list ' "$MOCK_LOG")
-     if [[ "${MOCK_MODE:-}" == missing-enabled ]] || [[ "${MOCK_MODE:-}" == missing-reenabled && "$checks" == 2 ]] || [[ "${MOCK_MODE:-}" == missing-after-restart && "$checks" == 3 ]]; then
-      echo '{"enabled":{"nextcloud_physiotherapy":"0.6.0","nextcloud_patients":"0.3.0"},"disabled":{"nextcloud_dicomplus":"0.1.0"}}'
-     else
-      echo '{"enabled":{"nextcloud_physiotherapy":"0.6.0","nextcloud_patients":"0.3.0","nextcloud_dicomplus":"0.1.0"}}'
-     fi;;
+     missing=''
+     case "${MOCK_MODE:-}" in
+      missing-enabled) missing=nextcloud_dicomplus;;
+      missing-reenabled) if [[ "$checks" == 2 ]]; then missing=nextcloud_dicomplus; fi;;
+      missing-after-restart) if [[ "$checks" == 3 ]]; then missing=nextcloud_dicomplus; fi;;
+      missing-anatomy-atlas) missing=nextcloud_anatomy_atlas;;
+      missing-exercise-atlas-reenabled) if [[ "$checks" == 2 ]]; then missing=nextcloud_exercise_atlas; fi;;
+     esac
+     enabled=''
+     for app in nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus nextcloud_anatomy_atlas nextcloud_exercise_atlas; do
+      if [[ "$app" != "$missing" ]]; then enabled+="${enabled:+,}\"$app\":\"0.0.0\""; fi
+     done
+     printf '{"enabled":{%s}}\n' "$enabled";;
     app:enable) [[ "${MOCK_MODE:-}" != fail-enable ]];;
     maintenance:install|config:system:set|app:disable) :;;
     *) exit 91;;
@@ -77,8 +85,13 @@ bash -n "$script"
 run(){ : > "$MOCK_LOG"; MOCK_MODE="$1" bash "$script" "$tmp/packages" > "$tmp/output" 2>&1; }
 run success
 grep -Fq 'PASS: fresh SQLite installation' "$tmp/output"
-[[ $(grep -c ' app:enable ' "$MOCK_LOG") == 6 ]]
-[[ $(grep -c ' app:disable ' "$MOCK_LOG") == 3 ]]
+[[ $(grep -c ' app:enable ' "$MOCK_LOG") == 10 ]]
+[[ $(grep -c ' app:disable ' "$MOCK_LOG") == 5 ]]
+for app in "${apps[@]}"; do
+ grep -Fxq "cp $tmp/packages/$app.tar.gz synthetic-container:/tmp/$app.tar.gz" "$MOCK_LOG"
+ [[ $(grep -Fxc "exec -u www-data -w /var/www/html synthetic-container php occ app:enable $app" "$MOCK_LOG") == 2 ]]
+ grep -Fxq "exec -u www-data -w /var/www/html synthetic-container php occ app:disable $app" "$MOCK_LOG"
+done
 grep -Fxq 'rm -fv synthetic-container' "$MOCK_LOG"
 for mode in wrong-version fail-enable; do
  if run "$mode"; then echo "Unexpected success: $mode" >&2; exit 1; fi
@@ -95,8 +108,16 @@ for mode in missing-enabled missing-reenabled; do
   if grep -q ' app:disable ' "$MOCK_LOG"; then exit 1; fi
  else
   [[ $(grep -c ' app:list ' "$MOCK_LOG") == 2 ]]
-  [[ $(grep -c ' app:disable ' "$MOCK_LOG") == 3 ]]
+  [[ $(grep -c ' app:disable ' "$MOCK_LOG") == 5 ]]
  fi
+done
+for fixture in missing-anatomy-atlas:nextcloud_anatomy_atlas:1 missing-exercise-atlas-reenabled:nextcloud_exercise_atlas:2; do
+ IFS=: read -r mode app checks <<< "$fixture"
+ if run "$mode"; then echo "Inactive atlas accepted: $app" >&2; exit 1; fi
+ grep -Fxq "Not enabled: $app" "$tmp/output"
+ [[ $(grep -c ' app:list ' "$MOCK_LOG") == "$checks" ]]
+ grep -Fxq 'rm -fv synthetic-container' "$MOCK_LOG"
+ if grep -Fq 'PASS:' "$tmp/output"; then exit 1; fi
 done
 if run missing; then echo 'Missing image accepted' >&2; exit 1; fi
 if grep -q '^run ' "$MOCK_LOG"; then echo 'Container started with missing image' >&2; exit 1; fi
