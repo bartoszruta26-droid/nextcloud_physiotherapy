@@ -14,6 +14,9 @@ final class ExerciseController extends Controller {
  public function __construct(IRequest $request,private IUserSession $session,private IUserManager $users,private ExerciseStore $store) {parent::__construct('nextcloud_exercise_atlas',$request);}
  private function uid(): string {return $this->session->getUser()->getUID();}
  private function missing(): JSONResponse {return new JSONResponse(['error'=>'Not found'],404);}
+ /**
+  * @NoAdminRequired
+  */
  #[NoAdminRequired]
  public function index(string $q='',string $category='',string $muscle='',string $difficulty='',string $equipment='',int $offset=0,int $limit=0,string $ordering=''): JSONResponse {
   $equipment=mb_substr(trim($equipment),0,100,'UTF-8');

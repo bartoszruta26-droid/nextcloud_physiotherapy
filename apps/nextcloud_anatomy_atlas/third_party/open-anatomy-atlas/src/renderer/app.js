@@ -1,5 +1,5 @@
 // Open Anatomy Atlas - UI controller.
-/* global AtlasRenderer, Atlas, buildProceduralAtlas, wikiSummary */
+/* global bindAtlasCamera, AtlasRenderer, Atlas, buildProceduralAtlas, wikiSummary */
 (() => {
   'use strict';
 
@@ -785,25 +785,22 @@
 
   function bindStage() {
     const canvas = $('#viewport');
-    let drag = null;
     let hoverTimer = 0;
-    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-    canvas.addEventListener('pointerdown', (e) => {
-      canvas.focus({ preventScroll: true });
-      drag = { x: e.clientX, y: e.clientY, btn: e.button, pan: e.button !== 0 || e.shiftKey, moved: false };
-      canvas.setPointerCapture(e.pointerId);
+    function dismissHover() {
+      clearTimeout(hoverTimer);
       $('#hoverTip').hidden = true;
-    });
+    }
+    const controls = bindAtlasCamera(canvas, renderer, e => {
+      if (!atlas) return;
+      const i = renderer.pick(e.clientX, e.clientY);
+      if (mode === 'quiz') quizPick(i);
+      else if (i < 0) clearSelection();
+      else select(atlas.conceptOf(i));
+    }, dismissHover);
+    window.addEventListener('blur', controls.reset);
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     canvas.addEventListener('pointermove', (e) => {
-      if (drag) {
-        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-        if (!drag.moved && Math.hypot(dx, dy) < 3) return;
-        drag.moved = true;
-        canvas.classList.add('dragging');
-        drag.x = e.clientX; drag.y = e.clientY;
-        if (drag.pan) renderer.pan(dx, dy); else renderer.orbit(dx, dy);
-        return;
-      }
+      if (!atlas || controls.active() || e.pointerType === 'touch') return;
       if (mode === 'quiz') return; // hovering would give answers away
       clearTimeout(hoverTimer);
       hoverTimer = setTimeout(() => {
@@ -817,23 +814,13 @@
         tip.hidden = false;
       }, atlas.index.counts.triangles > 4e6 ? 220 : 80);
     });
-    canvas.addEventListener('pointerleave', () => { clearTimeout(hoverTimer); $('#hoverTip').hidden = true; });
-    canvas.addEventListener('pointerup', (e) => {
-      canvas.classList.remove('dragging');
-      if (drag && !drag.moved && drag.btn === 0) {
-        const i = renderer.pick(e.clientX, e.clientY);
-        if (mode === 'quiz') quizPick(i);
-        else if (i < 0) clearSelection();
-        else select(atlas.conceptOf(i));
-      }
-      drag = null;
-    });
+    canvas.addEventListener('pointerleave', dismissHover);
     canvas.addEventListener('dblclick', (e) => {
-      if (mode === 'quiz') return;
+      if (!atlas || controls.active() || mode === 'quiz') return;
       const i = renderer.pick(e.clientX, e.clientY);
       if (i >= 0) select(atlas.conceptOf(i), { focus: true }); else renderer.frame(atlas.index.bbox);
     });
-    canvas.addEventListener('wheel', (e) => { e.preventDefault(); renderer.zoom(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
+    canvas.addEventListener('wheel', (e) => { e.preventDefault(); dismissHover(); renderer.zoom(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
   }
 
   function resetAll() {

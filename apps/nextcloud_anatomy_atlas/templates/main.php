@@ -1,4 +1,26 @@
-<?php declare(strict_types=1); ?>
+<?php declare(strict_types=1);
+use OCA\NextcloudAnatomyAtlas\Service\MuscleLinks;
+$exerciseAtlas = $_['optionalApps']['nextcloud_exercise_atlas'] ?? null;
+$exerciseLinks = [];
+$structureFilters=[
+ 'Shoulder joint'=>'shoulder','Elbow joint'=>'elbow','Hip joint'=>'hip','Knee joint'=>'knee',
+ 'Wrist joint'=>'radiocarpal','Ankle joint'=>'ankle','Temporomandibular joint'=>'temporomandibular',
+ 'Sacroiliac joint'=>'sacroiliac','Acromioclavicular joint'=>'acromioclavicular',
+ 'Achilles tendon'=>'achilles','Anterior cruciate ligament'=>'acl','Posterior cruciate ligament'=>'pcl',
+ 'Patellar ligament'=>'patellar-ligament',
+];
+if ($exerciseAtlas) {
+    $base = explode('#', $exerciseAtlas, 2)[0];
+    foreach (MuscleLinks::LABELS as $slug => $muscleName) {
+        $exerciseLinks[$slug] = $base . (str_contains($base, '?') ? '&' : '?') . http_build_query([
+            'muscle' => $slug,
+            'sex' => $_['muscleSelection']['sex'],
+            'view' => $_['muscleSelection']['view'],
+        ]);
+    }
+}
+$activeMuscle = array_search($_['query'], MuscleLinks::LABELS, true);
+?>
 <div id="app-content">
 <details><summary><?php p($l->t('Available companion apps')); ?></summary><ul><?php foreach ($_['optionalApps'] as $app => $url): ?><li><a href="<?php p($url); ?>"><?php p($app); ?></a></li><?php endforeach; ?></ul></details>
  <h2><?php p($l->t('Anatomy Atlas')); ?></h2>
@@ -6,6 +28,10 @@
  <p><?php p($l->t('Selected structures for education only. Not clinically validated.')); ?></p>
  <p>BodyParts3D, © The Database Center for Life Science · <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/" rel="noreferrer">CC BY-SA 2.1 JP</a>
  · <a href="<?php p($_['viewerUrl'].'#atlas=demo'); ?>" target="_blank" rel="noopener noreferrer"><?php p($l->t('3D anatomy demonstration')); ?></a></p>
+ <?php if ($activeMuscle && isset($exerciseLinks[$activeMuscle])): ?>
+ <p><a href="<?php p($exerciseLinks[$activeMuscle]); ?>"><?php p($l->t('Find exercises')); ?> · <?php p($l->t($_['query'])); ?></a></p>
+ <?php endif; ?>
+ <?php require __DIR__ . "/models.php"; ?>
  <p><?php p($l->t('Schematic body regions for educational use.')); ?></p>
  <img src="<?php p($_['diagram']); ?>" alt="<?php p($l->t('Schematic body regions')); ?>" width="320" height="540">
  <details><summary><?php p($l->t('Muscle illustrations')); ?></summary>
@@ -40,6 +66,29 @@
  <?php endforeach; ?>
  <a href="<?php p('?'.http_build_query(['sex'=>$_['muscleSelection']['sex'],'view'=>$_['muscleSelection']['view']])); ?>"><?php p($l->t('All groups')); ?></a>
  </nav>
+<?php
+$linkedId = array_search($_['query'], $labels, true);
+$region = match ($linkedId) {
+ 'biceps-brachii', 'triceps-brachii' => 'arm',
+ 'latissimus-dorsi', 'trapezius' => 'torso',
+ default => null,
+};
+$peer = $_['optionalApps']['nextcloud_exercise_atlas'] ?? '';
+$physio = $_['optionalApps']['nextcloud_physiotherapy'] ?? '';
+if ($region !== null && ($peer || $physio)):
+?>
+<p>
+ <?php if ($peer):
+  $baseUrl = explode('#', $peer, 2)[0];
+  $params = ['muscle' => $linkedId, 'sex' => $_['muscleSelection']['sex'], 'view' => $_['muscleSelection']['view']];
+ ?>
+ <a href="<?php p($baseUrl.(str_contains($baseUrl, '?') ? '&' : '?').http_build_query($params)); ?>"><?php p($l->t('Find exercises for this muscle')); ?></a>
+ <?php endif; ?>
+ <?php if ($physio): ?>
+ <a href="<?php p(explode('#', $physio, 2)[0].'#physio-area-'.$region); ?>"><?php p($region === 'arm' ? $l->t('Physiotherapy: upper limb region') : $l->t('Physiotherapy: torso region')); ?></a>
+ <?php endif; ?>
+</p>
+<?php endif; ?>
  </fieldset>
  <label for="anatomy-query"><?php p($l->t('Search anatomy')); ?></label>
  <input id="anatomy-query" type="search" name="q" maxlength="160" value="<?php p($_['query']); ?>">
@@ -58,7 +107,21 @@
  <h3><?php p($l->t($group)); ?></h3>
  <dl>
  <?php foreach ($entries as $name => $latin): ?>
- <dt><?php p($l->t($name)); ?></dt><dd><span lang="la"><?php p($latin); ?></span> · <a href="<?php p('https://pl.wikipedia.org/wiki/Specjalna:Szukaj?search='.rawurlencode(\OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::polishLabels()[$name]??$name)); ?>" rel="noreferrer noopener"><?php p($l->t('Wikipedia')); ?></a></dd>
+ <dt><?php p($l->t($name)); ?></dt><dd><span lang="la"><?php p($latin); ?></span> · <a href="<?php p('https://pl.wikipedia.org/wiki/Specjalna:Szukaj?search='.rawurlencode(\OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::polishLabels()[$name]??$name)); ?>" rel="noreferrer noopener"><?php p($l->t('Wikipedia')); ?></a>
+ <?php $slug = array_search($name, MuscleLinks::LABELS, true); ?>
+ <?php if ($exerciseAtlas && isset($structureFilters[$name])): ?>
+ <?php foreach (['left'=>'lewa strona','right'=>'prawa strona'] as $side=>$sideLabel): ?>
+ · <a href="<?php p($base.(str_contains($base,'?')?'&':'?').http_build_query(['structure'=>$structureFilters[$name].'-'.$side])); ?>">Ćwiczenia – <?php p($sideLabel); ?></a>
+ <?php endforeach; endif; ?>
+ <?php if ($slug && isset($exerciseLinks[$slug])): ?>
+ · <a href="<?php p($exerciseLinks[$slug]); ?>"><?php p($l->t('Find exercises')); ?></a>
+ <?php endif; ?>
+ <?php if (!empty($_['optionalApps']['nextcloud_physiotherapy']) && isset(MuscleLinks::LABELS[$slug])): ?>
+<a href="<?php p(explode('#', $_['optionalApps']['nextcloud_physiotherapy'], 2)[0].'#plan-muscle-'.$slug); ?>"><?php p($l->t('Choose exercises for plan')); ?></a>
+<?php endif; ?>
+ <?php if ($slug && in_array($slug, MuscleLinks::MODELS, true)): ?>
+ · <a href="<?php p('?'.http_build_query(['q'=>$name, 'sex'=>$_['muscleSelection']['sex'], 'view'=>$_['muscleSelection']['view']]).'#bp-view'); ?>">3D</a>
+ <?php endif; ?></dd>
  <?php endforeach; ?>
  </dl>
  <?php endforeach; ?>

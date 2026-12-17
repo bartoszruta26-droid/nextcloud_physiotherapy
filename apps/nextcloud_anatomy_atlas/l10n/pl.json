@@ -1,7 +1,8 @@
 {
   "translations": {
-    "BodyParts3D – right upper limb": "BodyParts3D – prawa kończyna górna",
-    "Selected structures for education only. Not clinically validated.": "Wybrane struktury do nauki anatomii. Model bez walidacji klinicznej.",
+    "Choose exercises for plan": "Dobierz ćwiczenia do konspektu",
+    "Find exercises": "Znajdź ćwiczenia",
+    "All models": "Wszystkie modele",
     "Head": "Głowa",
     "Neck": "Szyja",
     "Thorax": "Klatka piersiowa",
@@ -161,7 +162,12 @@
     "Male": "Mężczyzna",
     "Female": "Kobieta",
     "Front": "Przód",
-    "Wikipedia": "Wikipedia"
+    "Wikipedia": "Wikipedia",
+    "Find exercises for this muscle": "Znajdź ćwiczenia dla tego mięśnia",
+    "Physiotherapy: upper limb region": "Fizjoterapia – obszar kończyny górnej",
+    "Physiotherapy: torso region": "Fizjoterapia – obszar tułowia",
+    "BodyParts3D – right upper limb": "BodyParts3D – prawa kończyna górna",
+    "Selected structures for education only. Not clinically validated.": "Wybrane struktury do nauki anatomii. Model bez walidacji klinicznej."
   },
   "pluralForm": "nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);"
 }

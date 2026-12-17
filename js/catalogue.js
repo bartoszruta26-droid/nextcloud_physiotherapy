@@ -35,12 +35,12 @@
   if(!matching.length) add(list,'p','Nie znaleziono ćwiczeń.');
   for(const row of page.rows){
    const item=add(list,'article','');item.className='physio-item';
-   add(item,'h2',row.title);
+   add(item,'h2',row.title);globalThis.PhysioAtlas?.links(item,row);
    add(item,'p',labels[row.category]||row.category);
    for(const [key,label] of Object.entries({description:'Opis',instructions:'Instrukcja',precautions:'Ostrożność',bodyRegion:'Obszar ciała',equipment:'Sprzęt',mediaReference:'Materiał'})) if(row[key]) add(item,'p',label+': '+row[key]);
    add(item,'p','Serie: '+row.sets+' | Powtórzenia: '+row.repetitions+' | Czas: '+row.durationSeconds+' s | Przerwa: '+row.restSeconds+' s');
    if(row.editable){
-    button(item,'Edytuj',()=>{for(const element of form.elements){if(element.name&&Object.hasOwn(row,element.name)) element.value=row[element.name];}document.getElementById('physio-editor').open=true;form.elements.title.focus();});
+    button(item,'Edytuj',()=>{for(const element of form.elements){if(element.name&&Object.hasOwn(row,element.name)) element.value=row[element.name];}globalThis.PhysioAtlas?.fill(row);document.getElementById('physio-editor').open=true;form.elements.title.focus();});
     button(item,'Usuń',async()=>{if(confirm('Usunąć ćwiczenie?')){await request('/'+encodeURIComponent(row.id),'DELETE');await refresh();}});
     const recipient=add(item,'input','');recipient.placeholder='Identyfikator użytkownika';recipient.setAttribute('aria-label','Identyfikator odbiorcy');
     button(item,'Udostępnij',async()=>{await request('/'+encodeURIComponent(row.id)+'/shares','POST',{recipient:recipient.value.trim()});notify('Udostępniono.');});
@@ -51,8 +51,8 @@
  async function refresh(){const ticket=++refreshTicket;let received;try{received=await request();}catch(e){if(ticket===refreshTicket)throw e;return;}if(ticket!==refreshTicket)return;rows=received;const old=region.value;region.replaceChildren();const all=add(region,'option','Wszystkie');all.value='';for(const value of PhysioCatalogueFilter.regions(rows)){const o=add(region,'option',value);o.value=value;}const oldKey=PhysioCatalogueFilter.normalize(old);const retained=[...region.options].find(o=>PhysioCatalogueFilter.normalize(o.value)===oldKey);if(retained)region.value=retained.value;render();notify('Liczba ćwiczeń: '+rows.length);}
  form.addEventListener('submit',async e=>{
   e.preventDefault();const submit=form.querySelector('button[type=submit]');if(submit.disabled)return;submit.disabled=true;
-  try{const exercise=Object.fromEntries(new FormData(form));const id=exercise.id;delete exercise.id;for(const key of numeric) exercise[key]=Number(exercise[key]);
-  await request(id?'/'+encodeURIComponent(id):'',id?'PUT':'POST',{exercise});form.reset();form.elements.id.value='';try{await refresh();}catch{notify('Zapisano ćwiczenie, ale nie udało się odświeżyć katalogu.');}}
+  try{const exercise=Object.fromEntries(new FormData(form));const id=exercise.id;delete exercise.id;globalThis.PhysioAtlas?.collect(exercise);for(const key of numeric) exercise[key]=Number(exercise[key]);
+  await request(id?'/'+encodeURIComponent(id):'',id?'PUT':'POST',{exercise});form.reset();form.elements.id.value='';globalThis.PhysioAtlas?.saved?.();try{await refresh();}catch{notify('Zapisano ćwiczenie, ale nie udało się odświeżyć katalogu.');}}
   catch(e){notify(e.message);}finally{submit.disabled=false;}
  });
  form.addEventListener('reset',()=>{form.elements.id.value='';});
@@ -72,5 +72,13 @@
  prev.addEventListener('click',()=>changePage(-1,prev,next));
  next.addEventListener('click',()=>changePage(1,next,prev));
  get('catalogue-reset').addEventListener('click',()=>{search.value=filter.value=region.value=difficulty.value=scope.value='';equipment.checked=false;sort.value='title';chooseArea('');});
+ // Atlas links carry only a region, never the source search text.
+ const initialRegion=globalThis.location?.hash;
+ if(initialRegion==='#physio-area-arm'||initialRegion==='#physio-area-torso'){
+  chooseArea(initialRegion.slice('#physio-area-'.length));
+  atlas.open=true;
+  atlas.scrollIntoView?.({block:'nearest'});
+  try{globalThis.history?.replaceState?.(globalThis.history.state,'',location.pathname+location.search);}catch{/* Navigation may be restricted in an embedded view. */}
+ }
  refresh().catch(e=>notify(e.message));
 })();

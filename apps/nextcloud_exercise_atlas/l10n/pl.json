@@ -1,5 +1,26 @@
 {
   "translations": {
+    "Choose exercises for plan": "Dobierz ćwiczenia do konspektu",
+    "Copy to Physiotherapy": "Skopiuj do Fizjoterapii",
+    "Pectoralis major": "Mięsień piersiowy większy",
+    "Pectoralis minor": "Mięsień piersiowy mniejszy",
+    "Brachialis": "Mięsień ramienny",
+    "Brachioradialis": "Mięsień ramienno-promieniowy",
+    "Rhomboid major": "Mięsień równoległoboczny większy",
+    "Rhomboid minor": "Mięsień równoległoboczny mniejszy",
+    "Teres major": "Mięsień obły większy",
+    "Teres minor": "Mięsień obły mniejszy",
+    "Subscapularis": "Mięsień podłopatkowy",
+    "Deltoid": "Mięsień naramienny",
+    "Gluteus maximus": "Mięsień pośladkowy wielki",
+    "Rectus femoris": "Mięsień prosty uda",
+    "Gastrocnemius": "Mięsień brzuchaty łydki",
+    "Soleus": "Mięsień płaszczkowaty",
+    "Tibialis anterior": "Mięsień piszczelowy przedni",
+    "Gluteus medius": "Mięsień pośladkowy średni",
+    "Supraspinatus": "Mięsień nadgrzebieniowy",
+    "Infraspinatus": "Mięsień podgrzebieniowy",
+    "Open in Anatomy Atlas": "Otwórz w atlasie anatomii",
     "Available companion apps": "Dostępne aplikacje powiązane",
     "Exercise Atlas": "Atlas ćwiczeń",
     "Beta: educational catalogue, not a clinically validated treatment system.": "Beta: katalog edukacyjny, nie jest klinicznie zwalidowanym systemem leczenia.",
@@ -60,7 +81,10 @@
     "Biceps brachii": "Mięsień dwugłowy ramienia",
     "Trapezius": "Mięsień czworoboczny",
     "Triceps brachii": "Mięsień trójgłowy ramienia",
-    "Latissimus dorsi": "Mięsień najszerszy grzbietu"
+    "Latissimus dorsi": "Mięsień najszerszy grzbietu",
+    "View this muscle in Anatomy Atlas": "Zobacz ten mięsień w atlasie anatomii",
+    "Physiotherapy: upper limb region": "Fizjoterapia – obszar kończyny górnej",
+    "Physiotherapy: torso region": "Fizjoterapia – obszar tułowia"
   },
   "pluralForm": "nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);"
 }

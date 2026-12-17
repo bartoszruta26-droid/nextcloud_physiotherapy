@@ -606,7 +606,7 @@
       "module": "Klienci i wydania",
       "priority": "P0",
       "title": "Oddzielne pakiety",
-      "acceptance": "Trzy archiwa, poprawne identyfikatory, brak lokalnego WebUI.",
+      "acceptance": "Pięć oddzielnych archiwów: Physiotherapy, Patients, DICOM Plus, Atlas Anatomii i Atlas Ćwiczeń. Sprawdzone identyfikatory aplikacji oraz brak lokalnego WebUI.",
       "status": "open"
     },
     {
