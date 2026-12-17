@@ -40,6 +40,23 @@ done
 cp apps/nextcloud_dicomplus/package.json apps/nextcloud_dicomplus/build-assets.sh "$stage/nextcloud_dicomplus/"
 bash "$stage/nextcloud_dicomplus/build-assets.sh"
 rm -rf -- "$stage/nextcloud_dicomplus/node_modules"
+# Build in isolation. No CDN or npm access is needed on the installed server.
+(
+  atlas="$stage/nextcloud_anatomy_atlas"
+  mkdir "$stage/viewer" "$atlas/third_party/draco"
+  cd "$stage/viewer"
+  printf '{"private":true}\n' > package.json
+  npm install --ignore-scripts --no-audit --no-fund --save-exact three@0.170.0 esbuild@0.25.12
+  cp "$root/scripts/z-view.mjs" .
+  node_modules/.bin/esbuild z-view.mjs --bundle --minify --outfile="$atlas/js/z-view.js"
+  lib=node_modules/three/examples/jsm/libs/draco
+  cp "$lib/gltf/draco_decoder.js" "$atlas/third_party/draco/"
+  cp "$lib/README.md" "$atlas/third_party/draco/"
+  cp node_modules/three/LICENSE "$atlas/third_party/draco/THREE-LICENSE"
+  cp /usr/share/common-licenses/Apache-2.0 "$atlas/third_party/draco/LICENSE"
+  printf '\n#z-view canvas:not([hidden]){display:block;width:100%%;height:60vh;touch-action:none}\n' >> "$atlas/css/models.css"
+  node "$root/scripts/check-z-draco.cjs" "$atlas/third_party/z-anatomy" "$atlas/third_party/draco/draco_decoder.js"
+)
 # Produce and verify all packages before replacing any existing output.
 mkdir -p "$stage/packages"
 for app in nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus nextcloud_anatomy_atlas nextcloud_exercise_atlas; do
