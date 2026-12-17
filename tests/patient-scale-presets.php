@@ -39,3 +39,14 @@ foreach([['score'=>'95'],['barthelItems'=>'10,5'],['barthelItems'=>'5,10,5,10,10
     } catch(InvalidArgumentException $expected){continue;}
     throw new RuntimeException('Invalid Barthel assessment accepted');
 }
+$poma=['instrument'=>'Tinetti','instrumentVersion'=>'POMA 0–28','minimum'=>'0',
+       'maximum'=>'28','method'=>'Test','score'=>'28','tinettiItems'=>'1,2,2,2,2,2,1,1,1,2,1,1,1,1,1,1,1,2,2,1'];
+MedicalEntryData::validate($entry+['details'=>$poma]);
+MedicalEntryData::validate($entry+['details'=>['score'=>'0','tinettiItems'=>implode(',',array_fill(0,20,'0'))]+$poma]);
+foreach([['score'=>'27'],['tinettiItems'=>'1,2'],['instrumentVersion'=>'Other'],
+         ['tinettiItems'=>'2,1,2,2,2,2,1,1,1,2,1,1,1,1,1,1,1,2,2,1']] as $change){
+    try {
+        MedicalEntryData::validate($entry+['details'=>$change+$poma]);
+    } catch(InvalidArgumentException $expected){continue;}
+    throw new RuntimeException('Invalid Tinetti assessment accepted');
+}
