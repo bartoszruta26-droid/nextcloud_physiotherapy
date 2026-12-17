@@ -1,0 +1,78 @@
+const {test} = require('node:test')
+const assert = require('node:assert/strict')
+const vm = require('node:vm')
+const fs = require('node:fs')
+const read = file => fs.readFileSync(__dirname+'/../apps/'+file,'utf8')
+const origin = 'https://cloud.example'
+function setup() {
+    const fields = {}, buttons = [], child = {}
+    let receive
+    const box = {
+        querySelector(selector) {
+            const key = selector.split('"')[1]
+            return fields[key] ||= {value:'',focus(){},addEventListener(){}}
+        },
+        appendChild(el){buttons.push(el)}
+    }
+    const context = {
+        URL, location:{origin},
+        document:{querySelector:()=>({href:origin+'/atlas'}), createElement:()=>({setAttribute(){}})},
+        window:{addEventListener:(_,fn)=>receive=fn,open(url){
+            assert.equal(url,origin+'/atlas#choose-for-measurement')
+            return child
+        }}
+    }
+    vm.runInNewContext(read('nextcloud_patients/js/pain-map.js'),context)
+    const map = context.PatientPainMap
+    map.mount(box,'measurement')
+    return {map,fields,buttons,send:(data,extra)=>receive({source:child,origin,data,...extra})}
+}
+const data = {type:'atlas-structure',id:'FJ1554M',name:'test'}
+test('NRS leaves score empty, accepts zero through ten and preserves drafts',()=>{
+    const {fields,buttons}=setup()
+    buttons[0].onclick()
+    assert.equal(fields.metric.value,'NRS')
+    assert.equal(fields.value.value,'')
+    const valid = new RegExp('^(?:'+fields.value.pattern+')$')
+    for(const n of [0,5,10]) assert(valid.test(n))
+    for(const n of [-1,11,1.5]) assert(!valid.test(n))
+    fields.value.value='0'
+    fields.method.value='draft'
+    buttons[0].onclick()
+    assert.equal(fields.method.value,'draft')
+    assert.equal(fields.value.value,'0')
+})
+test('atlas sends only structure fields and patient accepts once from its own popup',()=>{
+    const {fields,buttons,send}=setup()
+    buttons[1].onclick()
+    send(data,{origin:'https://other.example'})
+    send(data,{source:{}})
+    send({...data,id:'bad'})
+    assert.equal(fields.bodyRegion.value,'')
+    const src=read('nextcloud_anatomy_atlas/js/models.js')
+    const choose={hasAttribute:()=>true}
+    const connect=vm.runInNewContext('('+src.slice(src.indexOf('function connectPlan'),src.indexOf('if (typeof window',src.indexOf('function connectPlan'))).trim()+')',{
+        location:{origin,hash:'#choose-for-measurement'},
+        window:{opener:{focus(){},postMessage(msg,target){
+            assert.equal(target,origin)
+            assert.deepEqual({...msg},data)
+            send(msg)
+        }}}
+    })
+    connect({nextElementSibling:choose},'',{value:data.id,text:'group · test · FMA · id'})
+    assert.equal(choose.hidden,false)
+    choose.onclick()
+    send({...data,name:'late'})
+    assert.equal(fields.bodyRegion.value,'FJ1554M · test')
+})
+test('switching records or editing manually discards pending selections',()=>{
+    const {map,fields,buttons,send}=setup()
+    buttons[1].onclick()
+    map.reset()
+    send(data)
+    assert.equal(fields.bodyRegion.value,'')
+    buttons[1].onclick()
+    fields.bodyRegion.value='manual'
+    send(data)
+    assert.equal(fields.bodyRegion.value,'manual')
+})

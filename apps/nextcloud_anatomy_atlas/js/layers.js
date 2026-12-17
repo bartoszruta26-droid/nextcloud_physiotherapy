@@ -94,7 +94,7 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
     function describe() {
         const part = parts[picker.selectedIndex]
         get('[data-edit]').disabled = !part
-        connectPlan(get('[data-plan-muscle]'), part?.option.dataset.muscle)
+        connectPlan(get('[data-plan-muscle]'), part?.option.dataset.muscle, part?.option)
         if (!part) return
         get('[data-alpha]').value = Math.round(100*(1-part.alpha))
         get('[data-percent]').textContent = get('[data-alpha]').value+'%'

@@ -1,4 +1,4 @@
-<?php script('nextcloud_patients','care-links');script('nextcloud_patients','patients');style('nextcloud_patients','patients'); ?>
+<?php script('nextcloud_patients','care-links');script('nextcloud_patients','pain-map');script('nextcloud_patients','patients');style('nextcloud_patients','patients'); ?>
 <main id="patient-app" data-api="<?php p($_['api']); ?>">
 <h1>Kartoteka pacjentów</h1><p>Prototyp — używaj wyłącznie danych testowych do czasu walidacji.</p>
 <p id="patient-status" role="status"></p>

@@ -25,6 +25,7 @@ final class MedicalEntryData {
   if($kind==='diagnosis'&&(isset($out['code'])!==isset($out['codeSystem'])))throw new InvalidArgumentException('Code and code system must be provided together');
   if($kind==='measurement'){
    if(!isset($out['metric'],$out['value'],$out['unit'],$out['method'])||!preg_match('/^-?(?:0|[1-9][0-9]{0,8})(?:[.,][0-9]{1,6})?$/D',$out['value']))throw new InvalidArgumentException('Invalid measurement');
+   if(strcasecmp($out['metric'],'NRS')===0&&!preg_match('/^(?:[0-9]|10)$/D',$out['value']))throw new InvalidArgumentException('Invalid NRS score');
    $out['value']=str_replace(',','.',$out['value']);
    if(isset($out['side'])&&!in_array($out['side'],['left','right','bilateral','midline','not_applicable'],true))throw new InvalidArgumentException('Invalid side');
   }

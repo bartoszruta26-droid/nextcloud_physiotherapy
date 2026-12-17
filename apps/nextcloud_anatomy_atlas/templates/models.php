@@ -17,6 +17,7 @@ $polish = \OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::polishLabels();
  </select>
  <button type="button" data-all hidden><?php p($l->t('All models')); ?></button>
  <a data-plan-muscle hidden>Dobierz ćwiczenie do konspektu</a>
+ <button type="button" data-choose-structure hidden>Użyj struktury w pomiarze</button>
  <a data-exercises hidden><?php p($l->t('Find exercises')); ?></a>
  <button type="button" data-load>Otwórz model</button>
  <output aria-live="polite"></output>
@@ -49,6 +50,7 @@ $polish = \OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::polishLabels();
   <span data-percent></span>
   <button type="button" data-hide>Ukryj</button>
   <a data-plan-muscle hidden>Dobierz ćwiczenie do konspektu</a>
+ <button type="button" data-choose-structure hidden>Użyj struktury w pomiarze</button>
   <p data-about></p>
   <a data-pl target="_blank" rel="noopener noreferrer">Wikipedia PL</a> ·
   <a data-en target="_blank" rel="noopener noreferrer">Wikipedia EN</a>

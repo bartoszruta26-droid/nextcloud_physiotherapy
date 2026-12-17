@@ -97,7 +97,17 @@
         const root = document.querySelector('#bp-view')
         if (!root) return
         const get = selector => root.querySelector(selector)
-        function connectPlan(link, slug) {
+        function connectPlan(link, slug, option) {
+            const choose = link?.nextElementSibling
+            if (choose?.hasAttribute('data-choose-structure')) {
+                choose.hidden = !option || location.hash !== '#choose-for-measurement' || !window.opener
+                choose.onclick = () => {
+                    if (choose.hidden || !window.opener || window.opener.closed) return
+                    const name = option.text.split(' · ')[1] || option.text
+                    window.opener.postMessage({type:'atlas-structure', id:option.value, name}, location.origin)
+                    window.opener.focus()
+                }
+            }
             if (!link) return
             link.hidden = true
             link.onclick = null
@@ -128,7 +138,7 @@
             cancelAnimationFrame(frame)
             canvas.hidden = get('[data-controls]').hidden = true
             const url = select.selectedOptions[0]?.dataset?.exercises
-            connectPlan(get('[data-plan-muscle]'), select.selectedOptions[0]?.dataset?.muscle)
+            connectPlan(get('[data-plan-muscle]'), select.selectedOptions[0]?.dataset?.muscle, select.selectedOptions[0])
             exercises.hidden = !url
             exercises.href = url || ''
             button.disabled = !select.value
