@@ -40,3 +40,54 @@ namespace {
  $groups->ids=[];
  $check(null,[]);
 }
+
+namespace OCP {
+ interface IRequest {}
+ interface IDBConnection {}
+}
+namespace OCP\App {
+ interface IAppManager {}
+}
+namespace OCP\AppFramework {
+ class Controller {public function __construct(string $app,\OCP\IRequest $request){}}
+}
+namespace OCP\AppFramework\Http {
+ class JSONResponse {
+  public array $headers=[];
+  public function __construct(public array $data,public int $status){}
+  public function addHeader(string $name,string $value):void{$this->headers[$name]=$value;}
+ }
+}
+namespace {
+ require_once __DIR__.'/../apps/nextcloud_patients/lib/Service/PatientStore.php';
+ require_once __DIR__.'/../apps/nextcloud_patients/lib/Controller/PatientController.php';
+ // No database or companion methods: denied requests must stop before either.
+ $db=new class implements \OCP\IDBConnection {};
+ $controller=new \OCA\NextcloudPatients\Controller\PatientController(
+  new class implements \OCP\IRequest {},$access,
+  new \OCA\NextcloudPatients\Service\PatientStore($db),
+  new class implements \OCP\App\IAppManager {},$db
+ );
+ $id=str_repeat('a',32);
+ $manage=['create'=>[[]],'update'=>[$id,1,[]],'archive'=>[$id,1],'restore'=>[$id,1]];
+ $writes=$manage+['medicalAppend'=>[$id,1,['sourcePlans'=>[$id.':1']]]];
+ $all=$writes+['index'=>[],'auditHistory'=>[$id],'medicalIndex'=>[$id],'measurementHistory'=>[$id]];
+ $deny=static function(array $calls)use($controller){
+  foreach($calls as $method=>$arguments){
+   $reply=$controller->$method(...$arguments);
+   if($reply->status!==403 || $reply->data!==['error'=>'Forbidden'] ||
+      ($reply->headers['Cache-Control']??null)!=='no-store')throw new RuntimeException('Unexpected response for '.$method);
+  }
+ };
+ $groups->ids=['physio-clinicians','physio-patients-documentation'];
+ $deny($manage);
+ $groups->ids[]='physio-patients-readonly';
+ $deny($writes);
+ $groups->ids=['physio-patients-readonly'];
+ $deny($all);
+ $groups->ids=['physio-clinicians'];
+ $session->enabled=false;
+ $deny($all);
+ $session->logged=false;
+ $deny($all);
+}

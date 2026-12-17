@@ -10,10 +10,18 @@
  if(root.dataset.role==='read'){ml.dataset.readOnly='yes';mf.dataset.role='read';}
  const detailFields={"history":{"chiefComplaint":["Główna dolegliwość",1000],"onset":["Początek i przebieg",1000],"medicalHistory":["Wywiad chorobowy",2000],"medications":["Przyjmowane leki",2000],"allergies":["Alergie",1000],"functionalLimitations":["Ograniczenia funkcjonalne",2000]},"examination":{"observation":["Obserwacja",2000],"palpation":["Palpacja",2000],"rangeOfMotion":["Zakres ruchu",2000],"strength":["Siła mięśniowa",2000],"functionalTests":["Testy funkcjonalne",2000]},"diagnosis":{"codeSystem":["System klasyfikacji (wpis ręczny)",80],"code":["Kod (wpis ręczny)",80],"clinicalReasoning":["Uzasadnienie kliniczne",2000]},"recommendation":{"activity":["Aktywność",2000],"homeExercises":["Ćwiczenia domowe",2000],"followUp":["Kontrola",1000],"precautions":["Środki ostrożności",2000]},"result":{"testName":["Nazwa badania",160],"resultSummary":["Wynik",2000],"unit":["Jednostka",80],"referenceRange":["Zakres odniesienia",160]},"functional_scale":{"instrument":["Nazwa skali",160],"instrumentVersion":["Wersja skali",80],"score":["Wynik",32],"minimum":["Minimum skali",32],"maximum":["Maksimum skali",32],"method":["Metoda oceny",1000],"context":["Kontekst badania",2000]},"measurement":{"metric":["Nazwa pomiaru",160],"value":["Wartość liczbowa",32],"unit":["Jednostka",40],"bodyRegion":["Obszar ciała",160],"side":["Strona ciała",20],"method":["Metoda pomiaru",1000]},"treatment":{"procedure":["Procedura",2000],"bodyRegion":["Obszar ciała",160],"response":["Reakcja pacjenta",2000]}};
  const detailBox=document.getElementById('medical-details');
- function renderDetailInputs(){globalThis.PatientCareLinks?.reset();detailBox.replaceChildren();const defs=Object.hasOwn(detailFields,mf.elements.kind.value)?detailFields[mf.elements.kind.value]:{};for(const [key,[label,max]] of Object.entries(defs)){const l=el(detailBox,'label',label);const input=el(l,key==='side'?'select':max>160?'textarea':'input');input.dataset.detail=key;input.maxLength=max;if(mf.elements.kind.value==='functional_scale'){if(key!=='context')input.required=true;if(['score','minimum','maximum'].includes(key))input.inputMode='decimal';}if(mf.elements.kind.value==='measurement'){if(['metric','value','unit','method'].includes(key))input.required=true;if(key==='value')input.inputMode='decimal';if(key==='side')for(const [v,t] of [['','Nie podano'],['left','Lewa'],['right','Prawa'],['bilateral','Obustronnie'],['midline','Linia pośrodkowa'],['not_applicable','Nie dotyczy']]){const o=el(input,'option',t);o.value=v;}}}}
- function readDetails(){return Object.fromEntries([...detailBox.querySelectorAll('[data-detail]')].filter(n=>n.value.trim()).map(n=>[n.dataset.detail,n.value]));}
+ function renderDetailInputs(){globalThis.PatientCareLinks?.reset();detailBox.replaceChildren();const defs=Object.hasOwn(detailFields,mf.elements.kind.value)?detailFields[mf.elements.kind.value]:{};for(const [key,[label,max]] of Object.entries(defs)){const l=el(detailBox,'label',label);const input=el(l,key==='side'?'select':max>160?'textarea':'input');input.dataset.detail=key;input.maxLength=max;if(mf.elements.kind.value==='functional_scale'){if(key!=='context')input.required=true;if(['score','minimum','maximum'].includes(key))input.inputMode='decimal';}if(mf.elements.kind.value==='measurement'){if(['metric','value','unit','method'].includes(key))input.required=true;if(key==='value')input.inputMode='decimal';if(key==='side')for(const [v,t] of [['','Nie podano'],['left','Lewa'],['right','Prawa'],['bilateral','Obustronnie'],['midline','Linia pośrodkowa'],['not_applicable','Nie dotyczy']]){const o=el(input,'option',t);o.value=v;}}}globalThis.PatientPainMap?.mount(detailBox,mf.elements.kind.value);}
+ function readDetails(){
+  const details={};
+  for(const field of detailBox.querySelectorAll('[data-detail]')){
+   const key=field.dataset.detail;
+   const value=key==='functionalTests' && field.collectTests ? field.collectTests() : field.value;
+   if(value===null || value.trim())details[key]=value;
+  }
+  return details;
+ }
  const fields=['givenName','familyName','birthDate','phone','email','preferredName','preferredLanguage','preferredContact'];
- async function req(path='',method='GET',data){const r=await fetch(api+path,{method,headers:{Accept:'application/json','Content-Type':'application/json',requesttoken:OC.requestToken},credentials:'same-origin',cache:'no-store',body:data===undefined?undefined:JSON.stringify(data)});if(!r.ok)throw new Error('Błąd HTTP '+r.status);return r.json();}
+ async function req(path='',method='GET',data){const r=await fetch(api+path,{method,headers:{Accept:'application/json','Content-Type':'application/json',requesttoken:OC.requestToken},credentials:'same-origin',cache:'no-store',body:data===undefined?undefined:JSON.stringify(data)});if(r.status===409 && data?.entry?.sourcePlans && (await r.json().catch(()=>null))?.error==='Plan unavailable or changed')throw new Error('Konspekt zmienił się lub jest niedostępny. Sprawdź zalecenia i odłącz nieaktualne powiązania.');if(!r.ok)throw new Error('Błąd HTTP '+r.status);return r.json();}
  function el(p,t,v=''){const e=document.createElement(t);e.textContent=v;p.append(e);return e;}
  function button(p,v,action){const b=el(p,'button',v);b.type='button';b.addEventListener('click',async()=>{b.disabled=true;try{await action();}catch(e){status.textContent=e.message;}finally{b.disabled=false;}});}
  function searchKey(value,fold=false){const key=value.trim().replace(/\s+/g,' ').toLocaleLowerCase('pl').normalize('NFC');return fold?key.normalize('NFD').replace(/\p{M}/gu,'').replace(/ł/g,'l'):key;}
@@ -27,11 +35,11 @@
  }
  async function load(){return loadPage(offset);}
  let confirmedPage=false;
- async function loadPage(requestedOffset){const ticket=++loadTicket;pageLoaded=false;let received;try{received=await req('?offset='+requestedOffset);if(!Array.isArray(received)||received.length>100||Array.from(received).some(r=>!r||typeof r!=='object'||Array.isArray(r)))throw Error('Nieprawidłowa odpowiedź kartoteki');}catch(e){if(ticket!==loadTicket)return;pageLoaded=confirmedPage;if(pageLoaded)render();throw e;}if(ticket!==loadTicket)return;offset=requestedOffset;rows=received;pageLoaded=confirmedPage=true;prev.disabled=offset===0;next.disabled=rows.length<100;render();status.textContent='Załadowano rekordy na stronie: '+rows.length;}
+ async function loadPage(requestedOffset, activated){const ticket=++loadTicket;pageLoaded=false;let received;try{received=await req('?offset='+requestedOffset);if(!Array.isArray(received)||received.length>100||Array.from(received).some(r=>!r||typeof r!=='object'||Array.isArray(r)))throw Error('Nieprawidłowa odpowiedź kartoteki');}catch(e){if(ticket!==loadTicket)return;pageLoaded=confirmedPage;if(pageLoaded)render();throw e;}if(ticket!==loadTicket)return;const keepFocus=activated&&typeof document!=='undefined'&&document.activeElement===activated;offset=requestedOffset;rows=received;pageLoaded=confirmedPage=true;prev.disabled=offset===0;next.disabled=rows.length<100;render();if(keepFocus&&activated.disabled){const other=activated===prev?next:prev;(other.disabled?search:other).focus();}status.textContent='Załadowano rekordy na stronie: '+rows.length;}
  const foldToggle=typeof document==='undefined'?null:document.getElementById('patient-search-fold');if(foldToggle){const update=()=>{search.dataset.foldDiacritics=String(foldToggle.checked);render();};foldToggle.addEventListener('change',update);search.dataset.foldDiacritics=String(foldToggle.checked);}
- search.addEventListener('input',render);state.addEventListener('change',render);prev.addEventListener('click',()=>{if(!prev.disabled)return loadPage(Math.max(0,offset-100)).catch(e=>status.textContent=e.message);});next.addEventListener('click',()=>{if(!next.disabled)return loadPage(offset+100).catch(e=>status.textContent=e.message);});
+ search.addEventListener('input',render);state.addEventListener('change',render);prev.addEventListener('click',()=>{if(!prev.disabled)return loadPage(Math.max(0,offset-100),prev).catch(e=>status.textContent=e.message);});next.addEventListener('click',()=>{if(!next.disabled)return loadPage(offset+100,next).catch(e=>status.textContent=e.message);});
  form.addEventListener('submit',async e=>{
-  e.preventDefault();
+  e.preventDefault();if(form.hidden)return;
   const submit=form.querySelector('button[type=submit]');
   if(submit.disabled)return;
   submit.disabled=true;
@@ -54,7 +62,7 @@
    }
   }catch(e){status.textContent=e.message;}finally{submit.disabled=false;}
  });
- function closeMedical(){globalThis.PatientCareLinks?.reset();clearHistory();clearAudit();medicalTicket++;medicalPatient=null;medicalOffset=0;medicalRows=[];medicalFilter.value='';medical.hidden=true;mp.disabled=mn.disabled=true;mf.reset();detailBox.replaceChildren();ml.replaceChildren();mt.textContent='';ms.textContent='';}
+ function closeMedical(){globalThis.PatientPainMap?.reset();globalThis.PatientCareLinks?.reset();clearHistory();clearAudit();medicalTicket++;medicalPatient=null;medicalOffset=0;medicalRows=[];medicalFilter.value='';medical.hidden=true;mp.disabled=mn.disabled=true;mf.reset();detailBox.replaceChildren();ml.replaceChildren();mt.textContent='';ms.textContent='';}
  function resetEntry(){mf.reset();mf.elements.corrects.value='';mf.elements.kind.value='visit';renderDetailInputs();const d=new Date();mf.elements.eventDate.value=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
  async function openMedical(r){closeMedical();medicalPatient={...r};medical.hidden=false;mt.textContent=[r.givenName,r.familyName].filter(v=>typeof v==='string').join(' ');mf.hidden=mf.dataset?.role==='read'?true:r.archived;resetEntry();await loadMedical();}
  async function loadMedical(requestedOffset=medicalOffset){
@@ -82,34 +90,170 @@
   const visible=medicalRows.filter(entry=>!medicalFilter.value||entry.kind===medicalFilter.value);
   for(const entry of visible){
    const a=el(ml,'article');el(a,'h3',(Object.hasOwn(labels,entry.kind)?labels[entry.kind]:'Wpis')+' · '+entry.eventDate);
+   if(entry.kind==='examination' && entry.details?.markerType){
+    const d=entry.details;
+    el(a,'strong',[d.markerType,d.markerRegion,d.markerSide].join(' · '));
+    globalThis.PatientBodyPreview?.marker(a,d);
+    if(d.markerNote)el(a,'p',d.markerNote);
+    const id=/^(FJ[0-9]{4}M?) · /.exec(d.markerRegion)?.[1];
+    const link=document.querySelector('#care-links a[data-app="anatomy"]');
+    if(id && link){
+     const url=new URL(link.href);
+     if(url.origin===location.origin){
+      url.hash='structure-'+id;
+      const open=el(a,'a','Pokaż strukturę w atlasie 3D');
+      open.href=url.href;open.target='_blank';open.rel='noopener noreferrer';
+     }
+    }
+   }
    el(a,'p','Zapis: '+new Date(entry.createdAt*1000).toLocaleString()+' · nr '+entry.sequence);
    if(entry.createdBy)el(a,'p','Konto autora: '+entry.createdBy);
    el(a,'p',entry.body).className='medical-body';for(const [key,[label]] of Object.entries(Object.hasOwn(detailFields,entry.kind)?detailFields[entry.kind]:{})){if(typeof entry.details?.[key]==='string'&&entry.details[key]){el(a,'strong',label);el(a,'p',entry.details[key]).className='medical-body';}}if(entry.corrects)el(a,'p','Sprostowanie wpisu: '+entry.corrects);el(a,'small','ID: '+entry.id);
+   if(entry.kind==='functional_scale'&&entry.details?.bergItems)el(a,'p','Berg · '+entry.details.bergItems.split(',').map((v,i)=>'Zadanie '+(i+1)+' – '+v).join(' · '));
+   if(entry.kind==='functional_scale'&&entry.details?.barthelItems)el(a,'p','Barthel · '+entry.details.barthelItems.split(',').map((v,i)=>(globalThis.barthelLabels?.[i]||('Pozycja '+(i+1)))+' – '+v).join(' · '));
+   if(entry.kind==='functional_scale'&&entry.details?.dashItems){
+    const values=entry.details.dashItems.split(',');
+    el(a,'p',entry.details.instrument+' · odpowiedzi '+values.filter(v=>v!=='X').length+'/'+values.length);
+    el(a,'p',values.map((v,i)=>'Pozycja '+(i+1)+' – '+(v==='X'?'pominięta':v)).join(' · '));
+   }
+   if(entry.kind==='functional_scale'&&entry.details?.odiItems){
+    const d=entry.details;
+    const percent=(100*Number(d.score)/Number(d.maximum)).toLocaleString('pl-PL',{maximumFractionDigits:2});
+    el(a,'p','ODI · '+d.score+'/'+d.maximum+' pkt · '+percent+'%');
+    el(a,'p',d.odiItems.split(',').map((v,i)=>'Sekcja '+(i+1)+' – '+(v==='X'?'pominięta':v)).join(' · '));
+   }
+   if(entry.kind==='functional_scale'&&entry.details?.nihssItems)el(a,'p','NIHSS · '+(globalThis.formatNihss?.(entry.details.nihssItems)??entry.details.nihssItems));
+   if(entry.kind==='functional_scale'&&entry.details?.tinettiItems)el(a,'p','Tinetti · '+(globalThis.formatTinetti?.(entry.details.tinettiItems)??entry.details.tinettiItems));
+   if(entry.kind==='recommendation')globalThis.PatientCareLinks?.showSources?.(a,entry.sourcePlans);
    if(ml.dataset?.readOnly!=='yes'&&!medicalPatient.archived)button(a,'Sprostuj',()=>{resetEntry();mf.elements.kind.value='correction';renderDetailInputs();mf.elements.corrects.value=entry.id;mf.elements.body.focus();});
   }
   ms.textContent='Widoczne wpisy: '+visible.length+' / '+medicalRows.length+' na stronie';
  }
  medicalFilter.addEventListener('change',renderMedical);
- mf.elements.kind.addEventListener('change',()=>{if(mf.elements.kind.value!=='correction')mf.elements.corrects.value='';renderDetailInputs();});
+ function orthopedicTests(box){
+  const target=box.querySelector('[data-detail="functionalTests"]');
+  if(!target)return;
+  const panel=el(box,'fieldset');
+  el(panel,'legend','Testy ortopedyczne');
+  const list=el(panel,'datalist');list.id='patient-orthopedic-tests';
+  for(const name of ['Lachmana','McMurraya','Apleya','Szuflady przedniej','Szuflady tylnej','Neera','Hawkinsa-Kennedy’ego','Jobe’a','Phalena','Tinela','FABER','FADIR','Thompsona','Lasègue’a']){
+   el(list,'option').value=name;
+  }
+  const rows=el(panel,'div'),items=new Map();
+  const add=el(panel,'button','Dodaj test');add.type='button';
+  const notice=el(panel,'p');notice.setAttribute('role','status');
+  function select(row,label,choices){
+   const input=el(el(row,'label',label),'select');
+   input.required=true;
+   for(const choice of ['',...choices])el(input,'option',choice||'Wybierz').value=choice;
+   return input;
+  }
+  function text(row,label,max){
+   const input=el(el(row,'label',label),'input');
+   input.maxLength=max;
+   return input;
+  }
+  function collect(){
+   const lines=[];
+   for(const {name,region,side,result,note} of items.values()){
+    const values=[name,region,side,result,note].map(input=>input.value.trim());
+    if(values.slice(0,4).some(v=>!v))return null;
+    lines.push('Test · '+values.filter(Boolean).join(' · '));
+   }
+   return [target.value,...lines].filter(Boolean).join('\n');
+  }
+  function refresh(){
+   const value=collect();
+   const error=value===null?'Uzupełnij nazwę, okolicę, stronę i wynik lub usuń niepełny test.':
+    value.length>2000?'Opis i testy przekraczają łącznie 2000 znaków.':'';
+   target.setCustomValidity(error);
+   notice.textContent=error||('Liczba testów · '+items.size+' · wykorzystano '+value.length+' z 2000 znaków');
+  }
+  add.onclick=()=>{
+   const row=el(rows,'fieldset');
+   el(row,'legend','Test ortopedyczny');
+   const name=text(row,'Nazwa testu lub własny wpis',120);
+   name.required=true;name.setAttribute('list',list.id);
+   const region=text(row,'Okolica ciała',120);region.required=true;
+   const side=select(row,'Strona',['Lewa','Prawa','Obustronnie','Linia pośrodkowa','Nie dotyczy']);
+   const result=select(row,'Wynik',['Dodatni','Ujemny','Niejednoznaczny','Nie wykonano']);
+   const note=text(row,'Uwagi (opcjonalnie)',300);
+   items.set(row,{name,region,side,result,note});
+   const remove=el(row,'button','Usuń test');remove.type='button';
+   remove.onclick=()=>{items.delete(row);row.remove();refresh();add.focus();};
+   refresh();name.focus();
+  };
+  panel.addEventListener('input',refresh);
+  panel.addEventListener('change',refresh);
+  target.addEventListener('input',refresh);
+  target.collectTests=collect;
+  refresh();
+ }
+ mf.elements.kind.addEventListener('change',()=>{if(mf.elements.kind.value!=='correction')mf.elements.corrects.value='';renderDetailInputs();if(mf.elements.kind.value==='examination')orthopedicTests(detailBox);});
  document.getElementById('medical-close').addEventListener('click',closeMedical);
  document.getElementById('medical-new').addEventListener('click',resetEntry);
  mp.addEventListener('click',()=>{if(!mp.disabled)loadMedical(Math.max(0,medicalOffset-50)).catch(e=>ms.textContent=e.message);});
  mn.addEventListener('click',()=>{if(!mn.disabled)loadMedical(medicalOffset+50).catch(e=>ms.textContent=e.message);});
  mf.addEventListener('submit',async e=>{
-  e.preventDefault();if(!medicalPatient||medicalPatient.archived)return;
+  e.preventDefault();if(mf.dataset?.role==='read'||!medicalPatient||medicalPatient.archived)return;
   const current=medicalPatient,submit=mf.querySelector('button[type=submit]');if(submit.disabled)return;submit.disabled=true;
   try{
    const kind=mf.elements.kind.value,entry={kind,eventDate:mf.elements.eventDate.value,body:mf.elements.body.value,corrects:kind==='correction'?mf.elements.corrects.value:null,details:readDetails()};
+   if(kind==='examination' && (entry.details.functionalTests===null || entry.details.functionalTests?.length>2000)){
+    ms.textContent='Sprawdź kompletność i długość testów.';
+    return;
+   }
+   if(kind==='recommendation' && entry.details.homeExercises){
+    const refs=mf.querySelector('[data-detail="homeExercises"]')?.sourcePlans;
+    if(refs?.length)entry.sourcePlans=refs;
+   }
    const result=await req('/'+encodeURIComponent(current.id)+'/medical','POST',{revision:current.revision,entry});
-   if(medicalPatient!==current)return;if(!Number.isSafeInteger(result?.revision)||result.revision<=current.revision){ms.textContent='Nie potwierdzono rewizji zapisu. Zachowano szkic; przed ponowieniem sprawdź dokumentację.';return;}current.revision=result.revision;clearHistory();clearAudit();const sameDraft=mf.elements.kind.value===entry.kind&&mf.elements.eventDate.value===entry.eventDate&&mf.elements.body.value===entry.body&&(entry.kind!=='correction'||mf.elements.corrects.value===entry.corrects)&&JSON.stringify(readDetails())===JSON.stringify(entry.details);if(sameDraft)resetEntry();try{await loadMedical(0);await load();if(medicalPatient===current)ms.textContent=sameDraft?'Dodano nowy wpis.':'Dodano wpis. Zachowano bieżący szkic.';}catch{if(medicalPatient===current)ms.textContent='Dodano wpis, ale nie udało się odświeżyć dokumentacji.';}
+   if(medicalPatient!==current)return;if(!Number.isSafeInteger(result?.revision)||result.revision<=current.revision){ms.textContent='Nie potwierdzono rewizji zapisu. Zachowano szkic; przed ponowieniem sprawdź dokumentację.';return;}current.revision=result.revision;clearHistory();clearAudit();const sameDraft=(!entry.sourcePlans||JSON.stringify(mf.querySelector('[data-detail="homeExercises"]')?.sourcePlans)===JSON.stringify(entry.sourcePlans))&&mf.elements.kind.value===entry.kind&&mf.elements.eventDate.value===entry.eventDate&&mf.elements.body.value===entry.body&&(entry.kind!=='correction'||mf.elements.corrects.value===entry.corrects)&&JSON.stringify(readDetails())===JSON.stringify(entry.details);if(sameDraft)resetEntry();try{await loadMedical(0);await load();if(medicalPatient===current)ms.textContent=sameDraft?'Dodano nowy wpis.':'Dodano wpis. Zachowano bieżący szkic.';}catch{if(medicalPatient===current)ms.textContent='Dodano wpis, ale nie udało się odświeżyć dokumentacji.';}
   }catch(e){if(medicalPatient===current)ms.textContent=e.message+' — przy konflikcie otwórz kartotekę ponownie.';}finally{submit.disabled=false;}
  });
  const historySelect=document.getElementById('medical-history-group'),historyStatus=document.getElementById('medical-history-status'),historyBody=document.getElementById('medical-history-body');
  let historyTicket=0,historyGroups=[];
  function clearHistory(){historyTicket++;historyGroups=[];historySelect.replaceChildren();historySelect.disabled=true;historyBody.replaceChildren();historyStatus.textContent='';}
+ function compareMeasurements(parent,group){
+  const points=group.points;
+  if(points.length<2)return;
+  const panel=el(parent,'fieldset');
+  el(panel,'legend','Porównaj dwa pomiary');
+  function picker(label,index){
+   const select=el(el(panel,'label',label),'select');
+   points.forEach((point,i)=>{
+    const option=el(select,'option',point.date+' · nr '+point.sequence+' · '+point.value+' '+group.unit);
+    option.value=String(i);
+   });
+   select.value=String(index);
+   select.addEventListener('change',update);
+   return select;
+  }
+  const start=picker('Wcześniejszy pomiar',points.length-2);
+  const end=picker('Późniejszy pomiar',points.length-1);
+  const output=el(panel,'output');
+  output.setAttribute('aria-live','polite');
+  function update(){
+   const i=Number(start.value),j=Number(end.value);
+   if(i>=j){
+    output.textContent='Wybierz dwa różne wpisy w kolejności chronologicznej.';
+    return;
+   }
+   const a=points[i],b=points[j];
+   // Stored values have at most six fractional digits.
+   const delta=(Math.round(Number(b.value)*1e6)-Math.round(Number(a.value)*1e6))/1e6;
+   const days=(Date.parse(b.date+'T00:00:00Z')-Date.parse(a.date+'T00:00:00Z'))/86400000;
+   const interval=days===0?'Ten sam dzień':days===1?'1 dzień':days+' dni';
+   const change=(delta>0?'+':'')+delta.toLocaleString('pl-PL',{maximumFractionDigits:6});
+   output.textContent=interval+' · '+a.value+' → '+b.value+' '+group.unit+' · różnica '+change+' '+group.unit;
+  }
+  update();
+ }
  function renderHistory(){
   historyBody.replaceChildren();const group=historyGroups[Number(historySelect.value)];if(!group)return;
   const points=group.points;el(historyBody,'p','Metoda: '+group.method+'; jednostka: '+group.unit);if(group.kind==='functional_scale'){el(historyBody,'p','Wersja: '+group.version+' · deklarowany zakres: '+group.minimum+'–'+group.maximum);if(group.context)el(historyBody,'p','Kontekst: '+group.context);}
+  compareMeasurements(historyBody,group);
+  globalThis.PatientMeasurementSides?.(historyBody,group,historyGroups,el);
   if(group.summary){
    const s=group.summary,format=v=>typeof v==='number'&&Number.isFinite(v)?v.toLocaleString('pl-PL',{maximumFractionDigits:6}):'—';
    const table=el(historyBody,'table'),header=el(el(table,'thead'),'tr');for(const t of ['Statystyka opisowa','Wartość'])el(header,'th',t);
@@ -119,6 +263,8 @@
    }
    el(historyBody,'p','Statystyki opisują zapisane obserwacje. Znak różnicy nie oznacza poprawy ani pogorszenia; nie uwzględnia niepewności pomiaru.');
   }
+  globalThis.PatientBodyPreview?.history(historyBody,group);
+  globalThis.PatientNrsPreview?.(historyBody,group,historyGroups);
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
   svg.setAttribute('viewBox','0 0 640 200');svg.setAttribute('role','img');svg.setAttribute('aria-label','Wykres zapisanych wartości pomiaru; dane szczegółowe w tabeli');
   const times=points.map(p=>Date.parse(p.date+'T00:00:00Z')),values=points.map(p=>Number(p.value));

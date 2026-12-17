@@ -24,7 +24,18 @@
   return [instructions,precautions?'Środki ostrożności: '+precautions:''].filter(Boolean).join('\n');
  }
  class Player{
-  constructor(steps,now){if(!Array.isArray(steps)||!steps.length||steps.length>19999||typeof now!=='function')throw Error('Brak kroków');Object.defineProperty(this,'steps',{value:Object.freeze(Array.from(steps,step=>{if(!step||!Number.isInteger(step.seconds)||step.seconds<0||step.seconds>86400)throw Error('Nieprawidłowy czas kroku');return Object.freeze({...step});})),enumerable:true});const timedSuffix=new Array(this.steps.length+1).fill(0),manualSuffix=new Array(this.steps.length+1).fill(0);for(let i=this.steps.length-1;i>=0;i--){timedSuffix[i]=timedSuffix[i+1]+this.steps[i].seconds*1000;manualSuffix[i]=manualSuffix[i+1]+Number(this.steps[i].seconds===0);}Object.defineProperties(this,{timedSuffix:{value:Object.freeze(timedSuffix)},manualSuffix:{value:Object.freeze(manualSuffix)}});this.now=now;this.reset();}
+  constructor(steps,now){if(!Array.isArray(steps)||!steps.length||steps.length>19999||typeof now!=='function')throw Error('Brak kroków');Object.defineProperty(this,'steps',{value:Object.freeze(Array.from(steps,step=>{if(!step||!Number.isInteger(step.seconds)||step.seconds<0||step.seconds>86400)throw Error('Nieprawidłowy czas kroku');return Object.freeze({...step});})),enumerable:true});const timedSuffix=new Array(this.steps.length+1).fill(0),manualSuffix=new Array(this.steps.length+1).fill(0);for(let i=this.steps.length-1;i>=0;i--){timedSuffix[i]=timedSuffix[i+1]+this.steps[i].seconds*1000;manualSuffix[i]=manualSuffix[i+1]+Number(this.steps[i].seconds===0);}Object.defineProperties(this,{timedSuffix:{value:Object.freeze(timedSuffix)},manualSuffix:{value:Object.freeze(manualSuffix)}});const starts=[];
+   this.steps.forEach((s,i)=>{if(s.kind==='exercise'&&s.set===1)starts.push(i);});
+   Object.defineProperty(this,'exerciseStarts',{value:Object.freeze(starts)});
+   this.now=now;this.reset();}
+  exerciseIndex(){
+   if(!this.current())return -1;
+   for(let i=this.exerciseStarts.length-1;i>=0;i--)if(this.exerciseStarts[i]<=this.index)return i;
+   return -1;
+  }
+  selectExercise(n){
+   return Number.isInteger(n)&&n>=0&&n<this.exerciseStarts.length&&this.seek(this.exerciseStarts[n]);
+  }
   reset(){this.index=0;this.remaining=this.steps[0].seconds*1000;this.deadline=null;this.state='ready';}
   current(){return this.steps[this.index]??null;}
   upcoming(){return this.steps[this.index+1]??null;}

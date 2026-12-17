@@ -18,6 +18,7 @@ final class FixtureNativeShare implements \OCP\Share\IShare {
  public string $owner='',$token='synthetic-token';
  public ?string $password=null;
  public ?DateTime $expiry=null;
+ public function getNode():?\OCP\Files\File{return $this->file;}
  public function setNode(\OCP\Files\File $file):self{$this->file=$file;return $this;}
  public function setShareType(int $type):self{$this->type=$type;return $this;}
  public function setSharedBy(string $owner):self{$this->owner=$owner;return $this;}
@@ -73,6 +74,12 @@ $manager->password=false;
 $open=$service->create('fixture-owner',$id,2,$digest,true,null,1,100);
 if($open['passwordProtected']!==false)throw new RuntimeException('Optional password configuration mismatch');
 foreach([
+ static function($share){$share->file=null;},
+ static function($share){$share->file=new FixtureNativeFile('fixture-owner',43);},
+ static function($share){$share->file=new FixtureNativeFile('other-owner');},
+ static function($share){$share->owner='other-owner';},
+ static function($share){$share->type=0;},
+ static function($share){$share->expiry=new DateTime('@100');},
  static function($share){$share->permissions=31;},
  static function($share){$share->expiry=new DateTime('@86501');},
  static function($share){$share->password=null;},
@@ -91,4 +98,14 @@ catch(RuntimeException $e){if(count($manager->deletedShares)!==1)throw new Runti
 $config->values['native_file_links_enabled']='yes';$root->folder->fileOwner='other-owner';
 try{$service->create('fixture-owner',$id,2,$digest,true,'fixture-password',1,100);throw new LogicException('Unexpected owner accepted');}
 catch(RuntimeException $e){if($manager->createdShares!==[])throw new RuntimeException('Wrong owner shared');}
+[$service,$config,$root,$manager,$urls,$digest,$id]=fileShareFixture();
+$config->values['native_file_links_enabled']='yes';
+$manager->failDeletion=true;
+$urls->fail=true;
+try{
+ $service->create('fixture-owner',$id,2,$digest,true,'fixture-password',1,100);
+ throw new LogicException('Expected failed link');
+}catch(RuntimeException $e){
+ if(count($manager->deletedShares)!==1||$e->getMessage()!=='Native link removal unconfirmed. Check sharing in Files.')throw new LogicException('Cleanup failure not reported safely');
+}
 echo "Native file link fixtures OK\n";
