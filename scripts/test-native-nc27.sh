@@ -230,6 +230,41 @@ PHP
       [[ $(sha256sum "$tmp/model" | cut -d ' ' -f1) == "$digest" ]]
       echo "HTTP model verified $model_id"
     done < "$tmp/models.tsv"
+    if [[ ${GITHUB_ACTIONS:-} == true ]]; then
+      npm install --prefix "$tmp/browser" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
+      BASE="$base" JAR="$jar" NODE_PATH="$tmp/browser/node_modules" node <<'NODE'
+const { chromium } = require('playwright-core')
+const fs = require('node:fs')
+;(async () => {
+  const browser = await chromium.launch({channel:'chrome', args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']})
+  try {
+    const page = await browser.newPage()
+    const base = process.env.BASE
+    const cookies = fs.readFileSync(process.env.JAR,'utf8').split('\n')
+      .map(line => line.replace(/^#HttpOnly_/, '').split('\t'))
+      .filter(fields => fields.length === 7)
+      .map(fields => ({name:fields[5], value:fields[6], url:new URL(base).origin}))
+    await page.context().addCookies(cookies)
+    page.on('pageerror', e => console.error(e.message.slice(0,200)))
+    page.on('console', m => { if (m.type()==='error') console.error(m.text().slice(0,200)) })
+    page.on('response', r => { if (r.status()>=400) console.error(r.status(),new URL(r.url()).pathname) })
+    await page.goto(base+'/apps/nextcloud_anatomy_atlas/',{waitUntil:'domcontentloaded'})
+    const box = page.locator('#z-view')
+    await box.locator('select').selectOption('lymphatic')
+    await box.locator('button').first().click()
+    await page.waitForFunction(() => document.querySelector('#z-view output').textContent.startsWith('Obróć'), null, {timeout:60000})
+    const drawn = await box.locator('canvas').evaluate(canvas => {
+      const gl = canvas.getContext('webgl2')
+      return canvas.clientWidth > 0 && canvas.clientHeight > 0 && gl && !gl.isContextLost()
+    })
+    if (!drawn) throw Error('Missing WebGL canvas')
+    await box.locator('[data-clear]').click()
+    await box.locator('canvas').waitFor({state:'hidden'})
+    console.log('Chrome WebGL2 lymphatic model loaded and closed')
+  } finally { await browser.close() }
+})().catch(err => {console.error(err); process.exitCode=1})
+NODE
+    fi
   fi
   page exercise_atlas 200 atlas-query
   page physiotherapy 200 physio-app
