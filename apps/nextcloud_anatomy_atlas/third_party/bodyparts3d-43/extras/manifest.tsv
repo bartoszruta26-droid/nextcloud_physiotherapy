@@ -1,0 +1,8 @@
+file	FMA	name	vertices	triangles	sha256	source
+FJ1405M.obj	FMA264844	Left calcaneal tendon	3661	3882	5c0f8f47c1eb7608ff0847a5973d578f057a72a443f3597bbd10aa7f35f926f5	meshes/FJ1405M_BP23161_FMA264844_Left calcaneal tendon.obj
+FJ1405.obj	FMA258847	Right calcaneal tendon	3663	3882	d8f49690b2c29de19c5c72a6273d63db2f2f521e08c1d335eae98ac255a96cb9	meshes/FJ1405_BP23114_FMA258847_Right calcaneal tendon.obj
+FJ1424M.obj	FMA44250	Left long plantar ligament	2450	2722	2df1a8d5f7555d0ec0d335d2835e631905d54f652d69c53c3db4fcccb7617b8b	meshes/FJ1424M_BP23763_FMA44250_Left long plantar ligament.obj
+FJ1424.obj	FMA44249	Right long plantar ligament	2445	2722	b63f9af1a5d85b9cec567ee38a4523917aca79e137107fa8c9e1cd304c0cb498	meshes/FJ1424_BP20809_FMA44249_Right long plantar ligament.obj
+FJ1471M.obj	FMA40121	Flexor retinaculum of left wrist	1591	1924	4439a5f25400280adc2bb65b59d60c8419f4d5126de2ca30521bdf4c2100356e	meshes/FJ1471M_BP24090_FMA40121_Flexor retinaculum of left wrist.obj
+FJ1471.obj	FMA40120	Flexor retinaculum of right wrist	1594	1924	5f29f5d8b5b150a8b48b63188703653a473bf06cd031ec00294a44ed7691f689	meshes/FJ1471_BP23035_FMA40120_Flexor retinaculum of right wrist.obj
+FJ3201.obj	FMA52749	Hyoid bone	687	1196	167054d8b26c55d574fe8ddbfa40850b96311f6a90593cb3402c0df8c5584681	meshes/FJ3201_BP22977_FMA52749_Hyoid bone.obj
