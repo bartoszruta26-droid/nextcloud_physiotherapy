@@ -18,7 +18,7 @@ tar -xjf "$archive"
 bash "$root/scripts/package-nextcloud.sh" "$tmp/packages"
 cd nextcloud
 occ() { php -d memory_limit=1G occ "$@"; }
-occ maintenance:install --database sqlite --admin-user testadmin --admin-pass "$(openssl rand -hex 24)"
+occ maintenance:install --database sqlite --database-name owncloud --admin-user testadmin --admin-pass "$(openssl rand -hex 24)"
 occ status --output=json | php -r '
 $s=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
 if (!$s["installed"] || $s["versionstring"] !== "27.1.11" || $s["needsDbUpgrade"]) exit(1);'
@@ -42,7 +42,8 @@ for app in "${apps[@]}"; do
 done
 for app in "${apps[@]}"; do occ app:enable "$app"; done
 check_enabled "${apps[@]}"
-php -r '$db=new PDO("sqlite:data/owncloud.db");
+php -r 'if (!is_file("data/owncloud.db")) exit(1);
+$db=new PDO("sqlite:data/owncloud.db");
 if ($db->query("PRAGMA integrity_check")->fetchColumn() !== "ok") exit(1);'
 for ((i=${#apps[@]}-1;i>=0;i--)); do
   app=${apps[i]}
