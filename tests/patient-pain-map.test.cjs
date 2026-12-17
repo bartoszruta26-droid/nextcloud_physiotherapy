@@ -5,7 +5,7 @@ const fs = require('node:fs')
 const read = file => fs.readFileSync(__dirname+'/../apps/'+file,'utf8')
 const origin = 'https://cloud.example'
 function setup() {
-    const fields = {}, buttons = [], child = {}
+    const fields = {side:{value:''}}, buttons = [], child = {}
     let receive
     const box = {
         querySelector(selector) {
@@ -16,7 +16,7 @@ function setup() {
     }
     const context = {
         URL, location:{origin},
-        document:{querySelector:()=>({href:origin+'/atlas'}), createElement:()=>({setAttribute(){}})},
+        document:{querySelector:()=>({href:origin+'/atlas'}), createElement:()=>({setAttribute(){},appendChild(){},focus(){}})},
         window:{addEventListener:(_,fn)=>receive=fn,open(url){
             assert.equal(url,origin+'/atlas#choose-for-measurement')
             return child
@@ -76,3 +76,28 @@ test('switching records or editing manually discards pending selections',()=>{
     send(data)
     assert.equal(fields.bodyRegion.value,'manual')
 })
+for (const [index,key,unit] of [[3,'ROM czynny','°'],[4,'ROM bierny','°'],[5,'MRC','pkt']]) {
+    test(key+' requires movement and location, retains side and protects draft',()=>{
+        const {buttons,fields}=setup()
+        buttons[index].onclick()
+        assert.equal(fields.metric.value,'')
+        fields.side.value='left'
+        fields.bodyRegion.value='Bark'
+        buttons[2].value='Zgięcie'
+        buttons[index].onclick()
+        assert.equal(fields.metric.value,key)
+        assert.equal(fields.unit.value,unit)
+        assert.equal(fields.side.value,'left')
+        assert.equal(fields.bodyRegion.value,'Bark')
+        assert(fields.side.required && fields.bodyRegion.required)
+        const valid=new RegExp('^(?:'+fields.value.pattern+')$')
+        assert(valid.test('0') && valid.test('5'))
+        assert.equal(valid.test('6'),key!=='MRC')
+        assert.equal(valid.test('-2,5'),key!=='MRC')
+        fields.value.value='0'
+        buttons[2].value='Wyprost'
+        buttons[index].onclick()
+        assert.match(fields.method.value,/Zgięcie$/)
+        assert.equal(fields.value.value,'0')
+    })
+}

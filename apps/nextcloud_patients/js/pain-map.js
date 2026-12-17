@@ -32,10 +32,14 @@
         }
         const metric = field('metric'), value = field('value'), region = field('bodyRegion')
         function bounds() {
-            const nrs = metric.value.trim().toUpperCase() === 'NRS'
-            value.pattern = nrs ? '[0-9]|10' : '.*'
-            value.title = nrs ? 'Wpisz liczbę całkowitą od 0 do 10' : ''
-            value.inputMode = nrs ? 'numeric' : 'decimal'
+            const key = metric.value.trim().toUpperCase()
+            const nrs = key === 'NRS'
+            const strength = key === 'MRC'
+            const rom = ['ROM CZYNNY','ROM BIERNY'].includes(key)
+            region.required = field('side').required = strength || rom
+            value.pattern = nrs ? '[0-9]|10' : strength ? '[0-5]' : rom ? '-?(0|[1-9][0-9]{0,8})([.,][0-9]{1,6})?' : '.*'
+            value.title = nrs ? 'Wpisz liczbę całkowitą od 0 do 10' : strength ? 'Wpisz liczbę całkowitą od 0 do 5' : rom ? 'Wpisz kąt w stopniach' : ''
+            value.inputMode = nrs || strength ? 'numeric' : 'decimal'
         }
         metric.addEventListener('input', bounds)
         action('Ból · NRS 0–10', () => {
@@ -50,6 +54,15 @@
             status.textContent = value.title + '. Uzupełnij okolicę i stronę ciała.'
             value.focus()
         })
+        const movement = document.createElement('select')
+        movement.setAttribute('aria-label','Ruch do badania funkcjonalnego')
+        for (const name of ['', 'Zgięcie','Wyprost','Odwiedzenie','Przywiedzenie','Rotacja wewnętrzna','Rotacja zewnętrzna','Nawracanie','Odwracanie','Zgięcie grzbietowe','Zgięcie podeszwowe']) {
+            const option = document.createElement('option')
+            option.value = name
+            option.textContent = name || 'Wybierz badany ruch'
+            movement.appendChild(option)
+        }
+        // Keep the movement in method so history groups each movement separately.
         const link = document.querySelector('#care-links a[data-app="anatomy"]')
         if (link && new URL(link.href).origin === location.origin) {
             action('Wybierz okolicę w atlasie 3D', () => {
@@ -60,6 +73,31 @@
                 const child = window.open(url.href, '_blank')
                 if (child) pending = {child, region, previous:region.value, status}
                 status.textContent = child ? 'W atlasie wybierz „Użyj struktury w pomiarze”.' : 'Przeglądarka zablokowała atlas. Wpisz okolicę ręcznie.'
+            })
+        }
+        box.appendChild(movement)
+        for (const [label,key,unit,method] of [
+            ['Zakres czynny','ROM czynny','°','Goniometria czynna'],
+            ['Zakres bierny','ROM bierny','°','Goniometria bierna'],
+            ['Siła mięśniowa · MRC 0–5','MRC','pkt','Test manualny MRC']
+        ]) {
+            action(label, () => {
+                if ([metric,value,field('unit'),field('method')].some(input => input.value.trim())) {
+                    status.textContent = 'Zachowano wpisane dane. Użyj szablonu w pustym pomiarze.'
+                    return
+                }
+                if (!movement.value) {
+                    status.textContent = 'Najpierw wybierz badany ruch.'
+                    movement.focus()
+                    return
+                }
+                metric.value = key
+                field('unit').value = unit
+                field('method').value = method + ' · ' + movement.value
+                movement.value = ''
+                bounds()
+                status.textContent = value.title + '. Uzupełnij okolicę i stronę ciała.'
+                value.focus()
             })
         }
         box.appendChild(status)
