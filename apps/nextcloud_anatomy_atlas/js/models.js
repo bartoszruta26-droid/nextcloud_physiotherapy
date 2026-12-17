@@ -58,8 +58,10 @@
                 projected[i+1] = size/2 - scale*(u*y - v*rotated)
                 projected[i+2] = scale*(v*y + u*rotated)
             }
-            depth.fill(-Infinity)
-            pixels.data.fill(0)
+            if (!scene?.sharedDepth) {
+                depth.fill(-Infinity)
+                pixels.data.fill(0)
+            }
             // Orthographic rasterization with a depth buffer, including on devices without WebGL.
             const p = projected
             for (let i = 0; i < faces.length; i += 3) {
