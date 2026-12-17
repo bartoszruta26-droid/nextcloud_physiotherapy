@@ -95,3 +95,6 @@ foreach(['0','4'] as $score){
  if($r['details']['score']!==$score)throw new RuntimeException('Inclusive scale endpoint altered');
 }
 echo "Synthetic decimal syntax and scale endpoint regressions OK\n";
+
+require __DIR__.'/patient-functional-measurements.php';
+require __DIR__.'/patient-scale-presets.php';

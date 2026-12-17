@@ -2,17 +2,17 @@ const {test}=require('node:test')
 const assert=require('node:assert/strict')
 const vm=require('node:vm')
 const source=require('node:fs').readFileSync(__dirname+'/../apps/nextcloud_patients/js/nrs-preview.js','utf8')
-function setup(extra={}){
- const nodes={},requests=[],colors=[]
+function setup(extra={},groups=[]){
+ const nodes={},requests=[],colors=[],frames=[],inputs=[]
  const context={URL,location:{href:'https://cloud/patient',origin:'https://cloud'},
   document:{getElementById:()=>({dataset:{url:'/mesh/MODELID'}}),
-   createElement:tag=>nodes[tag]={isConnected:true,append(){},setAttribute(){},replaceChildren(){}}},
-  window:{AtlasMesh:{decode:()=>[[],[]],renderer:(c,v,f,s,color)=>{colors.push(color.join());return ()=>{}}}},
+   createElement:tag=>{const el=nodes[tag]={isConnected:true,append(){},setAttribute(){},replaceChildren(){}};if(tag==='canvas')el.getContext=()=>({createImageData:()=>({data:new Uint8Array(4)}),putImageData(){}});if(tag==='input')inputs.push(el);return el}},
+  window:{AtlasMesh:{decode:()=>[[],[]],renderer:(c,v,f,s,color)=>{colors.push(color.join());return (...args)=>frames.push(args)}}},
   fetch:async url=>{requests.push(url);return {ok:true,arrayBuffer:async()=>[]}}}
  vm.runInNewContext(source,context)
  context.PatientNrsPreview({append(){}},{metric:'NRS',unit:'pkt',bodyRegion:'FJ1554M · test',
-  points:['0','10'].map((value,sequence)=>({date:'2026-01-01',value,sequence})),...extra})
- return {nodes,requests,colors}
+  points:['0','10'].map((value,sequence)=>({date:'2026-01-01',value,sequence})),...extra},groups)
+ return {nodes,requests,colors,inputs,frames}
 }
 test('only mesh ID leaves preview and changing score reuses geometry',async()=>{
  const {nodes,requests,colors}=setup()
@@ -60,4 +60,57 @@ test('real renderer keeps the front surface independent of order and resets on r
   draw(Math.PI,0,1)
   assert(image[i]<image[i+2])
  }
+})
+test('camera survives score changes and resets without loading another mesh',async()=>{
+ const {nodes,inputs,frames,requests}=setup()
+ await nodes.button.onclick()
+ const [yaw,pitch,zoom]=inputs
+ yaw.value='90'
+ pitch.value='-45'
+ zoom.value='150'
+ pitch.oninput()
+ assert.deepEqual(frames.at(-1),[Math.PI/2,-Math.PI/4,1.5])
+ nodes.select.selectedIndex=0
+ nodes.select.onchange()
+ assert.deepEqual(frames.at(-1),[Math.PI/2,-Math.PI/4,1.5])
+ nodes.button.onclick()
+ assert.deepEqual(frames.at(-1),[0,0,1])
+ assert.equal(requests.length,1)
+})
+
+const vas={metric:'VAS 100 mm',unit:'mm',method:'VAS',side:'left',
+ points:['0','50','100.000000'].map((value,sequence)=>({date:'2026-01-01',value,sequence}))}
+test('VAS uses millimetres and a separate full colour range without reloading geometry',async()=>{
+ const {nodes,colors,requests}=setup(vas)
+ await nodes.button.onclick()
+ for(const i of [1,0]){
+  nodes.select.selectedIndex=i
+  nodes.select.onchange()
+ }
+ assert.deepEqual(colors,['250,40,40','145,100,130','40,160,220'])
+ assert.match(nodes.p.textContent,/VAS 0 mm/)
+ assert.equal(requests.length,1)
+})
+test('VAS rejects mismatched units and malformed readings',()=>{
+ for(const value of ['100.000001','-1','1.1234567','101','',null]){
+  assert.equal(setup({...vas,points:[{value}]}).nodes.button,undefined)
+ }
+ assert.equal(setup({...vas,unit:'pkt'}).nodes.button,undefined)
+})
+test('repeat readings require explicit choice and never combine VAS with NRS',async()=>{
+ const other={...vas,bodyRegion:'FJ1234 · test'}
+ const {nodes,inputs,requests,colors}=setup(vas,[other,{...other,metric:'NRS',unit:'pkt',bodyRegion:'FJ2222 · excluded'}])
+ await nodes.button.onclick()
+ const boxes=inputs.filter(n=>n.type==='checkbox')
+ assert.equal(boxes.length,1)
+ boxes[0].checked=true
+ nodes.select.selectedIndex=0
+ await nodes.button.onclick()
+ assert.match(nodes.p.textContent,/Wybierz wpis/)
+ assert.equal(requests.length,1)
+ nodes.select.selectedIndex=2
+ await nodes.button.onclick()
+ assert.equal(colors.at(-1),'145,100,130')
+ assert.match(nodes.p.textContent,/nr 1 · VAS 50 mm/)
+ assert.deepEqual(requests,['https://cloud/mesh/FJ1554M','https://cloud/mesh/FJ1234'])
 })

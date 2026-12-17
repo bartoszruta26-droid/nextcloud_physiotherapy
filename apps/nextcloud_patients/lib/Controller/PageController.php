@@ -17,7 +17,7 @@ final class PageController extends Controller{
  #[NoAdminRequired]
  #[NoCSRFRequired]
  public function index():TemplateResponse{
-  $allowed=$this->access->uid()!==null;
+  $role=$this->access->role();$allowed=$role!==null;
   $links = [];
   if ($allowed) {
    foreach (['nextcloud_physiotherapy'=>'physio','nextcloud_anatomy_atlas'=>'anatomy','nextcloud_exercise_atlas'=>'exercise'] as $app=>$key) {
@@ -31,7 +31,7 @@ final class PageController extends Controller{
     }
    }
   }
-  $r=new TemplateResponse('nextcloud_patients',$allowed?'main':'forbidden',$allowed?['links'=>$links,'api'=>$this->urls->linkToRoute('nextcloud_patients.patient.index')]:[]);
+  $r=new TemplateResponse('nextcloud_patients',$allowed?'main':'forbidden',$allowed?['role'=>$role,'links'=>$links,'api'=>$this->urls->linkToRoute('nextcloud_patients.patient.index')]:[]);
   $r->setStatus($allowed?200:403);$r->addHeader('Cache-Control','no-store');return $r;
  }
 }
