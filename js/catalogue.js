@@ -29,9 +29,12 @@
   return el;
  }
  function render(){
+  const focused=document.activeElement;
+  const pagerHadFocus=focused===prev||focused===next;
   list.replaceChildren();
   const matching=PhysioCatalogueFilter.filterRows(rows,{search:search.value,category:filter.value,region:region.value,area,difficulty:difficulty.value,scope:scope.value,noEquipment:equipment.checked,sort:sort.value});
   const page=PhysioCatalogueFilter.page(matching,pageIndex);pageIndex=page.current;count.textContent='Wyniki: '+page.total+' / '+rows.length+' · strona '+(page.current+1)+' z '+page.pages;prev.disabled=page.current===0;next.disabled=page.current+1>=page.pages;
+  if(pagerHadFocus&&prev.disabled&&next.disabled)search.focus();
   if(!matching.length) add(list,'p','Nie znaleziono ćwiczeń.');
   for(const row of page.rows){
    const item=add(list,'article','');item.className='physio-item';
