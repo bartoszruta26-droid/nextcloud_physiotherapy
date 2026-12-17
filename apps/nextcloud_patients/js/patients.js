@@ -80,6 +80,21 @@
   const visible=medicalRows.filter(entry=>!medicalFilter.value||entry.kind===medicalFilter.value);
   for(const entry of visible){
    const a=el(ml,'article');el(a,'h3',(Object.hasOwn(labels,entry.kind)?labels[entry.kind]:'Wpis')+' · '+entry.eventDate);
+   if(entry.kind==='examination' && entry.details?.markerType){
+    const d=entry.details;
+    el(a,'strong',[d.markerType,d.markerRegion,d.markerSide].join(' · '));
+    if(d.markerNote)el(a,'p',d.markerNote);
+    const id=/^(FJ[0-9]{4}M?) · /.exec(d.markerRegion)?.[1];
+    const link=document.querySelector('#care-links a[data-app="anatomy"]');
+    if(id && link){
+     const url=new URL(link.href);
+     if(url.origin===location.origin){
+      url.hash='structure-'+id;
+      const open=el(a,'a','Pokaż strukturę w atlasie 3D');
+      open.href=url.href;open.target='_blank';open.rel='noopener noreferrer';
+     }
+    }
+   }
    el(a,'p','Zapis: '+new Date(entry.createdAt*1000).toLocaleString()+' · nr '+entry.sequence);
    if(entry.createdBy)el(a,'p','Konto autora: '+entry.createdBy);
    el(a,'p',entry.body).className='medical-body';for(const [key,[label]] of Object.entries(Object.hasOwn(detailFields,entry.kind)?detailFields[entry.kind]:{})){if(typeof entry.details?.[key]==='string'&&entry.details[key]){el(a,'strong',label);el(a,'p',entry.details[key]).className='medical-body';}}if(entry.corrects)el(a,'p','Sprostowanie wpisu: '+entry.corrects);el(a,'small','ID: '+entry.id);

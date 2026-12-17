@@ -6,7 +6,7 @@ final class MedicalEntryData {
  public const KINDS=['visit','assessment','treatment','history','examination','diagnosis','recommendation','result','measurement','functional_scale','correction'];
  public const DETAIL_FIELDS=[
   'history'=>['chiefComplaint'=>1000,'onset'=>1000,'medicalHistory'=>2000,'medications'=>2000,'allergies'=>1000,'functionalLimitations'=>2000],
-  'examination'=>['observation'=>2000,'palpation'=>2000,'rangeOfMotion'=>2000,'strength'=>2000,'functionalTests'=>2000],
+  'examination'=>['observation'=>2000,'palpation'=>2000,'rangeOfMotion'=>2000,'strength'=>2000,'functionalTests'=>2000,'markerType'=>30,'markerRegion'=>160,'markerSide'=>30,'markerNote'=>500],
   'diagnosis'=>['codeSystem'=>80,'code'=>80,'clinicalReasoning'=>2000],
   'recommendation'=>['activity'=>2000,'homeExercises'=>2000,'followUp'=>1000,'precautions'=>2000],
   'result'=>['testName'=>160,'resultSummary'=>2000,'unit'=>80,'referenceRange'=>160],
@@ -23,6 +23,13 @@ final class MedicalEntryData {
    $value=self::trimText($value);if($value!=='')$out[$key]=$value;
   }
   if($kind==='diagnosis'&&(isset($out['code'])!==isset($out['codeSystem'])))throw new InvalidArgumentException('Code and code system must be provided together');
+  if($kind==='examination' && array_intersect(['markerType','markerRegion','markerSide','markerNote'],array_keys($out))){
+   if(!isset($out['markerRegion']) ||
+      !in_array($out['markerType']??null,['Uraz','Blizna','Obszar terapii'],true) ||
+      !in_array($out['markerSide']??null,['Lewa','Prawa','Obustronnie','Linia pośrodkowa','Nie dotyczy'],true)){
+    throw new InvalidArgumentException('Incomplete body marker');
+   }
+  }
   if($kind==='measurement'){
    if(!isset($out['metric'],$out['value'],$out['unit'],$out['method'])||!preg_match('/^-?(?:0|[1-9][0-9]{0,8})(?:[.,][0-9]{1,6})?$/D',$out['value']))throw new InvalidArgumentException('Invalid measurement');
    if(strcasecmp($out['metric'],'NRS')===0&&!preg_match('/^(?:[0-9]|10)$/D',$out['value']))throw new InvalidArgumentException('Invalid NRS score');

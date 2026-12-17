@@ -193,6 +193,20 @@
         }
         get('[data-reset]').onclick = reset
         zoom.oninput = refresh
+        const requested = typeof location !== 'undefined' && /^#structure-(FJ[0-9]{4}M?)$/.exec(location.hash)
+        if (requested) {
+            const id = requested[1]
+            if (scope.some(option => option.value === id)) {
+                select.value = id
+                clear()
+                root.scrollIntoView?.()
+                button.onclick()
+            } else {
+                select.selectedIndex = -1
+                clear()
+                output.textContent = 'Nie znaleziono zapisanej struktury w atlasie.'
+            }
+        }
         canvas.onpointerdown = e => {
             canvas.setPointerCapture(e.pointerId)
             last = [e.clientX, e.clientY]

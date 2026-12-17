@@ -129,3 +129,38 @@ test('VAS keeps manual draft intact',()=>{
     assert.equal(fields.value.value,'7')
     assert.equal(fields.metric.value,'')
 })
+test('examination marker requires side and type after atlas choice and ignores stale windows',()=>{
+    const inputs={},actions=[]
+    let panel
+    function node(tag){
+        const el={value:'',dataset:{},setAttribute(){},addEventListener(key,fn){this[key]=fn},
+            focus(){},setCustomValidity(v){this.error=v},appendChild(child){
+                if(child.dataset.detail)inputs[child.dataset.detail]=child
+                if(child.onclick)actions.push(child)
+            }}
+        if(tag==='fieldset')panel=el
+        return el
+    }
+    const box=node('div')
+    const child={}
+    let receive
+    const context={URL,location:{origin},document:{createElement:node,querySelector:()=>({href:origin+'/atlas'})},
+        window:{addEventListener:(_,fn)=>receive=fn,open:()=>child}}
+    vm.runInNewContext(read('nextcloud_patients/js/pain-map.js'),context)
+    const api=context.PatientPainMap
+    api.mount(box,'examination')
+    actions[0].onclick()
+    receive({origin,source:child,data})
+    assert.equal(inputs.markerRegion.value,'FJ1554M · test')
+    assert(inputs.markerSide.required && inputs.markerType.required)
+    inputs.markerRegion.value=''
+    panel.input()
+    assert.equal(inputs.markerSide.required,false)
+    inputs.markerType.value='Blizna'
+    panel.change()
+    assert(inputs.markerRegion.error)
+    actions[0].onclick()
+    api.reset()
+    receive({origin,source:child,data})
+    assert.equal(inputs.markerRegion.value,'')
+})
