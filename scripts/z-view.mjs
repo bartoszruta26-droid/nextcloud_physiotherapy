@@ -16,7 +16,104 @@ function init() {
   sun.position.set(3,5,4)
   scene.add(sun)
   function draw() { renderer.render(scene, camera) }
+  const selected = new Set(), originals = new Map(), hidden = new Set()
+  const tools = document.createElement('div')
+  tools.hidden = true
+  canvas.before(tools)
+  const multi = document.createElement('input')
+  multi.type = 'checkbox'
+  const opacity = document.createElement('input')
+  opacity.type = 'range'
+  opacity.min = '5'
+  opacity.max = '100'
+  opacity.value = '100'
+  for (const [label, input] of [['Wybór wielu struktur ',multi],['Krycie ',opacity]]) {
+    const field = document.createElement('label')
+    field.append(label,input)
+    tools.append(field)
+  }
+  let isolated = false, start
+  const materials = mesh => [].concat(mesh.material)
+  function refresh() {
+    model.traverse(mesh => {
+      if (!mesh.isMesh) return
+      mesh.visible = !hidden.has(mesh) && (!isolated || selected.has(mesh))
+      if (selected.has(mesh) && !originals.has(mesh)) {
+        originals.set(mesh,mesh.material)
+        const copies = materials(mesh).map(m => m.clone())
+        mesh.material = Array.isArray(mesh.material) ? copies : copies[0]
+      }
+      if (originals.has(mesh)) materials(mesh).forEach((m,i) => {
+        const base = [].concat(originals.get(mesh))[i]
+        if (m.emissive) {
+          m.emissive.copy(base.emissive)
+          if (selected.has(mesh)) m.emissive.setHex(0x005578)
+        }
+      })
+    })
+    status.textContent = 'Zaznaczono: ' + selected.size + ' · Ukryto: ' + hidden.size +
+      (selected.size ? ' · ' + Array.from(selected, m => m.name || m.parent?.name || 'Siatka').slice(0,4).join(', ') : '')
+    draw()
+  }
+  function reset() {
+    for (const [mesh, source] of originals) {
+      materials(mesh).forEach(m => m.dispose())
+      mesh.material = source
+    }
+    originals.clear()
+    selected.clear()
+    hidden.clear()
+    isolated = false
+    opacity.value = '100'
+    if (model) refresh()
+  }
+  function action(label, fn) {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.textContent = label
+    b.onclick = () => { if (model) fn() }
+    tools.append(b)
+    return b
+  }
+  action('Ukryj', () => {
+    selected.forEach(mesh => hidden.add(mesh))
+    selected.clear()
+    isolated = false
+    refresh()
+  })
+  action('Izoluj', () => { if (selected.size) isolated = true; refresh() })
+  action('Pokaż wszystkie', () => { hidden.clear(); isolated = false; refresh() })
+  action('Resetuj widok struktur', reset)
+  opacity.oninput = () => {
+    for (const mesh of selected) materials(mesh).forEach((m,i) => {
+      const base = [].concat(originals.get(mesh))[i]
+      m.opacity = base.opacity * Number(opacity.value) / 100
+      m.transparent = base.transparent || m.opacity < 1
+      m.depthWrite = base.depthWrite && m.opacity === 1
+      m.needsUpdate = true
+    })
+    draw()
+  }
+  const ray = new T.Raycaster()
+  canvas.addEventListener('pointerdown', e => { start = e.isPrimary ? e : null })
+  canvas.addEventListener('pointerup', e => {
+    if (!model || !start || start.pointerId !== e.pointerId ||
+        Math.hypot(start.clientX-e.clientX,start.clientY-e.clientY)>5) return
+    const rect = canvas.getBoundingClientRect()
+    ray.setFromCamera({x:2*(e.clientX-rect.left)/rect.width-1,y:1-2*(e.clientY-rect.top)/rect.height},camera)
+    const mesh = ray.intersectObject(model,true).find(hit => hit.object.isMesh && hit.object.visible)?.object
+    if (!multi.checked && !e.shiftKey) selected.clear()
+    if (mesh) {
+      if (selected.has(mesh)) selected.delete(mesh)
+      else selected.add(mesh)
+    }
+    if (!selected.size) isolated = false
+    refresh()
+    if (mesh) opacity.value = String(100*materials(mesh)[0].opacity/([].concat(originals.get(mesh))[0].opacity || 1))
+  })
   function clear() {
+    tools.hidden = true
+    reset()
     if (!model) return
     scene.remove(model)
     const resources = new Set()
@@ -31,7 +128,7 @@ function init() {
     model = null
     draw()
   }
-  const button = box.querySelector('button')
+  const button = box.querySelector(':scope > button')
   button.onclick = async () => {
     button.disabled = true
     status.textContent = 'Wczytywanie modelu…'
@@ -73,7 +170,8 @@ function init() {
       camera.updateProjectionMatrix()
       controls.update()
       draw()
-      status.textContent = 'Obróć przeciągnięciem. Przybliż gestem lub kółkiem myszy.'
+      tools.hidden = false
+      status.textContent = 'Obróć przeciągnięciem. Kliknij strukturę, aby ją zaznaczyć.'
     } catch (error) {
       clear()
       status.textContent = 'Nie udało się wyświetlić modelu. Sprawdź WebGL i dostęp do plików atlasu.'
