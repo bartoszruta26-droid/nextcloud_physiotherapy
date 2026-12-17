@@ -99,7 +99,7 @@
         const root = document.querySelector('#bp-view')
         if (!root) return
         const get = selector => root.querySelector(selector)
-        function connectPlan(link, slug, option) {
+        function connectPlan(link, slug, option, structures='') {
             const choose = link?.nextElementSibling
             if (choose?.hasAttribute('data-choose-structure')) {
                 choose.hidden = !option || location.hash !== '#choose-for-measurement' || !window.opener
@@ -113,16 +113,16 @@
             if (!link) return
             link.hidden = true
             link.onclick = null
-            if (!slug || !root.dataset.physio) return
+            if ((!slug && !structures) || !root.dataset.physio) return
             const url = new URL(root.dataset.physio, location.href)
             if (url.origin !== location.origin) return
-            url.hash = 'plan-muscle-' + slug
+            url.hash = 'plan-muscle-' + slug + (structures ? '&structures='+structures : '')
             link.href = url.href
             link.hidden = false
             link.onclick = e => {
                 if (location.hash !== '#choose-for-plan' || !window.opener || window.opener.closed) return
                 e.preventDefault()
-                window.opener.postMessage({type:'physio-select-muscle',muscle:slug}, location.origin)
+                window.opener.postMessage({type:'physio-select-muscle',muscle:slug,...(structures ? {structures} : {})}, location.origin)
                 window.opener.focus()
             }
         }

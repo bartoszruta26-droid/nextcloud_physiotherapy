@@ -191,17 +191,25 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         syncPlanSelection()
         describe()
     }
+    const planModels=Object.entries(JSON.parse(root.dataset.planModels || '{}'))
+        .map(([key,list])=>[key,list.split(',')])
     function syncPlanSelection() {
-        const ids=new Set()
-        let skipped=0
+        const ids=new Set(), models=new Set(), linked=new Set(), keys=[]
         for (const p of marked) {
-            const id=p.option.dataset.muscle
-            if (id) ids.add(id)
-            else skipped++
+            models.add(p.id)
+            if (p.option.dataset.muscle) {
+                ids.add(p.option.dataset.muscle)
+                linked.add(p.id)
+            }
         }
-        connectPlan(get('[data-mark-plan]'),[...ids].join(','))
+        for (const [key,list] of planModels) {
+            if (!list.every(id=>models.has(id))) continue
+            keys.push(key)
+            for (const id of list) linked.add(id)
+        }
+        connectPlan(get('[data-mark-plan]'),[...ids].join(','),undefined,keys.join(','))
         get('[data-mark-summary]').textContent=marked.size
-            ? 'Mięśnie w filtrze: '+ids.size+' · Struktury bez powiązania: '+skipped : ''
+            ? 'Mięśnie w filtrze: '+ids.size+' · Pozostałe filtry: '+keys.length+' · Struktury bez powiązania: '+(marked.size-linked.size) : ''
     }
     function mark(part) {
         if (!part) return

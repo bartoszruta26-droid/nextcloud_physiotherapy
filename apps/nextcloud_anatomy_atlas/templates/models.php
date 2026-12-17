@@ -9,7 +9,49 @@ style('nextcloud_anatomy_atlas', 'models');
 $muscleNames = \OCA\NextcloudAnatomyAtlas\Service\MuscleLinks::LABELS;
 $polish = \OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::polishLabels();
 ?>
-<section data-physio="<?php p($_['optionalApps']['nextcloud_physiotherapy'] ?? ''); ?>" id="bp-view" data-muscle="<?php p($activeMuscle ?: ''); ?>" data-url="<?php p($_['modelUrl']); ?>">
+<?php // Local copy for independent installation. Checked against ExerciseData::STRUCTURES.
+$planModels = [
+    'shoulder-left' => 'FJ3262,FJ3279',
+    'shoulder-right' => 'FJ3368,FJ3384',
+    'acromioclavicular-left' => 'FJ3237,FJ3279',
+    'acromioclavicular-right' => 'FJ3362,FJ3384',
+    'elbow-left' => 'FJ3262,FJ3277,FJ3286',
+    'elbow-right' => 'FJ3368,FJ3349,FJ3391',
+    'radiocarpal-left' => 'FJ3277,FJ3278,FJ3268,FJ3285',
+    'radiocarpal-right' => 'FJ3349,FJ3383,FJ3374,FJ3390',
+    'hip-left' => 'FJ3288,FJ3259',
+    'hip-right' => 'FJ3152,FJ3365',
+    'knee-left' => 'FJ3259,FJ3282,FJ3275',
+    'knee-right' => 'FJ3365,FJ3387,FJ3381',
+    'acl-left' => 'FJ3259,FJ3282',
+    'acl-right' => 'FJ3365,FJ3387',
+    'pcl-left' => 'FJ3259,FJ3282',
+    'pcl-right' => 'FJ3365,FJ3387',
+    'patellar-ligament-left' => 'FJ3275,FJ3282',
+    'patellar-ligament-right' => 'FJ3381,FJ3387',
+    'ankle-left' => 'FJ3282,FJ3260,FJ3280',
+    'ankle-right' => 'FJ3387,FJ3366,FJ3385',
+    'subtalar-left' => 'FJ3280,FJ3256',
+    'subtalar-right' => 'FJ3385,FJ3360',
+    'temporomandibular-left' => 'FJ6391,FJ6399',
+    'temporomandibular-right' => 'FJ6478,FJ6399',
+    'sacroiliac-left' => 'FJ3288,FJ6484',
+    'sacroiliac-right' => 'FJ3152,FJ6484',
+    'achilles-left' => 'FJ1405M',
+    'achilles-right' => 'FJ1405',
+    'long-plantar-left' => 'FJ1424M',
+    'long-plantar-right' => 'FJ1424',
+    'flexor-retinaculum-left' => 'FJ1471M',
+    'flexor-retinaculum-right' => 'FJ1471',
+    'inguinal-left' => 'FJ7211',
+    'inguinal-right' => 'FJ7307',
+    'stylomandibular-left' => 'FJ7248',
+    'stylomandibular-right' => 'FJ7347',
+    'stylohyoid-left' => 'FJ2763',
+    'stylohyoid-right' => 'FJ2764',
+];
+?>
+<section data-plan-models="<?php p(json_encode($planModels)); ?>" data-physio="<?php p($_['optionalApps']['nextcloud_physiotherapy'] ?? ''); ?>" id="bp-view" data-muscle="<?php p($activeMuscle ?: ''); ?>" data-url="<?php p($_['modelUrl']); ?>">
  <h3>BodyParts3D · Atlas 3D</h3>
  <label>Wyszukaj model <input type="search" placeholder="Region, nazwa angielska, FMA lub FJ"></label>
  <select aria-label="Model anatomiczny">
@@ -82,7 +124,7 @@ $polish = \OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::polishLabels();
    <span role="status" data-mark-count></span>
    <fieldset data-mark-actions disabled>
     <legend>Zaznaczone struktury</legend>
-    <a data-mark-plan hidden>Dobierz ćwiczenia do zaznaczonych mięśni</a>
+    <a data-mark-plan hidden>Dobierz ćwiczenia do zaznaczonych struktur</a>
     <span data-mark-summary></span>
     <button type="button" data-mark-solo>Pokaż tylko zaznaczone</button>
     <button type="button" data-mark-hide>Ukryj zaznaczone</button>
