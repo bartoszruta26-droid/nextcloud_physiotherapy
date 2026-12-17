@@ -47,7 +47,15 @@ function layerPainter(canvas) {
         }
         ctx.putImageData(frame,0,0)
     }
-    return {scene,paint,hits}
+    function hit(offset,parts,through) {
+        if (!through) return hits[offset]
+        for (let p=stacks[offset]; p; p=p.next) {
+            const part=parts[p.index]
+            if (part && !part.hidden && !part.group.hidden && part.alpha===1) return p.index
+        }
+        return -1
+    }
+    return {scene,paint,hits,hit}
 }
 
 window.AtlasLayers = function(root,decode,renderer,connectPlan) {
@@ -157,6 +165,7 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         get('[data-stop]').disabled=true
         get('[data-stop]').onclick=null
         gpu?.clear()
+        get('[data-through]').checked=false
         parts.length=0
         picker.replaceChildren()
         for (const group of groups) {
@@ -334,12 +343,13 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         const x=Math.floor((e.clientX-rect.left)*canvas.width/rect.width)
         const y=Math.floor((e.clientY-rect.top)*canvas.height/rect.height)
         if (x<0 || x>=canvas.width || y<0 || y>=canvas.height) return
+        const through=Boolean(e.shiftKey || get('[data-through]').checked)
         let index
         if (accelerated()) {
-            try { index=gpu.hit(x,y,...args()) }
+            try { index=gpu.hit(x,y,through,...args()) }
             catch { gpu.clear(); gpu=null; paint() }
         }
-        if (index===undefined) index=painter.hits[y*canvas.width+x]
+        if (index===undefined) index=painter.hit(y*canvas.width+x,parts,through)
         if (parts[index]) {picker.selectedIndex=index;describe()}
     }
     canvas.onkeydown=e=>{
