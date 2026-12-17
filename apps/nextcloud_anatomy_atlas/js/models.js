@@ -1,0 +1,170 @@
+(() => {
+    'use strict'
+    // BodyParts3D OBJ uses millimetres and Z-up. Match the packed glTF axes.
+    function decode(data, id) {
+        const view = new DataView(data)
+        const decoder = new TextDecoder()
+        if (view.getUint32(0, true) !== 0x46546c67) {
+            const vertices = [], indices = []
+            for (const line of decoder.decode(data).split('\n')) {
+                if (line.startsWith('v ')) {
+                    const [, x, y, z] = line.trim().split(/\s+/)
+                    vertices.push(+x, +z, -y)
+                } else if (line.startsWith('f ')) {
+                    for (const token of line.trim().split(/\s+/).slice(1)) indices.push(parseInt(token, 10) - 1)
+                }
+            }
+            return [vertices, indices]
+        }
+        // Only the bundled, non-interleaved GLBs with uniform node scale.
+        const end = 20 + view.getUint32(12, true)
+        const gltf = JSON.parse(decoder.decode(data.slice(20, end)))
+        const node = gltf.nodes.find(n => n.name === id)
+        const primitive = gltf.meshes[node.mesh].primitives[0]
+        function values(index) {
+            const a = gltf.accessors[index]
+            const b = gltf.bufferViews[a.bufferView]
+            const Type = {5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array}[a.componentType]
+            if (b.byteStride || b.buffer !== 0) throw Error()
+            return new Type(data, end + 8 + (b.byteOffset || 0) + (a.byteOffset || 0), a.count * (a.type === 'VEC3' ? 3 : 1))
+        }
+        return [values(primitive.attributes.POSITION), values(primitive.indices)]
+    }
+
+    function renderer(canvas, vertices, faces) {
+        const count = vertices.length / 3
+        if (!count || !faces.length || faces.length % 3 || faces.some(i => !Number.isInteger(i) || i < 0 || i >= count)) throw Error()
+        const min = [Infinity, Infinity, Infinity], max = min.map(v => -v)
+        vertices.forEach((v, i) => {
+            min[i % 3] = Math.min(min[i % 3], v)
+            max[i % 3] = Math.max(max[i % 3], v)
+        })
+        const extent = Math.max(...max.map((v, i) => v - min[i]))
+        if (!(extent > 0)) throw Error()
+        const points = Float32Array.from(vertices, (v, i) => (v - (min[i%3] + max[i%3]) / 2) / extent)
+        const ctx = canvas.getContext('2d')
+        const size = canvas.width
+        const pixels = ctx.createImageData(size, size)
+        const depth = new Float32Array(size * size)
+        const projected = new Float32Array(points.length)
+        return (yaw, pitch, zoom) => {
+            const c = Math.cos(yaw), s = Math.sin(yaw), u = Math.cos(pitch), v = Math.sin(pitch)
+            const scale = size * 0.84 * zoom
+            for (let i = 0; i < points.length; i += 3) {
+                const x = points[i], y = points[i+1], z = points[i+2]
+                const rotated = c*z - s*x
+                projected[i] = size/2 + scale*(c*x + s*z)
+                projected[i+1] = size/2 - scale*(u*y - v*rotated)
+                projected[i+2] = scale*(v*y + u*rotated)
+            }
+            depth.fill(-Infinity)
+            pixels.data.fill(0)
+            // Orthographic rasterization with a depth buffer, including on devices without WebGL.
+            const p = projected
+            for (let i = 0; i < faces.length; i += 3) {
+                const a = faces[i]*3, b = faces[i+1]*3, d = faces[i+2]*3
+                const x = p[a], y = p[a+1], z = p[a+2]
+                const bx = p[b]-x, by = p[b+1]-y, bz = p[b+2]-z
+                const dx = p[d]-x, dy = p[d+1]-y, dz = p[d+2]-z
+                const area = bx*dy - by*dx
+                if (Math.abs(area) < 0.0001) continue
+                const nx = by*dz - bz*dy, ny = bz*dx - bx*dz
+                const light = 0.28 + 0.72*Math.abs(0.82*area - 0.34*nx + 0.45*ny)/Math.hypot(nx,ny,area)
+                const x0 = Math.max(0, Math.ceil(Math.min(x,p[b],p[d])))
+                const x1 = Math.min(size-1, Math.max(x,p[b],p[d]))
+                const y0 = Math.max(0, Math.ceil(Math.min(y,p[b+1],p[d+1])))
+                const y1 = Math.min(size-1, Math.max(y,p[b+1],p[d+1]))
+                for (let j = y0; j <= y1; j++) for (let k = x0; k <= x1; k++) {
+                    const m = ((k-x)*dy - (j-y)*dx)/area
+                    const n = (bx*(j-y) - by*(k-x))/area
+                    if (m < 0 || n < 0 || m+n > 1) continue
+                    const distance = z + m*bz + n*dz
+                    const at = j*size+k
+                    if (distance <= depth[at]) continue
+                    depth[at] = distance
+                    pixels.data[4*at] = light*255
+                    pixels.data[4*at+1] = light*218
+                    pixels.data[4*at+2] = light*170
+                    pixels.data[4*at+3] = 255
+                }
+            }
+            ctx.putImageData(pixels, 0, 0)
+        }
+    }
+
+    function init() {
+        const root = document.querySelector('#bp-view')
+        if (!root) return
+        const get = selector => root.querySelector(selector)
+        const select = get('select'), search = get('[type=search]'), output = get('output')
+        const canvas = get('canvas'), zoom = get('[type=range]'), button = get('[data-load]')
+        const options = Array.from(select.options)
+        let request, draw, yaw, pitch, frame, last
+        function clear() {
+            request?.abort()
+            cancelAnimationFrame(frame)
+            canvas.hidden = get('[data-controls]').hidden = true
+            button.disabled = !select.value
+            output.textContent = 'Wyniki: ' + select.length
+        }
+        search.oninput = () => {
+            const q = search.value.toLowerCase().trim()
+            select.replaceChildren(...options.filter(o => o.text.toLowerCase().includes(q)))
+            clear()
+        }
+        select.onchange = clear
+        clear()
+        function refresh() {
+            cancelAnimationFrame(frame)
+            frame = requestAnimationFrame(() => draw(yaw, pitch, zoom.value/100))
+        }
+        function reset() {
+            yaw = pitch = 0
+            zoom.value = 100
+            refresh()
+        }
+        button.onclick = async () => {
+            clear()
+            if (!select.value) return
+            const id = select.value
+            const url = root.dataset.url.replace('MODELID', id)
+            const token = request = new AbortController()
+            output.textContent = 'Wczytywanie…'
+            try {
+                const response = await fetch(url, {signal: token.signal})
+                if (!response.ok) throw Error()
+                const data = await response.arrayBuffer()
+                if (token.signal.aborted) return
+                draw = renderer(canvas, ...decode(data, id))
+                canvas.hidden = get('[data-controls]').hidden = false
+                get('a[download]').href = url
+                output.textContent = select.selectedOptions[0].text
+                reset()
+            } catch {
+                if (!token.signal.aborted) output.textContent = 'Nie udało się otworzyć modelu. Spróbuj ponownie.'
+            }
+        }
+        get('[data-reset]').onclick = reset
+        zoom.oninput = refresh
+        canvas.onpointerdown = e => {
+            canvas.setPointerCapture(e.pointerId)
+            last = [e.clientX, e.clientY]
+        }
+        canvas.onpointermove = e => {
+            if (!canvas.hasPointerCapture(e.pointerId) || !last) return
+            yaw += (e.clientX-last[0])/80
+            pitch += (e.clientY-last[1])/80
+            last = [e.clientX,e.clientY]
+            refresh()
+        }
+        canvas.onkeydown = e => {
+            if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) return
+            e.preventDefault()
+            yaw += 0.15*((e.key === 'ArrowRight') - (e.key === 'ArrowLeft'))
+            pitch += 0.15*((e.key === 'ArrowDown') - (e.key === 'ArrowUp'))
+            refresh()
+        }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init)
+    else init()
+})()

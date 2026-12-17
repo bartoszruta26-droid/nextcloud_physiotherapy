@@ -2,8 +2,7 @@
 <div id="app-content">
 <details><summary><?php p($l->t('Available companion apps')); ?></summary><ul><?php foreach ($_['optionalApps'] as $app => $url): ?><li><a href="<?php p($url); ?>"><?php p($app); ?></a></li><?php endforeach; ?></ul></details>
  <h2><?php p($l->t('Anatomy Atlas')); ?></h2>
- <p><a href="<?php p($_['viewerUrl']); ?>" target="_blank" rel="noopener noreferrer"><?php p($l->t('3D anatomy demonstration')); ?></a></p>
- <p><?php p($l->t('Synthetic demonstration model, not clinically validated.')); ?></p>
+ <?php require __DIR__ . "/models.php"; ?>
  <p><?php p($l->t('Schematic body regions for educational use.')); ?></p>
  <img src="<?php p($_['diagram']); ?>" alt="<?php p($l->t('Schematic body regions')); ?>" width="320" height="540">
  <details><summary><?php p($l->t('Muscle illustrations')); ?></summary>
