@@ -61,9 +61,15 @@ async function run(){
  layers['[data-through]'].checked=true
  assert.equal(click(false),1)
  layers['[data-through]'].checked=false
+ env.URL=URL
+ env.location=new URL('https://cloud.example/atlas')
+ viewer.dataset.physio='/plans'
+ scene[0].option.dataset.muscle='soleus'
+ scene[1].option.dataset.muscle='biceps-brachii'
  layers['[data-multi]'].checked=true
  click(false)
  click(true)
+ assert.equal(layers['[data-mark-plan]'].href,'https://cloud.example/plans#plan-muscle-soleus,biceps-brachii')
  assert.equal(layers['[data-mark-count]'].textContent,'Zaznaczono: 2')
  assert(picker.items[0].text.startsWith('✓ '))
  layers['[data-mark-alpha]'].oninput({target:{value:75}})
@@ -78,6 +84,13 @@ async function run(){
  assert.equal(layers['[data-mark-count]'].textContent,'Zaznaczono: 1')
  layers['[data-unmark]'].onclick()
  assert(layers['[data-mark-actions]'].disabled)
+ assert(layers['[data-mark-plan]'].hidden)
+ delete scene[0].option.dataset.muscle
+ delete scene[1].option.dataset.muscle
+ click(false)
+ assert(layers['[data-mark-plan]'].hidden)
+ assert.match(layers['[data-mark-summary]'].textContent,/bez powiązania: 1/)
+ layers['[data-unmark]'].onclick()
  assert(!picker.items[0].text.startsWith('✓ '))
  layers['[data-restore]'].onclick()
  layers['[data-multi]'].checked=false
