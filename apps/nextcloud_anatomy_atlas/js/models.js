@@ -31,7 +31,7 @@
         return [values(primitive.attributes.POSITION), values(primitive.indices)]
     }
 
-    function renderer(canvas, vertices, faces, scene = null) {
+    function renderer(canvas, vertices, faces, scene = null, tint = [255,218,170]) {
         const count = vertices.length / 3
         if (!count || !faces.length || faces.length % 3 || faces.some(i => !Number.isInteger(i) || i < 0 || i >= count)) throw Error()
         const min = [Infinity, Infinity, Infinity], max = min.map(v => -v)
@@ -58,8 +58,10 @@
                 projected[i+1] = size/2 - scale*(u*y - v*rotated)
                 projected[i+2] = scale*(v*y + u*rotated)
             }
-            depth.fill(-Infinity)
-            pixels.data.fill(0)
+            if (!scene?.sharedDepth) {
+                depth.fill(-Infinity)
+                pixels.data.fill(0)
+            }
             // Orthographic rasterization with a depth buffer, including on devices without WebGL.
             const p = projected
             for (let i = 0; i < faces.length; i += 3) {
@@ -83,9 +85,9 @@
                     const at = j*size+k
                     if (distance <= depth[at]) continue
                     depth[at] = distance
-                    pixels.data[4*at] = light*255
-                    pixels.data[4*at+1] = light*218
-                    pixels.data[4*at+2] = light*170
+                    pixels.data[4*at] = light*tint[0]
+                    pixels.data[4*at+1] = light*tint[1]
+                    pixels.data[4*at+2] = light*tint[2]
                     pixels.data[4*at+3] = 255
                 }
             }
@@ -97,20 +99,30 @@
         const root = document.querySelector('#bp-view')
         if (!root) return
         const get = selector => root.querySelector(selector)
-        function connectPlan(link, slug) {
+        function connectPlan(link, slug, option, structures='') {
+            const choose = link?.nextElementSibling
+            if (choose?.hasAttribute('data-choose-structure')) {
+                choose.hidden = !option || location.hash !== '#choose-for-measurement' || !window.opener
+                choose.onclick = () => {
+                    if (choose.hidden || !window.opener || window.opener.closed) return
+                    const name = option.text.split(' · ')[1] || option.text
+                    window.opener.postMessage({type:'atlas-structure', id:option.value, name}, location.origin)
+                    window.opener.focus()
+                }
+            }
             if (!link) return
             link.hidden = true
             link.onclick = null
-            if (!slug || !root.dataset.physio) return
+            if ((!slug && !structures) || !root.dataset.physio) return
             const url = new URL(root.dataset.physio, location.href)
             if (url.origin !== location.origin) return
-            url.hash = 'plan-muscle-' + slug
+            url.hash = 'plan-muscle-' + slug + (structures ? '&structures='+structures : '')
             link.href = url.href
             link.hidden = false
             link.onclick = e => {
                 if (location.hash !== '#choose-for-plan' || !window.opener || window.opener.closed) return
                 e.preventDefault()
-                window.opener.postMessage({type:'physio-select-muscle',muscle:slug}, location.origin)
+                window.opener.postMessage({type:'physio-select-muscle',muscle:slug,...(structures ? {structures} : {})}, location.origin)
                 window.opener.focus()
             }
         }
@@ -118,6 +130,34 @@
         const select = get('select'), search = get('[type=search]'), output = get('output')
         const canvas = get('canvas'), zoom = get('[type=range]'), button = get('[data-load]')
         const options = Array.from(select.options)
+        const filter = get('[data-system-filter]')
+        const review = get('[data-review]')
+        const frequencies = new Map()
+        // Byte-identical decoded vertices and indices, verified by ATLAS_FULL_TEST.
+        const twins = new Map()
+        for (const pair of ["FJ1684:FJ5108","FJ1702:FJ5224","FJ1703:FJ5225","FJ1712:FJ5157","FJ1916:FJ2386","FJ1924:FJ2394","FJ2440:FJ2769","FJ2653:FJ3664","FJ2654:FJ3665","FJ2772:FJ3201"]) {
+            const [a,b]=pair.split(':')
+            twins.set(a,b)
+            twins.set(b,a)
+        }
+        if (filter?.append && typeof window.atlasSystem === 'function') {
+            const counts = new Map()
+            for (const option of options) {
+                const [region,name] = option.text.split(' · ')
+                const system = window.atlasSystem(region,name)
+                option.dataset.system = system
+                counts.set(system,(counts.get(system)||0)+1)
+                option.text = [system,name,...option.text.split(' · ').slice(2)].join(' · ')
+                option.dataset.region = region
+                option.dataset.sourceName = name
+                if (twins.has(option.value)) option.dataset.twin=twins.get(option.value)
+                if (region==='Pozostałe') frequencies.set(name,(frequencies.get(name)||0)+1)
+            }
+            for (const [label,count] of [...counts].sort(([a],[b])=>a.localeCompare(b,'pl')))
+                filter.append(new Option(label+' ('+count+')',label))
+            if (review) review.onchange = () => search.oninput()
+            filter.onchange = () => search.oninput()
+        }
         const all = get('[data-all]')
         const exercises = get('a[data-exercises]')
         const muscle = root.dataset.muscle
@@ -128,7 +168,7 @@
             cancelAnimationFrame(frame)
             canvas.hidden = get('[data-controls]').hidden = true
             const url = select.selectedOptions[0]?.dataset?.exercises
-            connectPlan(get('[data-plan-muscle]'), select.selectedOptions[0]?.dataset?.muscle)
+            connectPlan(get('[data-plan-muscle]'), select.selectedOptions[0]?.dataset?.muscle, select.selectedOptions[0])
             exercises.hidden = !url
             exercises.href = url || ''
             button.disabled = !select.value
@@ -136,12 +176,18 @@
         }
         search.oninput = () => {
             const q = search.value.toLowerCase().trim()
-            select.replaceChildren(...scope.filter(o => o.text.toLowerCase().includes(q)))
+            select.replaceChildren(...scope.filter(o =>
+                (!review?.value || (review.value==='mesh' ? twins.has(o.value) : o.dataset.region==='Pozostałe' &&
+                    (review.value!=='repeat' || frequencies.get(o.dataset.sourceName)>1))) &&
+                (!filter?.value || filter.value===o.dataset.system) &&
+                (o.text.toLowerCase().includes(q) || o.dataset?.region?.toLowerCase().includes(q))))
             clear()
         }
         select.onchange = clear
         all.onclick = () => {
             scope = options
+            if (review) review.value=""
+            if (filter) filter.value = ""
             search.value = ''
             all.hidden = true
             search.oninput()
@@ -183,6 +229,20 @@
         }
         get('[data-reset]').onclick = reset
         zoom.oninput = refresh
+        const requested = typeof location !== 'undefined' && /^#structure-(FJ[0-9]{4}M?)$/.exec(location.hash)
+        if (requested) {
+            const id = requested[1]
+            if (scope.some(option => option.value === id)) {
+                select.value = id
+                clear()
+                root.scrollIntoView?.()
+                button.onclick()
+            } else {
+                select.selectedIndex = -1
+                clear()
+                output.textContent = 'Nie znaleziono zapisanej struktury w atlasie.'
+            }
+        }
         canvas.onpointerdown = e => {
             canvas.setPointerCapture(e.pointerId)
             last = [e.clientX, e.clientY]
@@ -202,6 +262,7 @@
             refresh()
         }
     }
+    if (typeof window !== "undefined") window.AtlasMesh = {decode, renderer}
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init)
     else init()
 })()

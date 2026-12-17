@@ -27,12 +27,17 @@ final class NativePublicPlanFileShare {
   $created=$this->export->createReviewedFile($owner,$planId,$revision,$reviewDigest,$reviewed);
   $file=$created['node'];
   if(!$file instanceof File||$file->getOwner()?->getUID()!==$owner)throw new RuntimeException('Unexpected export location');
+  $fileId=$file->getId();
+  if(!is_int($fileId)||$fileId<1)throw new RuntimeException('Unexpected export identifier');
   $request=$this->sharing->newShare();
   $request->setNode($file)->setShareType(IShare::TYPE_LINK)->setSharedBy($owner)
    ->setPermissions(Constants::PERMISSION_READ)->setExpirationDate(new DateTime('@'.$expiry));
   if($password!==null)$request->setPassword($password);
   $share=$this->sharing->createShare($request);
   try{
+   $node=$share->getNode();
+   if(!$node instanceof File || $node->getId()!==$fileId || $node->getOwner()?->getUID()!==$owner)
+    throw new RuntimeException('Unexpected shared file');
    $expires=$share->getExpirationDate()?->getTimestamp();
    $token=$share->getToken();
    if($share->getShareType()!==IShare::TYPE_LINK||$share->getPermissions()!==Constants::PERMISSION_READ
@@ -44,7 +49,11 @@ final class NativePublicPlanFileShare {
   }catch(\Throwable $e){
    // No application exception or response includes a token/password. Leave the file
    // available for the owner to inspect in Files after a failed/uncertain share.
-   $this->sharing->deleteShare($share);
+   try{
+    $this->sharing->deleteShare($share);
+   }catch(\Throwable $cleanup){
+    throw new RuntimeException('Native link removal unconfirmed. Check sharing in Files.');
+   }
    throw new RuntimeException('Native link configuration unavailable');
   }
  }

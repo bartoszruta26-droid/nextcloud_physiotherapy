@@ -63,6 +63,7 @@ namespace {
   public bool $enumerate=true,$groupsOnly=false,$internalEnforced=true,$internalExpiry=true;
   public int $internalDays=3;
   public array $createdShares=[],$deletedShares=[];
+  public bool $failDeletion=false;
   public $nativeMutation=null;
   public function newShare():\OCP\Share\IShare{return new FixtureNativeShare();}
   public function createShare(\OCP\Share\IShare $share):\OCP\Share\IShare{
@@ -70,7 +71,7 @@ namespace {
    $this->createdShares[]=$share;if($this->nativeMutation!==null)($this->nativeMutation)($share);
    return $share;
   }
-  public function deleteShare(\OCP\Share\IShare $share):void{$this->deletedShares[]=$share;}
+  public function deleteShare(\OCP\Share\IShare $share):void{$this->deletedShares[]=$share;if($this->failDeletion)throw new RuntimeException("synthetic-token");}
   public function shareApiEnabled():bool{return $this->enabled;}
   public function sharingDisabledForUser(?string $uid):bool{return $this->excluded;}
   public function shareApiAllowLinks():bool{return $this->links;}

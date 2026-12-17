@@ -32,3 +32,24 @@ The service checks the returned link configuration and attempts native deletion 
 References for the implementation: https://github.com/nextcloud/server/blob/master/lib/public/Share/IShare.php and https://github.com/nextcloud/server/blob/master/apps/files_sharing/lib/Controller/ShareAPIController.php . Native route `files.view.showFile` with `fileid` exists in stable27 and current server routes; confirm the full supported-version matrix before release.
 
 Isolated PHP fixture cases check opt-in, mandatory password, exact reviewed file, read-only permission, expiry cap, unexpected native results, owner mismatch and cleanup. Frontend tests check direct file navigation and stale state. The actual native link creation process and authenticated HTTP flow still require a disposable-server integration test before registration.
+
+### Anonymous download probe
+
+Use only a synthetic reviewed TXT on a test instance. Create the native share
+manually in Files. Keep the direct HTTPS download URL in a private file outside
+the checkout (mode 0600). With Node 22+, run each command at the matching stage.
+
+```sh
+node scripts/check-public-plan.cjs open "$(sha256sum reviewed.txt | cut -d' ' -f1)" < private-url
+node scripts/check-public-plan.cjs protected < private-url
+node scripts/check-public-plan.cjs withdrawn < private-url
+```
+
+Open requires exact bytes (1 MiB maximum). Skip open if server policy requires
+passwords. After enabling a password, protected expects HTTP 401/403 or a
+same-origin redirect from /download to the same share's /authenticate.
+Confirm successful password entry separately in a fresh browser session.
+Withdrawn expects 404/410 after revocation or expiry. Check that the same URL
+worked before withdrawal. A missing URL alone cannot establish revocation.
+The probe sends no session cookies, follows no redirects and does not create,
+modify or delete shares. It cannot verify Guests permissions.
