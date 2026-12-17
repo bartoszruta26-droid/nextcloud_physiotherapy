@@ -141,6 +141,41 @@ test_http() {
   patient_api PUT 200 "/$first" --data "$change"
   patient_api PUT 409 "/$first" --data "$change"
   assert_record "$first" Gamma 2
+  physio_api() {
+    local status
+    status=$(curl -sS -b "$jar" -o "$tmp/result" -w '%{http_code}' -X "$1" \
+      -H "requesttoken: $csrf" -H 'Content-Type: application/json' -H 'Accept: application/json' \
+      --data "$4" "$base/apps/nextcloud_physiotherapy/api/v1/$2")
+    echo "Physiotherapy $1 ${2%%/*} expected $3 received $status"
+    [[ "$status" == "$3" ]]
+  }
+  result_id() {
+    php -r '$id=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR)["id"];
+      if (!preg_match("/^[a-f0-9]{32}$/D",$id)) exit(1); echo $id;' "$tmp/result"
+  }
+  recommend() {
+    local payload
+    printf -v payload '{"revision":%d,"entry":{"kind":"recommendation","eventDate":"2024-01-01","body":"Synthetic","details":{"homeExercises":"Fixture"},"sourcePlans":["%s:%d"]}}' "$2" "$plan_id" "$3"
+    patient_api POST "$4" "/$1/medical" --data "$payload"
+  }
+  physio_api POST exercises 201 '{"exercise":{"title":"Fixture","category":"rehabilitation"}}'
+  exercise_id=$(result_id)
+  printf -v plan '{"title":"Synthetic","items":[{"exerciseId":"%s","sets":1}]}' "$exercise_id"
+  physio_api POST plans 201 "{\"plan\":$plan}"
+  plan_id=$(result_id)
+  physio_api PUT "plans/$plan_id" 200 "{\"revision\":1,\"plan\":$plan}"
+  physio_api PUT "plans/$plan_id" 409 "{\"revision\":1,\"plan\":$plan}"
+  recommend "$first" 2 1 409
+  recommend "$first" 2 2 201
+  assert_record "$first" Gamma 3
+  patient_api GET 200 "/$first/medical"
+  php -r '$rows=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR);
+    if (count($rows)!==1 || $rows[0]["sourcePlans"]!==[$argv[2].":2"]) exit(1);' "$tmp/result" "$plan_id"
+  jar="$tmp/colleague.cookies"
+  open_records
+  patient_api GET 404 "/$first/medical"
+  recommend "$created" 1 2 409
+  assert_record "$created" Beta 1
   page anatomy_atlas 200 anatomy-query
   page exercise_atlas 200 atlas-query
   page physiotherapy 200 physio-app
