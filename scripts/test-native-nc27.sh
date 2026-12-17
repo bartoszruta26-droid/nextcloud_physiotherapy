@@ -55,16 +55,17 @@ for app in "${apps[@]}"; do
 done
 for app in "${apps[@]}"; do occ app:enable "$app"; done
 check_enabled "${apps[@]}"
-if [[ "$engine" == sqlite ]]; then
+test_http() {
   # Exercise real HTML routes and independent sessions on loopback only.
   occ config:system:set trusted_domains 1 --value=127.0.0.1
   occ group:add physio-clinicians
   occ group:add physio-imaging
   password=$(openssl rand -hex 18)
-  for user in clinician imaging; do
+  for user in clinician colleague imaging; do
     OC_PASS="$password" occ user:add --password-from-env "$user"
   done
   occ group:adduser physio-clinicians clinician
+  occ group:adduser physio-clinicians colleague
   occ group:adduser physio-imaging imaging
   port=$(php -r '$s=stream_socket_server("tcp://127.0.0.1:0"); echo explode(":",stream_socket_get_name($s,false))[1];')
   base="http://127.0.0.1:$port/index.php"
@@ -93,8 +94,53 @@ if [[ "$engine" == sqlite ]]; then
       grep -iq '^cache-control:.*no-store' "$tmp/headers"
     fi
   }
+  patient_api() {
+    local method=$1 expected=$2 suffix=$3 status
+    shift 3
+    status=$(curl -sS -b "$jar" -D "$tmp/api.headers" -o "$tmp/result" -w '%{http_code}' \
+      -X "$method" -H "requesttoken: $csrf" -H 'Content-Type: application/json' \
+      -H 'Accept: application/json' "$base/apps/nextcloud_patients/api/v1/patients$suffix" "$@")
+    echo "$(basename "$jar") Patients $method expected $expected received $status"
+    [[ "$status" == "$expected" ]]
+    grep -iq '^cache-control:.*no-store' "$tmp/api.headers"
+  }
+  open_records() {
+    page patients 200 patient-app
+    csrf=$(php -r '$d=new DOMDocument(); @$d->loadHTMLFile($argv[1]); echo $d->getElementsByTagName("head")->item(0)->getAttribute("data-requesttoken");' "$tmp/page")
+    [[ -n "$csrf" ]]
+  }
+  assert_record() {
+    patient_api GET 200 ''
+    php -r '
+      $rows=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR);
+      if (count($rows)!==1 || $rows[0]["id"]!==$argv[2] ||
+          $rows[0]["givenName"]!==$argv[3] || $rows[0]["revision"]!==(int)$argv[4] ||
+          $rows[0]["archived"]!==false) exit(1);
+    ' "$tmp/result" "$@"
+  }
+  create_record() {
+    patient_api POST 201 '' --data "{\"patient\":{\"givenName\":\"$1\",\"familyName\":\"Synthetic\"}}"
+    created=$(php -r 'echo json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR)["id"];' "$tmp/result")
+    [[ "$created" =~ ^[a-f0-9]{32}$ ]]
+  }
   login clinician
-  page patients 200 patient-app
+  open_records
+  create_record Alpha
+  first=$created
+  assert_record "$first" Alpha 1
+  login colleague
+  open_records
+  create_record Beta
+  assert_record "$created" Beta 1
+  change='{"revision":1,"patient":{"givenName":"Gamma","familyName":"Synthetic"}}'
+  patient_api PUT 409 "/$first" --data "$change"
+  patient_api POST 409 "/$first/archive" --data '{"revision":1}'
+  jar="$tmp/clinician.cookies"
+  open_records
+  assert_record "$first" Alpha 1
+  patient_api PUT 200 "/$first" --data "$change"
+  patient_api PUT 409 "/$first" --data "$change"
+  assert_record "$first" Gamma 2
   page anatomy_atlas 200 anatomy-query
   page exercise_atlas 200 atlas-query
   page physiotherapy 200 physio-app
@@ -106,6 +152,9 @@ if [[ "$engine" == sqlite ]]; then
   page dicomplus 403 dicom-app
   kill "$server"
   trap 'rm -rf -- "$tmp"' EXIT
+}
+test_http
+if [[ "$engine" == sqlite ]]; then
 php -r 'if (!is_file("data/owncloud.db")) exit(1);
 $db=new PDO("sqlite:data/owncloud.db");
 if ($db->query("PRAGMA integrity_check")->fetchColumn() !== "ok") exit(1);'
