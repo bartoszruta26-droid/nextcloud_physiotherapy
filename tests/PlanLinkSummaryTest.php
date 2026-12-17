@@ -1,11 +1,15 @@
 <?php
 declare(strict_types=1);
 use OCA\NextcloudPhysiotherapy\Service\PlanLinkSummary;
-use PHPUnit\Framework\TestCase;
+
 require_once __DIR__.'/../lib/Service/PlanLinkSummary.php';
 
-final class PlanLinkSummaryTest extends TestCase {
- public function testCountsOnlyActiveDirectLinksForOwner():void {
+// Isolated CLI test; do not load inside Nextcloud.
+if (!class_exists(\OCP\Constants::class)) {
+ class_alias(PlanLinkTestConstants::class, \OCP\Constants::class);
+}
+final class PlanLinkTestConstants { public const PERMISSION_READ=1; }
+(function ():void {
   $link=new class {
    public $owner='me',$id=42,$type=3,$expiry=null,$password=null,$permissions=1;
    public function getSharedBy(){return $this->owner;}
@@ -26,6 +30,7 @@ final class PlanLinkSummaryTest extends TestCase {
   $protected->password='private-hash';
   $protected->permissions=3;
   $links[]=$protected;
-  self::assertSame(['protected'=>1,'unprotected'=>1,'extended'=>1,'noExpiry'=>1],PlanLinkSummary::counts($links,'me',42,3,100));
- }
-}
+  if (PlanLinkSummary::counts($links,'me',42,3,100)!==['protected'=>1,'unprotected'=>1,'extended'=>1,'noExpiry'=>1]) throw new RuntimeException('Unexpected link counts');
+  if (PlanLinkSummary::counts([], 'me',42,3,100)!==['protected'=>0,'unprotected'=>0,'extended'=>0,'noExpiry'=>0]) throw new RuntimeException('Empty link counts');
+  echo "Plan link summary OK\n";
+})();
