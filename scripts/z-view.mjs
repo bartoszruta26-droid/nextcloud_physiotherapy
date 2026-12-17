@@ -212,7 +212,7 @@ function init() {
       results.firstElementChild?.click()
     }
   }
-  function addLayer(key, label, root, json, append) {
+  function prepareLayer(key, label, root, json) {
     // Reused glTF meshes may share loader associations. Map each scene occurrence
     // in preorder, including one renderable per primitive on multi-part nodes.
     const nodes = []
@@ -237,6 +237,9 @@ function init() {
       release(root)
       throw Error('Invalid layer bounds')
     }
+    return {key,label,root,nodes}
+  }
+  function addLayer({key,label,root,nodes}, append) {
     // Keep the current scene until the replacement has been decoded and validated.
     if (!append) clear()
     isolated = false
@@ -344,7 +347,7 @@ function init() {
   button.after(overlay)
   button.onclick = () => load(false)
   overlay.onclick = () => load(true)
-  async function load(append) {
+  async function load(append, staged = null) {
     const select = box.querySelector('select')
     const system = select.value
     if (append && layers.has(system)) {
@@ -372,8 +375,13 @@ function init() {
       }
       const loader = new GLTFLoader().setDRACOLoader(decoder)
       const result = await loader.loadAsync(url('z-anatomy/' + system + '.glb'))
+      const layer = prepareLayer(system, select.selectedOptions[0].textContent, result.scene, result.parser.json)
+      if (staged) {
+        staged.push(layer)
+        return true
+      }
       const keepCamera = append && layers.size > 0
-      addLayer(system, select.selectedOptions[0].textContent, result.scene, result.parser.json, append)
+      addLayer(layer, append)
       refresh()
       const sphere = new T.Box3().setFromObject(model).getBoundingSphere(new T.Sphere())
       const radius = sphere.radius
@@ -513,18 +521,38 @@ function init() {
           new Set(v.layers).size !== v.layers.length || !vector(v.camera) || !vector(v.target) ||
           !['','x','y','z'].includes(v.axis) || ![1,-1].includes(v.side) ||
           !Number.isFinite(v.slice) || !Array.isArray(v.states)) throw Error()
-      const reuse = layers.size === v.layers.length && [...layers.keys()].every((k,i) => k === v.layers[i])
-      if (!reuse) for (const [i,key] of v.layers.entries()) {
-        select.value = key
-        if (!await load(i !== 0)) throw Error()
+      if (![v.multi,v.isolated].every(x => typeof x === 'boolean') ||
+          !Number.isFinite(v.opacity) || v.opacity < 5 || v.opacity > 100 ||
+          v.slice < 0 || v.slice > 100 || !v.states.every(row =>
+            Array.isArray(row) && typeof row[0] === 'string' &&
+            typeof row[1] === 'boolean' && typeof row[2] === 'boolean' &&
+            Number.isFinite(row[3]) && row[3] >= 5 && row[3] <= 100)) throw Error()
+      const prefix = layers.size <= v.layers.length && [...layers.keys()].every((k,i) => k === v.layers[i])
+      const all = prefix && model ? meshes() : []
+      const staged = []
+      const previous = select.value
+      try {
+        for (const key of v.layers.slice(prefix ? layers.size : 0)) {
+          select.value = key
+          if (!await load(false, staged)) throw Error()
+          staged.at(-1).root.traverse(m => { if (m.isMesh) all.push(m) })
+        }
+        if (all.length !== v.states.length || all.some((m,i) => m.name !== v.states[i][0])) throw Error()
+      } catch (error) {
+        select.value = previous
+        for (const layer of staged) release(layer.root)
+        if (!model) canvas.hidden = true
+        throw error
       }
-      const all = meshes()
-      if (all.length !== v.states.length || all.some((m,i) => {
-        const row = v.states[i]
-        return !Array.isArray(row) || row[0] !== m.name ||
-          !Number.isFinite(row[3]) || row[3] < 5 || row[3] > 100
-      })) throw Error()
-      if (reuse) reset()
+      if (prefix && model) reset()
+      staged.forEach((layer,i) => addLayer(layer,prefix || i > 0))
+      if (staged.length) {
+        const radius = bounds.getBoundingSphere(new T.Sphere()).radius
+        camera.near = radius / 1000
+        camera.far = radius * 100
+        camera.updateProjectionMatrix()
+        tools.hidden = false
+      }
       // Clone only materials that need per-mesh changes before applying saved values.
       all.forEach((m,i) => { if (v.states[i][3] !== 100) selected.add(m) })
       refresh()
