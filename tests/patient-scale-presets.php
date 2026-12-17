@@ -18,3 +18,24 @@ foreach(MedicalEntryData::SCALE_PRESETS as $name=>$preset){
         throw new RuntimeException('Invalid score accepted for '.$name);
     }
 }
+$berg=['instrument'=>'Berg Balance Scale','instrumentVersion'=>'BBS 14','minimum'=>'0',
+       'maximum'=>'56','method'=>'Test','score'=>'56','bergItems'=>implode(',',array_fill(0,14,'4'))];
+MedicalEntryData::validate($entry+['details'=>$berg]);
+foreach([['score'=>'55'],['bergItems'=>'4,4'],['bergItems'=>'5,'.str_repeat('4,',12).'3'],
+         ['instrument'=>'Other']] as $change){
+    try {
+        MedicalEntryData::validate($entry+['details'=>$change+$berg]);
+    } catch(InvalidArgumentException $expected){continue;}
+    throw new RuntimeException('Invalid Berg assessment accepted');
+}
+$bi=['instrument'=>'Barthel Index','instrumentVersion'=>'BI 0–100','minimum'=>'0',
+     'maximum'=>'100','method'=>'Test','score'=>'100','barthelItems'=>'10,5,5,10,10,10,10,15,15,10'];
+MedicalEntryData::validate($entry+['details'=>$bi]);
+MedicalEntryData::validate($entry+['details'=>['score'=>'0','barthelItems'=>'0,0,0,0,0,0,0,0,0,0']+$bi]);
+foreach([['score'=>'95'],['barthelItems'=>'10,5'],['barthelItems'=>'5,10,5,10,10,10,10,15,15,10'],
+         ['instrumentVersion'=>'Other'],['barthelItems'=>'9,5,5,10,10,10,10,15,15,11']] as $change){
+    try {
+        MedicalEntryData::validate($entry+['details'=>$change+$bi]);
+    } catch(InvalidArgumentException $expected){continue;}
+    throw new RuntimeException('Invalid Barthel assessment accepted');
+}

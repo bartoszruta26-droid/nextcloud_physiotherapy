@@ -1,5 +1,7 @@
 (() => {
     'use strict'
+    const activities = ['Jedzenie','Kąpiel','Higiena osobista','Ubieranie','Kontrola stolca','Kontrola moczu','Toaleta','Przesiadanie się między łóżkiem a krzesłem','Poruszanie się po płaskim podłożu','Schody']
+    globalThis.barthelLabels = activities
     const panel = document.getElementById('scale-presets')
     const box = document.getElementById('medical-details')
     if (!panel || !box) return
@@ -13,11 +15,13 @@
         const status = document.createElement('p')
         status.setAttribute('role','status')
         const fields = ['instrument','instrumentVersion','minimum','maximum','method']
+        let bergButton, barthelButton
         for (const [instrument,preset] of Object.entries(presets)) {
             const button = document.createElement('button')
             button.type = 'button'
             button.textContent = instrument+' · 0–'+preset.max
             button.onclick = () => {
+                if (!leaveItems()) return
                 if (score.value.trim() || score.validity.badInput || fields.some(k=>!field(k).readOnly && field(k).value.trim())) {
                     status.textContent = 'Zachowano wpisane dane. Szablon wymaga pustych pól skali i wyniku.'
                     return
@@ -34,12 +38,15 @@
                 status.textContent = 'Wpisz wynik od 0 do '+preset.max+' (krok '+preset.step+').'
                 score.focus()
             }
+            if (instrument === "Berg Balance Scale") bergButton = button
+            if (instrument === 'Barthel Index') barthelButton = button
             panel.append(button)
         }
         const custom = document.createElement('button')
         custom.type = 'button'
         custom.textContent = 'Własna skala'
         custom.onclick = () => {
+            if (!leaveItems()) return
             if (!field('instrument').readOnly) return
             if (score.value || score.validity.badInput) {
                 status.textContent = 'Przed zmianą skali usuń wynik.'
@@ -55,6 +62,76 @@
             field('instrument').focus()
         }
         panel.append(custom,status)
+        const toggle = document.createElement('button')
+        toggle.type = 'button'
+        toggle.textContent = 'Berg · oblicz z 14 ocen'
+        const grid = document.createElement('fieldset')
+        grid.hidden = true
+        const barthel = document.createElement('button')
+        barthel.type = 'button'
+        barthel.textContent = 'Barthel · oblicz z 10 ocen'
+        let ratings = [], itemKey
+        function leaveItems() {
+            if (ratings.some(input=>input.value !== '')) {
+                status.textContent = 'Zachowano oceny. Przed zmianą usuń przyznane punkty.'
+                return false
+            }
+            if (ratings.length) {
+                ratings = []
+                grid.replaceChildren()
+                grid.hidden = true
+                score.readOnly = false
+                score.parentElement.querySelector('[data-detail="' + itemKey + '"]').remove()
+            }
+            return true
+        }
+        function calculate(button,instrument,title,key,labels,limits) {
+            if (!leaveItems()) return
+            button.onclick()
+            if (field('instrument').value !== instrument || !field('instrument').readOnly ||
+                score.value !== '' || score.validity.badInput) return
+            const saved = document.createElement('input')
+            saved.type = 'hidden'
+            itemKey = key
+            saved.dataset.detail = key
+            const n = limits.length
+            const {step,max} = presets[instrument]
+            const choices = limits.map(limit=>Array.from({length:limit/step+1},(_,i)=>String(i*step)))
+            score.parentElement.append(saved)
+            score.readOnly = true
+            grid.hidden = false
+            const legend = document.createElement('legend')
+            legend.textContent = title+' · oceny cząstkowe'
+            grid.append(legend)
+            function update() {
+                const values = ratings.map(input=>input.value)
+                const count = values.filter((v,i)=>choices[i].includes(v)).length
+                saved.value = count===n ? values.join(',') : ''
+                score.value = count===n ? String(values.reduce((sum,v)=>sum+Number(v),0)) : ''
+                status.textContent = count===n ? 'Suma '+title+' · '+score.value+'/'+max : 'Oceniono '+count+' z '+n+' zadań.'
+            }
+            for (let i=1;i<=n;i++) {
+                const label = document.createElement('label')
+                label.textContent = labels[i-1] || 'Zadanie '+i
+                const input = document.createElement('select')
+                input.required = true
+                for (const v of ['',...choices[i-1]]) {
+                    const option = document.createElement('option')
+                    option.value = v
+                    option.textContent = v || 'Brak oceny'
+                    input.append(option)
+                }
+                input.onchange = update
+                ratings.push(input)
+                label.append(input)
+                grid.append(label)
+            }
+            update()
+            ratings[0].focus()
+        }
+        toggle.onclick = () => calculate(bergButton,'Berg Balance Scale','Berg','bergItems',[],Array(14).fill(4))
+        barthel.onclick = () => calculate(barthelButton,'Barthel Index','Barthel','barthelItems',activities,[10,5,5,10,10,10,10,15,15,10])
+        panel.append(toggle,grid,barthel)
     }
     new MutationObserver(mount).observe(box,{childList:true})
     mount()
