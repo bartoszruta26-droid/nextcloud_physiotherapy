@@ -1,0 +1,104 @@
+/* SPDX-License-Identifier: MIT */
+(() => {
+ 'use strict'
+ // Coordinates use the viewer's left half. Side always refers to the patient.
+ const zones=[
+  ['Głowa','M100 6 Q74 6 76 35 L82 52 94 60 100 60Z'],
+  ['Szyja','M100 61 H89 L86 74 H100Z'],
+  ['Bark','M85 75 L63 82 Q50 85 48 109 L66 114 75 94Z'],
+  ['Ramię','M48 110 L66 115 56 160 36 154Z'],
+  ['Łokieć','M36 155 L56 161 51 178 31 172Z'],
+  ['Przedramię','M31 173 L51 179 32 224 17 219Z'],
+  ['Nadgarstek','M17 220 L32 225 29 236 14 232Z'],
+  ['Dłoń','M14 233 L29 237 31 256 26 254 18 273 6 266Z'],
+  ['Klatka piersiowa','M100 75 H86 L76 95 67 115 72 146 H100Z','Górna część pleców'],
+  ['Brzuch','M100 147 H72 L76 171 69 196 H100Z','Okolica lędźwiowa'],
+  ['Biodro i miednica','M100 197 H69 L61 230 96 242 100 234Z','Okolica pośladkowa'],
+  ['Udo','M61 231 L96 243 92 322 67 322Z'],
+  ['Kolano','M67 323 H92 V349 H68Z'],
+  ['Podudzie','M68 350 H92 Q97 376 85 428 H69 Q61 380 68 350Z'],
+  ['Staw skokowy','M69 429 H85 V446 H68Z'],
+  ['Stopa','M68 447 H85 L88 464 H51 V458Z']
+ ]
+ globalThis.PatientBodyMap=(parent,region,side,marker,changed)=>{
+  function add(tag,host,text=''){
+   const node=document.createElement(tag)
+   node.textContent=text
+   host.appendChild(node)
+   return node
+  }
+  function svg(tag,host,attrs){
+   const node=document.createElementNS('http://www.w3.org/2000/svg',tag)
+   for(const [key,val] of Object.entries(attrs))node.setAttribute(key,val)
+   host.appendChild(node)
+   return node
+  }
+  const panel=add('details',parent)
+  panel.className='patient-body-map'
+  add('summary',panel,'Wybierz okolicę na mapie 2D')
+  add('p',panel,'Schemat orientacyjny. Strony podano z perspektywy pacjenta. Wybierz obszar lub użyj listy.')
+  const controls=add('div',panel)
+  const figure=svg('svg',panel,{viewBox:'0 0 200 470','aria-hidden':'true'})
+  const select=add('select',panel)
+  select.setAttribute('aria-label','Okolica i strona ciała pacjenta')
+  const message=add('p',panel)
+  message.setAttribute('role','status')
+  const apply=add('button',panel,'Zastosuj wybór')
+  apply.type='button'
+  const views=['Przód','Tył'].map((name,i)=>{
+   const button=add('button',controls,name)
+   button.type='button'
+   button.onclick=()=>show(i)
+   return button
+  })
+  let choices=[],pending
+  function choose(key){
+   const item=choices[key]
+   pending=item && {item,region:region.value,side:side.value}
+   for(const c of choices)c.path.classList.toggle('selected',c===item)
+   apply.disabled=!item
+   message.textContent=item?item.label:''
+   apply.textContent=region.value||side.value?'Zastąp okolicę i stronę':'Zastosuj wybór'
+  }
+  function show(back){
+   views.forEach((v,i)=>v.setAttribute('aria-pressed',String(i===back)))
+   figure.replaceChildren()
+   select.replaceChildren()
+   add('option',select,'Wybierz okolicę').value=''
+   choices=[]
+   for(const [front,d,rear] of zones)for(const mirrored of [false,true]){
+    const left=mirrored!==Boolean(back)
+    const name=(back && rear || front)+' · '+(back?'tył':'przód')
+    const pl=left?'Lewa':'Prawa'
+    const label=name+' · '+pl.toLowerCase()+' strona'
+    const path=svg('path',figure,{d,transform:mirrored?'translate(200 0) scale(-1 1)':'translate(0 0)'})
+    svg('title',path,{}).textContent=label
+    const key=String(choices.length)
+    choices.push({name,label,path,value:marker?pl:left?'left':'right'})
+    add('option',select,label).value=key
+    path.onclick=()=>{select.value=key;choose(key)}
+   }
+   select.value=''
+   choose('')
+  }
+  select.onchange=()=>choose(select.value)
+  apply.onclick=()=>{
+   if(!pending)return
+   if(region.value!==pending.region || side.value!==pending.side){
+    show(Number(views[1].getAttribute('aria-pressed')==='true'))
+    message.textContent='Pola zmieniły się. Zachowano bieżący wpis. Wybierz okolicę ponownie.'
+    return
+   }
+   const {item}=pending
+   region.value=item.name
+   side.value=item.value
+   pending=null
+   apply.disabled=true
+   changed()
+   region.dispatchEvent(new Event('input',{bubbles:true}))
+   side.dispatchEvent(new Event('change',{bubbles:true}))
+   message.textContent='Wpisano do formularza: '+item.label
+  }
+  show(0)
+ }
+})()
