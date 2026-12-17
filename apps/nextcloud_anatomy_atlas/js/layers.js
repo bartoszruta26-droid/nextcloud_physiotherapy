@@ -215,6 +215,21 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         redraw()
     }
     canvas.onpointercancel=()=>{start=null}
+    // The fragment selects only local catalogue IDs. Opening a link never starts a bulk download.
+    if (typeof location !== 'undefined' && location.hash.startsWith('#muscles=')) {
+        const selection = atlasMuscleSelection(location.hash, options)
+        box.open=true
+        const summary=document.createElement('p')
+        summary.textContent='Powiązane modele: '+selection.ids.length+
+            (selection.missing.length?' · Brak modelu: '+selection.missing.join(', '):'')
+        const show=document.createElement('button')
+        show.type='button'
+        show.textContent='Dodaj zaznaczone mięśnie do sceny'
+        show.disabled=!selection.ids.length
+        show.onclick=()=>load(selection.ids)
+        status.before(summary,show)
+        box.scrollIntoView?.()
+    }
     canvas.onpointerup=e=>{
         if (!start || start.moved) return
         start=null
@@ -232,4 +247,17 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         pitch+=0.15*((e.key==='ArrowDown')-(e.key==='ArrowUp'))
         redraw()
     }
+}
+
+function atlasMuscleSelection(hash, options) {
+    const wanted=new Set(hash.slice('#muscles='.length).split(',').filter(id=>
+        id.length<=100 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)))
+    const ids=[], found=new Set()
+    for (const [id,option] of options) {
+        const slug=option.dataset.muscle
+        if (!wanted.has(slug)) continue
+        ids.push(id)
+        found.add(slug)
+    }
+    return {ids,missing:[...wanted].filter(id=>!found.has(id))}
 }

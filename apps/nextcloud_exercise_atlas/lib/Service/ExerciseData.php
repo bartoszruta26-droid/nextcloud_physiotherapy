@@ -4,6 +4,21 @@ namespace OCA\NextcloudExerciseAtlas\Service;
 use InvalidArgumentException;
 final class ExerciseData {
  public const CATEGORIES=['gymnastics','fitness','rehabilitation','mobility','strength','stretching','balance','coordination','breathing','endurance','stabilization','functional'];
+ public static function filterMuscles(array $exercises,array $selected,string $match): array {
+  if (!$selected) return $exercises;
+  $wanted=array_fill_keys($selected,true);
+  return array_values(array_filter($exercises,static function(array $row) use ($wanted,$match): bool {
+   $found=[];
+   foreach (['primaryMuscles','secondaryMuscles'] as $field) {
+    foreach ($row[$field]??[] as $id) {
+     if (!isset($wanted[$id])) continue;
+     if ($match!=='all') return true;
+     $found[$id]=true;
+    }
+   }
+   return count($found)===count($wanted);
+  }));
+ }
  public static function filter(array $exercises,string $q,string $category,string $muscle='',string $difficulty='',string $equipment=''): array {
   $q=mb_substr(trim($q),0,160,'UTF-8');
   if (!in_array($category,self::CATEGORIES,true)) $category='';

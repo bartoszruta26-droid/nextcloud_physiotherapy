@@ -1,5 +1,8 @@
 <?php declare(strict_types=1);
 use OCA\NextcloudExerciseAtlas\Service\MuscleLinks;
+$chosen=$_['selectedMuscles']??(empty($_['muscle'])?[]:[$_['muscle']]);
+$mode=$_['matchMode']??'any';
+$toggle=static fn(string $id)=>['selectedMuscles'=>in_array($id,$chosen,true)?array_values(array_diff($chosen,[$id])):array_merge($chosen,[$id]),'matchMode'=>$mode];
 $atlas = $_['optionalApps']['nextcloud_anatomy_atlas'] ?? null;
 $anatomyLink = static function (string $id) use ($atlas, $_): ?string {
     if (!$atlas || !isset(MuscleLinks::LABELS[$id])) {
@@ -35,8 +38,8 @@ $anatomyLink = static function (string $id) use ($atlas, $_): ?string {
 <?php $diagramParams=['q'=>$_['query'],'category'=>$_['category'],'difficulty'=>$_['difficulty'],'equipment'=>$_['equipment'],'ordering'=>$_['ordering'],'limit'=>$_['page']['limit'],'sex'=>$_['diagram']['sex'],'view'=>$_['diagram']['view']]; ?>
 <?php if (!empty($_['diagram']['paths'])): ?>
 <figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1536" width="240" height="360" aria-label="<?php p($l->t('Educational muscle diagram')); ?>">
-<?php foreach ($_['diagram']['paths'] as $shape): $id=$shape['catalogueId']; $selected=$id!==null && $id===$_['muscle']; ?>
-<?php if ($id!==null): ?><a href="<?php p('?'.http_build_query($diagramParams+['muscle'=>$id])); ?>" aria-label="<?php p($l->t($_['mappedMuscles'][$id]).' ('.($_['muscleCounts'][$id]??0).')'); ?>" <?php if ($selected): ?>aria-current="true"<?php endif; ?>><?php endif; ?>
+<?php foreach ($_['diagram']['paths'] as $shape): $id=$shape['catalogueId']; $selected=$id!==null && in_array($id,$chosen,true); ?>
+<?php if ($id!==null): ?><a href="<?php p('?'.http_build_query($diagramParams+$toggle($id))); ?>" aria-label="<?php p($l->t($_['mappedMuscles'][$id]).' ('.($_['muscleCounts'][$id]??0).')'); ?>" <?php if ($selected): ?>aria-current="true"<?php endif; ?>><?php endif; ?>
 <path d="<?php p($shape['d']); ?>" fill="<?php p($selected?'#e8b44d':$shape['fill']); ?>" stroke="<?php p($selected?'#222':'#555'); ?>" stroke-width="<?php p($selected?'5':'1'); ?>"/>
 <?php if ($id!==null): ?></a><?php endif; ?>
 <?php endforeach; ?>
@@ -47,7 +50,7 @@ $anatomyLink = static function (string $id) use ($atlas, $_): ?string {
 <nav aria-label="<?php p($l->t('Muscle')); ?>">
 
 <?php foreach ($_['mappedMuscles'] as $id=>$label): ?>
-<a href="<?php p('?'.http_build_query($diagramParams+['muscle'=>$id])); ?>" <?php if ($id===$_['muscle']): ?>aria-current="true"<?php endif; ?>><?php p($l->t($label).' ('.($_['muscleCounts'][$id]??0).')'); ?></a>
+<a href="<?php p('?'.http_build_query($diagramParams+$toggle($id))); ?>" <?php if (in_array($id,$chosen,true)): ?>aria-current="true"<?php endif; ?>><?php p($l->t($label).' ('.($_['muscleCounts'][$id]??0).')'); ?></a>
 <?php endforeach; ?>
 <a href="<?php p('?'.http_build_query($diagramParams+['muscle'=>''])); ?>"><?php p($l->t('All muscles')); ?></a>
 </nav>
@@ -61,13 +64,22 @@ $anatomyLink = static function (string $id) use ($atlas, $_): ?string {
 <option value="<?php p($category); ?>" <?php if ($category === ($_['category'] ?? '')): ?>selected<?php endif; ?>><?php p($l->t($category)); ?></option>
 <?php endforeach; ?>
 </select>
-<label for="atlas-muscle"><?php p($l->t('Muscle')); ?></label>
-<select id="atlas-muscle" name="muscle">
-<option value=""><?php p($l->t('All muscles')); ?></option>
-<?php foreach (array_unique(array_merge(array_keys($_['mappedMuscles']??[]),$_['muscles']??[],empty($_['muscle'])?[]:[$_['muscle']])) as $muscle): ?>
-<option value="<?php p($muscle); ?>" <?php if ($muscle === ($_['muscle']??'')): ?>selected<?php endif; ?>><?php p((isset($_['mappedMuscles'][$muscle])?$l->t($_['mappedMuscles'][$muscle]):str_replace('-',' ',$muscle)).' ('.($_['muscleCounts'][$muscle]??0).')'); ?></option>
+<details<?php if ($chosen): ?> open<?php endif; ?>>
+<summary>Mięśnie główne i pomocnicze (<?php p((string)count($chosen)); ?>)</summary>
+<label>Dopasowanie
+<select name="matchMode">
+<option value="any">Dowolny zaznaczony mięsień</option>
+<option value="all"<?php if ($mode==='all'): ?> selected<?php endif; ?>>Wszystkie zaznaczone mięśnie</option>
+</select></label>
+<p><a href="<?php p('?'.http_build_query($diagramParams)); ?>">Wyczyść wybór mięśni</a></p>
+<div style="max-height:18rem;overflow:auto">
+<?php foreach (array_unique(array_merge(array_keys(MuscleLinks::LABELS),$_['muscles']??[],$chosen)) as $muscle): ?>
+<div><label><input type="checkbox" name="selectedMuscles[]" value="<?php p($muscle); ?>"<?php if (in_array($muscle,$chosen,true)): ?> checked<?php endif; ?>>
+<?php p((MuscleLinks::POLISH[$muscle]??str_replace('-',' ',$muscle)).' ('.($_['muscleCounts'][$muscle]??0).')'); ?></label></div>
 <?php endforeach; ?>
-</select>
+</div>
+</details>
+
 <label for="atlas-difficulty"><?php p($l->t('Difficulty')); ?></label>
 <select id="atlas-difficulty" name="difficulty"><option value=""><?php p($l->t('All difficulties')); ?></option>
 <?php foreach (['beginner','intermediate','advanced'] as $level): ?><option value="<?php p($level); ?>" <?php if ($level === ($_['difficulty']??'')): ?>selected<?php endif; ?>><?php p($l->t($level)); ?></option><?php endforeach; ?>
@@ -83,6 +95,9 @@ $anatomyLink = static function (string $id) use ($atlas, $_): ?string {
 <button type="submit"><?php p($l->t('Filter')); ?></button>
 <input type="hidden" name="limit" value="<?php p((string)$_['page']['limit']); ?>">
 </form>
+<?php if ($atlas && count($chosen)>1): ?>
+<p><a href="<?php p(explode('#',$atlas,2)[0].'#muscles='.implode(',',$chosen)); ?>">Pokaż zaznaczone mięśnie razem w atlasie 3D</a></p>
+<?php endif; ?>
 <?php if (!empty($_['optionalApps']['nextcloud_physiotherapy']) && isset(MuscleLinks::LABELS[$_['muscle']])): ?>
 <a href="<?php p(explode('#', $_['optionalApps']['nextcloud_physiotherapy'], 2)[0].'#plan-muscle-'.$_['muscle']); ?>"><?php p($l->t('Choose exercises for plan')); ?></a>
 <?php endif; ?>
@@ -90,7 +105,7 @@ $anatomyLink = static function (string $id) use ($atlas, $_): ?string {
 <p><a href="<?php p($url); ?>"><?php p($l->t('Open in Anatomy Atlas')); ?></a></p>
 <?php endif; ?>
 <p><?php p($l->t('Exercises available')); ?>: <?php p((string)($_['page']['total'] ?? count($_['exercises']))); ?></p>
-<?php if (!$_['exercises']): ?><p><?php p(($_['query'] ?? '') !== '' || ($_['category'] ?? '') !== '' || ($_['muscle'] ?? '') !== '' || ($_['difficulty'] ?? '') !== '' || ($_['equipment'] ?? '') !== '' ? $l->t('No matching exercises.') : $l->t('No exercises available.')); ?></p><?php endif; ?>
+<?php if (!$_['exercises']): ?><p><?php p(($_['query'] ?? '') !== '' || ($_['category'] ?? '') !== '' || !empty($chosen) || ($_['difficulty'] ?? '') !== '' || ($_['equipment'] ?? '') !== '' ? $l->t('No matching exercises.') : $l->t('No exercises available.')); ?></p><?php endif; ?>
 <?php foreach ($_['exercises'] as $exercise): ?>
 <article><p><?php p(!empty($exercise['editable']) ? $l->t('Own exercise') : $l->t('Shared exercise (read only)')); ?></p><h3><?php p($exercise['title'] ?? ''); ?></h3>
 <?php if (!empty($exercise['editable']) && !empty($_['optionalApps']['nextcloud_physiotherapy']) && preg_match('/^[a-f0-9]{32}$/D', $exercise['id'] ?? '')): ?>
@@ -128,7 +143,7 @@ $anatomyLink = static function (string $id) use ($atlas, $_): ?string {
 <?php endforeach; ?>
 </dl></article>
 <?php endforeach; ?>
-<?php $page=$_['page']; $params=['q'=>$_['query'],'category'=>$_['category'],'muscle'=>$_['muscle'],'difficulty'=>$_['difficulty'],'equipment'=>$_['equipment'],'ordering'=>$_['ordering'],'limit'=>$page['limit'],'sex'=>$_['diagram']['sex'],'view'=>$_['diagram']['view']]; ?>
+<?php $page=$_['page']; $params=['q'=>$_['query'],'category'=>$_['category'],'selectedMuscles'=>$chosen,'matchMode'=>$mode,'difficulty'=>$_['difficulty'],'equipment'=>$_['equipment'],'ordering'=>$_['ordering'],'limit'=>$page['limit'],'sex'=>$_['diagram']['sex'],'view'=>$_['diagram']['view']]; ?>
 <?php if ($page['previous']!==null || $page['next']!==null): ?>
 <nav aria-label="<?php p($l->t('Catalogue pages')); ?>">
 <?php if ($page['previous']!==null): ?><a rel="prev" href="<?php p('?'.http_build_query($params+['offset'=>$page['previous']])); ?>"><?php p($l->t('Previous page')); ?></a><?php endif; ?>

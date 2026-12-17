@@ -239,3 +239,16 @@ check($diagramClass::catalogueId('LATS')==='latissimus-dorsi');
 check($diagramClass::catalogueId('LATS_LEFT')==='latissimus-dorsi');
 check($diagramClass::catalogueId('LATS_RIGHT')==='latissimus-dorsi');
 foreach (['CHEST','RHOMBOIDS','HAMSTRINGS','QUADS','CALVES'] as $group) check($diagramClass::catalogueId($group)===null);
+
+// Matching across both roles, with duplicate IDs counting only once.
+$multiRows=[
+ ['primaryMuscles'=>['biceps-femoris'],'secondaryMuscles'=>['sartorius']],
+ ['primaryMuscles'=>['sartorius'],'secondaryMuscles'=>['sartorius']],
+ ['primaryMuscles'=>['soleus']],
+];
+$requested=['sartorius','biceps-femoris'];
+check($atlasClass::filterMuscles($multiRows,$requested,'any')===array_slice($multiRows,0,2));
+check($atlasClass::filterMuscles($multiRows,$requested,'all')===[$multiRows[0]]);
+check($atlasClass::filterMuscles($multiRows,[],'all')===$multiRows);
+check($atlasClass::filterMuscles($multiRows,['sartorius','sartorius'],'all')===array_slice($multiRows,0,2));
+check($atlasClass::filterMuscles($multiRows,['missing'],'any')===[]);
