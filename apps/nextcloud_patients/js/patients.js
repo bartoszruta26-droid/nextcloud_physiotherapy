@@ -252,6 +252,7 @@
   historyBody.replaceChildren();const group=historyGroups[Number(historySelect.value)];if(!group)return;
   const points=group.points;el(historyBody,'p','Metoda: '+group.method+'; jednostka: '+group.unit);if(group.kind==='functional_scale'){el(historyBody,'p','Wersja: '+group.version+' · deklarowany zakres: '+group.minimum+'–'+group.maximum);if(group.context)el(historyBody,'p','Kontekst: '+group.context);}
   compareMeasurements(historyBody,group);
+  globalThis.PatientMeasurementSides?.(historyBody,group,historyGroups,el);
   if(group.summary){
    const s=group.summary,format=v=>typeof v==='number'&&Number.isFinite(v)?v.toLocaleString('pl-PL',{maximumFractionDigits:6}):'—';
    const table=el(historyBody,'table'),header=el(el(table,'thead'),'tr');for(const t of ['Statystyka opisowa','Wartość'])el(header,'th',t);

@@ -1,26 +1,36 @@
 (() => {
     'use strict'
-    function tint(value) {
-        const t = Number(value)/10
+    function scaleFor(group) {
+        if (group.metric==='NRS' && group.unit==='pkt')
+            return {name:'NRS',max:10,suffix:'/10',valid:v=>typeof v==='string' && /^(10|[0-9])$/.test(v)}
+        if (group.metric==='VAS 100 mm' && group.unit==='mm')
+            return {name:'VAS',max:100,suffix:' mm',valid:v=>typeof v==='string' && /^(?:0|[1-9][0-9]?)(?:\.[0-9]{1,6})?$|^100(?:\.0{1,6})?$/.test(v)}
+    }
+    function tint(value,max=10) {
+        const t = Number(value)/max
         return [40+210*t,160-120*t,220-180*t]
     }
     function companions(groups, group, id, date) {
         const matches = new Map()
-        if (!group.side || !group.method) return []
+        const scale=scaleFor(group)
+        if (!scale || !group.side || !group.method) return []
         for (const other of groups) {
             const key = /^(FJ[0-9]{4}M?) · /.exec(other.bodyRegion)?.[1]
-            if (!key || key === id || other.kind || other.metric !== 'NRS' ||
-                other.unit !== 'pkt' || other.method !== group.method || other.side !== group.side) continue
+            if (!key || key === id || other.kind || other.metric !== group.metric ||
+                other.unit !== group.unit || other.method !== group.method || other.side !== group.side) continue
             for (const p of other.points) {
-                if (p.date !== date || !/^(10|[0-9])$/.test(p.value)) continue
+                if (p.date !== date || !scale.valid(p.value)) continue
                 const previous = matches.get(key)
-                if (!previous || previous.point.sequence < p.sequence)
-                    matches.set(key,{key,point:p,label:other.bodyRegion})
+                if (!previous) matches.set(key,{key,point:p,label:other.bodyRegion,points:[p]})
+                else {
+                    previous.points.push(p)
+                    if (previous.point.sequence < p.sequence) previous.point=p
+                }
             }
         }
         return [...matches.values()]
     }
-    function combined(mesh, canvas, parts) {
+    function combined(mesh, canvas, parts, max=10) {
         const ctx = canvas.getContext('2d')
         const size = canvas.width
         const scene = {sharedDepth:true, pixels:ctx.createImageData(size,size),
@@ -30,7 +40,7 @@
             scene.min[axis] = Math.min(scene.min[axis],v)
             scene.max[axis] = Math.max(scene.max[axis],v)
         })
-        const draws = parts.map(p=>mesh.renderer(canvas,...p.geometry,scene,tint(p.point.value)))
+        const draws = parts.map(p=>mesh.renderer(canvas,...p.geometry,scene,tint(p.point.value,max)))
         return (...angles)=>{
             scene.depth.fill(-Infinity)
             scene.pixels.data.fill(0)
@@ -43,8 +53,10 @@
         const url = document.getElementById('patient-mesh')?.dataset.url
         const id = /^(FJ[0-9]{4}M?) · /.exec(group.bodyRegion)?.[1]
         if (!mesh || !url?.includes('MODELID') || !id || group.kind ||
-            group.metric !== 'NRS' || group.unit !== 'pkt' ||
-            !group.points.every(p => /^(10|[0-9])$/.test(p.value))) return
+            !group.points?.length) return
+        const scale=scaleFor(group)
+        if (!scale || !group.points.every(p=>scale.valid(p.value))) return
+        const score=p=>scale.name+' '+p.value+scale.suffix
         const endpoint = new URL(url.replace('MODELID',id), location.href)
         if (endpoint.origin !== location.origin) return
         function add(tag, text = '', target = parent) {
@@ -69,10 +81,10 @@
                 const canvas = add('canvas','',preview)
                 canvas.width = canvas.height = 280
                 const visit = add('select','',preview)
-                visit.setAttribute('aria-label','Pomiar NRS na modelu')
+                visit.setAttribute('aria-label','Pomiar '+scale.name+' na modelu')
                 for (const p of group.points) {
                     const option = document.createElement('option')
-                    option.textContent = p.date+' · nr '+p.sequence+' · '+p.value+'/10'
+                    option.textContent = p.date+' · nr '+p.sequence+' · '+score(p)
                     visit.append(option)
                 }
                 visit.selectedIndex = group.points.length-1
@@ -105,20 +117,25 @@
                 visit.onchange = () => {
                     const point = group.points[visit.selectedIndex]
                     extras.replaceChildren()
-                    const color = tint(point.value)
+                    const color = tint(point.value,scale.max)
                     draw = mesh.renderer(canvas,...geometry,null,color)
                     angle.oninput()
-                    status.textContent = group.bodyRegion+' · '+point.date+' · NRS '+point.value+'/10 · 0 niebieski, 10 czerwony'
+                    status.textContent = group.bodyRegion+' · '+point.date+' · '+score(point)+' · 0 niebieski, '+scale.max+' czerwony'
                     canvas.setAttribute('aria-label',status.textContent)
                     const options = companions(groups,group,id,point.date)
                     if (!options.length) return
                     const panel = add('fieldset','',extras)
-                    add('legend','Ta sama data, strona i metoda · ostatni wpis każdej dodatkowej struktury',panel)
+                    add('legend','Ta sama data, strona, skala i metoda. Sprawdź zgodność wizyty.',panel)
                     const choices = options.map(part=>{
-                        const label = add('label',part.label+' · nr '+part.point.sequence+' · NRS '+part.point.value+'/10',panel)
+                        const label = add('label',part.label+(part.points.length===1?' · nr '+part.point.sequence+' · '+score(part.point):''),panel)
                         const input = add('input','',label)
                         input.type = 'checkbox'
-                        return {part,input}
+                        if (part.points.length===1) return {part,input}
+                        const pick=add('select','',panel)
+                        pick.setAttribute('aria-label','Pomiar dla '+part.label)
+                        add('option','Wybierz wpis',pick)
+                        for (const p of part.points) add('option','Nr '+p.sequence+' · '+score(p),pick)
+                        return {part,input,pick}
                     })
                     const apply = add('button','Pokaż zaznaczone razem (do 7 dodatkowych)',panel)
                     apply.type = 'button'
@@ -128,12 +145,18 @@
                     apply.onclick = async () => {
                         const selected = choices.filter(c=>c.input.checked)
                         draw = single
+                        canvas.setAttribute('aria-label',status.textContent)
                         angle.oninput()
                         if (selected.length > 7) {
                             note.textContent = 'Wybierz najwyżej 7 dodatkowych struktur.'
                             return
                         }
                         if (!selected.length) { note.textContent = ''; return }
+                        if (selected.some(c=>c.pick && !c.part.points[c.pick.selectedIndex-1])) {
+                            note.textContent='Wybierz wpis dla każdej zaznaczonej struktury.'
+                            return
+                        }
+                        for (const c of selected) if (c.pick) c.part.point=c.part.points[c.pick.selectedIndex-1]
                         panel.disabled = true
                         note.textContent = 'Wczytywanie struktur…'
                         try {
@@ -147,9 +170,10 @@
                                 if (!panel.isConnected) return
                                 parts.push({geometry:mesh.decode(bytes,part.key),point:part.point})
                             }
-                            draw = combined(mesh,canvas,parts)
+                            draw = combined(mesh,canvas,parts,scale.max)
                             angle.oninput()
-                            note.textContent = 'Na modelu razem z główną strukturą · '+selected.map(({part})=>part.label+' ('+part.point.value+'/10)').join(', ')
+                            canvas.setAttribute('aria-label',status.textContent+' · '+selected.map(({part})=>part.label+' '+score(part.point)).join(', '))
+                            note.textContent = 'Na modelu razem z główną strukturą · '+selected.map(({part})=>part.label+' (nr '+part.point.sequence+' · '+score(part.point)+')').join(', ')
                         } catch {
                             if (!panel.isConnected) return
                             draw = single
