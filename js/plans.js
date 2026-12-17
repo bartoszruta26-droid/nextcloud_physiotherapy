@@ -177,7 +177,26 @@
   try{received=await req(exercises);}catch(e){if(ticket!==catalogueTicket)return;throw e;}
   if(ticket!==catalogueTicket)return;
   if(!Array.isArray(received)||Array.from(received).some(x=>!x||typeof x!=='object'||Array.isArray(x)||typeof x.id!=='string'||typeof x.title!=='string'||typeof x.editable!=='boolean'))throw Error('Nieprawidłowa odpowiedź katalogu ćwiczeń');
-  catalogue=received.filter(x=>x.editable);
+  const local=received.filter(x=>x.editable);
+  let extra=[];
+  if(globalThis.document?.getElementById('physio-links')?.dataset?.api){
+   try{
+    const rows=await req(api+'/atlas');
+    if(ticket!==catalogueTicket)return;
+    const ids=new Set(local.map(x=>x.id));
+    if(!Array.isArray(rows))throw Error();
+    for(const row of rows){
+     if(row?.editable!==true||typeof row.title!=='string'||typeof row.id!=='string'||!/^[a-f0-9]{32}$/.test(row.id)||ids.has(row.id))continue;
+     ids.add(row.id);
+     extra.push({...row,fromAtlas:true});
+    }
+   }catch{
+    if(ticket!==catalogueTicket)return;
+    extra=[];
+    status.textContent='Atlas niedostępny. Możesz nadal korzystać z lokalnych ćwiczeń.';
+   }
+  }
+  catalogue=local.concat(extra);
   updateChoices();
   refreshTemplateControls();
  }
@@ -187,7 +206,7 @@
   const selected=chooser.value;
   const matches=muscleFilter ? muscleFilter(catalogue) : catalogue;
   chooser.replaceChildren();
-  for(const x of matches){const o=el(chooser,'option',x.title);o.value=x.id;}
+  for(const x of matches){const o=el(chooser,'option',x.fromAtlas?'[Atlas] '+x.title:x.title);o.value=x.id;}
   if(matches.some(x=>x.id===selected))chooser.value=selected;
   chooser.disabled=!matches.length;
  }

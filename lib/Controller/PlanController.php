@@ -11,7 +11,7 @@ use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\IRequest;
 use OCP\IUserSession;
 final class PlanController extends Controller {
- public function __construct(IRequest $request,private IUserSession $session,private PlanStore $plans,private ExerciseStore $exercises){parent::__construct('nextcloud_physiotherapy',$request);}
+ public function __construct(IRequest $request,private IUserSession $session,private PlanStore $plans,private ExerciseStore $exercises,private \OCA\NextcloudPhysiotherapy\Service\PlanAtlas $atlas){parent::__construct('nextcloud_physiotherapy',$request);}
  private function uid(): string{return $this->session->getUser()->getUID();}
  /**
   * @NoAdminRequired
@@ -32,9 +32,23 @@ final class PlanController extends Controller {
   return $response;
  }
  private function missing(): JSONResponse{return new JSONResponse(['error'=>'Not found'],404);}
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
+ public function atlas(): JSONResponse {
+  return new JSONResponse($this->atlas->owned($this->uid()));
+ }
  private function data(array $plan,array $saved=[]): array {
   // Only owned exercises can be copied into an independent plan snapshot.
   $owned=array_values(array_filter($this->exercises->list($this->uid()),static fn($e)=>$e['editable']===true));
+  $local=array_column($owned,null,'id');
+  if (is_array($plan['items']??null) && count($plan['items'])<=100) {
+   foreach ($plan['items'] as $item) {
+    if (is_array($item) && !array_key_exists('sourceIndex',$item) && is_string($item['exerciseId']??null) && !isset($local[$item['exerciseId']])) {
+     $owned=array_merge($owned,$this->atlas->owned($this->uid()));
+     break;
+    }
+   }
+  }
   return PlanData::validate($plan,$owned,$saved);
  }
  #[NoAdminRequired]
@@ -66,7 +80,12 @@ final class PlanController extends Controller {
    foreach($this->exercises->list($this->uid()) as $exercise) {
     if($exercise['editable']===true)$owned[(string)$exercise['id']]=true;
    }
+   $checkedAtlas=false;
    foreach($draft['days'] as $day)foreach($day as $id) {
+    if(!isset($owned[$id]) && !$checkedAtlas) {
+     $checkedAtlas=true;
+     foreach($this->atlas->owned($this->uid()) as $row)$owned[$row['id']]=true;
+    }
     if(!isset($owned[$id]))return $this->missing();
    }
    return new JSONResponse($draft);
