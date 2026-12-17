@@ -45,12 +45,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: find js apps -name '*.js' -print0 | xargs -0 -n1 node --check
+      - run: find js apps tests \( -name '*.js' -o -name '*.cjs' \) -print0 | xargs -0 -n1 node --check
       - name: Run upstream anatomy atlas regression suite
         run: node apps/nextcloud_anatomy_atlas/third_party/open-anatomy-atlas/test/run-tests.js
       - run: bash apps/nextcloud_dicomplus/build-assets.sh
       - name: Run all JavaScript regression suites
-        run: node --test tests/*.test.js
+        run: node --test tests/*.test.js tests/*.test.cjs
       - name: Validate packaging shell scripts individually
         run: |
           for script in scripts/package-nextcloud.sh scripts/verify-nextcloud-package.sh tests/package-verification.test.sh tests/package-staging.test.sh; do
