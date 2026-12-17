@@ -7,7 +7,7 @@ style('nextcloud_anatomy_atlas', 'models');
 $muscleNames = \OCA\NextcloudAnatomyAtlas\Service\MuscleLinks::LABELS;
 $polish = \OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::polishLabels();
 ?>
-<section id="bp-view" data-muscle="<?php p($activeMuscle ?: ''); ?>" data-url="<?php p($_['modelUrl']); ?>">
+<section data-physio="<?php p($_['optionalApps']['nextcloud_physiotherapy'] ?? ''); ?>" id="bp-view" data-muscle="<?php p($activeMuscle ?: ''); ?>" data-url="<?php p($_['modelUrl']); ?>">
  <h3>BodyParts3D · Atlas 3D</h3>
  <label>Wyszukaj model <input type="search" placeholder="Region, nazwa angielska, FMA lub FJ"></label>
  <select aria-label="Model anatomiczny">
@@ -16,6 +16,7 @@ $polish = \OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::polishLabels();
  <?php endforeach; ?>
  </select>
  <button type="button" data-all hidden><?php p($l->t('All models')); ?></button>
+ <a data-plan-muscle hidden>Dobierz ćwiczenie do konspektu</a>
  <a data-exercises hidden><?php p($l->t('Find exercises')); ?></a>
  <button type="button" data-load>Otwórz model</button>
  <output aria-live="polite"></output>
@@ -47,6 +48,7 @@ $polish = \OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::polishLabels();
   <label>Przezroczystość <input type="range" min="0" max="100" value="0" data-alpha></label>
   <span data-percent></span>
   <button type="button" data-hide>Ukryj</button>
+  <a data-plan-muscle hidden>Dobierz ćwiczenie do konspektu</a>
   <p data-about></p>
   <a data-pl target="_blank" rel="noopener noreferrer">Wikipedia PL</a> ·
   <a data-en target="_blank" rel="noopener noreferrer">Wikipedia EN</a>

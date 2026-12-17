@@ -1,5 +1,6 @@
 <?php
 script('nextcloud_physiotherapy','catalogue-filter');
+script('nextcloud_physiotherapy','atlas-bridge');
 script('nextcloud_physiotherapy','catalogue');
 style('nextcloud_physiotherapy','catalogue');
 script('nextcloud_physiotherapy','exercise-import');
@@ -29,6 +30,18 @@ script('nextcloud_physiotherapy','session-timer');
 ?>
 <div id="physio-app" data-api="<?php p($_['api']); ?>" data-plans-api="<?php p($_['plansApi']); ?>" data-grants-api="<?php p($_['grantsApi']); ?>" data-public-preview-api="<?php p($_['publicPreviewApi']); ?>" data-public-file-api="<?php p($_['publicFileApi']); ?>">
  <h1>Fizjoterapia – katalog ćwiczeń</h1>
+ <nav id="physio-links" aria-label="Atlasy" data-api="<?php p($_['atlasLinks']['api'] ?? ''); ?>">
+ <?php foreach (['anatomy'=>'Atlas anatomii', 'exercise'=>'Atlas ćwiczeń'] as $key=>$label): ?>
+ <?php if (!empty($_['atlasLinks'][$key])): ?>
+ <a data-atlas="<?php p($key); ?>" href="<?php p($_['atlasLinks'][$key]); ?>" target="_blank" rel="noopener noreferrer"><?php p($label); ?></a>
+ <?php endif; endforeach; ?>
+ <?php if (!empty($_['atlasLinks']['api'])): ?>
+ <button type="button" data-load>Wczytaj własne ćwiczenia z atlasu</button>
+ <select aria-label="Ćwiczenie z atlasu" hidden></select>
+ <button type="button" data-copy hidden>Skopiuj do formularza</button>
+ <output aria-live="polite"></output>
+ <?php endif; ?>
+ </nav>
  <p id="physio-status" role="status" aria-live="polite"></p>
  <div class="physio-toolbar" role="group" aria-label="Filtry katalogu ćwiczeń">
  <label>Szukaj <input id="physio-search" type="search" aria-controls="physio-list"></label>
@@ -51,11 +64,15 @@ script('nextcloud_physiotherapy','session-timer');
  <form id="physio-form">
  <input type="hidden" name="id">
  <label>Nazwa<input name="title" required maxlength="160"></label>
- <label>Kategoria<select name="category"><option value="gymnastics">Gimnastyka</option><option value="fitness">Fitness</option><option value="rehabilitation">Rehabilitacja</option></select></label>
+ <label>Kategoria<select name="category" required><option value="gymnastics">Gimnastyka</option><option value="fitness">Fitness</option><option value="rehabilitation">Rehabilitacja</option></select></label>
  <label>Opis<textarea name="description" maxlength="12000"></textarea></label>
  <label>Instrukcja<textarea name="instructions" maxlength="16000"></textarea></label>
  <label>Środki ostrożności<textarea name="precautions" maxlength="6000"></textarea></label>
  <label>Obszar ciała<input name="bodyRegion" maxlength="160"></label>
+ <fieldset id="physio-muscles"><legend>Mięśnie powiązane z atlasami</legend>
+ <label>Główne <select multiple size="4" name="primaryMuscles"></select></label>
+ <label>Pomocnicze <select multiple size="4" name="secondaryMuscles"></select></label>
+ </fieldset>
  <label>Sprzęt<input name="equipment" maxlength="1000"></label>
  <label>Poziom<select name="difficulty"><option value="beginner">Początkujący</option><option value="intermediate">Średni</option><option value="advanced">Zaawansowany</option></select></label>
  <label>Serie<input type="number" name="sets" min="0" max="100" value="0" required></label>
@@ -73,6 +90,13 @@ script('nextcloud_physiotherapy','session-timer');
  <input id="physio-import-file" type="file" accept=".json,.csv,application/json,text/csv"><p id="physio-import-status" role="status"></p><label>Szukaj w imporcie <input id="physio-import-search" type="search"></label><p id="physio-import-count"></p><button id="physio-import-prev" type="button" disabled>Poprzednia</button><button id="physio-import-next" type="button" disabled>Następna</button><button id="physio-import-select-page" type="button">Zaznacz stronę</button><button id="physio-import-clear" type="button">Odznacz wszystko</button><div id="physio-import-preview"></div><button id="physio-import-save" type="button" disabled>Importuj zaznaczone</button></details>
  <section id="physio-plans"><h2>Konspekty prywatne</h2><p id="physio-plan-status" role="status"></p>
  <form id="physio-plan-form"><input type="hidden" name="id"><label>Nazwa <input name="title" maxlength="160" required></label><label>Opis <textarea name="description" maxlength="6000"></textarea></label>
+ <fieldset id="physio-plan-muscles"><legend>Dobierz ćwiczenie do mięśnia</legend>
+ <label>Mięsień główny lub pomocniczy <select id="physio-plan-muscle"><option value="">Wszystkie mięśnie</option></select></label>
+ <?php if (!empty($_['atlasLinks']['anatomy'])): ?>
+ <button type="button" id="physio-pick-model">Wybierz w atlasie 3D</button>
+ <?php endif; ?>
+ <output aria-live="polite"></output>
+ </fieldset>
  <label>Ćwiczenie <select id="physio-plan-exercise"></select></label><div id="physio-plan-actions"></div>
  <details><summary>Szablony sekcji — bieżąca sesja</summary>
  <p>Skopiuj sekcję z edytora. Szablony pozostają tylko w otwartej stronie; nie zapisuj danych pacjentów.</p>

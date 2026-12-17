@@ -97,7 +97,24 @@
         const root = document.querySelector('#bp-view')
         if (!root) return
         const get = selector => root.querySelector(selector)
-        if (typeof window !== 'undefined') window.AtlasLayers?.(root, decode, renderer)
+        function connectPlan(link, slug) {
+            if (!link) return
+            link.hidden = true
+            link.onclick = null
+            if (!slug || !root.dataset.physio) return
+            const url = new URL(root.dataset.physio, location.href)
+            if (url.origin !== location.origin) return
+            url.hash = 'plan-muscle-' + slug
+            link.href = url.href
+            link.hidden = false
+            link.onclick = e => {
+                if (location.hash !== '#choose-for-plan' || !window.opener || window.opener.closed) return
+                e.preventDefault()
+                window.opener.postMessage({type:'physio-select-muscle',muscle:slug}, location.origin)
+                window.opener.focus()
+            }
+        }
+        if (typeof window !== 'undefined') window.AtlasLayers?.(root, decode, renderer, connectPlan)
         const select = get('select'), search = get('[type=search]'), output = get('output')
         const canvas = get('canvas'), zoom = get('[type=range]'), button = get('[data-load]')
         const options = Array.from(select.options)
@@ -111,6 +128,7 @@
             cancelAnimationFrame(frame)
             canvas.hidden = get('[data-controls]').hidden = true
             const url = select.selectedOptions[0]?.dataset?.exercises
+            connectPlan(get('[data-plan-muscle]'), select.selectedOptions[0]?.dataset?.muscle)
             exercises.hidden = !url
             exercises.href = url || ''
             button.disabled = !select.value
