@@ -5,6 +5,27 @@ script('nextcloud_anatomy_atlas', 'layers');
 script('nextcloud_anatomy_atlas', 'models');
 style('nextcloud_anatomy_atlas', 'models');
 ?>
+<?php if (is_file(__DIR__.'/../js/z-view.js')): ?>
+<?php script('nextcloud_anatomy_atlas', 'z-view'); ?>
+<section id="z-view">
+ <h3>Z-Anatomy 3D</h3>
+ <label>Układ anatomiczny
+ <select>
+  <option value="skeletal">Kości</option>
+  <option value="muscular">Mięśnie</option>
+  <option value="joints">Stawy</option>
+  <option value="visceral">Narządy wewnętrzne</option>
+  <option value="cardiovascular">Układ krążenia</option>
+  <option value="lymphatic">Układ limfatyczny</option>
+  <option value="nervous">Układ nerwowy</option>
+ </select></label>
+ <button type="button">Wczytaj model</button>
+ <button type="button" data-clear>Zamknij model</button>
+ <output aria-live="polite"></output>
+ <canvas hidden aria-label="Model Z-Anatomy 3D"></canvas>
+ <p>Z-Anatomy · <a href="https://www.z-anatomy.com/" rel="noreferrer">Źródło i autorzy</a></p>
+</section>
+<?php endif; ?>
 <?php $parts = \OCA\NextcloudAnatomyAtlas\Service\MuscleLinks::MODELS;
 $muscleNames = \OCA\NextcloudAnatomyAtlas\Service\MuscleLinks::LABELS;
 $polish = \OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::polishLabels();
