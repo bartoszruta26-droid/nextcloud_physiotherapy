@@ -27,6 +27,10 @@ final class MedicalEntryData {
    if(!isset($out['metric'],$out['value'],$out['unit'],$out['method'])||!preg_match('/^-?(?:0|[1-9][0-9]{0,8})(?:[.,][0-9]{1,6})?$/D',$out['value']))throw new InvalidArgumentException('Invalid measurement');
    if(strcasecmp($out['metric'],'NRS')===0&&!preg_match('/^(?:[0-9]|10)$/D',$out['value']))throw new InvalidArgumentException('Invalid NRS score');
    $metric=strtoupper($out['metric']);
+   if($metric==='VAS 100 MM' && ($out['unit']!=='mm'||
+      !preg_match('/^(?:(?:0|[1-9][0-9]?)(?:[.,][0-9]{1,6})?|100(?:[.,]0{1,6})?)$/D',$out['value']))){
+    throw new InvalidArgumentException('Invalid VAS measurement');
+   }
    if(in_array($metric,['ROM CZYNNY','ROM BIERNY','MRC'],true)){
     if(!isset($out['bodyRegion'],$out['side']))throw new InvalidArgumentException('Missing measurement location');
     if($metric==='MRC'){

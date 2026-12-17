@@ -33,12 +33,13 @@
         const metric = field('metric'), value = field('value'), region = field('bodyRegion')
         function bounds() {
             const key = metric.value.trim().toUpperCase()
+            const vas = key === 'VAS 100 MM'
             const nrs = key === 'NRS'
             const strength = key === 'MRC'
             const rom = ['ROM CZYNNY','ROM BIERNY'].includes(key)
             region.required = field('side').required = strength || rom
-            value.pattern = nrs ? '[0-9]|10' : strength ? '[0-5]' : rom ? '-?(0|[1-9][0-9]{0,8})([.,][0-9]{1,6})?' : '.*'
-            value.title = nrs ? 'Wpisz liczbę całkowitą od 0 do 10' : strength ? 'Wpisz liczbę całkowitą od 0 do 5' : rom ? 'Wpisz kąt w stopniach' : ''
+            value.pattern = vas ? '(0|[1-9][0-9]?)([.,][0-9]{1,6})?|100([.,]0{1,6})?' : nrs ? '[0-9]|10' : strength ? '[0-5]' : rom ? '-?(0|[1-9][0-9]{0,8})([.,][0-9]{1,6})?' : '.*'
+            value.title = vas ? 'Wpisz odczyt z linii VAS od 0 do 100 mm' : nrs ? 'Wpisz liczbę całkowitą od 0 do 10' : strength ? 'Wpisz liczbę całkowitą od 0 do 5' : rom ? 'Wpisz kąt w stopniach' : ''
             value.inputMode = nrs || strength ? 'numeric' : 'decimal'
         }
         metric.addEventListener('input', bounds)
@@ -100,6 +101,18 @@
                 value.focus()
             })
         }
+        action('Ból · VAS 0–100 mm', () => {
+            if ([metric,value,field('unit'),field('method')].some(input => input.value.trim())) {
+                status.textContent = 'Zachowano wpisane dane. Użyj VAS w pustym pomiarze.'
+                return
+            }
+            metric.value = 'VAS 100 mm'
+            field('unit').value = 'mm'
+            field('method').value = 'VAS · odległość od początku linii 100 mm'
+            bounds()
+            status.textContent = value.title + '. Możesz wskazać okolicę w atlasie i stronę ciała.'
+            value.focus()
+        })
         box.appendChild(status)
     }
     globalThis.PatientPainMap = {mount,reset}
