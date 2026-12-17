@@ -94,6 +94,63 @@ function init() {
     })
     draw()
   }
+  const layers = new Map()
+  const list = document.createElement('div')
+  list.dataset.layers = ''
+  const slice = document.createElement('input')
+  slice.type = 'range'
+  slice.setAttribute('aria-label', 'Pozycja przekroju')
+  slice.value = '50'
+  slice.disabled = true
+  const plane = new T.Plane()
+  const bounds = new T.Box3()
+  let axis = '', side = 1
+  function section(next) {
+    axis = next
+    slice.disabled = !axis
+    if (axis) {
+      const position = T.MathUtils.lerp(bounds.min[axis], bounds.max[axis], Number(slice.value)/100)
+      plane.normal.set(0,0,0)
+      plane.normal[axis] = side
+      plane.constant = -position * side
+    }
+    renderer.clippingPlanes = axis ? [plane] : []
+    for (const b of sections) b.setAttribute('aria-pressed',String(b.dataset.axis === axis))
+    draw()
+  }
+  const sections = [['Strzałkowy','x'],['Czołowy','z'],['Poprzeczny','y'],['Bez przekroju','']].map(([label,key]) => {
+    const b = action(label, () => section(key))
+    b.dataset.axis = key
+    return b
+  })
+  action('Odwróć przekrój', () => { side *= -1; section(axis) })
+  slice.oninput = () => section(axis)
+  tools.append(slice,list)
+  function addLayer(key, label, root) {
+    if (!model) {
+      model = new T.Group()
+      scene.add(model)
+    }
+    model.add(root)
+    layers.set(key, root)
+    bounds.setFromObject(model)
+    const remove = document.createElement('button')
+    remove.type = 'button'
+    remove.textContent = 'Usuń warstwę · ' + label
+    remove.onclick = () => {
+      if (button.disabled) return
+      if (layers.size === 1) return box.querySelector('[data-clear]').click()
+      reset()
+      model.remove(root)
+      release(root)
+      layers.delete(key)
+      remove.remove()
+      bounds.setFromObject(model)
+      section(axis)
+    }
+    list.append(remove)
+    section(axis)
+  }
   const ray = new T.Raycaster()
   canvas.addEventListener('pointerdown', e => { start = e.isPrimary ? e : null })
   canvas.addEventListener('pointerup', e => {
@@ -101,7 +158,7 @@ function init() {
         Math.hypot(start.clientX-e.clientX,start.clientY-e.clientY)>5) return
     const rect = canvas.getBoundingClientRect()
     ray.setFromCamera({x:2*(e.clientX-rect.left)/rect.width-1,y:1-2*(e.clientY-rect.top)/rect.height},camera)
-    const mesh = ray.intersectObject(model,true).find(hit => hit.object.isMesh && hit.object.visible)?.object
+    const mesh = ray.intersectObject(model,true).find(hit => hit.object.isMesh && hit.object.visible && (!axis || plane.distanceToPoint(hit.point) >= 0))?.object
     if (!multi.checked && !e.shiftKey) selected.clear()
     if (mesh) {
       if (selected.has(mesh)) selected.delete(mesh)
@@ -116,8 +173,17 @@ function init() {
     reset()
     if (!model) return
     scene.remove(model)
+    layers.clear()
+    list.replaceChildren()
+    release(model)
+    model = null
+    side = 1
+    slice.value = "50"
+    section("")
+  }
+  function release(root) {
     const resources = new Set()
-    model.traverse(o => {
+    root.traverse(o => {
       if (o.geometry) resources.add(o.geometry)
       for (const mat of [].concat(o.material || [])) {
         resources.add(mat)
@@ -125,11 +191,22 @@ function init() {
       }
     })
     resources.forEach(r => r.dispose())
-    model = null
-    draw()
   }
   const button = box.querySelector(':scope > button')
-  button.onclick = async () => {
+  const overlay = document.createElement('button')
+  overlay.type = 'button'
+  overlay.textContent = 'Dodaj warstwę'
+  button.after(overlay)
+  button.onclick = () => load(false)
+  overlay.onclick = () => load(true)
+  async function load(append) {
+    const select = box.querySelector('select')
+    const system = select.value
+    if (append && layers.has(system)) {
+      status.textContent = 'Warstwa jest już wczytana.'
+      return
+    }
+    overlay.disabled = select.disabled = true
     button.disabled = true
     status.textContent = 'Wczytywanie modelu…'
     try {
@@ -148,17 +225,17 @@ function init() {
         })
         observer.observe(canvas)
       }
-      clear()
+      if (!append) clear()
       decoder = new DRACOLoader().setDecoderPath(url('draco/')).setDecoderConfig({type:'js'}).setWorkerLimit(2)
       // Nextcloud 27 permits same-origin scripts but blocks blob workers.
       decoder._initDecoder = async () => {
         decoder.workerSourceURL = url('draco/worker.js')
       }
       const loader = new GLTFLoader().setDRACOLoader(decoder)
-      const system = box.querySelector('select').value
       const result = await loader.loadAsync(url('z-anatomy/' + system + '.glb'))
-      model = result.scene
-      scene.add(model)
+      if (isolated) isolated = false
+      addLayer(system, select.selectedOptions[0].textContent, result.scene)
+      refresh()
       const sphere = new T.Box3().setFromObject(model).getBoundingSphere(new T.Sphere())
       const radius = sphere.radius
       if (!(radius > 0 && Number.isFinite(radius))) throw Error('Invalid bounds')
@@ -173,12 +250,12 @@ function init() {
       tools.hidden = false
       status.textContent = 'Obróć przeciągnięciem. Kliknij strukturę, aby ją zaznaczyć.'
     } catch (error) {
-      clear()
+      if (!append) clear()
       status.textContent = 'Nie udało się wyświetlić modelu. Sprawdź WebGL i dostęp do plików atlasu.'
       console.error(error)
     } finally {
       decoder?.dispose()
-      button.disabled = false
+      overlay.disabled = select.disabled = button.disabled = false
     }
   }
   box.querySelector('[data-clear]').onclick = () => {
