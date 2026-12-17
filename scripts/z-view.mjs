@@ -15,7 +15,27 @@ function init() {
   const sun = new T.DirectionalLight(0xffffff, 2)
   sun.position.set(3,5,4)
   scene.add(sun)
-  function draw() { renderer.render(scene, camera) }
+  const limited = (navigator.deviceMemory ?? 8) <= 4 ||
+    (navigator.hardwareConcurrency ?? 8) <= 4
+  let economy = limited, frame = null
+  const pickable = []
+  function draw() {
+    if (!renderer || frame !== null) return
+    frame = requestAnimationFrame(() => {
+      frame = null
+      if (renderer) renderer.render(scene, camera)
+    })
+  }
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight
+    if (!renderer || !w || !h) return
+    const budget = economy ? 750000 : 2500000
+    const scale = Math.min(devicePixelRatio, economy ? 1 : 1.5, Math.sqrt(budget / (w*h)))
+    camera.aspect = w / h
+    camera.updateProjectionMatrix()
+    renderer.setDrawingBufferSize(w, h, scale)
+    draw()
+  }
   const selected = new Set(), originals = new Map(), hidden = new Set()
   const tools = document.createElement('div')
   tools.hidden = true
@@ -35,9 +55,11 @@ function init() {
   let isolated = false, start
   const materials = mesh => [].concat(mesh.material)
   function refresh() {
+    pickable.length = 0
     model.traverse(mesh => {
       if (!mesh.isMesh) return
       mesh.visible = !hidden.has(mesh) && (!isolated || selected.has(mesh))
+      if (mesh.visible) pickable.push(mesh)
       if (selected.has(mesh) && !originals.has(mesh)) {
         originals.set(mesh,mesh.material)
         const copies = materials(mesh).map(m => m.clone())
@@ -77,6 +99,13 @@ function init() {
     tools.append(b)
     return b
   }
+  const quality = action('Tryb oszczędny', () => {
+    economy = !economy
+    quality.setAttribute('aria-pressed',String(economy))
+    resize()
+  })
+  quality.setAttribute('aria-pressed',String(economy))
+  quality.title = 'Ogranicz rozdzielczość i liczbę procesów dekodowania kolejnych warstw'
   action('Ukryj', () => {
     selected.forEach(mesh => hidden.add(mesh))
     selected.clear()
@@ -212,6 +241,7 @@ function init() {
     let serial = 0
     root.traverse(mesh => {
       if (!mesh.isMesh) return
+      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
       const name = mesh.userData.name || mesh.name || mesh.parent?.name || 'Siatka'
       const title = label + ' · ' + name.replaceAll('_',' ') + ' · ' + (++serial)
       const node = nodes[serial-1]
@@ -254,8 +284,10 @@ function init() {
     if (!model || !start || start.pointerId !== e.pointerId ||
         Math.hypot(start.clientX-e.clientX,start.clientY-e.clientY)>5) return
     const rect = canvas.getBoundingClientRect()
+    camera.updateMatrixWorld()
+    model.updateMatrixWorld()
     ray.setFromCamera({x:2*(e.clientX-rect.left)/rect.width-1,y:1-2*(e.clientY-rect.top)/rect.height},camera)
-    const mesh = ray.intersectObject(model,true).find(hit => hit.object.isMesh && hit.object.visible && (!axis || plane.distanceToPoint(hit.point) >= 0))?.object
+    const mesh = ray.intersectObjects(pickable,false).find(hit => hit.object.isMesh && hit.object.visible && (!axis || plane.distanceToPoint(hit.point) >= 0))?.object
     choose(mesh,e.shiftKey)
   })
   function choose(mesh,extend) {
@@ -277,6 +309,7 @@ function init() {
     results.replaceChildren()
     search.value = ''
     offset = 0
+    pickable.length = 0
     layers.clear()
     list.replaceChildren()
     release(model)
@@ -316,21 +349,16 @@ function init() {
     try {
       canvas.hidden = false
       if (!renderer) {
-        renderer = new T.WebGLRenderer({canvas, antialias:true})
-        renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))
+        renderer = new T.WebGLRenderer({canvas, antialias:!limited})
+        resize()
         renderer.setClearColor(0x192331)
         controls = new OrbitControls(camera, canvas)
         controls.addEventListener('change', draw)
-        observer = new ResizeObserver(() => {
-          camera.aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight)
-          camera.updateProjectionMatrix()
-          renderer.setSize(canvas.clientWidth, canvas.clientHeight, false)
-          draw()
-        })
+        observer = new ResizeObserver(resize)
         observer.observe(canvas)
       }
       if (!append) clear()
-      decoder = new DRACOLoader().setDecoderPath(url('draco/')).setDecoderConfig({type:'js'}).setWorkerLimit(2)
+      decoder = new DRACOLoader().setDecoderPath(url('draco/')).setDecoderConfig({type:'js'}).setWorkerLimit(economy ? 1 : 2)
       // Nextcloud 27 permits same-origin scripts but blocks blob workers.
       decoder._initDecoder = async () => {
         decoder.workerSourceURL = url('draco/worker.js')
@@ -542,6 +570,8 @@ function init() {
     clear()
     observer?.disconnect()
     controls?.dispose()
+    if (frame !== null) cancelAnimationFrame(frame)
+    frame = null
     renderer?.dispose()
     renderer = null
     canvas.hidden = true
