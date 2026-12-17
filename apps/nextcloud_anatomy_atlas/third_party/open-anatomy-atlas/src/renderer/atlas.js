@@ -107,13 +107,46 @@ class Atlas {
     return path.length > 6 ? path.slice(-6) : path;
   }
 
+  studyViews() {
+    if (!this.index.searchAliases || this.concepts[0]?.id !== 'arm-r') return [];
+    const byId = new Map(this.elements.map((e, i) => [e.k, i]));
+    const resolve = ids => ids.map(id => byId.get('FMA' + id));
+    const wrist = [24435,24437,24439,24441,24443,23725,24446,24448];
+    const palm = [24464,24466,24468,24470,24472];
+    const fingers = [24450,24451,24452,24453,24454,24455,24456,24457,24458,24459,24460,24461,24462,24463];
+    return [
+      ['Stożek rotatorów', [32544,32547,32553,13414], [13395,23130]],
+      ['Mięsień naramienny', [34680,34682,34684], [13322,13395,23130]],
+      ['Mięsień dwugłowy ramienia', [37686,37684], [13395,23130,23464]],
+      ['Mięsień trójgłowy ramienia', [37697,37699,37695], [13395,23130,23467]],
+      ['Ramienny i ramienno-promieniowy', [37668,38486], [23130,23464,23467]],
+      ['Naczynia podobojczykowe', [3953,4755], [13322]],
+      ['Kości ręki', [...wrist, ...palm, ...fingers], [23464,23467]],
+      ['Nadgarstek', wrist, [23464,23467,...palm]],
+      ['Śródręcze', palm, wrist],
+      ['Paliczki', fingers, palm],
+      ['Nawracanie i odwracanie', [38560,38562,38454,38513], [23130,23464,23467]],
+      ['Zginacze i mięsień dłoniowy długi', [38460,38463,38617,38619,38479,38482,38640], [23130,23464,23467,...wrist,...palm,...fingers]],
+      ['Prostowniki i odwodziciel długi kciuka', [38495,38498,38501,38504,38525,38516,38519,38522], [23130,23464,23467,...wrist,...palm,...fingers]],
+      ['Mięśnie krótkie kciuka', [37386,37390,46121,46123,46110,65198], [...wrist,...palm,24450,24459]],
+      ['Mięśnie kłębika', [37396,37398,37400], [...wrist,24472,24454,24458,24463]],
+    ].map(([label, focus, bones]) => ({label, focus:resolve(focus), bones:resolve(bones)}))
+      .filter(view => [...view.focus, ...view.bones].every(Number.isInteger));
+  }
+
   search(q, limit = 60) {
+    if (this.index.searchAliases) {
+      const fold = text => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ł/g, 'l');
+      if (!this.aliases) this.aliases = this.concepts.map((c,i) =>
+        fold([this.lower[i], c.la, c.id, this.fmaLabel(i)].filter(Boolean).join(' ')));
+      q = fold(q);
+    }
     const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
     if (!terms.length) return [];
     const out = [];
     for (let i = 0; i < this.lower.length; i++) {
       if (this.concepts[i].synthetic) continue;
-      const s = this.lower[i];
+      const s = (this.aliases || this.lower)[i];
       if (!terms.every(t => s.includes(t))) continue;
       let score = s.length + (this.concepts[i].el.length > 40 ? 400 : 0); // prefer specific structures over big groups
       if (s.startsWith(terms[0])) score -= 1000;

@@ -24,6 +24,10 @@ $activeMuscle = array_search($_['query'], MuscleLinks::LABELS, true);
 <div id="app-content">
 <details><summary><?php p($l->t('Available companion apps')); ?></summary><ul><?php foreach ($_['optionalApps'] as $app => $url): ?><li><a href="<?php p($url); ?>"><?php p($app); ?></a></li><?php endforeach; ?></ul></details>
  <h2><?php p($l->t('Anatomy Atlas')); ?></h2>
+ <p><a href="<?php p($_['viewerUrl'].'#atlas=arm'); ?>" target="_blank" rel="noopener noreferrer"><?php p($l->t('BodyParts3D – right upper limb')); ?></a></p>
+ <p><?php p($l->t('Selected structures for education only. Not clinically validated.')); ?></p>
+ <p>BodyParts3D, © The Database Center for Life Science · <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/" rel="noreferrer">CC BY-SA 2.1 JP</a>
+ · <a href="<?php p($_['viewerUrl'].'#atlas=demo'); ?>" target="_blank" rel="noopener noreferrer"><?php p($l->t('3D anatomy demonstration')); ?></a></p>
  <?php if ($activeMuscle && isset($exerciseLinks[$activeMuscle])): ?>
  <p><a href="<?php p($exerciseLinks[$activeMuscle]); ?>"><?php p($l->t('Find exercises')); ?> · <?php p($l->t($_['query'])); ?></a></p>
  <?php endif; ?>
