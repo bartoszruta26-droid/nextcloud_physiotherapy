@@ -113,8 +113,16 @@
    link.href=url.href;
   }
  };
+ const detach=get('detach');
+ detach.onclick=()=>{
+  const target=form.querySelector('[data-detail="homeExercises"]');
+  if(target)delete target.sourcePlans;
+  detach.hidden=true;
+  status.textContent='Odłączono konspekty. Sprawdź treść zaleceń przed zapisem.';
+ };
  let request,plans=[];
  function reset(){
+  detach.hidden=true;
   request?.abort();
   plans=[];
   selector.replaceChildren();
@@ -127,7 +135,24 @@
   panel.open=false;
   get('recommendations').hidden=!panel.dataset.plans || form.elements.kind.value!=='recommendation';
  }
- globalThis.PatientCareLinks={reset};
+ function showSources(parent,refs){
+  const physio=links.find(([link])=>link.dataset.app==='physio');
+  if(!Array.isArray(refs))return;
+  refs.forEach((ref,i)=>{
+   if(typeof ref!=='string'||!/^[a-f0-9]{32}:[1-9][0-9]{0,9}$/.test(ref))return;
+   const node=document.createElement(physio?'a':'p');
+   node.textContent='Konspekt '+(i+1)+' · wersja '+ref.split(':')[1]+' ';
+   if(physio){
+    const url=new URL(physio[1],location.href);
+    url.hash='plan-source-'+ref;
+    node.href=url.href;
+    node.target='_blank';
+    node.rel='noopener noreferrer';
+   }
+   parent.append(node);
+  });
+ }
+ globalThis.PatientCareLinks={reset,showSources};
  reset();
  function describe(items){
   const units={sets:'serie',repetitions:'powtórzenia',durationSeconds:'czas (s)',restSeconds:'przerwa (s)'};
@@ -174,6 +199,14 @@
   if(next.length>target.maxLength){
    status.textContent='Przekroczono limit pola. Nie zmieniono szkicu.';
    return;
+  }
+  const source=plans[selector.selectedIndex-1];
+  if(source && /^[a-f0-9]{32}$/.test(source.id) && Number.isSafeInteger(source.revision) && source.revision>0){
+   const refs=new Set(target.sourcePlans||[]);
+   refs.add(source.id+':'+source.revision);
+   if(refs.size>10){status.textContent='Limit 10 konspektów w jednym wpisie.';return;}
+   target.sourcePlans=[...refs];
+   detach.hidden=false;
   }
   target.value=next;
   target.dispatchEvent(new Event('input',{bubbles:true}));

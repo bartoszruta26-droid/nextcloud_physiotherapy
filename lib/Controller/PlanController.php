@@ -22,6 +22,7 @@ final class PlanController extends Controller {
   $fields = array_flip(['title','sets','repetitions','durationSeconds','restSeconds','precautions']);
   foreach ($this->plans->list($this->uid()) as $plan) {
    $result[] = [
+    'id' => $plan['id'],
     'title' => $plan['title'],
     'revision' => $plan['revision'],
     'items' => array_map(static fn(array $item): array => array_intersect_key($item, $fields), $plan['items']),

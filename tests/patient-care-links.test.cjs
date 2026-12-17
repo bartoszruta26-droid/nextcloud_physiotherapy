@@ -46,3 +46,25 @@ test('append to draft without truncation, duplicate click or private notes',asyn
  get('insert').onclick()
  assert.equal(target.value,'Własny tekst\n1. Marsz · serie: 2 · Ostrożność: Uwaga')
 })
+test('versioned plan sources are unique, detachable and links exclude patient data',async()=>{
+ const {env,get,target}=setup()
+ const id='a'.repeat(32)
+ env.fetch=async()=>({ok:true,json:async()=>[{...(await response.json())[0],id}]})
+ await get('load').onclick()
+ get('plan').selectedIndex=1
+ for(let i=0;i<2;i++){
+  get('plan').onchange()
+  get('insert').onclick()
+ }
+ assert.deepEqual([...target.sourcePlans],[id+':2'])
+ const nodes=[]
+ env.document.createElement=()=>({})
+ env.PatientCareLinks.showSources({append:n=>nodes.push(n)},[...target.sourcePlans,'bad:1'])
+ assert.equal(nodes.length,1)
+ assert.equal(nodes[0].href,'https://cloud.example/physio#plan-source-'+id+':2')
+ assert.equal(nodes[0].rel,'noopener noreferrer')
+ const text=target.value
+ get('detach').onclick()
+ assert.equal(target.sourcePlans,undefined)
+ assert.equal(target.value,text)
+})

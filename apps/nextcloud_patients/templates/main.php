@@ -58,6 +58,7 @@
   <select data-plan aria-label="Konspekt do zaleceń" hidden></select>
   <pre data-preview></pre>
   <button type="button" data-insert disabled>Dopisz do ćwiczeń domowych</button>
+  <button type="button" data-detach hidden>Odłącz konspekty i zachowaj tekst</button>
   <output aria-live="polite"></output>
  </div>
 </details>
