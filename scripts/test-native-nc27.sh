@@ -56,6 +56,56 @@ done
 for app in "${apps[@]}"; do occ app:enable "$app"; done
 check_enabled "${apps[@]}"
 if [[ "$engine" == sqlite ]]; then
+  # Exercise real HTML routes and independent sessions on loopback only.
+  occ config:system:set trusted_domains 1 --value=127.0.0.1
+  occ group:add physio-clinicians
+  occ group:add physio-imaging
+  password=$(openssl rand -hex 18)
+  for user in clinician imaging; do
+    OC_PASS="$password" occ user:add --password-from-env "$user"
+  done
+  occ group:adduser physio-clinicians clinician
+  occ group:adduser physio-imaging imaging
+  port=$(php -r '$s=stream_socket_server("tcp://127.0.0.1:0"); echo explode(":",stream_socket_get_name($s,false))[1];')
+  base="http://127.0.0.1:$port/index.php"
+  php -d memory_limit=1G -S "127.0.0.1:$port" >"$tmp/server.log" 2>&1 &
+  server=$!
+  trap 'kill "$server" 2>/dev/null || true; rm -rf -- "$tmp"' EXIT
+  login() {
+    jar="$tmp/$1.cookies"
+    curl -fsS --retry 3 --retry-connrefused -c "$jar" "$base/login" > "$tmp/login"
+    token=$(php -r '$d=new DOMDocument(); @$d->loadHTMLFile($argv[1]); echo $d->getElementsByTagName("head")->item(0)->getAttribute("data-requesttoken");' "$tmp/login")
+    [[ -n "$token" ]]
+    curl -fsS -b "$jar" -c "$jar" --data-urlencode "requesttoken=$token" \
+      --data-urlencode "user=$1" --data-urlencode "password=$password" "$base/login" -o /dev/null
+  }
+  page() {
+    local status
+    status=$(curl -sS -b "$jar" -D "$tmp/headers" -o "$tmp/page" -w '%{http_code}' "$base/apps/nextcloud_$1/")
+    echo "$(basename "$jar") $1 expected $2 received $status"
+    [[ "$status" == "$2" ]]
+    if [[ "$2" == 200 ]]; then
+      grep -Fq "id=\"$3\"" "$tmp/page"
+    elif grep -Fq "id=\"$3\"" "$tmp/page"; then
+      return 1
+    fi
+    if [[ "$1" == patients || "$1" == dicomplus ]]; then
+      grep -iq '^cache-control:.*no-store' "$tmp/headers"
+    fi
+  }
+  login clinician
+  page patients 200 patient-app
+  page anatomy_atlas 200 anatomy-query
+  page exercise_atlas 200 atlas-query
+  page physiotherapy 200 physio-app
+  page dicomplus 403 dicom-app
+  login imaging
+  page patients 403 patient-app
+  page dicomplus 200 dicom-app
+  occ group:removeuser physio-imaging imaging
+  page dicomplus 403 dicom-app
+  kill "$server"
+  trap 'rm -rf -- "$tmp"' EXIT
 php -r 'if (!is_file("data/owncloud.db")) exit(1);
 $db=new PDO("sqlite:data/owncloud.db");
 if ($db->query("PRAGMA integrity_check")->fetchColumn() !== "ok") exit(1);'
