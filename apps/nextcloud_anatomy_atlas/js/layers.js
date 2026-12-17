@@ -206,7 +206,7 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
             get('[data-mark-alpha]').value=percent
             get('[data-mark-percent]').textContent=mixed?'Różne wartości':percent+'%'
         } else get('[data-mark-percent]').textContent=''
-        connectPlan(get('[data-plan-muscle]'), part?.option.dataset.muscle)
+        connectPlan(get('[data-plan-muscle]'), part?.option.dataset.muscle, part?.option)
         if (!part) return
         get('[data-alpha]').value = Math.round(100*(1-part.alpha))
         get('[data-percent]').textContent = get('[data-alpha]').value+'%'

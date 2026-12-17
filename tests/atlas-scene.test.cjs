@@ -86,6 +86,20 @@ async function run(){
  layers['[data-through]'].checked=false
  env.URL=URL
  env.location=new URL('https://cloud.example/atlas')
+ const choose={hasAttribute:key=>key==='data-choose-structure'}
+ layers['[data-plan-muscle]'].nextElementSibling=choose
+ const sent=[]
+ env.window.opener={postMessage:(data,origin)=>sent.push([data,origin]),focus(){}}
+ env.location.hash='choose-for-measurement'
+ click(false)
+ assert.equal(choose.hidden,false)
+ choose.onclick()
+ assert.equal(sent[0][0].id,scene[0].id)
+ assert.deepEqual(Object.keys(sent[0][0]).sort(),['id','name','type'])
+ assert.equal(sent[0][1],env.location.origin)
+ env.location.hash=''
+ click(false)
+ assert.equal(choose.hidden,true)
  viewer.dataset.physio='/plans'
  scene[0].option.dataset.muscle='soleus'
  scene[1].option.dataset.muscle='biceps-brachii'
