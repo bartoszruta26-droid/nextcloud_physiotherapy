@@ -3,8 +3,9 @@ const assert=require('node:assert/strict')
 const vm=require('node:vm')
 const fs=require('node:fs')
 const src=fs.readFileSync(require.resolve('../js/atlas-bridge.js'),'utf8')
-function start(api='/exercise'){
+function start(api='/exercise',structures=null){
  const fields={},el={}
+ if(structures)fields.structures=structures
  const field=()=>({focus(){},replaceChildren(...list){this.options=list;this.selectedOptions=list.filter(x=>x.selected)}})
  for(const name of ['title','category','id','primaryMuscles','secondaryMuscles']) fields[name]=field()
  const form={elements:fields,reset(){},querySelector:()=>({disabled:false})}
@@ -74,4 +75,21 @@ test('plan picker accepts only the opened atlas and filters both muscle roles',(
  assert.deepEqual(filter(rows),rows.slice(0,2))
  select.value=''
  assert.equal(filter(rows).length,3)
+})
+test('structure selection survives editing and links carry only model IDs or a structure slug',()=>{
+ const structures={options:[{value:'knee-left',textContent:'Kolano',dataset:{models:'FJ3259,FJ3282,FJ3275'}}],
+  get selectedOptions(){return this.options.filter(o=>o.selected)}}
+ const {env}=start('',structures)
+ const api=env.PhysioAtlas
+ api.fill({structures:['knee-left']})
+ const row={title:'private'}
+ api.collect(row)
+ assert.deepEqual([...row.structures],['knee-left'])
+ const lines=[]
+ api.links({append:l=>lines.push(l)},row)
+ assert.equal(lines[0].children[1].href,'https://cloud.example/atlas#structures=FJ3259,FJ3282,FJ3275')
+ assert.equal(lines[0].children[3].href,'https://cloud.example/atlas?structure=knee-left')
+ api.fill({})
+ api.collect(row)
+ assert.equal(row.structures.length,0)
 })

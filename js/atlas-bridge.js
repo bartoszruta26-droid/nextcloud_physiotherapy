@@ -180,7 +180,11 @@
  const fields=['primaryMuscles','secondaryMuscles'];
  const valid=id=>typeof id==='string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) && id.length<=100;
  const label=id=>Object.hasOwn(labels,id) ? labels[id][1] : id;
+ const structures=form.elements.structures;
+ const catalogue=new Map(Array.from(structures?.options||[],o=>[o.value,o]));
  function fill(row) {
+  const chosen=new Set(row.structures||[]);
+  for(const [key,option] of catalogue) option.selected=chosen.has(key);
   for (const field of fields) {
    const selected=new Set((row[field]||[]).filter(valid));
    const ids=new Set([...Object.keys(labels),...selected]);
@@ -188,11 +192,33 @@
   }
  }
  function collect(row) {
+  if(structures) row.structures=Array.from(structures.selectedOptions,o=>o.value);
   for (const field of fields) row[field]=Array.from(form.elements[field].selectedOptions,o=>o.value);
   row.secondaryMuscles=row.secondaryMuscles.filter(id=>!row.primaryMuscles.includes(id));
  }
  function links(parent,row) {
   if (!row) return;
+  for(const id of row.structures||[]){
+   const option=catalogue.get(id);
+   if(!option)continue;
+   const line=document.createElement('p');
+   line.textContent=option.textContent;
+   for(const key of ['anatomy','exercise']){
+    const base=nav.querySelector('[data-atlas="'+key+'"]');
+    if(!base)continue;
+    const url=new URL(base.href);
+    if(url.origin!==location.origin)continue;
+    if(key==='anatomy')url.hash='structures='+option.dataset.models;
+    else url.searchParams.set('structure',id);
+    const link=document.createElement('a');
+    link.href=url.href;
+    link.target='_blank';
+    link.rel='noopener noreferrer';
+    link.textContent=key==='anatomy'?'Modele 3D':'Ćwiczenia';
+    line.append(' · ',link);
+   }
+   parent.append(line);
+  }
   for (const field of fields) {
    for (const id of (row[field]||[]).filter(valid)) {
     const line=document.createElement('p');

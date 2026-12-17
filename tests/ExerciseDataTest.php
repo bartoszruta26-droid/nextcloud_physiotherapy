@@ -252,3 +252,13 @@ check($atlasClass::filterMuscles($multiRows,$requested,'all')===[$multiRows[0]])
 check($atlasClass::filterMuscles($multiRows,[],'all')===$multiRows);
 check($atlasClass::filterMuscles($multiRows,['sartorius','sartorius'],'all')===array_slice($multiRows,0,2));
 check($atlasClass::filterMuscles($multiRows,['missing'],'any')===[]);
+
+foreach([ExerciseData::class,$atlasClass] as $validator){
+ $input=['title'=>'Test','category'=>'fitness'];
+ check($validator::validate($input)['structures']===[]);
+ check($validator::validate($input+['structures'=>['knee-left','achilles-right','knee-left']])['structures']===['knee-left','achilles-right']);
+ foreach([['invalid'],['knee-left',1],'achilles-left',array_fill(0,33,'hip-left')] as $bad){
+  try {$validator::validate($input+['structures'=>$bad]);}catch(InvalidArgumentException $expected){continue;}
+  throw new RuntimeException('Invalid structure accepted');
+ }
+}
