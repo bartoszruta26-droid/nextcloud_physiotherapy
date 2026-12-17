@@ -39,6 +39,10 @@ $polish = \OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::polishLabels();
  <p>Wczytaj przykład tułowia lub dodaj model wybrany powyżej. Dotknij struktury na obrazie albo wybierz ją z listy. Przeciągnięcie obraca widok.</p>
  <button type="button" data-trunk>Wczytaj tułów</button>
  <button type="button" data-skeleton>Wczytaj szkielet całego ciała</button>
+ <button type="button" data-body>Doładuj całe ciało</button>
+ <button type="button" data-system-add>Dodaj układ wybrany powyżej</button>
+ <button type="button" data-stop disabled>Zatrzymaj ładowanie</button>
+ <small>Całe ciało obejmuje wszystkie modele, także warianty nakładające się na siebie. Pobranie wymaga kilkuset MB. Ponowne kliknięcie uzupełni brakujące modele.</small>
  <button type="button" data-batch>Dodaj do 12 kolejnych wyników wyszukiwania</button>
  <span data-engine></span>
  <button type="button" data-add>Dodaj wybrany model</button>
@@ -54,6 +58,9 @@ $polish = \OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::polishLabels();
   <label>Przezroczystość <input type="range" min="0" max="100" value="0" data-alpha></label>
   <span data-percent></span>
   <button type="button" data-hide>Ukryj</button>
+  <button type="button" data-solo>Pokaż tylko tę strukturę</button>
+  <button type="button" data-solo-system>Pokaż tylko ten układ</button>
+  <button type="button" data-group-alpha>Zastosuj przezroczystość do układu</button>
   <a data-plan-muscle hidden>Dobierz ćwiczenie do konspektu</a>
   <p data-about></p>
   <a data-pl target="_blank" rel="noopener noreferrer">Wikipedia PL</a> ·

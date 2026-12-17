@@ -45,7 +45,7 @@ async function run(){
   assert(hit)
   await page.locator('#bp-layers canvas').click({position:hit})
   await page.locator('[data-alpha]').evaluate(e=>{e.value=50;e.dispatchEvent(new Event('input'))})
-  await page.waitForFunction(()=>document.querySelector('[data-engine]').textContent==='CPU')
+  await page.waitForFunction(()=>document.querySelector('[data-engine]').textContent==='WebGL 2')
   await page.click('[data-hide]')
   await page.waitForFunction(()=>document.querySelector('[data-engine]').textContent==='WebGL 2')
   await page.click('[data-restore]')

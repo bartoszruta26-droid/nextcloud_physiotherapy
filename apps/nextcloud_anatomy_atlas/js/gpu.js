@@ -5,7 +5,7 @@ window.atlasGPU = function(canvas) {
     const surface = document.createElement('canvas')
     surface.width = canvas.width
     surface.height = canvas.height
-    const gl = surface.getContext('webgl2',{antialias:false,premultipliedAlpha:false})
+    const gl = surface.getContext('webgl2',{antialias:false,premultipliedAlpha:true})
     if (!gl) return null
     const program = gl.createProgram()
     function compile(type,src) {
@@ -33,15 +33,21 @@ window.atlasGPU = function(canvas) {
     in vec3 pos;
     uniform vec3 color;
     uniform bool picking;
+    uniform float opacity, seed;
     out vec4 pixel;
     void main(){
         vec3 normal=normalize(cross(dFdx(pos),dFdy(pos)));
         float light=.28+.72*abs(dot(normal,vec3(-.34,-.45,.82)));
-        pixel=vec4(color*(picking?1.:light),1.);
+        // Stable screen-door coverage for multiple overlapping translucent surfaces.
+        if (seed>0. && opacity<1.) {
+            float noise=fract(52.982 * fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))+seed*.618034));
+            if (noise>=opacity) discard;
+        }
+        pixel=vec4(color*(picking?1.:light),seed>0.?1.:opacity);
     }`)
     gl.linkProgram(program)
     if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error('Atlas link')
-    const loc = Object.fromEntries(['rotation','center','extent','zoom','color','picking'].map(k=>[k,gl.getUniformLocation(program,k)]))
+    const loc = Object.fromEntries(['rotation','center','extent','zoom','color','picking','opacity','seed'].map(k=>[k,gl.getUniformLocation(program,k)]))
     const buffers = new Map()
     const ctx = canvas.getContext('2d')
     gl.useProgram(program)
@@ -67,11 +73,13 @@ window.atlasGPU = function(canvas) {
         gl.uniform1f(loc.extent,Math.max(...scene.max.map((v,i)=>v-scene.min[i])))
         gl.uniform1f(loc.zoom,zoom)
         gl.uniform1i(loc.picking,pick?1:0)
-        parts.forEach((p,i)=>{
+        const translucent=parts.filter(p=>!p.hidden && !p.group.hidden && p.alpha>0 && p.alpha<1)
+        const single=!pick && translucent.length===1 ? translucent[0] : null
+        function render(p,i) {
             if (p.hidden || p.group.hidden || p.alpha===0) return
             if (!buffers.has(p)) buffers.set(p,[
-                upload(gl.ARRAY_BUFFER,new Float32Array(p.mesh[0])),
-                upload(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(p.mesh[1]))
+                upload(gl.ARRAY_BUFFER,p.mesh[0]),
+                upload(gl.ELEMENT_ARRAY_BUFFER,p.mesh[1])
             ])
             const [vertices,faces]=buffers.get(p)
             gl.bindBuffer(gl.ARRAY_BUFFER,vertices)
@@ -79,8 +87,23 @@ window.atlasGPU = function(canvas) {
             gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,faces)
             const color=pick?[(i+1)&255,(i+1)>>8,0]:p.group.color
             gl.uniform3fv(loc.color,color.map(v=>v/255))
-            gl.drawElements(gl.TRIANGLES,p.mesh[1].length,gl.UNSIGNED_INT,0)
-        })
+            gl.uniform1f(loc.opacity,pick?1:p.alpha)
+            gl.uniform1f(loc.seed,!pick && translucent.length>1 ? i+1 : 0)
+            gl.drawElements(gl.TRIANGLES,p.mesh[1].length,p.mesh[1].BYTES_PER_ELEMENT===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,0)
+        }
+        parts.forEach((p,i)=>{ if (p!==single) render(p,i) })
+        if (single) {
+            // Resolve the nearest surface before blending to avoid double tinting back faces.
+            gl.colorMask(false,false,false,false)
+            render(single,0)
+            gl.colorMask(true,true,true,true)
+            gl.depthFunc(gl.EQUAL)
+            gl.enable(gl.BLEND)
+            gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
+            render(single,0)
+            gl.disable(gl.BLEND)
+            gl.depthFunc(gl.LEQUAL)
+        }
         if (gl.getError()!==gl.NO_ERROR) throw Error('WebGL draw')
         if (!pick) {
             ctx.clearRect(0,0,canvas.width,canvas.height)
