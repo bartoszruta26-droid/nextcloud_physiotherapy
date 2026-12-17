@@ -25,9 +25,9 @@ namespace {
  use OCA\NextcloudPhysiotherapy\Service\PublicPlanText;
 
  final class FixtureNativeFile implements \OCP\Files\File {
-  public function __construct(private string $owner){}
+  public function __construct(private string $owner,private int $id=42){}
   public function getOwner():?\OCP\IUser{return new FixtureUser(true,$this->owner);}
-  public function getId():int{return 42;}
+  public function getId():int{return $this->id;}
  }
  final class FixtureNativeFolder {
   public array $files=[];
