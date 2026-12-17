@@ -71,6 +71,8 @@ $polish = \OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::polishLabels();
    <span role="status" data-mark-count></span>
    <fieldset data-mark-actions disabled>
     <legend>Zaznaczone struktury</legend>
+    <a data-mark-plan hidden>Dobierz ćwiczenia do zaznaczonych mięśni</a>
+    <span data-mark-summary></span>
     <button type="button" data-mark-solo>Pokaż tylko zaznaczone</button>
     <button type="button" data-mark-hide>Ukryj zaznaczone</button>
     <button type="button" data-mark-show>Przywróć zaznaczone</button>

@@ -130,16 +130,30 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         redraw()
     }
     const marked=new Set()
+    function syncPlanSelection() {
+        const ids=new Set()
+        let skipped=0
+        for (const p of marked) {
+            const id=p.option.dataset.muscle
+            if (id) ids.add(id)
+            else skipped++
+        }
+        connectPlan(get('[data-mark-plan]'),[...ids].join(','))
+        get('[data-mark-summary]').textContent=marked.size
+            ? 'Mięśnie w filtrze: '+ids.size+' · Struktury bez powiązania: '+skipped : ''
+    }
     function mark(part) {
         if (!part) return
         if (marked.has(part)) marked.delete(part)
         else marked.add(part)
+        syncPlanSelection()
         part.choice.text=(marked.has(part)?'✓ ':'')+part.option.text
         describe()
     }
     function unmark() {
         for (const p of marked) p.choice.text=p.option.text
         marked.clear()
+        syncPlanSelection()
         describe()
     }
     get('[data-mark]').onclick=()=>mark(parts[picker.selectedIndex])
@@ -212,6 +226,7 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         gpu?.clear()
         get('[data-through]').checked=false
         marked.clear()
+        syncPlanSelection()
         get('[data-multi]').checked=false
         parts.length=0
         picker.replaceChildren()
