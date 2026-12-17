@@ -66,6 +66,8 @@
 <?php endif; ?>
 <label>Data zdarzenia <input name="eventDate" type="date" required></label>
 <label>ID sprostowanego wpisu (tylko sprostowanie) <input name="corrects" readonly></label>
+<?php script("nextcloud_patients","scale-presets"); ?>
+<div id="scale-presets" hidden data-presets="<?php p(json_encode(\OCA\NextcloudPatients\Service\MedicalEntryData::SCALE_PRESETS)); ?>"></div>
 <fieldset><legend>Pola uzupełniające (opcjonalne)</legend><div id="medical-details"></div></fieldset><label>Treść <textarea name="body" required maxlength="8000" rows="6"></textarea></label>
 <button type="submit" class="primary">Dodaj wpis</button><button type="button" id="medical-new">Nowy wpis</button></form>
 <nav aria-label="Strony dokumentacji medycznej">
