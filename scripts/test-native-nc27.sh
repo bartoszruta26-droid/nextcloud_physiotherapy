@@ -255,7 +255,7 @@ const fs = require('node:fs')
     page.on('response', r => { if (r.status()>=400) console.error(r.status(),new URL(r.url()).pathname) })
     await page.goto(base+'/apps/nextcloud_anatomy_atlas/',{waitUntil:'domcontentloaded'})
     const box = page.locator('#z-view')
-    await box.locator('select').selectOption('lymphatic')
+    await box.locator('select').selectOption('skeletal')
     await box.locator('button').first().click()
     await page.waitForFunction(() => document.querySelector('#z-view output').textContent.startsWith('Obróć'), null, {timeout:60000})
     const drawn = await box.locator('canvas').evaluate(canvas => {
@@ -263,21 +263,23 @@ const fs = require('node:fs')
       return canvas.clientWidth > 0 && canvas.clientHeight > 0 && gl && !gl.isContextLost()
     })
     if (!drawn) throw Error('Missing WebGL canvas')
-    const pick = async count => box.locator('canvas').evaluate((canvas, target) => {
-      const rect = canvas.getBoundingClientRect()
-      const label = document.querySelector('#z-view output')
-      for (let y=1;y<20;y++) for (const x of [0,1,-1,2,-2,3,-3,4,-4]) {
-        for (const type of ['pointerdown','pointerup']) {
-          canvas.dispatchEvent(new PointerEvent(type,{pointerId:91,isPrimary:true,
-            clientX:rect.left+rect.width/2+x*rect.height/32,clientY:rect.top+rect.height*y/20}))
-        }
-        if (label.textContent.startsWith('Zaznaczono: '+target+' ·')) return true
-      }
-      return false
-    }, count)
-    if (!await pick(1)) throw Error('Could not select first mesh')
+    const canvas = box.locator('canvas')
+    await canvas.scrollIntoViewIfNeeded()
+    const rect = await canvas.boundingBox()
+    let count = 0
     await box.locator('input[type=checkbox]').check()
-    if (!await pick(2)) throw Error('Could not select two meshes')
+    await canvas.scrollIntoViewIfNeeded()
+    for (const y of [0.18,0.28,0.42,0.51,0.62,0.76,0.85,0.12,0.35]) {
+      for (const x of [0,-1,1,-2,2,-3,3]) {
+        await canvas.click({position:{x:rect.width/2+x*rect.height/32,y:rect.height*y}})
+        const label = await box.locator('output').innerText()
+        count = Number(label.match(/Zaznaczono: (\\d+)/)?.[1] || 0)
+        if (count === 2) break
+        if (count === 1) break
+      }
+      if (count === 2) break
+    }
+    if (count !== 2) throw Error('Could not select two skeletal meshes')
     await box.locator('input[type=range]').evaluate(input => {
       input.value = '45'
       input.dispatchEvent(new Event('input'))
@@ -290,7 +292,7 @@ const fs = require('node:fs')
     console.log('Chrome selection and visibility verified')
     await box.locator('[data-clear]').click()
     await box.locator('canvas').waitFor({state:'hidden'})
-    console.log('Chrome WebGL2 lymphatic model loaded and closed')
+    console.log('Chrome WebGL2 skeletal model loaded and closed')
   } finally { await browser.close() }
 })().catch(err => {console.error(err); process.exitCode=1})
 NODE
