@@ -11,7 +11,13 @@ on:
 permissions:
   contents: read
 jobs:
-  sqlite:
+  lifecycle:
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [sqlite, pgsql, mysql]
+    env:
+      ENGINE: ${{ matrix.database }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -24,6 +30,29 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
-          extensions: curl, dom, fileinfo, gd, intl, mbstring, pdo_sqlite, simplexml, sqlite3, xml, zip, bz2
+          extensions: curl, dom, fileinfo, gd, intl, mbstring, pdo_sqlite, pdo_pgsql, pdo_mysql, simplexml, sqlite3, xml, zip, bz2
           coverage: none
-      - run: bash scripts/test-native-nc27.sh
+      - name: Prepare disposable database on hosted runner
+        if: matrix.database != 'sqlite'
+        run: |
+          set -euo pipefail
+          password=$(openssl rand -hex 24)
+          echo "::add-mask::$password"
+          echo "NC_TEST_PASSWORD=$password" >> "$GITHUB_ENV"
+          if [[ "$ENGINE" == pgsql ]]; then
+            sudo systemctl start postgresql
+            sudo -u postgres psql -v ON_ERROR_STOP=1 <<SQL
+          CREATE ROLE nc_test LOGIN PASSWORD '$password';
+          CREATE DATABASE owncloud OWNER nc_test;
+          SQL
+          else
+            sudo apt-get update -qq
+            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y mariadb-server
+            sudo systemctl start mariadb
+            sudo mariadb <<SQL
+          CREATE DATABASE owncloud CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
+          CREATE USER 'nc_test'@'127.0.0.1' IDENTIFIED BY '$password';
+          GRANT ALL ON owncloud.* TO 'nc_test'@'127.0.0.1';
+          SQL
+          fi
+      - run: bash scripts/test-native-nc27.sh "$ENGINE"
