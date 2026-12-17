@@ -1,14 +1,18 @@
 <?php
+script('nextcloud_anatomy_atlas', 'layers');
 script('nextcloud_anatomy_atlas', 'models');
 style('nextcloud_anatomy_atlas', 'models');
 ?>
-<?php $parts = \OCA\NextcloudAnatomyAtlas\Service\MuscleLinks::MODELS; ?>
+<?php $parts = \OCA\NextcloudAnatomyAtlas\Service\MuscleLinks::MODELS;
+$muscleNames = \OCA\NextcloudAnatomyAtlas\Service\MuscleLinks::LABELS;
+$polish = \OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::polishLabels();
+?>
 <section id="bp-view" data-muscle="<?php p($activeMuscle ?: ''); ?>" data-url="<?php p($_['modelUrl']); ?>">
  <h3>BodyParts3D · Atlas 3D</h3>
  <label>Wyszukaj model <input type="search" placeholder="Region, nazwa angielska, FMA lub FJ"></label>
  <select aria-label="Model anatomiczny">
  <?php foreach ($_['models'] as $id => $model): ?>
-  <option data-muscle="<?php p($parts[$id] ?? ''); ?>" data-exercises="<?php p($exerciseLinks[$parts[$id] ?? ''] ?? ''); ?>" value="<?php p($id); ?>"><?php p($model['label']); ?></option>
+  <option data-polish="<?php p($polish[$muscleNames[$parts[$id] ?? ''] ?? ''] ?? ''); ?>" data-muscle="<?php p($parts[$id] ?? ''); ?>" data-exercises="<?php p($exerciseLinks[$parts[$id] ?? ''] ?? ''); ?>" value="<?php p($id); ?>"><?php p($model['label']); ?></option>
  <?php endforeach; ?>
  </select>
  <button type="button" data-all hidden><?php p($l->t('All models')); ?></button>
@@ -26,3 +30,27 @@ style('nextcloud_anatomy_atlas', 'models');
  <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/">CC BY-SA 2.1 JP</a> ·
  <a href="https://github.com/olivercase/body_parts_3d_api/tree/fd527e6f4daf732fd814314d9257df5877b844bc">Źródło OBJ</a>. GLB przekonwertowano z OBJ.</small>
 </section>
+<details id="bp-layers">
+ <summary>Warstwy 3D · odsłanianie struktur</summary>
+ <p>Wczytaj przykład tułowia lub dodaj model wybrany powyżej. Dotknij struktury na obrazie albo wybierz ją z listy. Przeciągnięcie obraca widok.</p>
+ <button type="button" data-trunk>Wczytaj tułów</button>
+ <button type="button" data-add>Dodaj wybrany model</button>
+ <button type="button" data-empty>Wyczyść scenę</button>
+ <output aria-live="polite"></output>
+ <fieldset><legend>Układy w scenie</legend><div data-groups></div></fieldset>
+ <canvas width="440" height="440" tabindex="0" aria-label="Warstwy 3D, strzałki obracają widok"></canvas>
+ <label>Powiększenie <input type="range" min="50" max="350" value="100" data-scale></label>
+ <button type="button" data-home>Wyzeruj obrót i skalę</button>
+ <fieldset data-edit disabled>
+  <legend>Wybrana struktura</legend>
+  <select aria-label="Struktura w scenie"></select>
+  <label>Przezroczystość <input type="range" min="0" max="100" value="0" data-alpha></label>
+  <span data-percent></span>
+  <button type="button" data-hide>Ukryj</button>
+  <p data-about></p>
+  <a data-pl target="_blank" rel="noopener noreferrer">Wikipedia PL</a> ·
+  <a data-en target="_blank" rel="noopener noreferrer">Wikipedia EN</a>
+ </fieldset>
+ <button type="button" data-restore>Pokaż wszystkie struktury</button>
+ <small>Wybrane modele edukacyjne. Ukrywanie jest odwracalne. Układy są niepełne. BodyParts3D © DBCLS, CC BY-SA 2.1 JP.</small>
+</details>

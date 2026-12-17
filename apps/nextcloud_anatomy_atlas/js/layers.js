@@ -1,0 +1,233 @@
+'use strict'
+
+// Store the front surface of each structure per pixel. Hidden parts never intercept clicks.
+function layerPainter(canvas) {
+    const size = canvas.width, length = size * size
+    const ctx = canvas.getContext('2d')
+    const frame = ctx.createImageData(size, size)
+    const scene = {pixels:ctx.createImageData(size,size), depth:new Float32Array(length)}
+    const hits = new Int16Array(length)
+    const stacks = new Array(length)
+    function paint(parts, yaw, pitch, scale) {
+        stacks.fill(null)
+        hits.fill(-1)
+        frame.data.fill(0)
+        parts.forEach((part,index) => {
+            if (part.hidden || part.group.hidden || part.alpha === 0) return
+            part.draw(yaw,pitch,scale)
+            for (let i=0; i<length; i++) {
+                const z = scene.depth[i]
+                if (z === -Infinity) continue
+                const pixel = {index, z, light:scene.pixels.data[i*4]/255, next:null}
+                let prev = null, cur = stacks[i]
+                while (cur && cur.z > z) {
+                    if (parts[cur.index].alpha === 1) break
+                    prev = cur
+                    cur = cur.next
+                }
+                if (cur && cur.z > z) continue
+                if (part.alpha < 1) pixel.next = cur
+                if (prev) prev.next = pixel
+                else stacks[i] = pixel
+            }
+        })
+        for (let i=0; i<length; i++) {
+            if (!stacks[i]) continue
+            hits[i] = stacks[i].index
+            let a=0, r=0, g=0, b=0
+            for (let p=stacks[i]; p; p=p.next) {
+                const part = parts[p.index], weight = (1-a)*part.alpha
+                const color = part.group.color
+                r += color[0]*weight*p.light
+                g += color[1]*weight*p.light
+                b += color[2]*weight*p.light
+                a += weight
+            }
+            frame.data.set([r/a,g/a,b/a,a*255],i*4)
+        }
+        ctx.putImageData(frame,0,0)
+    }
+    return {scene,paint,hits}
+}
+
+window.AtlasLayers = function(root,decode,renderer) {
+    const box = document.querySelector('#bp-layers')
+    if (!box) return
+    const get = selector => box.querySelector(selector)
+    const canvas = get('canvas'), picker = get('select'), status = get('output')
+    const source = root.querySelector('select')
+    const options = new Map(Array.from(source.options,o=>[o.value,o]))
+    const groups = [
+        ['Kostno-stawowy',[255,229,182]], ['Mięśniowy',[246,121,99]],
+        ['Krwionośny',[247,69,124]], ['Limfatyczny',[91,224,158]],
+        ['Nerwowy',[255,220,72]], ['Narządy wewnętrzne',[183,149,255]],
+        ['Pozostałe',[170,210,239]]
+    ].map(([label,color])=>({label,color,hidden:false}))
+    const preset = {
+        FJ1452:[1,'Mięsień skośny zewnętrzny brzucha','Abdominal external oblique muscle'],
+        FJ1452M:[1,'Mięsień skośny zewnętrzny brzucha','Abdominal external oblique muscle'],
+        FJ2561:[3,'Śledziona','Spleen'], FJ2564:[5,'Żołądek','Stomach'],
+        FJ3145:[5,'Nerka','Kidney'], FJ3147:[5,'Nerka','Kidney'],
+        FJ3427:[2,'Aorta','Descending aorta'], FJ3441:[2,'Żyła główna dolna','Inferior vena cava'],
+        FJ4426:[4,'Rdzeń kręgowy','Spinal cord']
+    }
+    for (const id of ['FJ3225','FJ3226','FJ3227','FJ3236','FJ3330','FJ3331','FJ3332','FJ3348']) {
+        preset[id] = [0,'Żebro','Rib']
+    }
+    const parts = [], painter = layerPainter(canvas)
+    let yaw=0, pitch=0, frame, start, controller
+    const redraw = () => {
+        cancelAnimationFrame(frame)
+        frame = requestAnimationFrame(()=>painter.paint(parts,yaw,pitch,get('[data-scale]').value/100))
+    }
+    function fit() {
+        const {scene} = painter
+        scene.min = [Infinity,Infinity,Infinity]
+        scene.max = [-Infinity,-Infinity,-Infinity]
+        for (const part of parts) part.mesh[0].forEach((value,i)=>{
+            scene.min[i%3] = Math.min(scene.min[i%3],value)
+            scene.max[i%3] = Math.max(scene.max[i%3],value)
+        })
+        for (const part of parts) part.draw = renderer(canvas,...part.mesh,scene)
+        redraw()
+    }
+    function describe() {
+        const part = parts[picker.selectedIndex]
+        get('[data-edit]').disabled = !part
+        if (!part) return
+        get('[data-alpha]').value = Math.round(100*(1-part.alpha))
+        get('[data-percent]').textContent = get('[data-alpha]').value+'%'
+        get('[data-hide]').textContent = part.hidden || part.alpha===0 ? 'Przywróć' : 'Ukryj'
+        const slug = part.option.dataset.muscle
+        const title = part.option.dataset.polish
+        const [,pl,en] = preset[part.id] || (slug && title ? [1,title,slug.replaceAll('-',' ')+' muscle'] : [])
+        const name = part.option.text.split(' · ')[1]
+        get('[data-about]').textContent = [part.group.label,pl,name,part.id,part.group.hidden?'Układ ukryty':''].filter(Boolean).join(' · ')
+        for (const lang of ['pl','en']) {
+            const link = get('[data-'+lang+']')
+            const title = lang==='pl' ? pl : en
+            const query = part.option.dataset.muscle?.replaceAll('-',' ') || name.replace(/\b(left|right)\b/ig,'').trim()
+            link.href = 'https://'+lang+'.wikipedia.org/'+(title?'wiki/'+encodeURIComponent((title[0].toUpperCase()+title.slice(1)).replaceAll(' ','_')):'w/index.php?search='+encodeURIComponent(query))
+            link.textContent = (title?'Wikipedia ':'Szukaj w Wikipedii ')+lang.toUpperCase()
+        }
+    }
+    for (const group of groups) {
+        const label=document.createElement('label'), check=document.createElement('input')
+        check.type='checkbox'
+        check.checked=true
+        check.disabled=true
+        check.onchange=()=>{ group.hidden=!check.checked; describe(); redraw() }
+        group.check=check
+        label.append(check,group.label)
+        get('[data-groups]').append(label)
+    }
+    function clear() {
+        controller?.abort()
+        parts.length=0
+        picker.replaceChildren()
+        for (const group of groups) {
+            group.check.disabled=true
+            group.check.checked=true
+            group.hidden=false
+        }
+        get('[data-about]').textContent=''
+        get('[data-percent]').textContent=''
+        for (const link of box.querySelectorAll('a')) link.removeAttribute('href')
+        status.textContent=''
+        describe()
+        redraw()
+    }
+    async function load(ids) {
+        controller?.abort()
+        const current = controller = new AbortController()
+        const errors=[]
+        for (const id of ids) {
+            if (!id || parts.some(p=>p.id===id)) continue
+            const option=options.get(id)
+            status.textContent='Wczytywanie '+id+'…'
+            try {
+                const response=await fetch(root.dataset.url.replace('MODELID',id),{signal:current.signal})
+                if (!response.ok || !option) throw Error()
+                const data=await response.arrayBuffer()
+                if (current.signal.aborted) return
+                const mesh=decode(data,id)
+                const region=option.text.split(' · ')[0]
+                const type=preset[id]?.[0] ?? (region.startsWith('Mięśnie') ? 1 : region.startsWith('Ścięgna') ? 6 : 0)
+                const group=groups[type]
+                group.check.disabled=false
+                parts.push({id,mesh,option,group,hidden:false,alpha:1})
+                picker.add(new Option(option.text,id))
+            } catch {
+                if (current.signal.aborted) return
+                errors.push(id)
+            }
+        }
+        if (current.signal.aborted) return
+        status.textContent='Struktury: '+parts.length+(errors.length?' · Błąd pobierania: '+errors.join(', '):'')
+        picker.selectedIndex=parts.length-1
+        describe()
+        fit()
+    }
+    get('[data-trunk]').onclick=()=>{ clear(); load(Object.keys(preset)) }
+    get('[data-add]').onclick=()=>{
+        if (!source.value) return
+        const index=parts.findIndex(p=>p.id===source.value)
+        if (index<0) return load([source.value])
+        picker.selectedIndex=index
+        describe()
+    }
+    get('[data-empty]').onclick=clear
+    get('[data-restore]').onclick=()=>{
+        for (const p of parts) { p.hidden=false; p.alpha=1; p.group.hidden=false; p.group.check.checked=true }
+        describe()
+        redraw()
+    }
+    picker.onchange=describe
+    get('[data-alpha]').oninput=e=>{
+        const p=parts[picker.selectedIndex]
+        p.alpha=1-e.target.value/100
+        p.hidden=false
+        describe()
+        redraw()
+    }
+    get('[data-hide]').onclick=()=>{
+        const p=parts[picker.selectedIndex]
+        if (p.alpha===0) { p.alpha=1; p.hidden=false }
+        else p.hidden=!p.hidden
+        describe()
+        redraw()
+    }
+    get('[data-scale]').oninput=redraw
+    get('[data-home]').onclick=()=>{yaw=pitch=0; get('[data-scale]').value=100; redraw()}
+    canvas.onpointerdown=e=>{
+        canvas.setPointerCapture(e.pointerId)
+        start={x:e.clientX,y:e.clientY,yaw,pitch,moved:false}
+    }
+    canvas.onpointermove=e=>{
+        if (!start || !canvas.hasPointerCapture(e.pointerId)) return
+        const dx=e.clientX-start.x, dy=e.clientY-start.y
+        if (Math.hypot(dx,dy)<5 && !start.moved) return
+        start.moved=true
+        yaw=start.yaw+dx/85
+        pitch=start.pitch+dy/85
+        redraw()
+    }
+    canvas.onpointercancel=()=>{start=null}
+    canvas.onpointerup=e=>{
+        if (!start || start.moved) return
+        start=null
+        const rect=canvas.getBoundingClientRect()
+        const x=Math.floor((e.clientX-rect.left)*canvas.width/rect.width)
+        const y=Math.floor((e.clientY-rect.top)*canvas.height/rect.height)
+        if (x<0 || x>=canvas.width || y<0 || y>=canvas.height) return
+        const index=painter.hits[y*canvas.width+x]
+        if (parts[index]) {picker.selectedIndex=index;describe()}
+    }
+    canvas.onkeydown=e=>{
+        if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) return
+        e.preventDefault()
+        yaw+=0.15*((e.key==='ArrowRight')-(e.key==='ArrowLeft'))
+        pitch+=0.15*((e.key==='ArrowDown')-(e.key==='ArrowUp'))
+        redraw()
+    }
+}

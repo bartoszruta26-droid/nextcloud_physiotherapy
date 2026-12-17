@@ -5,6 +5,7 @@ namespace OCA\NextcloudAnatomyAtlas\Service;
 final class ModelLibrary {
     public const ROOT = __DIR__ . '/../../third_party/bodyparts3d-43/';
     private const GROUPS = [
+        'trunk/' => 'Tułów i narządy',
         '' => 'Kończyny', 'spine/' => 'Kręgosłup', 'thorax/' => 'Klatka piersiowa',
         'hands/' => 'Ręce', 'feet/' => 'Stopy', 'skull/' => 'Czaszka i zęby',
         'muscles/' => 'Mięśnie', 'muscle-packs/' => 'Mięśnie i pasma',
