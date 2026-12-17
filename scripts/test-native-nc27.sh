@@ -69,8 +69,12 @@ test_http() {
   occ group:adduser physio-imaging imaging
   port=$(php -r '$s=stream_socket_server("tcp://127.0.0.1:0"); echo explode(":",stream_socket_get_name($s,false))[1];')
   base="http://127.0.0.1:$port/index.php"
-  php -d memory_limit=1G -S "127.0.0.1:$port" >"$tmp/server.log" 2>&1 &
-  server=$!
+  start_server() {
+    php -d memory_limit=1G -S "127.0.0.1:$port" >>"$tmp/server.log" 2>&1 &
+    server=$!
+    curl -fsS --retry 4 --retry-connrefused "http://127.0.0.1:$port/status.php" -o /dev/null
+  }
+  start_server
   trap 'kill "$server" 2>/dev/null || true; rm -rf -- "$tmp"' EXIT
   login() {
     jar="$tmp/$1.cookies"
@@ -350,6 +354,8 @@ NODE
   assert_plan 3 3
   assert_history
   sha256sum -c "$tmp/backup.sha256"
+  kill "$server"
+  wait "$server" || true
   snapshot open "$tmp/sealed" "$tmp/restored.tar"
   mkdir "$tmp/restored"
   tar -xf "$tmp/restored.tar" -C "$tmp/restored"
@@ -375,6 +381,7 @@ NODE
     occ config:system:set dbname --value="$restore_db"
     [[ $(occ config:system:get dbname) == "$restore_db" ]]
   fi
+  start_server
   curl -fsS -u "clinician:$password" "$dav" -o "$tmp/recovered"
   cmp "$tmp/original" "$tmp/recovered"
   echo "Restored configuration and WebDAV content verified"
