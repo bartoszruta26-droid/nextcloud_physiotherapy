@@ -255,9 +255,25 @@ const fs = require('node:fs')
     page.on('response', r => { if (r.status()>=400) console.error(r.status(),new URL(r.url()).pathname) })
     await page.goto(base+'/apps/nextcloud_anatomy_atlas/',{waitUntil:'domcontentloaded'})
     const box = page.locator('#z-view')
-    await box.locator('select').selectOption('skeletal')
-    await box.locator('button').first().click()
-    await page.waitForFunction(() => document.querySelector('#z-view output').textContent.startsWith('Obróć'), null, {timeout:60000})
+    const downloads = []
+    page.on('request', request => {
+      const path = new URL(request.url()).pathname
+      if (path.includes('/z-anatomy/') && path.endsWith('.glb')) downloads.push(path)
+    })
+    const globalSearch = box.getByLabel('Szukaj we wszystkich układach Z-Anatomy')
+    const firstGlobal = box.locator('[data-global-results] button').first()
+    for (const key of ['nervous','visceral','cardiovascular','lymphatic','muscular','joints','skeletal']) {
+      await globalSearch.fill(key)
+      await firstGlobal.waitFor()
+    }
+    if (downloads.length) throw Error('Geometry requested during index search')
+    await firstGlobal.click()
+    await page.waitForFunction(() => /^Zaznaczono: [1-9]/.test(document.querySelector('#z-view output').textContent), null, {timeout:60000})
+    await firstGlobal.click()
+    if (downloads.length !== 1 || !downloads[0].endsWith('/skeletal.glb')) throw Error('Unexpected GLB downloads')
+    await globalSearch.fill('')
+    await box.getByRole('button',{name:'Resetuj widok struktur'}).click()
+    console.log('Chrome global search and selective geometry loading verified')
     const drawn = await box.locator('canvas').evaluate(canvas => {
       const gl = canvas.getContext('webgl2')
       return canvas.clientWidth > 0 && canvas.clientHeight > 0 && gl && !gl.isContextLost()
