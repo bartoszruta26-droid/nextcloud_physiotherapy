@@ -74,3 +74,22 @@ foreach([['score'=>'15'],['maximum'=>'45'],['odiItems'=>'5,5,5,1,0,0,0,0,X,X'],
     } catch(InvalidArgumentException $expected){continue;}
     throw new RuntimeException('Invalid ODI assessment accepted');
 }
+
+foreach([['DASH',30,27,'0.93'],['QuickDASH',11,10,'2.5']] as [$name,$n,$min,$rounded]){
+    $items=array_pad(array_fill(0,$min,'1'),$n,'X');
+    $items[0]='2';
+    $d=['instrument'=>$name,'instrumentVersion'=>$name.' '.$n,'minimum'=>'0','maximum'=>'100',
+        'method'=>'Wskaźnik ograniczeń i objawów','score'=>$rounded,'dashItems'=>implode(',',$items)];
+    MedicalEntryData::validate($entry+['details'=>$d]);
+    foreach(['1'=>'0','5'=>'100'] as $point=>$total){
+        MedicalEntryData::validate($entry+['details'=>['score'=>$total,'dashItems'=>implode(',',array_fill(0,$n,$point))]+$d]);
+    }
+    $items[$min-1]='X';
+    foreach([['score'=>'45'],['dashItems'=>implode(',',$items)],['dashItems'=>''],['maximum'=>'101'],
+             ['dashItems'=>implode(',',array_fill(0,$n,'0'))]] as $change){
+        try {
+            MedicalEntryData::validate($entry+['details'=>$change+$d]);
+        } catch(InvalidArgumentException $expected){continue;}
+        throw new RuntimeException('Invalid DASH assessment accepted');
+    }
+}

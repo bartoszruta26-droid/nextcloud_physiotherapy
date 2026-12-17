@@ -16,7 +16,7 @@ final class MedicalEntryData {
   'diagnosis'=>['codeSystem'=>80,'code'=>80,'clinicalReasoning'=>2000],
   'recommendation'=>['activity'=>2000,'homeExercises'=>2000,'followUp'=>1000,'precautions'=>2000],
   'result'=>['testName'=>160,'resultSummary'=>2000,'unit'=>80,'referenceRange'=>160],
-  'functional_scale'=>['instrument'=>160,'instrumentVersion'=>80,'score'=>32,'minimum'=>32,'maximum'=>32,'method'=>1000,'context'=>2000,'bergItems'=>27,'barthelItems'=>29,'tinettiItems'=>39,'nihssItems'=>29,'odiItems'=>19],
+  'functional_scale'=>['instrument'=>160,'instrumentVersion'=>80,'score'=>32,'minimum'=>32,'maximum'=>32,'method'=>1000,'context'=>2000,'bergItems'=>27,'barthelItems'=>29,'tinettiItems'=>39,'nihssItems'=>29,'odiItems'=>19,'dashItems'=>59],
   'measurement'=>['metric'=>160,'value'=>32,'unit'=>40,'bodyRegion'=>160,'side'=>20,'method'=>1000],
   'treatment'=>['procedure'=>2000,'bodyRegion'=>160,'response'=>2000],
  ];
@@ -42,6 +42,22 @@ final class MedicalEntryData {
    }
    if((float)$out['minimum']>=(float)$out['maximum']||(float)$out['score']<(float)$out['minimum']||(float)$out['score']>(float)$out['maximum'])throw new InvalidArgumentException('Score outside declared range');
    $preset=self::SCALE_PRESETS[$out['instrument']]??null;
+   $dash=['DASH'=>[30,27],'QuickDASH'=>[11,10]][$out['instrument']]??null;
+   if(isset($out['dashItems']) || ($dash!==null && $out['instrumentVersion']===$out['instrument'].' '.$dash[0])){
+    if($dash===null || $out['instrumentVersion']!==$out['instrument'].' '.$dash[0] ||
+       $out['method']!=='Wskaźnik ograniczeń i objawów'||$out['minimum']!=='0'||$out['maximum']!=='100'){
+     throw new InvalidArgumentException('Invalid DASH configuration');
+    }
+    [$length,$minimum]=$dash;
+    $items=explode(',',$out['dashItems']??'');
+    $answers=array_diff($items,['X']);
+    $count=count($answers);
+    if(count($items)!==$length||$count<$minimum||array_diff($answers,['1','2','3','4','5'])){
+     throw new InvalidArgumentException('Invalid DASH responses');
+    }
+    $expected=round((array_sum($answers)-$count)*2500/$count)/100;
+    if((float)$out['score']!==(float)$expected)throw new InvalidArgumentException('Invalid DASH total');
+   }
    if(isset($out['odiItems']) || ($out['instrument']==='ODI' && $out['instrumentVersion']==='ODI 2.0' && $out['method']==='ODI · suma punktów z ocenionych sekcji')){
     $raw=$out['odiItems']??'';
     $skipped=substr_count($raw,'X');

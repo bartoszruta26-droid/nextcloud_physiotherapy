@@ -201,3 +201,35 @@ test('ODI distinguishes missing, skipped and zero and updates the denominator',(
  assert.equal(f.score.value,'50')
  assert.match(buttons[5].textContent,/100%/)
 })
+
+for(const [name,n,min,rounded] of [['DASH',30,27,'0.93'],['QuickDASH',11,10,'2.5']]){
+ test(name+' enforces missing limits, rounding and item range',()=>{
+  const {buttons,fields:f}=form()
+  let saved
+  f.score.parentElement={append(n){saved=n},querySelector(){return {remove(){saved=null}}}}
+  buttons.find(b=>b.textContent?.startsWith(name)).onclick()
+  const inputs=buttons[7].children.slice(1).map(label=>label.children[0])
+  const set=(i,v)=>{inputs[i].value=String(v);inputs[i].onchange()}
+  assert.equal(inputs.length,n)
+  assert.equal(f.instrument.value,name)
+  assert.equal(f.score.value,'')
+  inputs.forEach((v,i)=>set(i,1))
+  assert.equal(f.score.value,'0')
+  set(0,2)
+  set(n-1,'')
+  assert.equal(f.score.value,'')
+  for(let i=min;i<n;i++)set(i,'X')
+  assert.equal(f.score.value,rounded)
+  assert.equal(saved.value.split(',').length,n)
+  set(min-1,'X')
+  assert(inputs[min-1].error)
+  assert.equal(saved.value,'')
+  buttons[6].onclick()
+  assert.equal(f.instrument.value,name)
+  inputs.forEach((v,i)=>set(i,5))
+  assert.equal(f.score.value,'100')
+  assert.equal(inputs[min-1].error,'')
+  set(0,0)
+  assert.equal(f.score.value,'')
+ })
+}

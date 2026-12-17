@@ -128,12 +128,14 @@
             saved.dataset.detail = key
             const n = limits.length
             const odi = key === 'odiItems'
-            const {step,max} = odi ? odiPreset : presets[instrument]
-            const choices = limits.map(limit=>Array.from({length:limit/step+1},(_,i)=>String(i*step)))
+            const dash = key === 'dashItems'
+            const {step,max} = dash ? {step:1,max:100} : odi ? odiPreset : presets[instrument]
+            const choices = limits.map(limit=>dash ? ['1','2','3','4','5','X'] : Array.from({length:limit/step+1},(_,i)=>String(i*step)))
             if (odi) {
                 for (const options of choices) options.push('X')
                 field('method').value = 'ODI · suma punktów z ocenionych sekcji'
             }
+            if (dash) field('method').value = 'Wskaźnik ograniczeń i objawów'
             score.parentElement.append(saved)
             score.readOnly = true
             grid.hidden = false
@@ -148,6 +150,20 @@
             function update() {
                 const values = ratings.map(input=>input.value)
                 const count = values.filter((v,i)=>choices[i].includes(v)).length
+                if (dash) {
+                    const minimum = n===30 ? 27 : 10
+                    const answers = values.filter(v=>/^[1-5]$/.test(v))
+                    const excess = values.filter(v=>v==='X').length > n-minimum
+                    const complete = count===n && answers.length>=minimum
+                    const sum = answers.reduce((total,v)=>total+Number(v),0)
+                    saved.value = complete ? values.join(',') : ''
+                    score.value = complete ? String(Math.round((sum-answers.length)*2500/answers.length)/100) : ''
+                    const warning = 'Wymagane odpowiedzi · minimum '+minimum+' z '+n+'.'
+                    for (const input of ratings) input.setCustomValidity(excess && input.value==='X' ? warning : '')
+                    status.textContent = complete ? title+' · '+score.value+'/100 pkt · odpowiedzi '+answers.length+'/'+n :
+                        warning+' Wpisano '+answers.length+'. Oznacz pominięte pozycje.'
+                    return
+                }
                 if (odi) {
                     const skipped = values.filter(v=>v==='X').length
                     const complete = count===n && skipped<=1
@@ -169,7 +185,7 @@
             }
             for (let i=1;i<=n;i++) {
                 const label = document.createElement('label')
-                label.textContent = odi ? 'Sekcja '+i : labels[i-1] || 'Zadanie '+i
+                label.textContent = dash ? 'Pozycja '+i : odi ? 'Sekcja '+i : labels[i-1] || 'Zadanie '+i
                 if (key === "tinettiItems") label.textContent = (i<=10 ? "Równowaga · " : "Chód · ")+label.textContent
                 const input = document.createElement('select')
                 input.required = true
@@ -203,6 +219,14 @@
         odi.textContent = 'ODI 2.0 · punkty z 10 sekcji'
         odi.onclick = () => calculate(makeButton('ODI',odiPreset),'ODI','ODI 2.0','odiItems',[],Array(10).fill(5))
         panel.append(toggle,grid,barthel,tinetti,nih,odi)
+        for (const [instrument,n] of [['DASH',30],['QuickDASH',11]]) {
+            const button = document.createElement('button')
+            button.type = 'button'
+            button.textContent = instrument+' · punkty z arkusza ('+n+')'
+            const preset = {version:instrument+' '+n,step:0.01,max:100}
+            button.onclick = () => calculate(makeButton(instrument,preset),instrument,instrument,'dashItems',[],Array(n).fill(5))
+            panel.append(button)
+        }
     }
     new MutationObserver(mount).observe(box,{childList:true})
     mount()
