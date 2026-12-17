@@ -196,6 +196,12 @@ test_http() {
     ' "$tmp/result" "$plan_id" "$1" "$2"
   }
   assert_plan 2 1
+  local dav="http://127.0.0.1:$port/remote.php/dav/files/clinician/fixture.txt"
+  local fixture=data/clinician/files/fixture.txt
+  printf 'Synthetic file v1\n' > "$tmp/original"
+  curl -fsS -u "clinician:$password" -T "$tmp/original" "$dav" -o /dev/null
+  cmp "$tmp/original" "$fixture"
+  occ config:system:set ci_restore_marker --value=original
   local db_args=(-h 127.0.0.1) restore_db=nc_restore
   if [[ "$engine" == pgsql ]]; then
     PGPASSWORD="$NC_TEST_PASSWORD" pg_dump "${db_args[@]}" -U nc_test -Fc owncloud > "$tmp/backup.db"
@@ -208,7 +214,38 @@ test_http() {
       $db->exec("VACUUM INTO ".$db->quote($argv[1]));' "$tmp/backup.db"
   fi
   [[ -s "$tmp/backup.db" ]]
-  sha256sum "$tmp/backup.db" > "$tmp/backup.sha256"
+  # Small synthetic fixtures only. Keep the ephemeral key outside the archive.
+  tar -cf "$tmp/snapshot.tar" config/config.php "$fixture" -C "$tmp" backup.db
+  openssl rand 32 > "$tmp/key"
+  snapshot() {
+    php -d memory_limit=512M -r '
+      $key=file_get_contents($argv[2]);
+      $data=file_get_contents($argv[3]);
+      if ($data===false || $key===false) exit(1);
+      $n=SODIUM_CRYPTO_SECRETBOX_NONCEBYTES;
+      if ($argv[1]==="seal") {
+        $nonce=random_bytes($n);
+        $out=$nonce.sodium_crypto_secretbox($data,$nonce,$key);
+      } else {
+        $out=sodium_crypto_secretbox_open(substr($data,$n),substr($data,0,$n),$key);
+        if ($out===false) exit(42);
+      }
+      if (file_put_contents($argv[4],$out)!==strlen($out)) exit(1);
+    ' "$1" "$tmp/key" "$2" "$3"
+  }
+  snapshot seal "$tmp/snapshot.tar" "$tmp/sealed"
+  sha256sum "$tmp/sealed" > "$tmp/backup.sha256"
+  rm "$tmp/snapshot.tar" "$tmp/backup.db"
+  head -c -1 "$tmp/sealed" > "$tmp/truncated"
+  local rc=0
+  snapshot open "$tmp/truncated" "$tmp/rejected" || rc=$?
+  [[ $rc == 42 && ! -e "$tmp/rejected" ]]
+  echo "Truncated ciphertext rejected before extraction"
+  printf 'Synthetic file v2\n' > "$tmp/changed"
+  curl -fsS -u "clinician:$password" -T "$tmp/changed" "$dav" -o /dev/null
+  cmp "$tmp/changed" "$fixture"
+  occ config:system:set ci_restore_marker --value=changed
+  [[ $(occ config:system:get ci_restore_marker) == changed ]]
   printf -v revised '{"revision":2,"plan":{"title":"Changed","items":[{"exerciseId":"%s","sets":3}]}}' "$exercise_id"
   physio_api PUT "plans/$plan_id" 200 "$revised"
   assert_plan 3 3
@@ -224,6 +261,13 @@ test_http() {
   assert_plan 3 3
   assert_history
   sha256sum -c "$tmp/backup.sha256"
+  snapshot open "$tmp/sealed" "$tmp/restored.tar"
+  mkdir "$tmp/restored"
+  tar -xf "$tmp/restored.tar" -C "$tmp/restored"
+  mv "$tmp/restored/backup.db" "$tmp/backup.db"
+  cp "$tmp/restored/config/config.php" config/config.php
+  cp -p "$tmp/restored/$fixture" "$fixture"
+  [[ $(occ config:system:get ci_restore_marker) == original ]]
   # Restore server dumps into new databases, preserving the original test database.
   if [[ "$engine" == pgsql ]]; then
     sudo -u postgres createdb -O nc_test "$restore_db"
@@ -242,6 +286,9 @@ test_http() {
     occ config:system:set dbname --value="$restore_db"
     [[ $(occ config:system:get dbname) == "$restore_db" ]]
   fi
+  curl -fsS -u "clinician:$password" "$dav" -o "$tmp/recovered"
+  cmp "$tmp/original" "$tmp/recovered"
+  echo "Restored configuration and WebDAV content verified"
   open_records
   assert_plan 2 1
   assert_history
