@@ -6,7 +6,7 @@
 ![Status](https://img.shields.io/badge/status-prototype-orange)
 [![GitHub Actions](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF)](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions)
 
-**Trzy niezależne aplikacje Nextcloud oraz klienci Android i Linux.** Biblioteka rehabilitacji, prywatna kartoteka i techniczna przeglądarka obrazów medycznych.
+**Pięć niezależnie pakowanych aplikacji Nextcloud oraz klienci Android i Linux.** Biblioteka rehabilitacji, prywatna kartoteka, techniczna przeglądarka obrazów, atlas anatomii i atlas ćwiczeń.
 
 > ⚠️ Projekt rozwojowy, bez walidacji klinicznej. Nie używaj rzeczywistych danych medycznych przed odbiorem bezpieczeństwa i ochrony danych.
 
@@ -25,6 +25,8 @@
 | 🏃 Physiotherapy | [0.7.0](appinfo/info.xml) | Katalog ćwiczeń, konspekty, migawki, przydziały dla zalogowanych odbiorców |
 | 🗂️ Patients | [0.4.0](apps/nextcloud_patients/appinfo/info.xml) | Kartoteki, wpisy, sprostowania, pomiary, audyt |
 | 🩻 DICOM Viewer Plus | [0.1.0](apps/nextcloud_dicomplus/appinfo/info.xml) | Techniczny podgląd obrazów i serii, narzędzia obrazowania |
+| 🧭 Anatomy Atlas | [0.1.0](apps/nextcloud_anatomy_atlas/appinfo/info.xml) | Samodzielny atlas anatomii SVG i glTF |
+| 📚 Exercise Atlas | [0.1.0](apps/nextcloud_exercise_atlas/appinfo/info.xml) | Samodzielny katalog ćwiczeń |
 
 Numery wersji odnoszą się do manifestów na etapie redakcji. Aktualne wartości sprawdzaj w manifestach. Anonimowe linki, pełne zespoły terapeutyczne i diagnostyczna walidacja pozostają zadaniami rozwojowymi.
 
@@ -36,6 +38,8 @@ flowchart TD
     N --> P[Physiotherapy]
     N --> R[Patients]
     N --> D[DICOM Plus]
+    N --> AA[Anatomy Atlas]
+    N --> EA[Exercise Atlas]
     P --> C[(Katalog i konspekty)]
     R --> M[(Prywatna dokumentacja)]
     D --> V[Techniczny podgląd obrazów]
@@ -60,7 +64,7 @@ flowchart TD
     G -->|Nie| I[Wyłącz lub przenieś kod do kwarantanny]
 ```
 
-### 2.1. Ręczna instalacja trzech aplikacji (bez App Store)
+### 2.1. Ręczna instalacja wybranych aplikacji (bez App Store)
 
 Każdy dodatek instaluje się niezależnie. Nie kopiuj całego monorepo ani archiwum kodu źródłowego do katalogu aplikacji Nextcloud: DICOM Plus wymaga przygotowanych zasobów JavaScript.
 
@@ -69,6 +73,8 @@ Każdy dodatek instaluje się niezależnie. Nie kopiuj całego monorepo ani arch
 | Physiotherapy | `nextcloud_physiotherapy.tar.gz` | `nextcloud_physiotherapy` |
 | Patients | `nextcloud_patients.tar.gz` | `nextcloud_patients` |
 | DICOM Viewer Plus | `nextcloud_dicomplus.tar.gz` | `nextcloud_dicomplus` |
+| Anatomy Atlas | `nextcloud_anatomy_atlas.tar.gz` | `nextcloud_anatomy_atlas` |
+| Exercise Atlas | `nextcloud_exercise_atlas.tar.gz` | `nextcloud_exercise_atlas` |
 
 **1. Pobranie pakietów.** Otwórz [listę przebiegów Actions](https://github.com/bartoszruta26-droid/nextcloud_physiotherapy/actions), wybierz zakończony sukcesem przebieg dla żądanego SHA na `main` i pobierz artefakt `nextcloud-candidates-<SHA>`. GitHub może wymagać zalogowania; artefakty wygasają. Rozpakuj zewnętrzne archiwum ZIP do osobnego katalogu roboczego. Alternatywnie z zaufanej kopii repozytorium (na komputerze budującym, z Bash, tar i Node/npm):
 
@@ -95,7 +101,7 @@ Jeśli `apps_paths` nie jest jawnie skonfigurowane, typowym katalogiem jest `$NC
 
 **3. Kopia zapasowa.** Zaplanuj przerwę serwisową, wstrzymaj zadania zapisujące dane (cron, kolejki i inne procesy) i wykonaj spójną kopię bazy danych, katalogu danych, `config`, aplikacji dodatkowych oraz motywów zgodnie z [instrukcją Nextcloud](https://docs.nextcloud.com/server/stable/admin_manual/maintenance/backup.html). W razie potrzeby użyj `occ maintenance:mode --on`, a po ukończeniu kopii i prac `occ maintenance:mode --off`. Kopię trzymaj poza katalogiem WWW, z ograniczonym dostępem i sprawdzoną możliwością odtworzenia. Nie kopiuj aktywnej bazy SQLite zwykłym `cp` bez zapewnienia spójności. Dane Patients i audyt mogą znajdować się w bazie, nie w katalogu kodu.
 
-**4. Rozpakowanie jednej aplikacji.** Przykład dla Physiotherapy; powtórz osobno z odpowiednią nazwą dla Patients i DICOM Plus. `PKG` oznacza rzeczywisty katalog z pobranymi plikami, a `APPS` – rzeczywisty katalog z kroku 2. Nie nadpisuj istniejącego katalogu. Zaufane archiwum rozpakuj jako użytkownik nieuprzywilejowany do tymczasowego katalogu, a nie bezpośrednio do WWW.
+**4. Rozpakowanie jednej aplikacji.** Przykład dla Physiotherapy; dla każdego kolejnego wybranego modułu użyj identyfikatora z tabeli i powtórz krok osobno. `PKG` oznacza rzeczywisty katalog z pobranymi plikami, a `APPS` – rzeczywisty katalog z kroku 2. Nie nadpisuj istniejącego katalogu. Zaufane archiwum rozpakuj jako użytkownik nieuprzywilejowany do tymczasowego katalogu, a nie bezpośrednio do WWW.
 
 ```bash
 PKG="$HOME/nc-packages"
@@ -126,6 +132,9 @@ sudo -u "$HTTP_USER" test -r "$APPS/$APP/appinfo/info.xml"
 occ app:enable nextcloud_physiotherapy
 occ app:enable nextcloud_patients
 occ app:enable nextcloud_dicomplus
+# Tylko jeśli wybrano odpowiedni atlas:
+occ app:enable nextcloud_anatomy_atlas
+occ app:enable nextcloud_exercise_atlas
 occ app:list
 ```
 
@@ -249,13 +258,15 @@ Zobacz [docs/UPSTREAM.md](docs/UPSTREAM.md). Kod własny MIT inspirowany funkcja
 
 
 
-## 11. Monorepo: trzy niezależne aplikacje (0.5.0)
+## 11. Monorepo: pięć niezależnie pakowanych aplikacji
 **Nextcloud 27.1.11 jest podstawowym celem testów; PHP 8.1+.** WebUI jest wyłącznie w Nextcloud; nie ma oddzielnego lokalnego serwera WWW. Bez Pythona.
 | App ID | Lokalizacja źródeł | Zakres |
 |---|---|---|
 | nextcloud_physiotherapy | appinfo, lib, templates, js, css, img w katalogu głównym | Biblioteka ćwiczeń i konspektów, publikacja tylko materiałów bez danych osobowych |
 | nextcloud_patients | apps/nextcloud_patients | Podstawowa kartoteka, kontakty, archiwizacja, audyt, niezależne uprawnienia |
 | nextcloud_dicomplus | apps/nextcloud_dicomplus | Rozszerzenie funkcjonalne DICOM Viewer, odczyt i narzędzia obrazowania |
+| nextcloud_anatomy_atlas | apps/nextcloud_anatomy_atlas | Atlas anatomii SVG i glTF |
+| nextcloud_exercise_atlas | apps/nextcloud_exercise_atlas | Atlas ćwiczeń |
 Każda aplikacja ma własny appinfo, namespace, routing i menu. Nie zastępuje ani nie modyfikuje zainstalowanych Health i dicomviewer. DICOM Viewer v1.2.5 dla NC27 pozostaje referencją AGPL; plan właściwej integracji/forka wymaga audytu licencji. RadiAnt jest wyłącznie wzorcem funkcjonalnym. GNU Health (GPLv3+) jest wzorcem organizacji danych, a nie zależnością.
  
 ### Patients
@@ -275,7 +286,7 @@ ctest --test-dir build --output-on-failure
 Zobacz [szczegółowy backlog](docs/ROADMAP.md), [architekturę](docs/ARCHITECTURE.md), [rejestr źródeł](docs/UPSTREAM.md) i [testy](docs/TESTING.md). 
 
 ### Pakowanie i instalacja testowa
-`bash scripts/package-nextcloud.sh` (Node/npm, Bash i tar) tworzy trzy niezależne archiwa. Każde rozpakować do właściwego katalogu custom_apps; włączyć oddzielnie przez occ app:enable APP_ID. Dla Patients utworzyć grupę physio-clinicians, dla DICOM Plus physio-imaging. Udzielać dostępu świadomie. DICOM Plus ma techniczny podgląd lokalnych plików; nie zastępuje istniejącej wtyczki dicomviewer. Wskazane repo https://github.com/harsh1d/Radiant-Dicom-viewer ma licencję MIT, lecz jest napisane w Pythonie, dlatego stanowi źródło odniesienia do portowania, nie zależność. Oficjalny RadiAnt: https://www.radiantviewer.com/. Lista 66 zadań z kryteriami odbioru: [ROADMAP.md](docs/ROADMAP.md) i [ROADMAP.json](docs/ROADMAP.json).
+`bash scripts/package-nextcloud.sh` (Node/npm, Bash i tar) tworzy pięć niezależnych archiwów. Opis odbioru archiwów i osobnej próby instalacyjnej: [docs/TESTING.md](docs/TESTING.md). Każde rozpakować do właściwego katalogu custom_apps; włączyć oddzielnie przez occ app:enable APP_ID. Dla Patients utworzyć grupę physio-clinicians, dla DICOM Plus physio-imaging. Udzielać dostępu świadomie. DICOM Plus ma techniczny podgląd lokalnych plików; nie zastępuje istniejącej wtyczki dicomviewer. Wskazane repo https://github.com/harsh1d/Radiant-Dicom-viewer ma licencję MIT, lecz jest napisane w Pythonie, dlatego stanowi źródło odniesienia do portowania, nie zależność. Oficjalny RadiAnt: https://www.radiantviewer.com/. Lista 66 zadań z kryteriami odbioru: [ROADMAP.md](docs/ROADMAP.md) i [ROADMAP.json](docs/ROADMAP.json).
 
 ### Rozwój odtwarzacza, DICOM i kartoteki
 Odtwarzacz konspektu: [docs/PLAYER.md](docs/PLAYER.md); kroki, serie, przerwy, pauza, ręczne potwierdzanie kolejnego kroku, opcjonalny lokalny polski TTS. DICOM Plus: techniczny podgląd z odbiciami, obrotem, dopasowaniem, przewijaniem powiększonego obrazu i klawiaturą; nie jest to walidowane obrazowanie diagnostyczne. Patients: dodatkowa walidacja UTF-8 i dat oraz filtrowanie aktywnych/archiwalnych rekordów na aktualnej stronie. Testy jednostkowe nie zastępują integracji NC27.1.11.
