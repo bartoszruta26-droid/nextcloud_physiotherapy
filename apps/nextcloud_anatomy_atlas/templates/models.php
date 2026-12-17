@@ -81,6 +81,7 @@ $planModels = [
  <?php endforeach; ?>
  </select>
  <label>Układ anatomiczny <select data-system-filter><option value="">Wszystkie układy</option></select></label>
+ <button type="button" data-same-fma hidden>Pokaż modele z tym samym FMA</button>
  <label>Weryfikacja klasyfikacji <select data-review>
   <option value="">Wszystkie źródła</option>
   <option value="other">Dawna kategoria „Pozostałe”</option>
