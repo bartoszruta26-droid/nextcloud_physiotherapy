@@ -57,11 +57,42 @@
    window.speechSynthesis.speak(utterance);
   }catch(e){voiceTicket++;utteranceActive=false;voiceStatus.textContent='Nie można odtworzyć lokalnego głosu.';}
  }
+ const choice=get('exercise');
+ function populateExercises(){
+  if(!choice?.replaceChildren)return;
+  choice.replaceChildren();
+  player.exerciseStarts.forEach((start,i)=>{
+   const step=player.steps[start],option=document.createElement('option');
+   option.textContent=(i+1)+'. '+step.title+' — serie: '+step.sets;
+   option.value=String(i);
+   choice.appendChild(option);
+  });
+ }
+ function syncExercises(){
+  if(!choice?.replaceChildren)return;
+  const index=player.exerciseIndex(),count=player.exerciseStarts.length;
+  choice.selectedIndex=index;
+  get('jump').disabled=index<0;
+  get('back-item').disabled=index===0||count===0;
+  get('forward-item').disabled=index<0||index>=count-1;
+ }
+ function jump(index){
+  if(!player||root.hidden||!player.selectExercise(index))return;
+  stop();cancelVoice();render();syncExercises();title.focus();
+ }
+ choice?.addEventListener('change',()=>{get('jump').disabled=choice.selectedIndex<0;});
+ get('jump')?.addEventListener('click',()=>jump(choice.selectedIndex));
+ get('back-item')?.addEventListener('click',()=>{
+  if(player)jump(player.state==='finished'?player.exerciseStarts.length-1:player.exerciseIndex()-1);
+ });
+ get('forward-item')?.addEventListener('click',()=>{
+  if(player?.current())jump(player.exerciseIndex()+1);
+ });
  function stop(){if(timer!==null){clearInterval(timer);timer=null;}}
  function render(){
   if(!player)return;
   const s=player.current(),p=player.progress();
-  if(s!==lastStep){title.textContent=s?.title??'Zakończono konspekt';
+  if(s!==lastStep){syncExercises();title.textContent=s?.title??'Zakończono konspekt';
   detail.textContent=s?.kind==='exercise'?[s.section,'Seria '+s.set+' / '+s.sets,s.repetitions?'Powtórzenia: '+s.repetitions:'',s.instructions,s.precautions?'Ostrożność: '+s.precautions:'',s.equipment?'Sprzęt: '+s.equipment:'',s.notes].filter(Boolean).join('\n'):'';lastStep=s;
    const next=player?.upcoming();
    refreshSpeechControls();
@@ -83,7 +114,7 @@
   const message=(s?'Krok '+(player.index+1)+' z '+player.steps.length+' — ':'')+(labels[player?.state]??'');if(message!==lastStatus){status.textContent=message;lastStatus=message;}
   lastState=state;if(pauseFocused&&!document.hidden)get('next').focus();
  }
- window.PhysioPlayerUI={open(plan){const next=new PhysioPlanPlayer.Player(PhysioPlanPlayer.queue(plan),()=>performance.now());const active=document.activeElement;if(active&&!root.contains(active))opener=active;stop();cancelVoice();player=next;lastStep=null;lastState=null;lastStatus='';voiceStatus.textContent='';root.hidden=false;render();updateVoiceStatus();title.focus();}};
+ window.PhysioPlayerUI={open(plan){const next=new PhysioPlanPlayer.Player(PhysioPlanPlayer.queue(plan),()=>performance.now());const active=document.activeElement;if(active&&!root.contains(active))opener=active;stop();cancelVoice();player=next;populateExercises();lastStep=null;lastState=null;lastStatus='';voiceStatus.textContent='';root.hidden=false;render();updateVoiceStatus();title.focus();}};
  function moveFocusAfterAction(wasFocused,from,to){
   const target=get(to);
   if(wasFocused&&get(from).disabled&&!target.disabled)target.focus();
@@ -113,9 +144,9 @@
   if(wasFocused&&get('previous').disabled)title.focus();
  });
  get('restart').addEventListener('click',()=>{if(!player?.current())return;stop();cancelVoice();player?.restart();render();});
- get('reset').addEventListener('click',()=>{stop();cancelVoice();player?.reset();render();});
+ get('reset').addEventListener('click',()=>{stop();cancelVoice();player?.reset();render();if(player)syncExercises();});
  get('close').addEventListener('click',()=>{
-  stop();cancelVoice();player=null;lastStep=null;lastState=null;lastStatus='';root.hidden=true;
+  stop();cancelVoice();player=null;lastStep=null;lastState=null;lastStatus='';root.hidden=true;choice?.replaceChildren?.();
   title.textContent='';detail.textContent='';clock.textContent='';status.textContent='';remaining.textContent='';voiceStatus.textContent='';if(upcoming)upcoming.textContent='';progress.max=1;progress.value=0;refreshSpeechControls();
   const target=opener;opener=null;
   if(target?.isConnected&&typeof target.focus==='function')target.focus();
