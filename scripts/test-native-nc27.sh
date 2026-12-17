@@ -196,11 +196,19 @@ test_http() {
     ' "$tmp/result" "$plan_id" "$1" "$2"
   }
   assert_plan 2 1
-  if [[ "$engine" == sqlite ]]; then
+  local db_args=(-h 127.0.0.1) restore_db=nc_restore
+  if [[ "$engine" == pgsql ]]; then
+    PGPASSWORD="$NC_TEST_PASSWORD" pg_dump "${db_args[@]}" -U nc_test -Fc owncloud > "$tmp/backup.db"
+  elif [[ "$engine" == mysql ]]; then
+    MYSQL_PWD="$NC_TEST_PASSWORD" mariadb-dump "${db_args[@]}" -u nc_test \
+      --single-transaction --skip-lock-tables --skip-add-drop-table --hex-blob owncloud > "$tmp/backup.db"
+  else
     # The server is idle between synchronous requests. Store the copy outside the web root.
     php -r '$db=new PDO("sqlite:data/owncloud.db");
       $db->exec("VACUUM INTO ".$db->quote($argv[1]));' "$tmp/backup.db"
   fi
+  [[ -s "$tmp/backup.db" ]]
+  sha256sum "$tmp/backup.db" > "$tmp/backup.sha256"
   printf -v revised '{"revision":2,"plan":{"title":"Changed","items":[{"exerciseId":"%s","sets":3}]}}' "$exercise_id"
   physio_api PUT "plans/$plan_id" 200 "$revised"
   assert_plan 3 3
@@ -215,16 +223,33 @@ test_http() {
   open_records
   assert_plan 3 3
   assert_history
-  if [[ "$engine" == sqlite ]]; then
-    # Restore only this temporary CI instance and verify through authenticated APIs.
+  sha256sum -c "$tmp/backup.sha256"
+  # Restore server dumps into new databases, preserving the original test database.
+  if [[ "$engine" == pgsql ]]; then
+    sudo -u postgres createdb -O nc_test "$restore_db"
+    PGPASSWORD="$NC_TEST_PASSWORD" pg_restore "${db_args[@]}" -U nc_test \
+      --single-transaction --no-owner --no-acl -d "$restore_db" "$tmp/backup.db"
+  elif [[ "$engine" == mysql ]]; then
+    sudo mariadb -e "CREATE DATABASE nc_restore CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
+      GRANT ALL ON nc_restore.* TO 'nc_test'@'127.0.0.1';"
+    MYSQL_PWD="$NC_TEST_PASSWORD" mariadb "${db_args[@]}" -u nc_test "$restore_db" < "$tmp/backup.db"
+  else
     php -r '$src=new SQLite3($argv[1],SQLITE3_OPEN_READONLY);
       if ($src->querySingle("PRAGMA integrity_check")!=="ok" ||
           !$src->backup(new SQLite3("data/owncloud.db",SQLITE3_OPEN_READWRITE))) exit(1);' "$tmp/backup.db"
-    open_records
-    assert_plan 2 1
-    assert_history
-    echo "SQLite restore verified through Physiotherapy and Patients"
   fi
+  if [[ "$engine" != sqlite ]]; then
+    occ config:system:set dbname --value="$restore_db"
+    [[ $(occ config:system:get dbname) == "$restore_db" ]]
+  fi
+  open_records
+  assert_plan 2 1
+  assert_history
+  jar="$tmp/colleague.cookies"
+  open_records
+  assert_record "$created" Beta 1
+  patient_api GET 404 "/$first/medical"
+  echo "$engine restore verified through Physiotherapy and Patients"
   login imaging
   page patients 403 patient-app
   page dicomplus 200 dicom-app
