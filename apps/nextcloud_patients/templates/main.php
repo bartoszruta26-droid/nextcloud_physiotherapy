@@ -1,8 +1,9 @@
-<?php script('nextcloud_patients','care-links');script('nextcloud_patients','pain-map');script('nextcloud_patients','patients');style('nextcloud_patients','patients'); ?>
-<main id="patient-app" data-api="<?php p($_['api']); ?>">
+<?php script('nextcloud_patients','care-links');script('nextcloud_patients','body-map');script('nextcloud_patients','pain-map');script('nextcloud_patients','measurement-sides');script('nextcloud_patients','patients');style('nextcloud_patients','patients'); ?>
+<main id="patient-app" data-role="<?php p($_['role']); ?>" data-api="<?php p($_['api']); ?>">
 <h1>Kartoteka pacjentów</h1><p>Prototyp — używaj wyłącznie danych testowych do czasu walidacji.</p>
+<?php if ($_["role"]==="read"): ?><p>Tryb tylko do odczytu. Nie możesz zmieniać kartotek ani dopisywać dokumentacji.</p><?php elseif ($_["role"]==="append"): ?><p>Możesz dopisywać dokumentację bez zmiany danych pacjenta.</p><?php endif; ?>
 <p id="patient-status" role="status"></p>
-<form id="patient-form" autocomplete="off" aria-describedby="patient-form-required">
+<form id="patient-form" <?php if ($_["role"]!=="manage") p("hidden"); ?> autocomplete="off" aria-describedby="patient-form-required">
  <p id="patient-form-required">Pola wymagane: imię i nazwisko.</p>
  <input type="hidden" name="id"><input type="hidden" name="revision">
  <label>Imię <input name="givenName" required maxlength="100"></label>
@@ -58,16 +59,22 @@
   <select data-plan aria-label="Konspekt do zaleceń" hidden></select>
   <pre data-preview></pre>
   <button type="button" data-insert disabled>Dopisz do ćwiczeń domowych</button>
+  <div data-sources hidden aria-label="Konspekty powiązane ze szkicem"></div>
+  <button type="button" data-detach hidden>Odłącz konspekty i zachowaj tekst</button>
   <output aria-live="polite"></output>
  </div>
 </details>
 <?php endif; ?>
 <label>Data zdarzenia <input name="eventDate" type="date" required></label>
 <label>ID sprostowanego wpisu (tylko sprostowanie) <input name="corrects" readonly></label>
+<?php script("nextcloud_patients","scale-presets"); ?>
+<div id="scale-presets" hidden data-presets="<?php p(json_encode(\OCA\NextcloudPatients\Service\MedicalEntryData::SCALE_PRESETS)); ?>"></div>
 <fieldset><legend>Pola uzupełniające (opcjonalne)</legend><div id="medical-details"></div></fieldset><label>Treść <textarea name="body" required maxlength="8000" rows="6"></textarea></label>
 <button type="submit" class="primary">Dodaj wpis</button><button type="button" id="medical-new">Nowy wpis</button></form>
 <nav aria-label="Strony dokumentacji medycznej">
 <button type="button" id="medical-prev" aria-controls="medical-list" disabled>Poprzednie</button><button type="button" id="medical-next" aria-controls="medical-list" disabled>Następne</button>
 </nav>
+<?php if (!empty($_['links']['mesh'])) { script("nextcloud_anatomy_atlas","models"); script("nextcloud_patients","nrs-preview"); } ?>
+<span hidden id="patient-mesh" data-url="<?php p($_['links']['mesh'] ?? ''); ?>"></span>
 <label>Rodzaj wpisu na stronie <select id="medical-filter" aria-controls="medical-list"><option value="">Wszystkie</option><option value="visit">Wizyta</option><option value="assessment">Ocena</option><option value="treatment">Postępowanie</option><option value="history">Wywiad</option><option value="examination">Badanie przedmiotowe</option><option value="diagnosis">Rozpoznanie</option><option value="recommendation">Zalecenia</option><option value="result">Wynik badania</option><option value="measurement">Pomiar</option><option value="functional_scale">Skala funkcjonalna (wynik ręczny)</option><option value="correction">Sprostowanie</option></select></label><div id="medical-list"></div><details><summary>Historia pomiarów i skal funkcjonalnych</summary><p>Porównywane są wyłącznie pomiary o identycznej nazwie, metodzie, jednostce, obszarze i stronie oraz skale o identycznej nazwie, wersji, metodzie, zakresie i kontekście. Sprostowane pomiary są pomijane, bez automatycznego zastępowania ich treścią sprostowania. Wykres nie stanowi oceny klinicznej.</p><button id="medical-history-load" type="button">Pobierz historię</button><p id="medical-history-status" role="status"></p><label>Grupa <select id="medical-history-group" disabled></select></label><div id="medical-history-body"></div></details><details><summary>Historia operacji na kartotece</summary><p>Widok ograniczony do własnych operacji na tym rekordzie; nie jest kompletnym audytem systemu.</p><button id="medical-audit-load" type="button">Pobierz audyt</button><button id="medical-audit-prev" type="button" disabled>Poprzednia</button><button id="medical-audit-next" type="button" disabled>Następna</button><p id="medical-audit-status" role="status"></p><div id="medical-audit-list"></div></details></section>
 </main>

@@ -96,7 +96,7 @@ P0 = wymagane przed użyciem modułu z danymi rzeczywistymi; P1 = podstawowa fun
 | C-04 | P1 | Linux GUI C++ | GTK3 obecnie; ocenić Qt5 z biofeedback po audycie licencji. |
 | C-05 | P1 | Android administrator | Kotlin, Login Flow v2, Keystore, katalog i konspekty. |
 | C-06 | P1 | Android odbiorca | Tylko udostępnione konspekty, odtwarzacz i lokalny minutnik. |
-| C-07 | P0 | Oddzielne pakiety | Trzy archiwa, poprawne identyfikatory, brak lokalnego WebUI. |
+| C-07 | P0 | Oddzielne pakiety | Pięć oddzielnych archiwów: Physiotherapy, Patients, DICOM Plus, Atlas Anatomii i Atlas Ćwiczeń. Sprawdzone identyfikatory aplikacji oraz brak lokalnego WebUI. |
 | C-08 | P0 | Macierz zgodności | NC27.1.11 i nowsze; PHP, bazy, ARM64/x86_64; bez Pythona. |
 | C-09 | P0 | Weryfikacja źródeł | Manifest wersji, licencji, plików i zmian. |
 | C-10 | P0 | Bramka wydania | Testy integracyjne, audyt prywatności, instrukcje aktualizacji i rollback. |

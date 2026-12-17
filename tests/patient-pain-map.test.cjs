@@ -101,3 +101,66 @@ for (const [index,key,unit] of [[3,'ROM czynny','°'],[4,'ROM bierny','°'],[5,'
         assert.equal(fields.value.value,'0')
     })
 }
+
+test('VAS records millimetres independently of NRS and preserves anatomy and zero',()=>{
+    const {fields,buttons,send}=setup()
+    buttons[1].onclick()
+    send(data)
+    fields.side.value='left'
+    const vas=buttons.find(b=>b.textContent==='Ból · VAS 0–100 mm')
+    vas.onclick()
+    assert.equal(fields.metric.value,'VAS 100 mm')
+    assert.equal(fields.unit.value,'mm')
+    assert.equal(fields.value.value,'')
+    assert.equal(fields.bodyRegion.value,'FJ1554M · test')
+    assert.equal(fields.side.value,'left')
+    const valid=new RegExp('^(?:'+fields.value.pattern+')$')
+    for(const v of ['0','0,1','34.5','99,999999','100','100.0']) assert(valid.test(v))
+    for(const v of ['','-1','101','100.1','01','5,1234567','NaN']) assert(!valid.test(v))
+    fields.value.value='0'
+    buttons[0].onclick()
+    assert.equal(fields.metric.value,'VAS 100 mm')
+    assert.equal(fields.value.value,'0')
+})
+test('VAS keeps manual draft intact',()=>{
+    const {fields,buttons}=setup()
+    fields.value.value='7'
+    buttons.find(b=>b.textContent==='Ból · VAS 0–100 mm').onclick()
+    assert.equal(fields.value.value,'7')
+    assert.equal(fields.metric.value,'')
+})
+test('examination marker requires side and type after atlas choice and ignores stale windows',()=>{
+    const inputs={},actions=[]
+    let panel
+    function node(tag){
+        const el={value:'',dataset:{},setAttribute(){},addEventListener(key,fn){this[key]=fn},
+            focus(){},setCustomValidity(v){this.error=v},appendChild(child){
+                if(child.dataset.detail)inputs[child.dataset.detail]=child
+                if(child.onclick)actions.push(child)
+            }}
+        if(tag==='fieldset')panel=el
+        return el
+    }
+    const box=node('div')
+    const child={}
+    let receive
+    const context={URL,location:{origin},document:{createElement:node,querySelector:()=>({href:origin+'/atlas'})},
+        window:{addEventListener:(_,fn)=>receive=fn,open:()=>child}}
+    vm.runInNewContext(read('nextcloud_patients/js/pain-map.js'),context)
+    const api=context.PatientPainMap
+    api.mount(box,'examination')
+    actions[0].onclick()
+    receive({origin,source:child,data})
+    assert.equal(inputs.markerRegion.value,'FJ1554M · test')
+    assert(inputs.markerSide.required && inputs.markerType.required)
+    inputs.markerRegion.value=''
+    panel.input()
+    assert.equal(inputs.markerSide.required,false)
+    inputs.markerType.value='Blizna'
+    panel.change()
+    assert(inputs.markerRegion.error)
+    actions[0].onclick()
+    api.reset()
+    receive({origin,source:child,data})
+    assert.equal(inputs.markerRegion.value,'')
+})

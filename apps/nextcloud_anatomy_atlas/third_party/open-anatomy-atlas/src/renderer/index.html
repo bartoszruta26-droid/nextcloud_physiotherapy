@@ -81,11 +81,11 @@
   </aside>
 
   <main class="stage">
-    <canvas id="viewport" tabindex="0" aria-label="3D anatomy view. Drag to rotate, right-drag to pan, scroll to zoom, click to identify."></canvas>
+    <canvas id="viewport" tabindex="0" aria-label="3D anatomy view. Drag or use arrows to rotate. Shift and arrows to pan. Pinch or use plus and minus to zoom. Tap to identify."></canvas>
     <div id="pin" class="pin" hidden><span></span></div>
     <div id="hoverTip" class="hover-tip" hidden></div>
     <div id="loading" class="loading"><span id="loadingText">Loading atlas</span><div class="bar"><div id="loadingBar"></div></div></div>
-    <p class="stage-hint">Drag to rotate, right-drag or shift-drag to pan, scroll to zoom, click to identify, double-click to focus</p>
+    <p class="stage-hint">Drag to rotate · Two fingers to pan and zoom · Tap to identify · Double-click to focus</p>
   </main>
 
   <aside class="inspector">
@@ -199,6 +199,9 @@
   <form method="dialog" class="dialog-body">
     <h2>Keyboard shortcuts</h2>
     <dl class="keys">
+      <dt>Arrows</dt><dd>Rotate when the 3D view has focus</dd>
+      <dt>Shift + arrows</dt><dd>Pan the focused view</dd>
+      <dt>+ / −</dt><dd>Zoom the focused view</dd>
       <dt>/</dt><dd>Find a structure</dd>
       <dt>F</dt><dd>Focus the selection</dd>
       <dt>I</dt><dd>Isolate the selection</dd>
@@ -220,6 +223,7 @@
 <script src="atlas.js"></script>
 <script src="wiki.js"></script>
 <script src="gl.js"></script>
+<script src="camera-controls.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -24,3 +24,12 @@
 #care-links pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:16rem; overflow:auto; }
 #care-links select { max-width:100%; }
 #care-links output { display:block; }
+
+.patient-body-map {flex-basis:100%; min-width:0}
+.patient-body-map svg {display:block; width:min(100%,240px); margin:auto}
+.patient-body-map path {fill:var(--color-background-dark,#ddd);stroke:var(--color-main-text,#333);stroke-width:1;cursor:pointer}
+.patient-body-map path:hover,.patient-body-map path.selected {fill:var(--color-primary-element,#087aba);stroke-width:2}
+.patient-body-map button[aria-pressed=true] {outline:2px solid currentColor}
+.patient-body-map select {max-width:100%}
+.patient-map-preview svg {pointer-events:none}
+.patient-map-preview path.selected {stroke-width:3;stroke:var(--color-main-text,#333)}
