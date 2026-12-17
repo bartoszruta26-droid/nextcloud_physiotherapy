@@ -27,6 +27,7 @@ jobs:
       - run: php tests/MedicalEntryDataTest.php
       - run: php tests/MeasurementHistoryTest.php
       - run: php tests/PublicPlanPolicyTest.php
+      - run: php tests/PlanLinkSummaryTest.php
       - run: php tests/patient-functional-measurements.php
       - run: php tests/patient-scale-presets.php
       - run: php tests/suite-draft-foundations.php
