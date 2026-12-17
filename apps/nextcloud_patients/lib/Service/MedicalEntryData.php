@@ -26,6 +26,13 @@ final class MedicalEntryData {
   if($kind==='measurement'){
    if(!isset($out['metric'],$out['value'],$out['unit'],$out['method'])||!preg_match('/^-?(?:0|[1-9][0-9]{0,8})(?:[.,][0-9]{1,6})?$/D',$out['value']))throw new InvalidArgumentException('Invalid measurement');
    if(strcasecmp($out['metric'],'NRS')===0&&!preg_match('/^(?:[0-9]|10)$/D',$out['value']))throw new InvalidArgumentException('Invalid NRS score');
+   $metric=strtoupper($out['metric']);
+   if(in_array($metric,['ROM CZYNNY','ROM BIERNY','MRC'],true)){
+    if(!isset($out['bodyRegion'],$out['side']))throw new InvalidArgumentException('Missing measurement location');
+    if($metric==='MRC'){
+     if($out['unit']!=='pkt'||!preg_match('/^[0-5]$/D',$out['value']))throw new InvalidArgumentException('Invalid MRC score');
+    }elseif($out['unit']!=='°')throw new InvalidArgumentException('Expected degrees');
+   }
    $out['value']=str_replace(',','.',$out['value']);
    if(isset($out['side'])&&!in_array($out['side'],['left','right','bilateral','midline','not_applicable'],true))throw new InvalidArgumentException('Invalid side');
   }
