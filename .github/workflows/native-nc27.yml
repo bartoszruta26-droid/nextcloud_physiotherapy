@@ -1,0 +1,29 @@
+name: Native Nextcloud 27 lifecycle
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'apps/**'
+      - 'appinfo/**'
+      - 'lib/**'
+      - 'scripts/**'
+      - '.github/workflows/native-nc27.yml'
+permissions:
+  contents: read
+jobs:
+  sqlite:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: curl, dom, fileinfo, gd, intl, mbstring, pdo_sqlite, simplexml, sqlite3, xml, zip, bz2
+          coverage: none
+      - run: bash scripts/test-native-nc27.sh
