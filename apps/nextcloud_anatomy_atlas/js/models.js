@@ -119,6 +119,15 @@
         const canvas = get('canvas'), zoom = get('[type=range]'), button = get('[data-load]')
         const options = Array.from(select.options)
         const filter = get('[data-system-filter]')
+        const review = get('[data-review]')
+        const frequencies = new Map()
+        // Byte-identical decoded vertices and indices, verified by ATLAS_FULL_TEST.
+        const twins = new Map()
+        for (const pair of ["FJ1684:FJ5108","FJ1702:FJ5224","FJ1703:FJ5225","FJ1712:FJ5157","FJ1916:FJ2386","FJ1924:FJ2394","FJ2440:FJ2769","FJ2653:FJ3664","FJ2654:FJ3665","FJ2772:FJ3201"]) {
+            const [a,b]=pair.split(':')
+            twins.set(a,b)
+            twins.set(b,a)
+        }
         if (filter?.append && typeof window.atlasSystem === 'function') {
             const counts = new Map()
             for (const option of options) {
@@ -128,9 +137,13 @@
                 counts.set(system,(counts.get(system)||0)+1)
                 option.text = [system,name,...option.text.split(' · ').slice(2)].join(' · ')
                 option.dataset.region = region
+                option.dataset.sourceName = name
+                if (twins.has(option.value)) option.dataset.twin=twins.get(option.value)
+                if (region==='Pozostałe') frequencies.set(name,(frequencies.get(name)||0)+1)
             }
             for (const [label,count] of [...counts].sort(([a],[b])=>a.localeCompare(b,'pl')))
                 filter.append(new Option(label+' ('+count+')',label))
+            if (review) review.onchange = () => search.oninput()
             filter.onchange = () => search.oninput()
         }
         const all = get('[data-all]')
@@ -151,13 +164,17 @@
         }
         search.oninput = () => {
             const q = search.value.toLowerCase().trim()
-            select.replaceChildren(...scope.filter(o => (!filter?.value || filter.value===o.dataset.system) &&
+            select.replaceChildren(...scope.filter(o =>
+                (!review?.value || (review.value==='mesh' ? twins.has(o.value) : o.dataset.region==='Pozostałe' &&
+                    (review.value!=='repeat' || frequencies.get(o.dataset.sourceName)>1))) &&
+                (!filter?.value || filter.value===o.dataset.system) &&
                 (o.text.toLowerCase().includes(q) || o.dataset?.region?.toLowerCase().includes(q))))
             clear()
         }
         select.onchange = clear
         all.onclick = () => {
             scope = options
+            if (review) review.value=""
             if (filter) filter.value = ""
             search.value = ''
             all.hidden = true
