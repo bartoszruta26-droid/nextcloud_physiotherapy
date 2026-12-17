@@ -60,6 +60,13 @@ test('closing the player restores the opening control only while it is still att
  const calls=opener.focusCalls;
  close.click();
  assert.equal(opener.focusCalls,calls);
+ assert.equal(doc.activeElement,doc.getElementById('physio-plans-title'));
+ opener.isConnected=true;
+ opener.focus();
+ window.PhysioPlayerUI.open(plan);
+ opener.disabled=true;
+ close.click();
+ assert.equal(doc.activeElement,doc.getElementById('physio-plans-title'));
 });
 
 test('optional speech never blocks the player and uses only local Polish voices',()=>{
