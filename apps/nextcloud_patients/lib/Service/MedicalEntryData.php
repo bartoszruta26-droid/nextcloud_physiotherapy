@@ -3,6 +3,12 @@ declare(strict_types=1);
 namespace OCA\NextcloudPatients\Service;
 use InvalidArgumentException;
 final class MedicalEntryData {
+ public const SCALE_PRESETS = [
+  'Barthel Index'=>['version'=>'BI 0–100','max'=>100,'step'=>5],
+  'Berg Balance Scale'=>['version'=>'BBS 14','max'=>56,'step'=>1],
+  'Tinetti'=>['version'=>'POMA 0–28','max'=>28,'step'=>1],
+  'NIHSS'=>['version'=>'NIHSS 0–42','max'=>42,'step'=>1],
+ ];
  public const KINDS=['visit','assessment','treatment','history','examination','diagnosis','recommendation','result','measurement','functional_scale','correction'];
  public const DETAIL_FIELDS=[
   'history'=>['chiefComplaint'=>1000,'onset'=>1000,'medicalHistory'=>2000,'medications'=>2000,'allergies'=>1000,'functionalLimitations'=>2000],
@@ -35,6 +41,13 @@ final class MedicalEntryData {
     $out[$k]=str_replace(',','.',$out[$k]);
    }
    if((float)$out['minimum']>=(float)$out['maximum']||(float)$out['score']<(float)$out['minimum']||(float)$out['score']>(float)$out['maximum'])throw new InvalidArgumentException('Score outside declared range');
+   $preset=self::SCALE_PRESETS[$out['instrument']]??null;
+   if($preset!==null && $out['instrumentVersion']===$preset['version']){
+    if($out['minimum']!=='0'||$out['maximum']!==(string)$preset['max']||
+       !preg_match('/^[0-9]+$/D',$out['score'])||(int)$out['score']%$preset['step']!==0){
+     throw new InvalidArgumentException('Invalid score or bounds for scale preset');
+    }
+   }
   }
   return $out;
  }
