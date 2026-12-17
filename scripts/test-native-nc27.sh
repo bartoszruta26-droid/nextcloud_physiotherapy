@@ -178,6 +178,55 @@ test_http() {
   recommend "$created" 1 2 409
   assert_record "$created" Beta 1
   page anatomy_atlas 200 anatomy-query
+  if [[ "$engine" == sqlite ]]; then
+    # Audit the installed package, including every compressed member and shared pack.
+    php -d memory_limit=512M > "$tmp/models.tsv" <<'PHP'
+<?php
+use OCA\NextcloudAnatomyAtlas\Service\ModelLibrary;
+$root = 'apps/nextcloud_anatomy_atlas';
+require $root.'/lib/Service/ModelLibrary.php';
+$models = ModelLibrary::models();
+$counts = [];
+$seen = [];
+foreach ($models as $id => $model) {
+    $type = isset($model['offset']) ? 'packed' : pathinfo($model['file'], PATHINFO_EXTENSION);
+    $counts[$type] = ($counts[$type] ?? 0) + 1;
+    if ($type === 'glb' && isset($seen[$model['file']])) continue;
+    $bytes = ModelLibrary::read($model);
+    if (!$bytes || ($type === 'glb' && substr($bytes, 0, 4) !== 'glTF')) {
+        throw new RuntimeException("Invalid model $id");
+    }
+    $seen[$model['file']] = true;
+    if ($counts[$type] === 1) echo $id, " ", hash('sha256', $bytes), "\n";
+}
+$log = fopen('php://stderr','w');
+fprintf($log, "Installed BodyParts3D: %d %s\n", count($models), json_encode($counts));
+$compressed = 0;
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/third_party')) as $file) {
+    if (!$file->isFile()) continue;
+    if (stripos($file->getFilename(), 'draco') !== false) fprintf($log, "Draco asset %s\n", $file);
+    if (strtolower($file->getExtension()) !== 'glb') continue;
+    $stream = fopen($file->getPathname(), 'rb');
+    $header = unpack('a4magic/Vversion/Vsize/Vlength/a4type', fread($stream, 20));
+    if ($header['magic'] !== 'glTF' || $header['version'] !== 2 || $header['size'] !== $file->getSize()
+        || $header['type'] !== 'JSON' || $header['length'] > $header['size'] - 20) {
+        throw new RuntimeException("Invalid GLB $file");
+    }
+    $json = json_decode(fread($stream, $header['length']), true, 512, JSON_THROW_ON_ERROR);
+    fclose($stream);
+    if (in_array('KHR_draco_mesh_compression', $json['extensionsUsed'] ?? [], true)) {
+        fprintf($log, "Draco GLB %s\n", $file);
+        $compressed++;
+    }
+}
+fprintf($log, "Draco GLB count %d\n", $compressed);
+if (count($models) < 3210) exit(1);
+PHP
+    while read -r model_id digest; do
+      curl -fsS -b "$jar" "$base/apps/nextcloud_anatomy_atlas/model/$model_id" -o "$tmp/model"
+      printf '%s  %s\\n' "$digest" "$tmp/model" | sha256sum -c -
+    done < "$tmp/models.tsv"
+  fi
   page exercise_atlas 200 atlas-query
   page physiotherapy 200 physio-app
   page dicomplus 403 dicom-app
