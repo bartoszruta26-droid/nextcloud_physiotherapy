@@ -67,12 +67,30 @@ window.atlasGPU = function(canvas) {
         for (const pair of buffers.values()) for (const buffer of pair) gl.deleteBuffer(buffer)
         buffers.clear()
     }
-    function draw(parts,scene,yaw,pitch,zoom,pick=false,through=false) {
+    function draw(parts,scene,yaw,pitch,zoom,pick=false,through=false,x,y) {
         if (gl.isContextLost()) throw Error('WebGL unavailable')
         gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
-        gl.uniform4f(loc.rotation,Math.cos(yaw),Math.sin(yaw),Math.cos(pitch),Math.sin(pitch))
-        gl.uniform3fv(loc.center,scene.min.map((v,i)=>(v+scene.max[i])/2))
-        gl.uniform1f(loc.extent,Math.max(...scene.max.map((v,i)=>v-scene.min[i])))
+        const cy=Math.cos(yaw), sy=Math.sin(yaw), cp=Math.cos(pitch), sp=Math.sin(pitch)
+        const center=scene.min.map((v,i)=>(v+scene.max[i])/2)
+        const extent=Math.max(...scene.max.map((v,i)=>v-scene.min[i]))
+        gl.uniform4f(loc.rotation,cy,sy,cp,sp)
+        gl.uniform3fv(loc.center,center)
+        gl.uniform1f(loc.extent,extent)
+        // Orthographic projection of each world-space box. Keep a pixel of
+        // slack for rasterization and float rounding at the selection edge.
+        const scale=1.68*zoom/extent
+        const tx=pick ? (2*x+1)/surface.width-1 : 0
+        const ty=pick ? 1-(2*y+1)/surface.height : 0
+        const limitX=(pick ? 0 : 1)+2/surface.width
+        const limitY=(pick ? 0 : 1)+2/surface.height
+        function outside({min,max}) {
+            const dx=(max[0]-min[0])/2, dy=(max[1]-min[1])/2, dz=(max[2]-min[2])/2
+            const u=min[0]+dx-center[0], v=min[1]+dy-center[1], w=min[2]+dz-center[2]
+            const radiusX=Math.abs(cy)*dx+Math.abs(sy)*dz
+            if (Math.abs((cy*u+sy*w)*scale-tx)>limitX+radiusX*scale) return true
+            const radiusY=Math.abs(cp)*dy+Math.abs(sp)*(Math.abs(cy)*dz+Math.abs(sy)*dx)
+            return Math.abs((cp*v-sp*(cy*w-sy*u))*scale-ty)>limitY+radiusY*scale
+        }
         gl.uniform1f(loc.zoom,zoom)
         gl.uniform1i(loc.picking,pick?1:0)
         let single=null, multiple=false
@@ -83,6 +101,7 @@ window.atlasGPU = function(canvas) {
         }
         function render(p,i) {
             if (p.hidden || p.group.hidden || p.alpha===0 || (pick && through && p.alpha<1)) return
+            if (p.bounds && scale>0 && outside(p.bounds)) return
             if (!buffers.has(p.mesh)) buffers.set(p.mesh,[
                 upload(gl.ARRAY_BUFFER,p.mesh[0]),
                 upload(gl.ELEMENT_ARRAY_BUFFER,p.mesh[1])
@@ -127,7 +146,7 @@ window.atlasGPU = function(canvas) {
         gl.enable(gl.SCISSOR_TEST)
         try {
             gl.scissor(x,row,1,1)
-            draw(...args,true,through)
+            draw(...args,true,through,x,y)
         } finally {
             gl.disable(gl.SCISSOR_TEST)
         }
