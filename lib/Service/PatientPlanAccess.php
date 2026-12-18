@@ -23,4 +23,16 @@ final class PatientPlanAccess {
   try{return $result->fetch(\PDO::FETCH_ASSOC)!==false;}
   finally{$result->closeCursor();}
  }
+ /** Verify that a medical entry belongs to the same accessible patient. */
+ public function allowsEntry(string $uid,string $patientId,string $entryId):bool {
+  if(!PlanShareData::validId($entryId)||!$this->allows($uid,$patientId))return false;
+  $q=$this->db->getQueryBuilder();
+  $q->select('id')->from('physio_medical_entries')
+   ->where($q->expr()->eq('id',$q->createNamedParameter($entryId)))
+   ->andWhere($q->expr()->eq('patient_id',$q->createNamedParameter($patientId)))
+   ->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)));
+  $result=$q->executeQuery();
+  try{return $result->fetch(\PDO::FETCH_ASSOC)!==false;}
+  finally{$result->closeCursor();}
+ }
 }
