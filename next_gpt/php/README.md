@@ -207,3 +207,24 @@ kolejki. Identyfikator kolejki potwierdza przyjęcie zadania. Sprawdź binarySta
 z uprawnieniem history i zweryfikuj wynik w Files. Po wygaśnięciu adresu potrzebny
 jest nowy załącznik. Test test_action_attachment.php używa symulowanego pobierania.
 Odbiór wymaga osobnego testu z rzeczywistym klientem Actions i Nextcloud.
+
+### Lokalny panel administracyjny PHP
+
+W katalogu next_gpt/php użyj tego samego prywatnego NEXT_GPT_DATA_DIR i klucza
+NEXT_GPT_PHP_MASTER_KEY co bramka. Ustaw osobny NEXT_GPT_ADMIN_KEY z menedżera
+sekretów (np. 32 losowe bajty zapisane szesnastkowo). Uruchom osobny proces
+`php -S 127.0.0.1:8091 -t admin`. Otwórz http://127.0.0.1:8091/ na tej samej
+maszynie, wpisz admin i klucz panelu. Nie wystawiaj portu przez publiczny proxy.
+Po pracy zatrzymaj proces i zamknij prywatne okno przeglądarki.
+
+Utwórz profil o unikatowym ID. Dla konta podaj login, istniejący folder i hasło
+aplikacyjne. Dla udziału podaj token i opcjonalnie hasło. Zmiana hasła w panelu
+aktualizuje lokalną kopię po zmianie w Nextcloud. Sprawdź połączenie dla każdego
+źródła osobno. Historia obejmuje cały profil. Dla innego konta lub folderu
+utwórz nowy profil. Nie modyfikuj profili jednocześnie przez CLI i panel.
+
+Panel obsługuje profiles.enc. Nie modyfikuje settings.enc ani NEXT_GPT_CLIENTS.
+Przydziel uprawnienia klientom osobno. Eksport OpenAPI przyjmuje bazowy adres
+HTTPS bramki bez index.php. Panel nie wyświetla kluczy GPT. Miniatury i ponawianie
+historycznych transferów z panelu Python pozostają poza tym zakresem.
+Test lokalny `php test_admin_http.php` wymaga wolnego portu 8091, proc_open i curl.
