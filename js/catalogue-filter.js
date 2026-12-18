@@ -26,7 +26,7 @@
   return rows.filter(r=>{
    if(options.category&&r.category!==options.category)return false;
    if(options.difficulty&&r.difficulty!==options.difficulty)return false;
-   if(options.region&&normalize(r.bodyRegion)!==normalize(options.region))return false;
+   if(options.region&&(typeof r.bodyRegion!=='string'||normalize(r.bodyRegion)!==normalize(options.region)))return false;
    if(!matchesArea(r.bodyRegion,options.area))return false;
    if(options.scope==='own'&&r.editable!==true||options.scope==='shared'&&r.editable===true)return false;
    if(options.noEquipment&&normalize(r.equipment)!=='')return false;
@@ -40,7 +40,7 @@
  }
  function regions(rows){
   const seen=new Map();
-  for(const r of rows){const value=String(r.bodyRegion??'').trim(),key=normalize(value);if(key&&!seen.has(key))seen.set(key,value);}
+  for(const r of rows){if(typeof r.bodyRegion!=='string')continue;const value=r.bodyRegion.trim(),key=normalize(value);if(key&&!seen.has(key))seen.set(key,value);}
   return [...seen.values()].sort(collator.compare);
  }
  function page(rows,index,size=25){
