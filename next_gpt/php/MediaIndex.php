@@ -184,6 +184,11 @@ final class MediaIndex
 
     private function approved(string $destination, string $exercise, string $structure, int $after, int $limit): array
     {
+        return iterator_to_array($this->approvedRows($destination,$exercise,$structure,$after,$limit), false);
+    }
+
+    private function approvedRows(string $destination, string $exercise, string $structure, int $after, int $limit): \Generator
+    {
         self::identifier($exercise);
         self::identifier($structure);
         if (($exercise === '' && $structure === '') || $after < 0) {
@@ -205,16 +210,15 @@ final class MediaIndex
         }
         $q = $this->db->prepare($sql.' ORDER BY revision LIMIT '.$limit);
         $q->execute($args);
-        $rows = $q->fetchAll(\PDO::FETCH_ASSOC);
-        foreach ($rows as &$row) {
+        while ($row = $q->fetch(\PDO::FETCH_ASSOC)) {
             $candidate = $row['candidate'];
             unset($row['candidate']);
             if ($candidate !== null && dirname($candidate) === dirname($row['path'])
                 && strtolower(pathinfo($candidate,PATHINFO_EXTENSION)) === strtolower(pathinfo($row['path'],PATHINFO_EXTENSION))) {
                 $row['path'] = $candidate;
             }
+            yield $row;
         }
-        return $rows;
     }
 
     public function coverage(string $destination, string $exercise, string $structure, callable $stat): array
@@ -256,9 +260,29 @@ final class MediaIndex
         return ['schema'=>1,'states'=>$states,'checked'=>count($cache),'truncated'=>$truncated];
     }
 
-    public function catalog(string $destination, string $exercise, string $structure, callable $stat, int $after=0): array
+    public function catalog(string $destination, string $exercise, string $structure, callable $stat, int $after=0, string $setVersion=''): array
     {
-        $rows = $this->approved($destination,$exercise,$structure,$after,21);
+        $meta = [];
+        if ($setVersion === '') {
+            $rows = $this->approved($destination,$exercise,$structure,$after,21);
+        } else {
+            if ($after < 0 || ($setVersion === 'latest' ? $after !== 0 : !preg_match('/^[a-f0-9]{64}$/D',$setVersion))) {
+                throw new \InvalidArgumentException('Invalid set cursor');
+            }
+            // One SQLite statement binds the page and digest to the same snapshot.
+            $hash = hash_init('sha256');
+            hash_update($hash, json_encode(['atlas-v1',$destination,$exercise,$structure],JSON_THROW_ON_ERROR));
+            $rows = [];
+            foreach ($this->approvedRows($destination,$exercise,$structure,0,-1) as $row) {
+                hash_update($hash, "\n".json_encode($row,JSON_THROW_ON_ERROR));
+                if ($row['revision'] > $after && count($rows) < 21) $rows[] = $row;
+            }
+            $version = hash_final($hash);
+            if ($setVersion !== 'latest' && !hash_equals($version,$setVersion)) {
+                return ['schema'=>1,'entries'=>[],'unavailable'=>0,'next'=>null,'restart'=>true,'setVersion'=>$version];
+            }
+            $meta = ['restart'=>false,'setVersion'=>$version];
+        }
         $next = count($rows)>20 ? $rows[19]['revision'] : null;
         $entries = [];
         $unavailable = 0;
@@ -274,6 +298,6 @@ final class MediaIndex
             }
             ++$unavailable;
         }
-        return ['schema'=>1,'entries'=>$entries,'unavailable'=>$unavailable,'next'=>$next];
+        return $meta + ['schema'=>1,'entries'=>$entries,'unavailable'=>$unavailable,'next'=>$next];
     }
 }
