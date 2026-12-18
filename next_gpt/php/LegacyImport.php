@@ -60,11 +60,13 @@ final class LegacyImport
             foreach ($rows as $row) {
                 $item = $this->decrypt($row['payload']);
                 $scope = $item['scope'];
-                WebDavDestination::resolve($config, $scope, $item['path']);
-                if (!hash_equals($this->account($config, $scope), $item['account'])) {
+                if (!in_array($scope, ['private','public'], true)) throw new \RuntimeException('Bad scope');
+                if (($scope === 'public' && empty($config['NC_SHARE_TOKEN'])) ||
+                    !hash_equals($this->account($config, $scope), $item['account'])) {
                     ++$counts['otherAccount'];
                     continue;
                 }
+                WebDavDestination::resolve($config, $scope, $item['path']);
                 $total = $item['progress']['total'] ?? 0;
                 $sent = $item['progress']['sent'] ?? 0;
                 if (!preg_match('/^[a-f0-9]{24}$/D', $row['id']) || $item['path'] === '' ||
