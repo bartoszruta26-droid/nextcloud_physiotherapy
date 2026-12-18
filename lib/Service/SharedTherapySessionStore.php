@@ -5,7 +5,7 @@ use OCP\IDBConnection;
 use InvalidArgumentException;
 use DomainException;
 final class SharedTherapySessionStore {
- public function __construct(private IDBConnection $db,private PlanShareStore $shares){}
+ public function __construct(private IDBConnection $db,private PlanShareStore $shares,private ?TherapyNotification $notifications=null){}
  public function record(string $uid,string $grantId,string $requestId,array $input):string {
   foreach([$grantId,$requestId] as $id)if(!PlanShareData::validId($id))throw new InvalidArgumentException('Invalid identifier');
   $grant=$this->shares->read($uid,$grantId);
@@ -23,6 +23,7 @@ final class SharedTherapySessionStore {
   $q=$this->db->getQueryBuilder();
   $values=['id'=>$id,'owner'=>$uid,'plan_id'=>$grantId,'request_id'=>$requestId,'revision'=>$grant['revision'],'status'=>$data['status'],'created_at'=>time(),'payload'=>$payload];
   $q->insert('physio_sessions')->values(array_map(fn($v)=>$q->createNamedParameter($v),$values))->executeStatement();
+  $this->notifications?->recorded($uid,$grantId,$id);
   return $id;
  }
 
