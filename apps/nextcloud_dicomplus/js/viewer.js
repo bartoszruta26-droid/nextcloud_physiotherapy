@@ -138,7 +138,7 @@
  viewport.addEventListener('pointermove',e=>{if(drag?.id===e.pointerId){viewport.scrollLeft=drag.left+drag.x-e.clientX;viewport.scrollTop=drag.top+drag.y-e.clientY;}});
  const end=e=>{if(drag?.id===e.pointerId)drag=null;};for(const name of ['pointerup','pointercancel','lostpointercapture'])viewport.addEventListener(name,end);
  viewport.addEventListener('wheel',e=>{
-  if(files.length<2||e.shiftKey||e.ctrlKey||e.metaKey||drag||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
+  if(e.defaultPrevented||files.length<2||e.altKey||e.shiftKey||e.ctrlKey||e.metaKey||drag||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
   e.preventDefault();const now=performance.now();if(now-lastWheel<120)return;
   lastWheel=now;go(e.deltaY>0?'next':'previous');
  },{passive:false});
