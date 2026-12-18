@@ -16,7 +16,7 @@ final class ProfileAccess
     ];
 
     private function __construct(public readonly string $token, public readonly ?string $profile,
-                                 private ?array $rights) {}
+                                 private ?array $rights, private array $scopes = ['private','public']) {}
 
     public static function authenticate(string $header, mixed $requested): ?self
     {
@@ -39,12 +39,23 @@ final class ProfileAccess
         foreach ($rights as $right) {
             if (!is_string($right) || !isset(self::RIGHTS[$right])) return null;
         }
-        return new self($token,$id,$rights);
+        $scopes = array_key_exists('scopes', $entry) ? $entry['scopes'] : ['private','public'];
+        if (!is_array($scopes) || !array_is_list($scopes) || !$scopes) return null;
+        foreach ($scopes as $scope) {
+            if (!in_array($scope, ['private','public'], true)) return null;
+        }
+        if (array_key_exists('expiresAt', $entry)
+            && (!is_int($entry['expiresAt']) || $entry['expiresAt'] <= time())) return null;
+        return new self($token,$id,$rights,array_unique($scopes));
     }
 
     public function allows(string $action): bool
     {
         if ($this->rights===null) return $action!=='updateText';
+        // Status and history records are shared across the whole profile.
+        if (count($this->scopes) < 2 && in_array($action, self::RIGHTS['history'], true)) return false;
+        if (!in_array('private', $this->scopes, true)
+            && in_array($action, ['draftMedia','atlasMedia','mediaCoverage','updateText'], true)) return false;
         $has=fn(string $right)=>in_array($right,$this->rights,true);
         if ($action==='updateText') return $has('read') && $has('write') && $has('edit');
         if ($action==='copyResource') return $has('read') && $has('write');
@@ -53,6 +64,20 @@ final class ProfileAccess
             if (in_array($action,self::RIGHTS[$right],true)) return true;
         }
         return false;
+    }
+
+    public function permits(string $action, array $input): bool
+    {
+        if (!$this->allows($action)) return false;
+        if ($action === 'enqueueBatch') {
+            $items = $input['items'] ?? null;
+            if (!is_array($items) || !$items) return false;
+            foreach ($items as $item) {
+                if (!is_array($item) || !in_array($item['scope'] ?? null, $this->scopes, true)) return false;
+            }
+            return true;
+        }
+        return in_array($input['scope'] ?? 'private', $this->scopes, true);
     }
 
     public function filter(array $schema): array
