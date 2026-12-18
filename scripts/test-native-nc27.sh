@@ -326,6 +326,25 @@ const fs = require('node:fs')
     if (directLinks.length < 12) throw Error('Missing direct mappings')
     await page.locator('#bp-view [data-load]').click()
     await page.waitForFunction(() => /BodyParts3D · Trójkąty: 28918$/.test(document.querySelector('#bp-view output').textContent))
+    const bp = page.locator('#bp-view')
+    const firstModel = await bp.locator('a[download]').evaluate(a => a.href)
+    let refetches = 0
+    const blockRepeat = route => {
+      refetches++
+      return route.abort()
+    }
+    await page.route(firstModel, blockRepeat)
+    try {
+      for (const [part, count] of [['FJ1286',6704], ['FJ1285',28918]]) {
+        await bp.locator('[data-part="'+part+'"]').click()
+        await bp.locator('[data-load]').click()
+        await page.waitForFunction(n => document.querySelector('#bp-view output').textContent.endsWith('BodyParts3D · Trójkąty: '+n), count)
+      }
+      if (refetches) throw Error('Repeated BodyParts3D request')
+      console.log('Chrome verified cached FMA return with model download blocked')
+    } finally {
+      await page.unroute(firstModel, blockRepeat)
+    }
     const planPage = await page.context().newPage()
     for (const [key,href] of directLinks.filter(([k])=>k.startsWith('achilles-'))) {
       await planPage.goto(href,{waitUntil:'domcontentloaded'})
