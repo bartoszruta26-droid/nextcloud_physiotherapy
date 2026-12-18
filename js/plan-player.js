@@ -149,7 +149,8 @@
   stop();cancelVoice();player=null;lastStep=null;lastState=null;lastStatus='';root.hidden=true;choice?.replaceChildren?.();
   title.textContent='';detail.textContent='';clock.textContent='';status.textContent='';remaining.textContent='';voiceStatus.textContent='';if(upcoming)upcoming.textContent='';progress.max=1;progress.value=0;refreshSpeechControls();
   const target=opener;opener=null;
-  if(target?.isConnected&&typeof target.focus==='function')target.focus();
+  if(target?.isConnected&&!target.disabled&&typeof target.focus==='function')target.focus();
+  else document.getElementById('physio-plans-title')?.focus();
  });
  repeat?.addEventListener('click',()=>speak());
  instructionButton?.addEventListener('click',()=>speak('instruction'));
