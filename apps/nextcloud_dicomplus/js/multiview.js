@@ -309,13 +309,13 @@
   function resetGpu(){
    cancelAnimationFrame(gpuFrame);gpuFrame=0;
    if(gpuRenderer){gpuRenderer.dispose();gpuRenderer=null;}
-   get('gpu-canvas').hidden=true;get('gpu-start').disabled=!volume;get('gpu-status').textContent='';
+   get('gpu-segment-mode').value='0';get('gpu-segment-stats').textContent='';get('gpu-canvas').hidden=true;get('gpu-start').disabled=!volume;get('gpu-status').textContent='';
   }
   function drawGpu(){
    if(!gpuRenderer)return;
    cancelAnimationFrame(gpuFrame);
    gpuFrame=requestAnimationFrame(()=>{
-    try{gpuRenderer.render({yaw:Number(get('gpu-yaw').value)*Math.PI/180,pitch:Number(get('gpu-pitch').value)*Math.PI/180,opacity:Number(get('gpu-opacity').value),mode:Number(get('gpu-mode').value),steps:256});}
+    try{gpuRenderer.render({yaw:Number(get('gpu-yaw').value)*Math.PI/180,pitch:Number(get('gpu-pitch').value)*Math.PI/180,opacity:Number(get('gpu-opacity').value),mode:Number(get('gpu-mode').value),segmentMode:Number(get('gpu-segment-mode').value),steps:256});}
     catch(e){resetGpu();get('gpu-status').textContent='Renderowanie GPU niedostępne.';}
    });
   }
@@ -325,10 +325,23 @@
    try{
     const width=Math.max(1,volume.width),center=volume.center;
     gpuRenderer=PhysioDicomVolumeGpu.create(get('gpu-canvas'),volume,center-width/2,center+width/2);
-    get('gpu-canvas').hidden=false;drawGpu();
+    get('gpu-min').value=String(center-width/2);get('gpu-max').value=String(center+width/2);get('gpu-canvas').hidden=false;drawGpu();
    }catch(e){resetGpu();get('gpu-status').textContent='Nie można utworzyć widoku WebGL 2.';}
   });
-  for(const key of ['gpu-yaw','gpu-pitch','gpu-opacity','gpu-mode'])get(key).addEventListener('input',drawGpu);
+  get('gpu-segment').addEventListener('click',()=>{
+   if(!volume||!gpuRenderer){get('gpu-status').textContent='Najpierw utwórz widok GPU.';return;}
+   const low=get('gpu-min'),high=get('gpu-max');
+   try{
+    if(!low.value||!high.value)throw Error('Missing bounds');
+    const mask=PhysioDicomSegmentation.threshold(volume,Number(low.value),Number(high.value));
+    const stats=PhysioDicomSegmentation.statistics(volume,mask);
+    gpuRenderer.setMask(mask);
+    get('gpu-segment-mode').value='1';
+    get('gpu-segment-stats').textContent=stats.count+' wokseli; '+stats.volumeMm3.toFixed(2)+' mm³ (techniczne)';
+    get('gpu-status').textContent='';drawGpu();
+   }catch(e){get('gpu-segment-mode').value='0';get('gpu-segment-stats').textContent='';get('gpu-status').textContent='Nie można obliczyć segmentu.';drawGpu();}
+  });
+  for(const key of ['gpu-yaw','gpu-pitch','gpu-opacity','gpu-mode','gpu-segment-mode'])get(key).addEventListener('input',drawGpu);
   get('gpu-panel').addEventListener('toggle',()=>{if(!get('gpu-panel').open)resetGpu();});
   window.addEventListener('pagehide',resetGpu);
   async function buildVolume(){
