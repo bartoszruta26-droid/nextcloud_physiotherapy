@@ -42,7 +42,7 @@ final class TherapySessionStore {
  public function report(string $uid,string $grantId,int $from,int $until):array {
   if(!PlanShareData::validUid($uid)||!PlanShareData::validId($grantId)||$from<0||$until<=$from||$until-$from>366*86400)throw new InvalidArgumentException('Invalid report period');
   $q=$this->db->getQueryBuilder();
-  $q->select('s.payload')->from('physio_sessions','s')
+  $q->select('s.payload','s.created_at')->from('physio_sessions','s')
    ->innerJoin('s','physio_plan_grants','g',$q->expr()->andX($q->expr()->eq('s.grant_id','g.id'),$q->expr()->eq('s.recipient','g.recipient')))
    ->innerJoin('g','physio_plans','p',$q->expr()->andX($q->expr()->eq('p.id','g.plan_id'),$q->expr()->eq('p.owner','g.owner')))
    ->where($q->expr()->eq('g.owner',$q->createNamedParameter($uid)))
@@ -54,8 +54,15 @@ final class TherapySessionStore {
   $r=$q->executeQuery();$rows=[];
   try{while($row=$r->fetch(\PDO::FETCH_ASSOC)){
    if(count($rows)>=10000)throw new InvalidArgumentException('Report period contains too many sessions');
-   $rows[]=json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR);
+   $rows[]=array_merge(json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR),['createdAt'=>(int)$row['created_at']]);
   }}finally{$r->closeCursor();}
-  return TherapySessionReport::summarize($rows);
+  $report=TherapySessionReport::summarize($rows);
+  $days=[];
+  foreach($rows as $row){$day=gmdate('Y-m-d',$row['createdAt']);$days[$day][]=$row;}
+  ksort($days);
+  $report['daily']=[];
+  foreach($days as $day=>$sessions)$report['daily'][]=['date'=>$day]+TherapySessionReport::summarize($sessions);
+  $report['timezone']='UTC';
+  return $report;
  }
 }
