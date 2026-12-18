@@ -19,6 +19,10 @@ $result = '';
 try {
     $dir = getenv('NEXT_GPT_DATA_DIR');
     if (!$dir || !is_dir($dir) || is_link($dir) || (fileperms($dir)&0077)) throw new RuntimeException();
+    if (in_array($_POST['op']??'', ['create','rotate'], true)) {
+        $lock = fopen($dir.'/profiles.lock','c');
+        if (!$lock || !flock($lock,LOCK_EX)) throw new RuntimeException();
+    }
     $registry = new ServerRegistry(new CredentialStore($dir.'/profiles.enc',MasterKeyProvider::fromEnvironment()));
     $root = $dir.'/workspaces';
     if (!is_dir($root) && !mkdir($root,0700) && !is_dir($root)) throw new RuntimeException();
