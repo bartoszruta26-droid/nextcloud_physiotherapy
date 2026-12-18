@@ -27,4 +27,5 @@ return ['routes' => [
  ['name'=>'planShare#revoke','url'=>'/api/v1/plan-grants/{id}','verb'=>'DELETE'],
  ['name'=>'therapySession#create','url'=>'/api/v1/therapy-sessions/{grantId}','verb'=>'POST'],
  ['name'=>'therapySession#history','url'=>'/api/v1/therapy-sessions/{grantId}','verb'=>'GET'],
+ ['name'=>'therapySession#report','url'=>'/api/v1/therapy-sessions/{grantId}/report','verb'=>'GET'],
 ]];
