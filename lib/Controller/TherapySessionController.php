@@ -34,4 +34,11 @@ final class TherapySessionController extends Controller {
   try{return $this->reply($this->store->history($uid,$grantId,$from,$until,$offset));}
   catch(InvalidArgumentException $e){return $this->reply(['error'=>'Invalid history filter'],400);}
  }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
+ public function report(string $grantId,int $from,int $until):JSONResponse{
+  $uid=$this->uid();if($uid===null)return $this->reply([],403);
+  try{return $this->reply($this->store->report($uid,$grantId,$from,$until));}
+  catch(InvalidArgumentException $e){return $this->reply(['error'=>'Invalid report period or limit exceeded'],400);}
+ }
 }
