@@ -22,6 +22,15 @@ final class MediaGateway {
     public function metadata(string $scope,string $path): array {
         return $this->dav->stat($scope,$path);
     }
+    public function inspect(string $scope,string $path,?string $expected=null): array {
+        return $this->dav->inspect($scope,$path,$expected);
+    }
+    public function createFolder(string $scope,string $path): array {
+        if (trim($path)==='') throw new \InvalidArgumentException('Folder required');
+        $status=$this->dav->mkdir($scope,$path);
+        if ($status!==201) throw new \RuntimeException('Folder creation not confirmed');
+        return ['created'=>true,'path'=>$path,'scope'=>$scope];
+    }
     public function download(string $scope,string $path,$stream): int {
         return $this->dav->download($scope,$path,$stream);
     }
