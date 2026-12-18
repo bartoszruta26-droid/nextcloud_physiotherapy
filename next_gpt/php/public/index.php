@@ -5,15 +5,17 @@ require_once dirname(__DIR__).'/WorkspaceFactory.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 try {
-    $token=getenv('NEXT_GPT_API_TOKEN');
+    require_once dirname(__DIR__).'/ProfileAccess.php';
     $dir=getenv('NEXT_GPT_DATA_DIR');
     $auth=$_SERVER['HTTP_AUTHORIZATION']??'';
-    if(!is_string($token)||strlen($token)<32||!hash_equals('Bearer '.$token,$auth)) {
+    $access=NextGpt\ProfileAccess::authenticate($auth,$_GET['profile']??null);
+    if ($access===null) {
         http_response_code(401); echo '{"error":"unauthorized"}'; exit;
     }
     if(!is_string($dir)||!is_dir($dir)||is_link($dir)||(fileperms($dir)&0077)!==0) throw new RuntimeException('Invalid data directory');
     umask(0077);
-    $profile=$_GET['profile']??null;
+    $profile=$access->profile;
+    $token=$access->token;
     if($profile!==null) {
         if(!is_string($profile)) throw new InvalidArgumentException('Invalid profile');
         $registry=new NextGpt\ServerRegistry(new CredentialStore($dir.'/profiles.enc',MasterKeyProvider::fromEnvironment()));
@@ -27,6 +29,9 @@ try {
     }
     if(($_SERVER['REQUEST_METHOD']??'')!=='POST') {http_response_code(405);echo '{"error":"method"}';exit;}
     $action=$_GET['action']??ltrim($_SERVER['PATH_INFO']??'', '/');
+    if (!is_string($action) || !$access->allows($action)) {
+        http_response_code(403); echo '{"error":"forbidden"}'; exit;
+    }
     if(in_array($action,['upload','enqueueBinary'],true)) {
         $file=$_FILES['file']??null;
         if(!is_array($file)||$file['error']!==UPLOAD_ERR_OK||!is_uploaded_file($file['tmp_name'])) throw new InvalidArgumentException('Invalid upload');
