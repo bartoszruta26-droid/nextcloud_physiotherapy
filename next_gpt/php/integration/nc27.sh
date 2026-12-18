@@ -105,4 +105,22 @@ done
 echo 'Checking public share through independent owner readback'
 call index.php/publishText '{"scope":"public","atlas":"Anatomia","name":"shared.txt","text":"shared fixture"}' | jq -e '.path=="Anatomia/Opisy/shared.txt"'
 test "$(curl --cacert cert.pem -fsS -u "fixture:$appPassword" "$base/remote.php/dav/files/fixture/Shared/Anatomia/Opisy/shared.txt")" = 'shared fixture'
+echo 'Recovering uncertain jobs against real DAV content'
+php -d curl.cainfo="$tmp/cert.pem" -r '
+require $argv[1]."/WorkspaceFactory.php";
+$dir=getenv("NEXT_GPT_DATA_DIR");
+$registry=new NextGpt\ServerRegistry(new NextGpt\CredentialStore($dir."/profiles.enc",NextGpt\MasterKeyProvider::fromEnvironment()));
+$w=(new NextGpt\WorkspaceFactory($registry,$dir."/workspaces"))->open("fixture");
+$inspect=$w["gateway"]->inspect(...);
+foreach ([["demo.txt","Wersja druga","complete"],["demo.txt","different","conflict"],["absent.txt","missing","queued"]] as [$name,$text,$expected]) {
+    $queue=$w["queue"];
+    $queue->enqueue([["scope"=>"private","atlas"=>"Anatomia","name"=>$name,"text"=>$text]]);
+    $job=$queue->claim();
+    $queue->finish($job["id"],$job["lease"],false);
+    if ($w["recovery"]->reconcile("text",$job["id"],$inspect,true)!==$expected) throw new Exception($expected);
+}
+$id=$w["binary"]->enqueue("private","Anatomia","demo.mp4",fopen("demo.mp4","rb"),filesize("demo.mp4"));
+$w["binary"]->run(static fn()=>throw new RuntimeException("lost response"));
+if ($w["recovery"]->reconcile("binary",$id,$inspect)!=="complete") throw new Exception("binary recovery");
+' "$app"
 echo 'Native NC27 gateway tests passed'
