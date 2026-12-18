@@ -43,10 +43,13 @@ async function controls() {
     const elements = { select, canvas }
     const root = { dataset:{url:'/models/MODELID'}, querySelector: key => elements[key] ??= {} }
     const files = { FJ3201:'extras/FJ3201.obj', FJ1383M:'muscle-packs/01.glb' }
+    let pagehide, reads = 0
     const env = {
+        addEventListener(name, fn) { if (name === 'pagehide') pagehide = fn },
         document: {querySelector: () => root}, TextDecoder, AbortController,
         requestAnimationFrame: fn => fn(), cancelAnimationFrame: () => {},
         fetch: async url => ({ok:true, arrayBuffer: async () => {
+            reads++
             const bytes = fs.readFileSync(path.join(dir, files[url.split('/').pop()]))
             return bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length)
         }})
@@ -64,9 +67,24 @@ async function controls() {
         canvas.onkeydown({key:'ArrowRight',preventDefault(){}})
         elements['[data-reset]'].onclick()
     }
+    assert.equal(reads, 2)
+    for (const option of options) {
+        search.value = option.text.toLowerCase()
+        search.oninput()
+        painted = false
+        await open.onclick()
+        assert(painted && !canvas.hidden)
+    }
+    assert.equal(reads, 2, 'OBJ and GLB should render from memory')
+    pagehide()
+    const working = env.fetch
     env.fetch = async () => ({ok:false})
     await open.onclick()
     assert(canvas.hidden && elements.output.textContent.includes('Nie udało'))
+    env.fetch = working
+    await open.onclick()
+    assert.equal(reads, 3, 'failed loads must remain retryable')
+    assert(!canvas.hidden)
     search.value = 'unmatched'
     search.oninput()
     assert(open.disabled)
