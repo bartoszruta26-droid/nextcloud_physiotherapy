@@ -281,3 +281,15 @@ i bez jednorazowych wysyłek poza kolejką.
 5. Ustaw docelowy klucz jako NEXT_GPT_PHP_MASTER_KEY we wszystkich procesach. Usuń zmienną pomocniczą. Sprawdź `php manage-profiles.php list` dla instalacji z profilami, uruchom usługę i sprawdź odczyt testowy. Zachowaj stary klucz oddzielnie do czasu wygaśnięcia kopii zapasowych.
 
 Operacja nie zmienia haseł aplikacyjnych, tokenów klientów, klucza panelu ani plików Fernet. Nie szyfruje baz SQLite i plików kolejki.
+
+## Ograniczenia klienta REST i MCP
+
+Przykładowa wartość wpisu pod skrótem SHA-256 tokenu w NEXT_GPT_CLIENTS
+```json
+{"profile":"atlas","rights":["read","write"],"scopes":["private"],"expiresAt":1800000000}
+```
+Ustaw własny termin expiresAt jako całkowitą liczbę sekund Unix. Od tego momentu nowe żądania są odrzucane. Brak terminu oznacza dostęp bezterminowy. Cofnięcie dostępu nie anuluje wcześniej przyjętych prac.
+
+Lista scopes dopuszcza private (folder NC_FOLDER profilu) i public (udział profilu). Dla zgodności wcześniejsze wpisy bez scopes zachowują oba zakresy. Pusta lista jest błędem. Klient wyłącznie publiczny musi jawnie wskazać public, ponieważ domyślny zakres to private. Każdy element enqueueBatch wymaga własnego dozwolonego zakresu. Jeden niedozwolony element blokuje cały pakiet.
+
+Historia i statusy kolejek obejmują cały profil, więc są niedostępne dla klientów z jednym zakresem. Katalog atlasów, szkice i edycja dokumentów wymagają zakresu prywatnego. Dla różnych katalogów i użytkowników stosuj oddzielne profile oraz konta z odpowiednimi prawami w Nextcloud. Zakresy nie rozdzielają podfolderów jednego profilu.
