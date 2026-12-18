@@ -8,8 +8,8 @@ final class PatientPlanStore {
   if(!PlanShareData::validId($planId)||!$this->access->allows($uid,$patientId)||!$this->plans->owns($uid,$planId))return false;
   $q=$this->db->getQueryBuilder();
   $q->insert('physio_patient_plans')->values([
-   'plan_id'=>$q->createNamedParameter($planId),'patient_id'=>$q->createNamedParameter($patientId),
-   'owner'=>$q->createNamedParameter($uid),'linked_at'=>$q->createNamedParameter(time())
+   'id'=>$q->createNamedParameter(bin2hex(random_bytes(16))),'plan_id'=>$q->createNamedParameter($planId),'patient_id'=>$q->createNamedParameter($patientId),
+   'owner'=>$q->createNamedParameter($uid),'created_at'=>$q->createNamedParameter(time())
   ])->executeStatement();
   return true;
  }
@@ -28,16 +28,16 @@ final class PatientPlanStore {
  public function history(string $uid,string $patientId):array {
   if(!$this->access->allows($uid,$patientId))return [];
   $q=$this->db->getQueryBuilder();
-  $q->select('plan_id','linked_at')->from('physio_patient_plans')
+  $q->select('plan_id','created_at')->from('physio_patient_plans')
    ->where($q->expr()->eq('owner',$q->createNamedParameter($uid)))
    ->andWhere($q->expr()->eq('patient_id',$q->createNamedParameter($patientId)))
-   ->orderBy('linked_at','DESC')->addOrderBy('plan_id','ASC');
+   ->orderBy('created_at','DESC')->addOrderBy('plan_id','ASC');
   $r=$q->executeQuery();$rows=[];
   try{while($row=$r->fetch(\PDO::FETCH_ASSOC))$rows[]=$row;}finally{$r->closeCursor();}
   $out=[];
   foreach($rows as $row){
    $plan=$this->plans->find($uid,$row['plan_id']);
-   if($plan!==null)$out[]=['planId'=>$row['plan_id'],'linkedAt'=>(int)$row['linked_at'],'plan'=>$plan];
+   if($plan!==null)$out[]=['planId'=>$row['plan_id'],'linkedAt'=>(int)$row['created_at'],'plan'=>$plan];
   }
   return $out;
  }
