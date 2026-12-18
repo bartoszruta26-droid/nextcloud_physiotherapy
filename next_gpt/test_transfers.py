@@ -175,3 +175,18 @@ class Tests(unittest.TestCase):
         self.assertEqual(transfers.chunks(cfg, 'dest', {}, source, req), 7)
         self.assertEqual([c.args[3] for c in req.call_args_list
                           if c.args[1] == 'PUT'], [b'abc', b'def', b'g'])
+
+    def test_worker_start_failure(self):
+        args = dict(path='x.mp4')
+        execute = Mock()
+        with patch('transfers.SLOTS', transfers.BoundedSemaphore(1)):
+            with patch('transfers.Thread') as thread:
+                thread.return_value.start.side_effect = RuntimeError('cannot start')
+                with self.assertRaises(RuntimeError):
+                    transfers.submit(cfg, '/upload', args, execute, True, 'x.mp4')
+            self.assertTrue(transfers.SLOTS.acquire(False))
+            transfers.SLOTS.release()
+        execute.assert_not_called()
+        _, _, state, item = next(transfers.history())
+        self.assertEqual(state, 'błąd')
+        self.assertEqual(item['args'], args)
