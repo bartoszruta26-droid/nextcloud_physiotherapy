@@ -292,6 +292,38 @@ const fs = require('node:fs')
       if (models.length !== rows.length) throw Error('Incomplete catalogue after reset')
     })
     console.log('Chrome verified 651 classified models, 425 FMA IDs and exact group lookup')
+    const directLinks = await page.evaluate(() => {
+      const root = document.querySelector('#bp-view')
+      const select = root.querySelector('select')
+      const link = root.querySelector('[data-plan-muscle]')
+      const links = []
+      const choose = id => {
+        select.value = id
+        if (!select.value) throw Error('Missing model '+id)
+        select.dispatchEvent(new Event('change'))
+      }
+      for (const [key,id] of Object.entries(JSON.parse(root.dataset.planModels))) {
+        if (id.includes(',')) continue
+        choose(id)
+        if (link.hidden || !link.hash.endsWith('&structures='+key)) throw Error('Invalid plan filter '+key)
+        links.push([key,link.href])
+      }
+      choose('FJ1285')
+      if (!link.hidden || link.hasAttribute('href')) throw Error('Stale plan link')
+      return links
+    })
+    if (directLinks.length < 12) throw Error('Missing direct mappings')
+    const planPage = await page.context().newPage()
+    for (const [key,href] of directLinks.filter(([k])=>k.startsWith('achilles-'))) {
+      await planPage.goto(href,{waitUntil:'domcontentloaded'})
+      await planPage.waitForFunction(k => {
+        const input = document.querySelector('[data-plan-structures]')
+        return input && input.selectedOptions.length === 1 && input.value === k
+      },key,{timeout:15000})
+      await planPage.goto('about:blank')
+    }
+    await planPage.close()
+    console.log('Chrome verified direct plan links',directLinks.length)
     const box = page.locator('#z-view')
     const downloads = []
     page.on('request', request => {
