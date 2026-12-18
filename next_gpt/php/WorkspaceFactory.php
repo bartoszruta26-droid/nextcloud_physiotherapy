@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace NextGpt;
 require_once __DIR__.'/ServerRegistry.php';
 require_once __DIR__.'/ActionRouter.php';
+require_once __DIR__.'/BinaryPublicationQueue.php';
 
 /** Isolates media indexes, transfer histories and queues by connection profile. */
 final class WorkspaceFactory {
@@ -25,7 +26,7 @@ final class WorkspaceFactory {
         $history=new TransferHistory($this->database($dir,'transfers'));
         $index=new MediaIndex($this->database($dir,'media'));
         $queue=new PublicationQueue($this->database($dir,'publication'));
-        return ['gateway'=>new MediaGateway($config,$history,$index),'queue'=>$queue];
+        return ['gateway'=>new MediaGateway($config,$history,$index),'queue'=>$queue,'binary'=>new BinaryPublicationQueue($this->database($dir,'binary'),$dir.'/spool')];
     }
     public function router(string $id,string $token): ActionRouter {
         $workspace=$this->open($id);
