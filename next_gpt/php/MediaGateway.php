@@ -2,14 +2,17 @@
 declare(strict_types=1);
 namespace NextGpt;
 require_once __DIR__.'/AtlasUpload.php';
+require_once __DIR__.'/MediaIndex.php';
 require_once __DIR__.'/CredentialStore.php';
 require_once __DIR__.'/MasterKeyProvider.php';
 
 /** Application layer shared by HTTP actions and future administration UI. */
 final class MediaGateway {
     private WebDavClient $dav;
+    private array $config;
     private AtlasUpload $atlas;
-    public function __construct(array $config, private TransferHistory $history) {
+    public function __construct(array $config, private TransferHistory $history, private ?MediaIndex $index=null) {
+        $this->config=$config;
         $this->dav = new WebDavClient($config);
         $this->atlas = AtlasUpload::fromClient($this->dav,new ChunkedUpload($config),$history);
     }
@@ -35,6 +38,16 @@ final class MediaGateway {
             rewind($stream);
             return $this->publish($scope,$atlas,$name,$stream,strlen($text));
         } finally { fclose($stream); }
+    }
+    private function destination(string $scope): string {
+        $target=WebDavDestination::resolve($this->config,$scope);
+        return hash('sha256',$target['url']."\0".$target['headers']['Authorization']);
+    }
+    public function indexMedia(string $scope,string $root): array {
+        return ($this->index ?? throw new \RuntimeException('Index unavailable'))->scan($this->destination($scope),$scope,$root,$this->dav->listEntries(...),2000);
+    }
+    public function searchMedia(string $scope,string $term): array {
+        return ($this->index ?? throw new \RuntimeException('Index unavailable'))->search($this->destination($scope),$scope,$term);
     }
     public function history(): array { return $this->history->recent(); }
 }
