@@ -49,6 +49,7 @@ final class ModelLibrary {
                 if (count($fields) < 7) {
                     continue;
                 }
+                $triangles = ctype_digit($fields[4]) ? (int)$fields[4] : 0;
                 if ($dir === 'collection/') {
                     if (count($fields) !== 11) {
                         continue;
@@ -62,6 +63,7 @@ final class ModelLibrary {
                         continue;
                     }
                     $models[$id] = [
+                        'triangles' => $triangles,
                         'file' => $dir . $pack, 'label' => "$system · $name · $fma · $id",
                         'offset' => (int)$offset, 'length' => (int)$length, 'size' => (int)$size, 'sha256' => $digest,
                     ];
@@ -75,7 +77,7 @@ final class ModelLibrary {
                     $id = explode('_', basename($fields[6]))[0];
                 }
                 if (preg_match('/^FJ[0-9]+M?$/D', $id) && preg_match('/^[a-zA-Z0-9-]+\.(obj|glb)$/D', $filename)) {
-                    $models[$id] = ['file' => $dir . $filename, 'label' => "$group · $name · $fma · $id"];
+                    $models[$id] = ['triangles' => $triangles, 'file' => $dir . $filename, 'label' => "$group · $name · $fma · $id"];
                 }
             }
         }
