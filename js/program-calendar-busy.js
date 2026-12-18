@@ -8,7 +8,21 @@ function timestamp(s){
  if(!Number.isFinite(+d)||d.toISOString()!==iso.replace('Z','.000Z'))throw new Error('Invalid calendar time');
  return iso;
 }
-function parse(rows,therapist){
+function dateOnly(s,zone){
+ if(!/^\d{8}$/.test(s)||typeof zone!=='string'||!zone)throw new Error('All-day event requires calendar timezone');
+ const y=+s.slice(0,4),m=+s.slice(4,6),d=+s.slice(6,8);
+ const target=Date.UTC(y,m-1,d);
+ if(new Date(target).toISOString().slice(0,10).replace(/-/g,'')!==s)throw new Error('Invalid calendar date');
+ const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+ const matches=[];
+ for(let t=target-15*3600000;t<=target+15*3600000;t+=60000){
+  const p=Object.fromEntries(fmt.formatToParts(t).map(x=>[x.type,x.value]));
+  if(+p.year===y&&+p.month===m&&+p.day===d&&+p.hour===0&&+p.minute===0&&+p.second===0)matches.push(t);
+ }
+ if(matches.length!==1)throw new Error('Ambiguous calendar midnight');
+ return new Date(matches[0]).toISOString().replace('.000Z','Z');
+}
+function parse(rows,therapist,zone){
  if(!Array.isArray(rows)||rows.length>10000||typeof therapist!=='string'||!therapist)throw new Error('Invalid calendar input');
  const events=[],unresolved=[];
  for(const row of rows){
@@ -25,7 +39,9 @@ function parse(rows,therapist){
      if(p.get('STATUS')==='CANCELLED'||p.get('TRANSP')==='TRANSPARENT')continue;
      if(['RRULE','RDATE','EXDATE','DURATION'].some(k=>p.has(k)))throw new Error('Requires recurrence expansion');
      if(p.has('RECURRENCE-ID'))timestamp(p.get('RECURRENCE-ID'));
-     const start=timestamp(p.get('DTSTART')||''),end=timestamp(p.get('DTEND')||'');
+     const a=p.get('DTSTART')||'',b=p.get('DTEND')||'';
+     const allDay=/^\d{8}$/.test(a);
+     const start=allDay?dateOnly(a,zone):timestamp(a),end=allDay?dateOnly(b,zone):timestamp(b);
      if(start>=end)throw new Error('Invalid interval');
      events.push({id:row.href+'#'+index++,mode:'external',therapist,start,end,patients:[]});
      continue;
