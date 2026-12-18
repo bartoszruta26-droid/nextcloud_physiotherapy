@@ -38,6 +38,10 @@ final class PublicPlanController extends Controller {
   try{
    $saved=$this->fileExport->saveText($user->getUID(),$planId,$revision,$reviewDigest,$reviewed);
    $saved['fileUrl']=$this->urls->linkToRoute('files.view.showFile',['fileid'=>$saved['fileId']]);
+   if ($saved['fileUrl'] === '') {
+    // NC 27 can return an empty URL for the Files app route.
+    $saved['fileUrl'] = $this->urls->getAbsoluteURL('/index.php/f/' . (int)$saved['fileId']);
+   }
    return PublicPlanResponse::json($saved,201);
   }catch(\InvalidArgumentException $e){
    return PublicPlanResponse::json(['error'=>'Review unavailable or changed'],400);
