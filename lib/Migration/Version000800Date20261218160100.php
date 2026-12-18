@@ -14,8 +14,8 @@ class Version000800Date20261218160100 extends SimpleMigrationStep {
   foreach(['grant_id'=>32,'patient_id'=>32,'owner'=>64,'recipient'=>64,'plan_id'=>32] as $name=>$length)
    $t->addColumn($name,Types::STRING,['length'=>$length,'notnull'=>true]);
   $t->addColumn('created_at',Types::BIGINT,['notnull'=>true]);
-  $t->setPrimaryKey(['grant_id']);
-  $t->addIndex(['patient_id','owner'],'physio_patient_plan_idx');
+  $t->setPrimaryKey(['grant_id'],'physio_pt_plan_pk');
+  $t->addIndex(['patient_id','owner'],'physio_pt_plan_idx');
   return $schema;
  }
 }
