@@ -63,6 +63,10 @@ final class MediaGateway {
         return ($this->index ?? throw new \RuntimeException('Index unavailable'))->draft(
             $this->destination('private'),$path,$exercise,$structure,$author,$license,$this->dav->stat(...));
     }
+    public function mediaCoverage(string $exercise,string $structure): array {
+        return ($this->index ?? throw new \RuntimeException('Index unavailable'))->coverage(
+            $this->destination('private'),$exercise,$structure,$this->dav->stat(...));
+    }
     public function atlasMedia(string $exercise,string $structure,int $after): array {
         return ($this->index ?? throw new \RuntimeException('Index unavailable'))->catalog(
             $this->destination('private'),$exercise,$structure,$this->dav->stat(...),$after);
