@@ -76,6 +76,38 @@ final class TeamGrantStore {
    $this->db->commit();
   }catch(\Throwable $e){$this->db->rollBack();throw $e;}
  }
+ /** Transfer responsibility without rewriting historical authorship. */
+ public function transfer(string $patient,string $recipient,int $revision):array {
+  $this->validate($patient,$recipient,'medical');
+  if($revision<0||$revision>=2147483647)throw new \InvalidArgumentException('Invalid revision');
+  $this->db->beginTransaction();
+  try{
+   $actor=$this->owner($patient);
+   $user=$this->users->get($recipient);
+   if($actor===$recipient||!$user||!$user->isEnabled()||
+    !$this->groups->isInGroup($recipient,'physio-clinicians')||
+    $this->groups->isInGroup($recipient,'physio-readonly')||
+    $this->groups->isInGroup($recipient,'physio-documentation'))
+    throw new \DomainException('Unavailable');
+   $q=$this->db->getQueryBuilder();
+   $changed=$q->update('physio_patients')
+    ->set('owner',$q->createNamedParameter($recipient))
+    ->set('revision',$q->createNamedParameter($revision+1,IQueryBuilder::PARAM_INT))
+    ->set('updated_at',$q->createNamedParameter(time(),IQueryBuilder::PARAM_INT))
+    ->where($q->expr()->eq('id',$q->createNamedParameter($patient)))
+    ->andWhere($q->expr()->eq('owner',$q->createNamedParameter($actor)))
+    ->andWhere($q->expr()->eq('revision',$q->createNamedParameter($revision,IQueryBuilder::PARAM_INT)))
+    ->andWhere($q->expr()->eq('archived',$q->createNamedParameter(0,IQueryBuilder::PARAM_INT)))
+    ->executeStatement();
+   if($changed!==1)throw new \DomainException('Unavailable or revision conflict');
+   $q=$this->db->getQueryBuilder();
+   $q->delete('physio_patient_grants')->where($q->expr()->eq('patient_id',$q->createNamedParameter($patient)))->executeStatement();
+   $this->audit($patient,$actor,'team_transfer');
+   $this->audit($patient,$recipient,'team_receive');
+   $this->db->commit();
+   return ['revision'=>$revision+1];
+  }catch(\Throwable $e){$this->db->rollBack();throw $e;}
+ }
  public function revoke(string $patient,string $grantee,string $category):bool {
   $this->validate($patient,$grantee,$category);
   $this->db->beginTransaction();
