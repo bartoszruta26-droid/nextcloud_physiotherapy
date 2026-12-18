@@ -45,7 +45,48 @@ try {
             exit;
         }
         $op = $_POST['op'] ?? '';
-        if ($op === 'review' || $op === 'approve') {
+        if (in_array($op,['recovery','inspectJob','retryJob'],true)) {
+            $id=$_POST['id']??'';
+            $workspace=(new WorkspaceFactory($registry,$root))->open($id);
+            $service=$workspace['recovery'];
+            $kind=$_POST['kind']??'text';
+            $offset=filter_var($_POST['offset']??'0',FILTER_VALIDATE_INT);
+            if ($offset===false || $offset<0 || $offset>10000000) throw new InvalidArgumentException();
+            $result='<h2>Przerwane publikacje · '.htmlspecialchars($id).'</h2>';
+            if ($op!=='recovery') {
+                $retry=$op==='retryJob';
+                if ($retry && ($_POST['confirmed']??'')!=='yes') throw new InvalidArgumentException();
+                $status=$service->reconcile($kind,$_POST['job']??'',$workspace['gateway']->inspect(...),$retry);
+                $result.='<p>'.match ($status) {
+                    'complete'=>'Kopia zgodna. Zakończono bez ponownego wysyłania.',
+                    'queued'=>'Przywrócono zadanie do kolejki.',
+                    'missing'=>'Brak kopii. Można zlecić ponowienie.',
+                    'conflict'=>'Inna zawartość w Nextcloud. Zapis zablokowany.',
+                    'damaged'=>'Brak poprawnej kopii lokalnej.',
+                    'manual'=>'Udział publiczny wymaga ręcznej kontroli.',
+                    default=>'Nie można potwierdzić stanu pliku. Zapis zablokowany.'
+                }.'</p>';
+            }
+            $rows=$service->pending($kind,$offset);
+            $form='<form method="post"><input type="hidden" name="csrf" value="'.$csrf.'">'
+                .'<input type="hidden" name="id" value="'.htmlspecialchars($id).'">'
+                .'<input type="hidden" name="kind" value="'.htmlspecialchars($kind).'">';
+            if (!$rows) $result.='<p>Brak kolejnych zadań.</p>';
+            foreach ($rows as $row) {
+                $result.=AdminPanel::table([$row]);
+                if ($row['scope']!=='private') {
+                    $result.='<p>Sprawdź udział publiczny ręcznie.</p>';
+                    continue;
+                }
+                $result.=$form.'<input type="hidden" name="job" value="'.htmlspecialchars($row['id']).'">'
+                    .'<input type="hidden" name="offset" value="'.$offset.'">'
+                    .'<button name="op" value="inspectJob">Sprawdź i rozlicz zgodną kopię</button>'
+                    .'<label><input type="checkbox" name="confirmed" value="yes"> Potwierdzam ponowienie przy braku pliku</label>'
+                    .'<button name="op" value="retryJob">Sprawdź i ponów</button></form>';
+            }
+            if (count($rows)===20) $result.=$form.'<input type="hidden" name="offset" value="'.($offset+20).'">'
+                .'<button name="op" value="recovery">Następne zadania</button></form>';
+        } elseif ($op === 'review' || $op === 'approve') {
             $id = $_POST['id'] ?? '';
             $gateway = (new WorkspaceFactory($registry,$root))->open($id)['gateway'];
             $after = filter_var($_POST['after'] ?? '0',FILTER_VALIDATE_INT);
@@ -105,6 +146,8 @@ td,th{padding:.5rem;text-align:left;border-bottom:1px solid #adc6d6}</style>
 <button name="op" value="browse">Pokaż pliki</button>
 <button name="op" value="probe">Sprawdź połączenie</button>
 <button name="op" value="history">Historia profilu</button>
+<label>Przerwane publikacje <select name="kind"><option value="text">Teksty</option><option value="binary">Multimedia</option></select></label>
+<button name="op" value="recovery">Odzyskaj transfery</button>
 <button name="op" value="review">Sprawdź szkice prywatne</button>
 </form>
 <form method="post" autocomplete="off">
