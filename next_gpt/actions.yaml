@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: next_gpt
-  version: 0.1.0
+  version: 0.2.0
 servers:
   - url: https://gpt.example.org
 security:
@@ -130,3 +130,32 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+  /folder:
+    post:
+      operationId: createFolder
+      summary: Create one subfolder under an existing directory. Ask before creating a public folder.
+      x-openai-isConsequential: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scope, path]
+              properties:
+                scope:
+                  $ref: '#/components/schemas/Scope'
+                path:
+                  $ref: '#/components/schemas/Path'
+      responses:
+        '200':
+          description: Folder created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  created:
+                    type: string
+                  scope:
+                    type: string

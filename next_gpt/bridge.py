@@ -3,6 +3,7 @@ import base64
 import hmac
 import json
 import os
+import settings
 import re
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -80,6 +81,9 @@ def listing(xml, url):
 def run(cfg, route, args):
     name = args.get('path', '')
     url, headers = destination(cfg, args.get('scope', 'private'), name)
+    if route == "/folder" and name:
+        request(url, "MKCOL", headers)
+        return {"created": name, "scope": args.get("scope", "private")}
     if route == '/list':
         return listing(request(url.rstrip('/') + '/', 'PROPFIND', {**headers, 'Depth': '1'},
                                limit=4 * MB), url)
@@ -151,6 +155,9 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == '__main__':
+    for key, value in settings.load().items():
+        if key.startswith("NC_") or key == "GPT_KEY":
+            os.environ.setdefault(key, value)
     if len(os.environ['GPT_KEY']) < 32:
         raise SystemExit('GPT_KEY too short')
     destination(os.environ, 'private', '')
