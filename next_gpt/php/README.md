@@ -240,7 +240,7 @@ Test lokalny `php test_admin_http.php` wymaga wolnego portu 8091, proc_open i cu
 Dla profilu w NEXT_GPT_CLIENTS nadaj łącznie read, write i edit. Wspólny token
 nie obsługuje updateText. Najpierw wykonaj readText i zachowaj etag wraz z
 cudzysłowami. Jeśli brakuje silnego ETag, edycja pozostaje niedostępna.
-Po uzyskaniu potwierdzenia wyślij do updateText pola path, etag, text i confirm
+Po uzyskaniu potwierdzenia wyślij do updateText pola path, etag, baseSha256 (sha256 z readText), text i confirm
 równe true. Pole text zastępuje cały dokument, również gdy jest pustym ciągiem.
 Obsługiwane są TXT, MD, JSON, CSV, SRT i VTT do 65 536 bajtów UTF-8.
 
@@ -249,3 +249,7 @@ ponownie i porównaj zmiany przed kolejnym potwierdzeniem. Gdy updated jest true
 i verification ma wartość unconfirmed, zapis został przyjęty, ale zawartość wymaga
 sprawdzenia. Nie ponawiaj zapisu automatycznie. Po zmianie ETag zgłoś nowy szkic
 do zatwierdzenia w katalogu atlasów.
+
+Bramka sprawdza skrót przed PUT i wysyła If-Match. Nie jest to blokada pliku.
+Jeżeli serwer powtórzy ETag, zmiana między ostatnim GET i PUT może pozostać
+niewykryta. Unikaj równoczesnej edycji tego samego pliku przez wielu klientów.
