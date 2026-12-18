@@ -105,3 +105,17 @@ visibilityTest('resume catches up on visibility',()=>{const h=visibilityFixture(
 visibilityTest('one millisecond remaining is rounded up',()=>{const h=visibilityFixture('2');h.click('start');h.set(1999);h.visible();assert.equal(h.output.textContent,'0:01');});
 visibilityTest('idle timer remains zero',()=>{const h=visibilityFixture();h.set(5000);h.visible();assert.equal(h.output.textContent,'0:00');});
 }
+
+require('node:test')('timer only writes when the displayed second changes',()=>{
+ let now=0,current='',interval,clickStart;
+ const writes=[],output={get textContent(){return current;},set textContent(value){current=value;writes.push(value);}};
+ const root={querySelector(q){ if(q==='input')return {value:'2'};if(q==='output')return output;
+  return {addEventListener(_,fn){if(q==='[data-start]')clickStart=fn;}};
+ }};
+ vm.runInNewContext(source,{document:{getElementById:()=>root},performance:{now:()=>now},
+  setInterval(fn){interval=fn;return 0;},clearInterval(){interval=null;}});
+ clickStart();
+ for(now of [200,400,600,800,1000,1200,1400,1600,1800,2000])interval();
+ assert.deepEqual(writes,['0:00','0:02','0:01','0:00']);
+ assert.equal(interval,null);
+});

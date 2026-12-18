@@ -3,7 +3,7 @@
  const root=document.getElementById('physio-session-timer');if(!root)return;
  const input=root.querySelector('input'),out=root.querySelector('output');let interval=null,end=0,remainingMs=0,paused=false,generation=0;
  const stop=()=>{generation++;if(interval!==null)clearInterval(interval);interval=null;};
- const show=()=>{const seconds=Math.ceil(remainingMs/1000);out.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');};
+ const show=()=>{const seconds=Math.ceil(remainingMs/1000);const label=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');if(out.textContent!==label)out.textContent=label;};
  const tick=()=>{const now=performance.now();if(!Number.isFinite(now))return;remainingMs=Math.min(remainingMs,Math.max(0,end-now));show();if(!remainingMs){stop();paused=false;}};
  root.querySelector('[data-start]').addEventListener('click',()=>{
   if(interval!==null)return;
