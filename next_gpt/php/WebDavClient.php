@@ -41,6 +41,25 @@ final class WebDavClient
         ], []);
     }
 
+    /** Create a directory within the configured destination. */
+    public function mkdir(string $scope, string $path): int
+    {
+        return $this->request($scope, $path, [CURLOPT_CUSTOMREQUEST => 'MKCOL'], []);
+    }
+
+    /** Move a file within the same destination without overwriting. */
+    public function move(string $scope, string $source, string $destination): int
+    {
+        if ($destination === '' || $source === $destination) {
+            throw new \InvalidArgumentException('Invalid move destination');
+        }
+        $target = WebDavDestination::resolve($this->config, $scope, $destination);
+        return $this->request($scope, $source, [CURLOPT_CUSTOMREQUEST => 'MOVE'], [
+            'Destination: ' . $target['url'],
+            'Overwrite: F',
+        ]);
+    }
+
     private function request(string $scope, string $path, array $options, array $extra): int
     {
         if ($path === '') {
