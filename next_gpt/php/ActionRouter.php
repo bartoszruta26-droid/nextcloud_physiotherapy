@@ -29,6 +29,10 @@ final class ActionRouter {
             'binaryStatus'=>['job'=>($this->binary ?? throw new \RuntimeException('Binary queue unavailable'))->status(self::field($input,'id'))],
             'readText'=>$this->gateway->inspect($scope,$path),
             'verifyFile'=>$this->gateway->inspect($scope,$path,self::field($input,'sha256')),
+            'copyResource'=>$this->gateway->transferResource($scope,$path,self::field($input,'destination'),false),
+            'moveResource'=>($input['confirmMove']??false)===true
+                ? $this->gateway->transferResource($scope,$path,self::field($input,'destination'),true)
+                : throw new \InvalidArgumentException('Move confirmation required'),
             'createFolder'=>$this->gateway->createFolder($scope,$path),
             'browse'=>['entries'=>$this->gateway->browse($scope,$path)],
             'metadata'=>$this->gateway->metadata($scope,$path),
