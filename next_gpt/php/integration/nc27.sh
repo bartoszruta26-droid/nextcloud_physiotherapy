@@ -84,8 +84,10 @@ call mcp.php '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"re
   jq -e '(.result.content[0].text|fromjson).text=="Próba 27"'
 echo 'Editing through MCP and rejecting a stale second writer'
 doc='{"path":"Anatomia/Opisy/demo.txt"}'
-tag=$(call index.php/readText "$doc" | jq -er '.etag')
-edit=$(jq -cn --argjson doc "$doc" --arg etag "$tag" '$doc+{etag:$etag,text:"Wersja druga",confirm:true}')
+original=$(call index.php/readText "$doc")
+tag=$(jq -er '.etag' <<<"$original")
+sha=$(jq -er '.sha256' <<<"$original")
+edit=$(jq -cn --argjson doc "$doc" --arg etag "$tag" --arg sha "$sha" '$doc+{baseSha256:$sha,etag:$etag,text:"Wersja druga",confirm:true}')
 call mcp.php "$(jq -cn --argjson edit "$edit" '{jsonrpc:"2.0",id:2,method:"tools/call",params:{name:"updateText",arguments:$edit}}')" |
   jq -e '(.result.content[0].text|fromjson) | .updated and .verification=="verified"'
 call index.php/updateText "$(jq -c '.text="stale overwrite"' <<<"$edit")" |
