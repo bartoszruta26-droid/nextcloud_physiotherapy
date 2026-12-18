@@ -29,7 +29,16 @@ final class WebDavClient
         if (!is_resource($stream) || get_resource_type($stream) !== 'stream') {
             throw new \InvalidArgumentException('Invalid download stream');
         }
-        return $this->request($scope, $path, [CURLOPT_FILE => $stream], []);
+        return $this->request($scope, $path, [
+            CURLOPT_WRITEFUNCTION => static function ($ch, string $data) use ($stream): int {
+                $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+                if ($status < 200 || $status >= 300) {
+                    return strlen($data);
+                }
+                $written = fwrite($stream, $data);
+                return $written === false ? 0 : $written;
+            },
+        ], []);
     }
 
     private function request(string $scope, string $path, array $options, array $extra): int
@@ -41,6 +50,9 @@ final class WebDavClient
         $headers = $extra;
         foreach ($target['headers'] as $name => $value) {
             $headers[] = $name . ': ' . $value;
+        }
+        if (!extension_loaded('curl')) {
+            throw new \RuntimeException('PHP cURL extension required');
         }
         $handle = curl_init($target['url']);
         if ($handle === false) {
@@ -60,9 +72,6 @@ final class WebDavClient
                 CURLOPT_WRITEFUNCTION => static fn($ch, string $data): int => strlen($data),
             ])) {
                 throw new \RuntimeException('Cannot configure WebDAV transport');
-            }
-            if (isset($options[CURLOPT_FILE])) {
-                curl_setopt($handle, CURLOPT_FILE, $options[CURLOPT_FILE]);
             }
             $ok = curl_exec($handle);
             $status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
