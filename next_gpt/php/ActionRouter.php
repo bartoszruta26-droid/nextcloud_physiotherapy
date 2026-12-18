@@ -2,10 +2,11 @@
 declare(strict_types=1);
 namespace NextGpt;
 require_once __DIR__.'/MediaGateway.php';
+require_once __DIR__.'/PublicationQueue.php';
 
 /** Explicit operation allowlist; authentication must precede dispatch. */
 final class ActionRouter {
-    public function __construct(private MediaGateway $gateway,private string $token) {
+    public function __construct(private MediaGateway $gateway,private string $token,private ?PublicationQueue $queue=null) {
         if(strlen($token)<32) throw new \InvalidArgumentException('Strong API token required');
     }
     public function authorize(string $authorization): bool {
@@ -21,12 +22,17 @@ final class ActionRouter {
         $scope=self::field($input,'scope','private');
         $path=self::field($input,'path');
         return match($action) {
+            'enqueueBatch'=>['batch'=>$this->publicationQueue()->enqueue($input['items']??[])],
+            'batchStatus'=>['jobs'=>$this->publicationQueue()->status(self::field($input,'batch'))],
             'browse'=>['entries'=>$this->gateway->browse($scope,$path)],
             'metadata'=>$this->gateway->metadata($scope,$path),
             'history'=>['transfers'=>$this->gateway->history()],
             'publishText'=>$this->gateway->text($scope,self::field($input,'atlas'),self::field($input,'name'),self::field($input,'text')),
             default=>throw new \InvalidArgumentException('Unknown operation'),
         };
+    }
+    private function publicationQueue(): PublicationQueue {
+        return $this->queue ?? throw new \RuntimeException('Publication queue unavailable');
     }
     public function upload(string $authorization,array $input,$stream,int $size): array {
         if(!$this->authorize($authorization)) throw new \RuntimeException('Unauthorized',401);
