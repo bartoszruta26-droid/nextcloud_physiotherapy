@@ -210,9 +210,9 @@
                 related.textContent = 'Pokaż modele ' + fma + ' (' + count + ')'
             }
             const current = select.selectedOptions[0]
-            if (comparison) {
+            if (comparison?.replaceChildren) {
                 comparison.replaceChildren()
-                const group = current?.dataset.fma
+                const group = current?.dataset?.fma
                 comparison.hidden = !group || select.length < 2 || identifier(search.value.trim()) !== group
                 if (!comparison.hidden) {
                     for (const option of select.options) {
