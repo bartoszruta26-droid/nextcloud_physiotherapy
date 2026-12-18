@@ -35,6 +35,16 @@ final class TransferHistory
         }
     }
 
+    /** Record cancellation after the worker has stopped; does not interrupt network I/O. */
+    public function cancel(string $id): void
+    {
+        $q = $this->db->prepare("UPDATE next_gpt_transfer SET state='cancelled',updated=? WHERE id=? AND state='pending'");
+        $q->execute([time(),$id]);
+        if ($q->rowCount() !== 1) {
+            throw new \RuntimeException('Transfer state conflict');
+        }
+    }
+
     /** Record monotonic byte progress only for pending transfers. */
     public function progress(string $id, int $sent): void
     {
