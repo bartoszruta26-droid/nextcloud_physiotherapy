@@ -30,6 +30,6 @@ final class WorkspaceFactory {
     }
     public function router(string $id,string $token): ActionRouter {
         $workspace=$this->open($id);
-        return new ActionRouter($workspace['gateway'],$token,$workspace['queue']);
+        return new ActionRouter($workspace['gateway'],$token,$workspace['queue'],$workspace['binary']);
     }
 }
