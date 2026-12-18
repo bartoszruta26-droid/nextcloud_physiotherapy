@@ -1,10 +1,18 @@
-"""Local configuration shared by the setup UI and the bridge."""
+"""Encrypted configuration. Keep the key outside the settings directory."""
 import json
 import os
 import tempfile
 from pathlib import Path
+from cryptography.fernet import Fernet, InvalidToken
 
 CONFIG = Path.home() / '.config' / 'next_gpt' / 'settings.json'
+
+
+def cipher():
+    try:
+        return Fernet(os.environ['NEXT_GPT_MASTER_KEY'].encode())
+    except (KeyError, ValueError) as exc:
+        raise RuntimeError('Brak poprawnego NEXT_GPT_MASTER_KEY') from exc
 
 
 def load(file=CONFIG):
@@ -12,14 +20,23 @@ def load(file=CONFIG):
         return {}
     if file.stat().st_mode & 0o077:
         raise PermissionError(f'Use chmod 600 {file}')
-    return json.loads(file.read_text(encoding='utf-8'))
+    raw = file.read_bytes()
+    if raw.lstrip().startswith(b'{'):
+        cfg = json.loads(raw)
+        save(cfg, file)
+        return cfg
+    try:
+        return json.loads(cipher().decrypt(raw))
+    except InvalidToken as exc:
+        raise RuntimeError('Błędny klucz lub uszkodzona konfiguracja') from exc
 
 
 def save(cfg, file=CONFIG):
+    payload = cipher().encrypt(json.dumps(cfg).encode())
     file.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=file.parent, mode='w', delete=False) as tmp:
+    with tempfile.NamedTemporaryFile(dir=file.parent, delete=False) as tmp:
         try:
-            json.dump(cfg, tmp)
+            tmp.write(payload)
             tmp.flush()
             os.fsync(tmp.fileno())
             os.replace(tmp.name, file)

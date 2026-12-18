@@ -1,3 +1,4 @@
+from support_tests import isolate
 import os
 import unittest
 from unittest.mock import patch
@@ -11,6 +12,9 @@ cfg = dict(NC_URL='https://cloud.example.org/nc/', NC_LOGIN='bob', NC_PASSWORD='
 
 @patch('bridge.request')
 class Tests(unittest.TestCase):
+    def setUp(self):
+        isolate(self)
+
     def test_text(self, req):
         b.run(cfg, '/text', dict(path='A/Ł 1.md', text='ł'))
         url, method, headers, data = req.call_args.args
@@ -50,6 +54,9 @@ class Tests(unittest.TestCase):
 
 
 class HTTPTests(unittest.TestCase):
+    def setUp(self):
+        isolate(self)
+
     @patch.dict(os.environ, cfg)
     def test_auth_and_conflict(self):
         with b.ThreadingHTTPServer(('127.0.0.1', 0), b.Handler) as server:

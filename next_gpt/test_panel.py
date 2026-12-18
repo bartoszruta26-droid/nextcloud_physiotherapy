@@ -1,3 +1,4 @@
+from support_tests import isolate
 import os
 import tempfile
 import unittest
@@ -18,6 +19,9 @@ FORM = dict(NC_URL='https://cloud.example.org', NC_FOLDER='Atlas', NC_LOGIN='bob
 
 
 class PanelTests(unittest.TestCase):
+    def setUp(self):
+        isolate(self)
+
     def test_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             file = Path(tmp) / 'config.json'
@@ -76,3 +80,23 @@ class PanelTests(unittest.TestCase):
                 schema = urlopen(Request(url, data, {'Origin':origin})).read().decode()
                 self.assertIn(FORM['BRIDGE_URL'], schema)
                 self.assertNotIn(FORM['NC_PASSWORD'], schema)
+
+    @patch('settings.load', return_value=FORM)
+    @patch('bridge.request')
+    def test_gallery_http(self, request, load):
+        with panel.ThreadingHTTPServer(('127.0.0.1', 0), panel.Panel) as server:
+            Thread(target=server.serve_forever, daemon=True).start()
+            self.addCleanup(server.shutdown)
+            with patch.object(panel, 'HOST', '127.0.0.1:' + str(server.server_port)):
+                origin = 'http://' + panel.HOST
+                url = origin + '/' + panel.TOKEN
+                def post(action):
+                    data = urlencode(dict(action=action, token=panel.TOKEN)).encode()
+                    return urlopen(Request(url, data, {'Origin':origin})).read()
+                request.return_value = b'<multistatus xmlns="DAV:"><response><href>/remote.php/dav/files/bob/Atlas/demo.png</href></response></multistatus>'
+                self.assertIn(b'demo.png', post('private-browse'))
+                request.return_value = b'\x89PNG\r\n\x1a\nimage'
+                with urlopen(url + '/thumb?scope=private&path=demo.png') as response:
+                    self.assertEqual(response.headers['Content-Type'], 'image/png')
+                    self.assertEqual(response.read(), request.return_value)
+                self.assertIn(b'Historia', post('history'))

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: next_gpt
-  version: 0.2.0
+  version: 0.3.0
 servers:
   - url: https://gpt.example.org
 security:
@@ -84,6 +84,10 @@ paths:
               type: object
               required: [scope, path, text]
               properties:
+                atlas:
+                  type: string
+                  enum: [Ćwiczenia, Anatomia]
+                  description: For atlas materials set this and supply a filename only. Subfolders are created by media type.
                 scope:
                   $ref: '#/components/schemas/Scope'
                 path:
@@ -101,7 +105,7 @@ paths:
   /upload:
     post:
       operationId: saveFile
-      summary: Save one conversation file without overwriting. Preserve its extension. Supports text, PNG, JPG, JPEG, GIF, WebP, MP4, MOV and WebM.
+      summary: Private video is queued. Check transferStatus before reporting success. Save one conversation file without overwriting. Preserve its extension. Supports text, PNG, JPG, JPEG, GIF, WebP, MP4, MOV and WebM.
       x-openai-isConsequential: true
       requestBody:
         required: true
@@ -111,6 +115,10 @@ paths:
               type: object
               required: [scope, path, openaiFileIdRefs]
               properties:
+                atlas:
+                  type: string
+                  enum: [Ćwiczenia, Anatomia]
+                  description: For atlas materials set this and supply a filename only. Subfolders are created by media type.
                 scope:
                   $ref: '#/components/schemas/Scope'
                 path:
@@ -158,4 +166,30 @@ paths:
                   created:
                     type: string
                   scope:
+                    type: string
+  /status:
+    post:
+      operationId: transferStatus
+      summary: Check a private video transfer by its returned identifier. Only zapisano means success.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [transfer]
+              properties:
+                transfer:
+                  type: string
+      responses:
+        '200':
+          description: Transfer status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  path:
                     type: string

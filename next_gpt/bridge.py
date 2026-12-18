@@ -4,6 +4,7 @@ import hmac
 import json
 import os
 import settings
+import transfers
 import re
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -78,7 +79,18 @@ def listing(xml, url):
     return {'entries': entries[:200], 'truncated': len(entries) > 200}
 
 
-def run(cfg, route, args):
+def attachment(args, ext):
+    ref, = args['openaiFileIdRefs']
+    link = ref['download_link']
+    src = urlsplit(link)
+    if (src.scheme != 'https' or src.username is not None or src.port not in (None, 443)
+            or not re.fullmatch(r'[a-z0-9-]+\.oaiusercontent\.com', src.hostname or '')
+            or ref['name'].rsplit('.', 1)[-1].lower() != ext):
+        raise ValueError()
+    return link
+
+
+def execute(cfg, route, args):
     name = args.get('path', '')
     url, headers = destination(cfg, args.get('scope', 'private'), name)
     if route == "/folder" and name:
@@ -100,19 +112,62 @@ def run(cfg, route, args):
         data = args['text'].encode()
         mime = 'text/plain; charset=utf-8'
     elif route == '/upload':
-        ref, = args['openaiFileIdRefs']
-        link = ref['download_link']
-        src = urlsplit(link)
-        if (src.scheme != 'https' or src.username is not None or src.port not in (None, 443)
-                or not re.fullmatch(r'[a-z0-9-]+\.oaiusercontent\.com', src.hostname or '')
-                or ref['name'].rsplit('.', 1)[-1].lower() != ext):
-            raise ValueError()
+        link = attachment(args, ext)
+        if ext in transfers.VIDEO and args.get('scope', 'private') == 'private':
+            with build_opener(NoRedirect).open(link, timeout=60) as source:
+                if source.status != 200:
+                    raise OSError()
+                size = transfers.chunks(cfg, url, headers, source, request)
+            return {'saved': name, 'scope': 'private', 'bytes': size}
         data = request(link, limit=64 * MB)
         mime = 'application/octet-stream'
     else:
         raise ValueError()
-    request(url, 'PUT', {**headers, 'If-None-Match': '*', 'Content-Type': mime}, data)
+    transfers.retry(lambda: request(url, 'PUT', {**headers, 'If-None-Match': '*', 'Content-Type': mime}, data))
     return {'saved': name, 'scope': args.get('scope', 'private'), 'bytes': len(data)}
+
+
+def run(cfg, route, args):
+    if route == '/status':
+        for uid, _, state, item in transfers.history():
+            if uid == args.get('transfer') and item['account'] == transfers.account(cfg, item['scope']):
+                return {'status': state, 'path': item['path']}
+        raise ValueError()
+    if route not in ('/text', '/upload'):
+        return execute(cfg, route, args)
+    name = args['path']
+    path(name)
+    scope = args.get('scope', 'private')
+    destination(cfg, scope, name)
+    ext = name.rsplit('.', 1)[-1].lower()
+    if '.' not in name.split('/')[-1] or ext not in TEXT | MEDIA:
+        raise ValueError()
+    if route == '/upload':
+        attachment(args, ext)
+    elif ext not in TEXT or not isinstance(args.get('text'), str):
+        raise ValueError()
+    atlas = args.get('atlas')
+    if atlas:
+        if atlas not in ('Ćwiczenia', 'Anatomia') or '/' in name or ext not in TEXT | MEDIA:
+            raise ValueError()
+        category = 'Opisy' if ext in TEXT else 'Filmy' if ext in transfers.VIDEO else 'Obrazy'
+        folders = [atlas, atlas + '/' + category]
+    else:
+        folders = []
+
+    target = folders[-1] + '/' + name if folders else name
+
+    def upload():
+        for folder in folders:
+            try:
+                execute(cfg, '/folder', dict(scope=scope, path=folder))
+            except HTTPError as exc:
+                if exc.code != 405:
+                    raise
+        return execute(cfg, route, dict(args, path=target))
+
+    video = route == '/upload' and ext in transfers.VIDEO and scope == 'private'
+    return transfers.submit(cfg, route, args, upload, video, target)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -155,10 +210,13 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == '__main__':
+    settings.cipher()
     for key, value in settings.load().items():
         if key.startswith("NC_") or key == "GPT_KEY":
             os.environ.setdefault(key, value)
     if len(os.environ['GPT_KEY']) < 32:
         raise SystemExit('GPT_KEY too short')
     destination(os.environ, 'private', '')
-    ThreadingHTTPServer(('127.0.0.1', 8787), Handler).serve_forever()
+    server = ThreadingHTTPServer(('127.0.0.1', 8787), Handler)
+    transfers.query("UPDATE jobs SET state='przerwano' WHERE state='w toku'")
+    server.serve_forever()
