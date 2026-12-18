@@ -22,6 +22,11 @@ try {
                 $id=$argv[2]??'';
                 if (in_array($id,array_column($registry->list(),'id'),true) && is_dir($dir.'/workspaces')) {
                     $old=$registry->get($id);
+                    foreach (['NC_URL','NC_LOGIN','NC_FOLDER','NC_SHARE_TOKEN'] as $field) {
+                        if (($old[$field]??'')!==($config[$field]??'')) {
+                            throw new InvalidArgumentException('New destination requires a new profile');
+                        }
+                    }
                     $index=(new NextGpt\WorkspaceFactory($registry,$dir.'/workspaces'))->open($id)['index'];
                     if (!empty($old['NC_LOGIN'])) $index->destination($old,'private');
                     if (!empty($old['NC_SHARE_TOKEN'])) $index->destination($old,'public');
