@@ -26,7 +26,7 @@ final class WorkspaceFactory {
         $history=new TransferHistory($this->database($dir,'transfers'));
         $index=new MediaIndex($this->database($dir,'media'));
         $queue=new PublicationQueue($this->database($dir,'publication'));
-        return ['gateway'=>new MediaGateway($config,$history,$index),'queue'=>$queue,'binary'=>new BinaryPublicationQueue($this->database($dir,'binary'),$dir.'/spool')];
+        return ['index'=>$index,'gateway'=>new MediaGateway($config,$history,$index),'queue'=>$queue,'binary'=>new BinaryPublicationQueue($this->database($dir,'binary'),$dir.'/spool')];
     }
     public function router(string $id,string $token): ActionRouter {
         $workspace=$this->open($id);
