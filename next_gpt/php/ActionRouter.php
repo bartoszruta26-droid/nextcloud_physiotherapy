@@ -36,7 +36,7 @@ final class ActionRouter {
             'searchMedia'=>['entries'=>$this->gateway->searchMedia($scope,self::field($input,'term'))],
             'binaryStatus'=>['job'=>($this->binary ?? throw new \RuntimeException('Binary queue unavailable'))->status(self::field($input,'id'))],
             'updateText'=>is_string($input['text']??null) && ($input['confirm']??false)===true
-                ? $this->gateway->updateText($path,$input['text'],self::field($input,'etag'))
+                ? $this->gateway->updateText($path,$input['text'],self::field($input,'etag'),self::field($input,'baseSha256'))
                 : throw new \InvalidArgumentException('Confirmation and text required'),
             'readText'=>$this->gateway->inspect($scope,$path),
             'verifyFile'=>$this->gateway->inspect($scope,$path,self::field($input,'sha256')),
