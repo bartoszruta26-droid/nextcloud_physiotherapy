@@ -52,6 +52,23 @@ final class PatientStore {
   $this->audit($uid,'audit_read',$id);
   return ['items'=>array_slice($rows,0,50),'hasMore'=>count($rows)>50];
  }
+ /** Full medical grant only; narrower category grants never expose mixed payloads. */
+ public function sharedEntries(string $uid,string $id,int $offset):array {
+  $q=$this->db->getQueryBuilder();
+  $q->select('e.id','e.payload','e.created_at','e.seq','e.owner')->from('physio_medical_entries','e')
+   ->innerJoin('e','physio_patients','p',$q->expr()->eq('e.patient_id','p.id'))
+   ->innerJoin('p','physio_patient_grants','g',$q->expr()->eq('p.id','g.patient_id'))
+   ->where($q->expr()->eq('p.id',$q->createNamedParameter($id)))
+   ->andWhere($q->expr()->eq('g.grantee',$q->createNamedParameter($uid)))
+   ->andWhere($q->expr()->eq('g.granted_by','p.owner'))
+   ->andWhere($q->expr()->eq('g.category',$q->createNamedParameter('medical')))
+   ->andWhere($q->expr()->in('g.permission',$q->createNamedParameter(['read','append'],IQueryBuilder::PARAM_STR_ARRAY)))
+   ->andWhere($q->expr()->gt('g.expires_at',$q->createNamedParameter(time(),IQueryBuilder::PARAM_INT)))
+   ->orderBy('e.seq','DESC')->setFirstResult($offset)->setMaxResults(50);
+  $r=$q->executeQuery();$rows=[];
+  try{while($x=$r->fetch(\PDO::FETCH_ASSOC))$rows[]=array_merge(json_decode($x['payload'],true,512,JSON_THROW_ON_ERROR),['id'=>$x['id'],'createdAt'=>(int)$x['created_at'],'sequence'=>(int)$x['seq'],'createdBy'=>$x['owner']]);}finally{$r->closeCursor();}
+  $this->audit($uid,'team_medical_read',$id);return $rows;
+ }
  public function entries(string $uid,string $id,int $offset):?array {
   $q=$this->db->getQueryBuilder();
   $q->select('id')->from('physio_patients')->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)));
