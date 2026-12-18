@@ -197,7 +197,7 @@
    }
   }
   catalogue=local.concat(extra);
-  offerAtlasExercise();
+  if(globalThis.location?.hash?.startsWith('#atlas-plan-'))offerAtlasExercise();
   updateChoices();
   refreshTemplateControls();
  }
@@ -243,7 +243,7 @@
  button(actions,'Dodaj ćwiczenie',()=>appendExercise(catalogue.find(x=>x.id===chooser.value)));
  let atlasAction;
  function offerAtlasExercise(){
-  if(atlasAction)atlasAction.hidden=true;
+  if(atlasAction)atlasAction.remove();
   const match=/^#atlas-plan-([a-f0-9]{32})$/.exec(globalThis.location?.hash||'');
   if(!match)return;
   const find=()=>catalogue.find(x=>x.fromAtlas===true&&x.id===match[1]);
@@ -255,8 +255,10 @@
    status.textContent='Dodano ćwiczenie do szkicu. Zapisz konspekt, aby zachować zmiany.';
    history.replaceState(null,'',location.pathname+location.search);
   });
+  form.prepend(atlasAction);
   const details=form.closest('details');
   if(details)details.open=true;
+  atlasAction.scrollIntoView({block:'center'});
   atlasAction.focus();
  }
  window.addEventListener('hashchange',offerAtlasExercise);
