@@ -95,12 +95,23 @@ final class WebDavClient
     /** Move a file within the same destination without overwriting. */
     public function move(string $scope, string $source, string $destination): int
     {
-        if ($destination === '' || $source === $destination) {
-            throw new \InvalidArgumentException('Invalid move destination');
+        return $this->transferResource('MOVE', $scope, $source, $destination);
+    }
+
+    public function copy(string $scope, string $source, string $destination): int
+    {
+        return $this->transferResource('COPY', $scope, $source, $destination);
+    }
+
+    private function transferResource(string $method, string $scope, string $source, string $destination): int
+    {
+        if ($source === '' || $destination === '' || $source === $destination
+            || str_starts_with($destination, $source . '/') || str_starts_with($source, $destination . '/')) {
+            throw new \InvalidArgumentException('Invalid transfer destination');
         }
         $target = WebDavDestination::resolve($this->config, $scope, $destination);
         $this->requireCurl();
-        return $this->request($scope, $source, [CURLOPT_CUSTOMREQUEST => 'MOVE'], [
+        return $this->request($scope, $source, [CURLOPT_CUSTOMREQUEST => $method], [
             'Destination: ' . $target['url'],
             'Overwrite: F',
         ]);
