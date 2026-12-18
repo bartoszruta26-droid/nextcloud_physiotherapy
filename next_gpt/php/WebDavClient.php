@@ -114,14 +114,18 @@ final class WebDavClient
         return preg_match('/\A"[a-zA-Z0-9._:-]{1,256}"\z/D',$tag)===1;
     }
 
-    public function updateText(string $path,string $text,string $etag): array
+    public function updateText(string $path,string $text,string $etag,string $baseSha256): array
     {
-        if (!self::strongTag($etag) || strlen($text)>65536 || str_contains($text,"\0")
+        if (!preg_match('/^[a-f0-9]{64}$/D',$baseSha256) || !self::strongTag($etag) || strlen($text)>65536 || str_contains($text,"\0")
             || !preg_match('//u',$text) || !in_array(strtolower(pathinfo($path,PATHINFO_EXTENSION)),
                 ['txt','md','csv','json','vtt','srt'],true)) {
             throw new \InvalidArgumentException('Invalid document or version');
         }
         try {
+            $before = $this->inspect('private',$path);
+            if ($before['etag']!==$etag || !hash_equals($baseSha256,$before['sha256'])) {
+                return ['updated'=>false,'error'=>'version_conflict'];
+            }
             $status = $this->request('private',$path,[
                 CURLOPT_CUSTOMREQUEST=>'PUT',
                 CURLOPT_POSTFIELDS=>$text,
