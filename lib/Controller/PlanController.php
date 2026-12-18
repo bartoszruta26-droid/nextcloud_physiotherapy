@@ -11,7 +11,7 @@ use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\IRequest;
 use OCP\IUserSession;
 final class PlanController extends Controller {
- public function __construct(IRequest $request,private IUserSession $session,private PlanStore $plans,private ExerciseStore $exercises,private \OCA\NextcloudPhysiotherapy\Service\PlanAtlas $atlas){parent::__construct('nextcloud_physiotherapy',$request);}
+ public function __construct(IRequest $request,private IUserSession $session,private PlanStore $plans,private ExerciseStore $exercises,private \OCA\NextcloudPhysiotherapy\Service\PlanAtlas $atlas,private \OCA\NextcloudPhysiotherapy\Service\PatientPlanStore $patientPlans){parent::__construct('nextcloud_physiotherapy',$request);}
  private function uid(): string{return $this->session->getUser()->getUID();}
  /**
   * @NoAdminRequired
@@ -58,6 +58,16 @@ final class PlanController extends Controller {
  public function create(array $plan): JSONResponse {
   try{$data=$this->data($plan);}catch(InvalidArgumentException $e){return new JSONResponse(['error'=>$e->getMessage()],400);}
   return new JSONResponse(['id'=>$this->plans->create($this->uid(),$data),'revision'=>1],201);
+ }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
+ public function createForPatient(string $patientId,array $plan): JSONResponse {
+  $user=$this->session->getUser();
+  if($user===null||!$user->isEnabled())return new JSONResponse([],403);
+  try{$data=$this->data($plan);}catch(InvalidArgumentException $e){return new JSONResponse(['error'=>$e->getMessage()],400);}
+  $id=$this->patientPlans->createForPatient($user->getUID(),$patientId,$data);
+  $response=$id===null?$this->missing():new JSONResponse(['id'=>$id,'revision'=>1],201);
+  $response->addHeader('Cache-Control','private, no-store');return $response;
  }
  #[NoAdminRequired]
  public function update(string $id,array $plan,int $revision=0): JSONResponse {
