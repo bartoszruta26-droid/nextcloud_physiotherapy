@@ -36,4 +36,18 @@ final class TherapySessionStore {
    return TherapySessionData::summarize($sessions);
   }finally{$r->closeCursor();}
  }
+ public function timeline(string $uid,string $planId,int $from,int $until,string $period):array {
+  if($from<0||$until<=$from||$until-$from>366*86400||!in_array($period,['week','month'],true))throw new InvalidArgumentException('Invalid timeline period');
+  if(!$this->plans->owns($uid,$planId))throw new DomainException('Plan unavailable');
+  $q=$this->db->getQueryBuilder();
+  $q->select('payload','created_at')->from('physio_sessions')->where($q->expr()->eq('owner',$q->createNamedParameter($uid)))->andWhere($q->expr()->eq('plan_id',$q->createNamedParameter($planId)))->andWhere($q->expr()->gte('created_at',$q->createNamedParameter($from)))->andWhere($q->expr()->lt('created_at',$q->createNamedParameter($until)))->orderBy('created_at','ASC')->setMaxResults(10001);
+  $r=$q->executeQuery();$groups=[];$n=0;
+  try{while($row=$r->fetch(\PDO::FETCH_ASSOC)){
+   if(++$n>10000)throw new DomainException('Report period too dense');
+   $key=gmdate($period==='week'?'o-\WW':'Y-m',(int)$row['created_at']);
+   $groups[$key][]=json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR);
+  }}finally{$r->closeCursor();}
+  $result=[];foreach($groups as $key=>$sessions)$result[]=['period'=>$key,'statistics'=>TherapySessionData::summarize($sessions)];
+  return ['timezone'=>'UTC','granularity'=>$period,'from'=>$from,'until'=>$until,'periods'=>$result];
+ }
 }
