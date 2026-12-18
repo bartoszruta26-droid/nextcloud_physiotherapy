@@ -63,9 +63,14 @@ def chunks(cfg, url, headers, source, request, progress=None):
         index = 1
         while remaining:
             size = min(CHUNK, remaining)
-            data = source.read(size)
-            if len(data) != size:
-                raise OSError('Incomplete input')
+            # Network streams may return a short read without reaching EOF.
+            data = bytearray()
+            while len(data) < size:
+                block = source.read(size - len(data))
+                if not block:
+                    raise OSError('Incomplete input')
+                data.extend(block)
+            data = bytes(data)
             part = f'{staging}/{index:05d}'
             retry(lambda: request(part, 'PUT', auth, data))
             digest.update(data)
