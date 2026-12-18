@@ -27,12 +27,12 @@ try {
     }
     if(($_SERVER['REQUEST_METHOD']??'')!=='POST') {http_response_code(405);echo '{"error":"method"}';exit;}
     $action=$_GET['action']??ltrim($_SERVER['PATH_INFO']??'', '/');
-    if($action==='upload') {
+    if(in_array($action,['upload','enqueueBinary'],true)) {
         $file=$_FILES['file']??null;
         if(!is_array($file)||$file['error']!==UPLOAD_ERR_OK||!is_uploaded_file($file['tmp_name'])) throw new InvalidArgumentException('Invalid upload');
         $stream=fopen($file['tmp_name'],'rb');
         if($stream===false) throw new RuntimeException('Cannot open upload');
-        try {$result=$router->upload($auth,$_POST,$stream,(int)$file['size']);} finally {fclose($stream);}
+        try {$result=$action==='enqueueBinary'?$router->enqueueBinary($auth,$_POST,$stream,(int)$file['size']):$router->upload($auth,$_POST,$stream,(int)$file['size']);} finally {fclose($stream);}
     } else {
         $raw=file_get_contents('php://input',false,null,0,2097153);
         if($raw===false||strlen($raw)>2097152) throw new InvalidArgumentException('Invalid body');
