@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+app=$(cd "$(dirname "$0")/.." && pwd)
+tmp=$(mktemp -d)
+pids=()
+cleanup() {
+  for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || true; done
+  rm -rf -- "$tmp"
+}
+trap cleanup EXIT
+cd "$tmp"
+archive=nextcloud-27.1.11.tar.bz2
+for file in "$archive" "$archive.sha256"; do
+  curl -fsS --retry 3 --max-time 180 "https://download.nextcloud.com/server/releases/$file" -o "$file"
+done
+sha256sum --check "$archive.sha256"
+tar -xjf "$archive"
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=localhost' \
+  -addext 'subjectAltName=IP:127.0.0.1' -keyout key.pem -out cert.pem 2>/dev/null
+# Keep the TLS endpoint on loopback. Only this test gateway trusts the ephemeral certificate.
+cat > proxy.cjs <<'JS'
+const fs=require('node:fs'), http=require('node:http'), https=require('node:https')
+https.createServer({key:fs.readFileSync('key.pem'),cert:fs.readFileSync('cert.pem')},(req,res)=>{
+  const upstream=http.request({host:'127.0.0.1',port:18127,path:req.url,method:req.method,headers:req.headers},reply=>{
+    res.writeHead(reply.statusCode,reply.headers)
+    reply.pipe(res)
+  })
+  upstream.on('error',()=>{res.writeHead(502);res.end()})
+  req.pipe(upstream)
+}).listen(18443,'127.0.0.1')
+JS
+base=https://127.0.0.1:18443
+password=$(openssl rand -hex 24)
+(
+  cd nextcloud
+  php occ maintenance:install --database sqlite --admin-user fixture --admin-pass "$password"
+  php occ config:system:set trusted_domains 1 --value=127.0.0.1:18443
+  php occ config:system:set overwriteprotocol --value=https
+  php occ status
+)
+php -S 127.0.0.1:18127 -t nextcloud >nc.log 2>&1 &
+pids+=($!)
+node proxy.cjs &
+pids+=($!)
+curl --retry 8 --retry-connrefused --cacert cert.pem -fsS "$base/status.php" | jq -e '.versionstring=="27.1.11"'
+curl --cacert cert.pem -fsS -u "fixture:$password" -X MKCOL "$base/remote.php/dav/files/fixture/Atlas"
+export NEXT_GPT_DATA_DIR="$tmp/data"
+mkdir "$NEXT_GPT_DATA_DIR"
+export NEXT_GPT_PHP_MASTER_KEY=$(openssl rand -base64 32)
+token=$(openssl rand -hex 32)
+export NEXT_GPT_CLIENTS=$(jq -cn --arg hash "$(printf %s "$token" | sha256sum | cut -d' ' -f1)" '{($hash):{profile:"fixture",rights:["read","write","history","catalog","draft"]}}')
+jq -cn --arg password "$password" --arg url "$base" '{NC_LOGIN:"fixture",NC_PASSWORD:$password,NC_URL:$url,NC_FOLDER:"Atlas"}' |
+  php "$app/manage-profiles.php" put fixture Fixture
+php -d post_max_size=32M -d upload_max_filesize=24M -d curl.cainfo="$tmp/cert.pem" -S 127.0.0.1:18088 -t "$app/public" >gateway.log 2>&1 &
+pids+=($!)
+api=http://127.0.0.1:18088
+call() {
+  curl --retry 3 --retry-connrefused -fsS -H "Authorization: Bearer $token" -H 'Content-Type: application/json' --data "$2" "$api/$1"
+}
+echo 'Publishing UTF-8 text via the HTTP gateway'
+call index.php/publishText '{"atlas":"Anatomia","name":"demo.txt","text":"Próba 27"}' | jq -e '.verification=="verified"'
+echo 'Reading back via MCP'
+call mcp.php '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"readText","arguments":{"path":"Anatomia/Opisy/demo.txt"}}}' |
+  jq -e '(.result.content[0].text|fromjson).text=="Próba 27"'
+for name in demo.png demo.wav demo.mp4; do
+  echo "Testing binary transport $name"
+  size=1
+  if [[ $name == demo.mp4 ]]; then size=12; fi
+  dd if=/dev/urandom of="$name" bs=1M count="$size" status=none
+  path=$(curl -fsS -H "Authorization: Bearer $token" -F atlas=Anatomia -F name="$name" -F file="@$name" "$api/index.php/upload" | jq -er 'select(.verification=="verified")|.path')
+  digest=$(sha256sum "$name" | cut -d' ' -f1)
+  call index.php/verifyFile "$(jq -cn --arg path "$path" --arg sha256 "$digest" '{path:$path,sha256:$sha256}')" | jq -e '.matches'
+done
+echo 'Native NC27 gateway tests passed'
