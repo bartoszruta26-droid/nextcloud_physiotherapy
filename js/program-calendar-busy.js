@@ -23,7 +23,8 @@ function parse(rows,therapist){
      if(depth)throw new Error('Invalid component');
      const p=props;props=null;
      if(p.get('STATUS')==='CANCELLED'||p.get('TRANSP')==='TRANSPARENT')continue;
-     if(['RRULE','RDATE','EXDATE','RECURRENCE-ID','DURATION'].some(k=>p.has(k)))throw new Error('Requires recurrence expansion');
+     if(['RRULE','RDATE','EXDATE','DURATION'].some(k=>p.has(k)))throw new Error('Requires recurrence expansion');
+     if(p.has('RECURRENCE-ID'))timestamp(p.get('RECURRENCE-ID'));
      const start=timestamp(p.get('DTSTART')||''),end=timestamp(p.get('DTEND')||'');
      if(start>=end)throw new Error('Invalid interval');
      events.push({id:row.href+'#'+index++,mode:'external',therapist,start,end,patients:[]});
