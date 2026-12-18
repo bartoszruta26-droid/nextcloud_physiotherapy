@@ -40,6 +40,24 @@ try {
     checkMedia(count($page['entries'])===20 && $page['entries'][0]['revision']===2);
     $last=$index->catalog($dest,'ex1','',$stat,$page['next']);
     checkMedia(count($last['entries'])===1 && $last['next']===null);
+    $audit=fn($lookup)=>$index->coverage($dest,'ex1','FMA:1',$lookup);
+    $report=$audit($stat);
+    checkMedia($report['checked']===1 && $report['states']['image']==='available');
+    checkMedia($report['states']['audio']==='missing');
+    $limited=$audit(fn()=>throw new RuntimeException());
+    checkMedia($limited['checked']===20 && $limited['truncated'] && $limited['states']['image']==='unknown');
+    foreach (['voice.MP3','track.vtt','film.mp4','note.md'] as $name) {
+        $path=NextGpt\AtlasCatalog::plan('Ćwiczenia',$name)['path'];
+        $index->draft($dest,$path,'ex2','','Autor','CC0',$stat);
+    }
+    $coverage=fn($lookup)=>$index->coverage($dest,'ex2','',$lookup)['states'];
+    checkMedia($coverage($stat)['audio']==='missing');
+    $db->exec("UPDATE atlas_media SET approved=1 WHERE exercise='ex2'");
+    $states=$coverage($stat);
+    checkMedia($states['image']==='missing' && count(array_keys($states,'available',true))===4);
+    checkMedia($coverage(fn()=>['etag'=>'v2','directory'=>false])['captions']==='changed');
+    checkMedia($coverage(fn()=>throw new RuntimeException())['text']==='unknown');
+    checkMedia($index->coverage(str_repeat('b',64),'ex2','',$stat)['checked']===0);
     echo "Atlas media passed\n";
 } finally {
     unlink($dir.'/media.sqlite');
