@@ -190,6 +190,11 @@ test_http() {
         !preg_match("~(?:/|[?&]fileid=)".$v["fileId"]."(?:[/?&]|$)~D",$v["fileUrl"]) ||
         !preg_match("/^konspekt-cwiczen-[a-f0-9]{16}[.]txt$/D",$v["name"])) exit(1);
     echo rawurlencode($v["name"]);' "$tmp/result")
+  local file_path redirect
+  file_path=$(php -r 'echo parse_url(json_decode(file_get_contents($argv[1]),true)["fileUrl"],PHP_URL_PATH);' "$tmp/result")
+  redirect=$(curl -sS -b "$jar" -o /dev/null -w '%{http_code} %{redirect_url}' "http://127.0.0.1:$port$file_path")
+  echo "Files permalink $redirect"
+  [[ "$redirect" == 30*"/apps/files/"* ]]
   export_dav="http://127.0.0.1:$port/remote.php/dav/files/clinician/$export_name"
   curl -fsS -u "clinician:$password" "$export_dav" -o "$tmp/plan-download.txt"
   cmp "$tmp/reviewed.txt" "$tmp/plan-download.txt"
