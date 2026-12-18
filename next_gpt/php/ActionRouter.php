@@ -31,7 +31,7 @@ final class ActionRouter {
                 self::field($input,'author'),self::field($input,'license')),
             'mediaCoverage'=>$this->gateway->mediaCoverage(self::field($input,'exercise'),self::field($input,'structure')),
             'atlasMedia'=>$this->gateway->atlasMedia(self::field($input,'exercise'),self::field($input,'structure'),
-                is_int($input['after']??0) ? ($input['after']??0) : throw new \InvalidArgumentException('Invalid cursor')),
+                is_int($input['after']??0) ? ($input['after']??0) : throw new \InvalidArgumentException('Invalid cursor'), self::field($input,'setVersion')),
             'indexMedia'=>$this->gateway->indexMedia($scope,$path),
             'searchMedia'=>['entries'=>$this->gateway->searchMedia($scope,self::field($input,'term'))],
             'binaryStatus'=>['job'=>($this->binary ?? throw new \RuntimeException('Binary queue unavailable'))->status(self::field($input,'id'))],
