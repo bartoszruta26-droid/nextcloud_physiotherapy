@@ -8,6 +8,8 @@ require_once __DIR__ . '/WebDavDestination.php';
 /** Orchestrates private Nextcloud chunk uploads through an injected DAV transport.
  * Transport must throw on non-success HTTP responses and enforce TLS.
  */
+final class UploadCancelled extends \RuntimeException {}
+
 final class ChunkedUpload
 {
     private \Closure $request;
@@ -18,7 +20,7 @@ final class ChunkedUpload
     }
 
     /** @param resource $source */
-    public function upload(string $path, $source, int $length, ?callable $progress = null): array
+    public function upload(string $path, $source, int $length, ?callable $progress = null, ?callable $cancelled = null): array
     {
         if ($path === '' || !is_resource($source) || get_resource_type($source) !== 'stream'
             || $length <= 0 || $length > ChunkReader::MAX_LENGTH) {
@@ -31,6 +33,12 @@ final class ChunkedUpload
             }
             UploadIdentity::fingerprint($source, $length, $path);
         }
+        $check = static function () use ($cancelled): void {
+            if ($cancelled !== null && $cancelled()) {
+                throw new UploadCancelled('Upload cancelled');
+            }
+        };
+        $check();
         $target = WebDavDestination::resolve($this->config, 'private', $path);
         $id = bin2hex(random_bytes(16));
         $staging = rtrim($this->config['NC_URL'], '/') . '/remote.php/dav/uploads/'
@@ -42,6 +50,7 @@ final class ChunkedUpload
         $send('MKCOL', $staging, $headers, null);
         try {
             foreach (ChunkReader::read($source, $length) as $index => $data) {
+                $check();
                 $send('PUT', $staging . '/' . sprintf('%05d', $index), $headers, $data);
                 hash_update($hash, $data);
                 $sent += strlen($data);
@@ -49,6 +58,7 @@ final class ChunkedUpload
                     $progress($sent, $length);
                 }
             }
+            $check();
             $send('MOVE', $staging . '/.file', $headers + ['Overwrite' => 'F'], null);
         } catch (\Throwable $e) {
             try {
