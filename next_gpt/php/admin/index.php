@@ -40,7 +40,35 @@ try {
             echo json_encode($schema,JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE);
             exit;
         }
-        $result = AdminPanel::table($panel->execute($_POST));
+        $op = $_POST['op'] ?? '';
+        if ($op === 'review' || $op === 'approve') {
+            $id = $_POST['id'] ?? '';
+            $gateway = (new WorkspaceFactory($registry,$root))->open($id)['gateway'];
+            $after = filter_var($_POST['after'] ?? '0',FILTER_VALIDATE_INT);
+            if ($after===false || $after<0) throw new InvalidArgumentException();
+            if ($op === 'approve') {
+                $revision = filter_var($_POST['revision'] ?? '',FILTER_VALIDATE_INT);
+                if (!$revision || $revision<1 || ($_POST['confirmed']??'')!=='yes') throw new InvalidArgumentException();
+                $gateway->approveDraft($revision);
+                $result = '<p>Zatwierdzono wersję '.$revision.'.</p>';
+            }
+            $rows = $gateway->reviewDrafts($after);
+            $result .= '<h2>Materiały do zatwierdzenia · '.htmlspecialchars($id).'</h2>';
+            $form = '<form method="post"><input type="hidden" name="csrf" value="'.$csrf.'">'
+                .'<input type="hidden" name="id" value="'.htmlspecialchars($id).'">';
+            if (!$rows) $result .= '<p>Brak kolejnych szkiców.</p>';
+            foreach ($rows as $row) {
+                $result .= AdminPanel::table([$row]).$form
+                    .'<input type="hidden" name="after" value="'.$after.'">'
+                    .'<input type="hidden" name="revision" value="'.(int)$row['revision'].'">'
+                    .'<label><input required type="checkbox" name="confirmed" value="yes"> Sprawdzono plik w Nextcloud, powiązania i licencję</label>'
+                    .'<button name="op" value="approve">Zatwierdź w katalogu atlasów</button></form>';
+            }
+            if (count($rows)===50) $result .= $form.'<input type="hidden" name="after" value="'.(int)end($rows)['revision'].'">'
+                .'<button name="op" value="review">Następne materiały</button></form>';
+        } else {
+            $result = AdminPanel::table($panel->execute($_POST));
+        }
     }
     $profiles = $registry->list();
 } catch (Throwable $e) {
@@ -73,6 +101,7 @@ td,th{padding:.5rem;text-align:left;border-bottom:1px solid #adc6d6}</style>
 <button name="op" value="browse">Pokaż pliki</button>
 <button name="op" value="probe">Sprawdź połączenie</button>
 <button name="op" value="history">Historia profilu</button>
+<button name="op" value="review">Sprawdź szkice prywatne</button>
 </form>
 <form method="post" autocomplete="off">
 <input type="hidden" name="csrf" value="<?= $csrf ?>">
