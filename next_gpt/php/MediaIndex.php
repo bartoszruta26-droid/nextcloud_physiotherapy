@@ -15,10 +15,39 @@ final class MediaIndex
             revision INTEGER PRIMARY KEY AUTOINCREMENT, destination TEXT NOT NULL,
             path TEXT NOT NULL, etag TEXT NOT NULL, exercise TEXT NOT NULL,
             structure TEXT NOT NULL, author TEXT NOT NULL, license TEXT NOT NULL,
-            approved INTEGER DEFAULT NULL)');
+            approved INTEGER DEFAULT NULL, fileId TEXT)');
+        if (!in_array('fileId', $db->query('PRAGMA table_info(atlas_media)')->fetchAll(\PDO::FETCH_COLUMN,1),true)) {
+            $db->beginTransaction();
+            try {
+                $db->exec('UPDATE atlas_media SET approved=approved WHERE 0');
+                if (!in_array('fileId', $db->query('PRAGMA table_info(atlas_media)')->fetchAll(\PDO::FETCH_COLUMN,1),true)) {
+                    $db->exec('ALTER TABLE atlas_media ADD COLUMN fileId TEXT');
+                }
+                $db->commit();
+            } catch (\Throwable $e) {
+                $db->rollBack();
+                throw $e;
+            }
+        }
+        $db->exec('CREATE TABLE IF NOT EXISTS atlas_locations (
+            destination TEXT NOT NULL, fileId TEXT NOT NULL, currentPath TEXT NOT NULL,
+            PRIMARY KEY(destination,fileId))');
         $db->exec('CREATE INDEX IF NOT EXISTS atlas_links ON atlas_media(destination,exercise,structure,path)');
         $db->exec('CREATE INDEX IF NOT EXISTS media_name ON media_index(destination,scope,name)');
     }
+    private function locate(string $destination, string $id, string $path): void
+    {
+        $q = $this->db->prepare('INSERT INTO atlas_locations VALUES (?,?,?)
+            ON CONFLICT(destination,fileId) DO UPDATE SET currentPath=excluded.currentPath');
+        $q->execute([$destination,$id,$path]);
+    }
+
+    private static function sameFile(array $row, array $file): bool
+    {
+        return ($file['directory'] ?? true) === false && ($file['etag'] ?? null) === $row['etag']
+            && ($row['fileId'] === null || ($file['fileId'] ?? null) === $row['fileId']);
+    }
+
     public function scan(string $destination,string $scope,string $root,callable $list,int $limit=10000): array
     {
         if (!preg_match('/^[a-f0-9]{64}$/D',$destination)||!in_array($scope,['private','public'],true)||$limit<1||$limit>100000) throw new \InvalidArgumentException('Invalid scan');
@@ -40,6 +69,9 @@ final class MediaIndex
                 $path=ltrim($folder.'/'.$name,'/');
                 $directory=($entry['directory']??false)===true;
                 $q->execute([$destination,$scope,$path,$name,$entry['mime']??null,$entry['size']??null,(int)$directory,$entry['etag']??null,time()]);
+                if (!$directory && $scope==='private' && isset($entry['fileId'])) {
+                    $this->locate($destination,$entry['fileId'],$path);
+                }
                 if($directory && substr_count($path,'/')<32) $pending[]=$path;
                 if(++$count >= $limit) return ['indexed'=>$count,'complete'=>false];
             }
@@ -81,8 +113,10 @@ final class MediaIndex
             throw new \RuntimeException('File version unavailable');
         }
         $q = $this->db->prepare('INSERT INTO atlas_media
-            (destination,path,etag,exercise,structure,author,license) VALUES (?,?,?,?,?,?,?)');
-        $q->execute([$destination,$path,$etag,$exercise,$structure,$author,$license]);
+            (destination,path,etag,exercise,structure,author,license,fileId) VALUES (?,?,?,?,?,?,?,?)');
+        $id = $file['fileId'] ?? null;
+        if ($id !== null) $this->locate($destination,$id,$path);
+        $q->execute([$destination,$path,$etag,$exercise,$structure,$author,$license,$id]);
         return ['revision'=>(int)$this->db->lastInsertId(),'etag'=>$etag,'status'=>'draft'];
     }
 
@@ -93,10 +127,12 @@ final class MediaIndex
         if (($exercise === '' && $structure === '') || $after < 0) {
             throw new \InvalidArgumentException('Select exercise or structure');
         }
-        $sql = 'SELECT revision,path,etag,exercise,structure,author,license,approved FROM atlas_media a
+        $sql = 'SELECT revision,path,etag,exercise,structure,author,license,approved,fileId,
+            (SELECT currentPath FROM atlas_locations l WHERE l.destination=a.destination AND l.fileId=a.fileId) AS candidate
+            FROM atlas_media a
             WHERE destination=? AND revision>? AND approved IS NOT NULL
             AND NOT EXISTS (SELECT 1 FROM atlas_media b WHERE b.destination=a.destination
-                AND b.path=a.path AND b.exercise=a.exercise AND b.structure=a.structure
+                AND (b.fileId=a.fileId OR (b.path=a.path AND (a.fileId IS NULL OR b.fileId IS NULL))) AND b.exercise=a.exercise AND b.structure=a.structure
                 AND b.approved IS NOT NULL AND b.revision>a.revision)';
         $args = [$destination,$after];
         foreach (['exercise'=>$exercise,'structure'=>$structure] as $key=>$id) {
@@ -107,7 +143,16 @@ final class MediaIndex
         }
         $q = $this->db->prepare($sql.' ORDER BY revision LIMIT '.$limit);
         $q->execute($args);
-        return $q->fetchAll(\PDO::FETCH_ASSOC);
+        $rows = $q->fetchAll(\PDO::FETCH_ASSOC);
+        foreach ($rows as &$row) {
+            $candidate = $row['candidate'];
+            unset($row['candidate']);
+            if ($candidate !== null && dirname($candidate) === dirname($row['path'])
+                && strtolower(pathinfo($candidate,PATHINFO_EXTENSION)) === strtolower(pathinfo($row['path'],PATHINFO_EXTENSION))) {
+                $row['path'] = $candidate;
+            }
+        }
+        return $rows;
     }
 
     public function coverage(string $destination, string $exercise, string $structure, callable $stat): array
@@ -128,14 +173,14 @@ final class MediaIndex
                 }
                 try {
                     $file = $stat('private',$path);
-                    $cache[$path] = ($file['directory'] ?? true) ? null : ($file['etag'] ?? null);
+                    $cache[$path] = ($file['directory'] ?? true) ? null : $file;
                 } catch (\RuntimeException $e) {
                     $cache[$path] = null;
                 }
             }
-            if ($cache[$path] === $row['etag']) {
+            if ($cache[$path] && self::sameFile($row,$cache[$path])) {
                 $states[$kind] = 'available';
-            } elseif (!$cache[$path]) {
+            } elseif (empty($cache[$path]['etag'])) {
                 $states[$kind] = 'unknown';
             } elseif ($states[$kind] !== 'unknown') {
                 $states[$kind] = 'changed';
@@ -158,7 +203,7 @@ final class MediaIndex
         foreach (array_slice($rows,0,20) as $row) {
             try {
                 $file = $stat('private',$row['path']);
-                if (($file['directory'] ?? true) === false && ($file['etag'] ?? null) === $row['etag']) {
+                if (self::sameFile($row,$file)) {
                     $entries[] = $row;
                     continue;
                 }
