@@ -73,13 +73,19 @@
  save.addEventListener('click',async()=>{
   if(busy)return;const chosen=rows.filter(r=>r.selected&&!r.done);if(!chosen.length||chosen.length>100)return;
   if(!confirm('Zaimportować '+chosen.length+' ćwiczeń do prywatnego katalogu? Zweryfikuj instrukcje przed użyciem.'))return;
+  const restoreSaveFocus=document.activeElement===save;
   busy=true;file.disabled=true;render();let done=0,skipped=0;
   try{
    const existing=await req(),seen=new Set(existing.map(PhysioImport.key));
    for(const row of chosen){const key=PhysioImport.key(row.exercise);if(seen.has(key)){row.selected=false;row.done=true;skipped++;continue;}await req('POST',row.exercise);seen.add(key);row.selected=false;row.done=true;done++;}
    status.textContent='Zapisano '+done+'; pominięto '+skipped+'. Odśwież katalog.';
   }catch(e){status.textContent='Potwierdzone zapisy: '+done+'; pominięte: '+skipped+'; przerwano. Przed ponowieniem sprawdź katalog. '+e.message;}
-  finally{busy=false;file.disabled=false;render();}
+  finally{
+   busy=false;file.disabled=false;render();
+   if(restoreSaveFocus&&(document.activeElement===document.body||document.activeElement===save)){
+    (save.disabled?search:save).focus();
+   }
+  }
  });
  render();
 })();
