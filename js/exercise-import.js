@@ -3,6 +3,8 @@
 (function(root){
  'use strict';
  function wellFormed(value){return !/[\uD800-\uDFFF]/u.test(value);}
+ // Same text controls as ExerciseData::validate; tabs and line breaks stay usable.
+ function rejectTextControls(value){if(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(value))throw new InvalidRecord('other');}
  function truncate(value,limit){return Array.from(value).slice(0,limit).join('');}
  class InvalidRecord extends Error{
   constructor(reason){super('Invalid exercise record');this.reason=reason;}
@@ -10,9 +12,11 @@
  function map(record){
   if(!record||typeof record.name!=='string'||!record.name.trim())throw new InvalidRecord('missingName');
   if(!wellFormed(record.name))throw new InvalidRecord('invalidUnicode');
+  rejectTextControls(record.name);
   if(Array.from(record.name.trim()).length>160)throw new InvalidRecord('nameTooLong');
-  const join=(v,sep)=>{if(!Array.isArray(v))return '';const strings=v.filter(x=>typeof x==='string');if(strings.some(x=>!wellFormed(x)))throw new InvalidRecord('invalidUnicode');return strings.join(sep);};
+  const join=(v,sep)=>{if(!Array.isArray(v))return '';const strings=v.filter(x=>typeof x==='string');if(strings.some(x=>!wellFormed(x)))throw new InvalidRecord('invalidUnicode');strings.forEach(rejectTextControls);return strings.join(sep);};
   if(typeof record.equipment==='string'&&!wellFormed(record.equipment))throw new InvalidRecord('invalidUnicode');
+  if(typeof record.equipment==='string')rejectTextControls(record.equipment);
   const levels=['beginner','intermediate','advanced'];
   const category=record.category==='stretching'?'gymnastics':'fitness';
   return {title:record.name.trim(),category,description:'Źródło: Free Exercise DB (Unlicense); materiał do weryfikacji.',instructions:truncate(join(record.instructions,'\n'),16000),precautions:'Przed użyciem sprawdź technikę i przydatność ćwiczenia. Materiał nie jest indywidualnym zaleceniem rehabilitacyjnym.',equipment:typeof record.equipment==='string'?truncate(record.equipment,1000):'',bodyRegion:truncate(join(record.primaryMuscles,', '),160),difficulty:levels.includes(record.level)?record.level:'beginner',sets:0,repetitions:0,durationSeconds:0,restSeconds:0,mediaReference:''};
@@ -55,6 +59,7 @@
   const title=record?.title;
   if(typeof title!=='string'||!title.trim())throw new InvalidRecord('missingName');
   if(!wellFormed(title))throw new InvalidRecord('invalidUnicode');
+  rejectTextControls(title);
   if(Array.from(title.trim()).length>160)throw new InvalidRecord('nameTooLong');
   if(!['gymnastics','fitness','rehabilitation'].includes(record.category))throw new InvalidRecord('other');
   const difficulty=record.difficulty||'beginner';
@@ -62,6 +67,7 @@
   const clean=(key,limit)=>{
    const value=record[key]??'';
    if(!wellFormed(value))throw new InvalidRecord('invalidUnicode');
+   rejectTextControls(value);
    if(Array.from(value).length>limit)throw new InvalidRecord('other');
    return value;
   };
