@@ -63,6 +63,14 @@ final class PatientController extends Controller{
  }
  /** @NoAdminRequired */
  #[NoAdminRequired]
+ public function programHistory(string $id):JSONResponse {
+  if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
+  if(!preg_match('/^[a-f0-9]{32}$/D',$id))return $this->reply(['error'=>'Invalid ID'],400);
+  $history=$this->store->programHistory($uid,$id);
+  return $history===null?$this->reply(['error'=>'Not found'],404):$this->reply($history);
+ }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
  public function measurementHistory(string $id):JSONResponse {
   if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
   if(!preg_match('/^[a-f0-9]{32}$/D',$id))return $this->reply(['error'=>'Invalid ID'],400);
@@ -83,6 +91,7 @@ final class PatientController extends Controller{
      if(!is_string($ref)||!preg_match('/^([a-f0-9]{32}):([1-9][0-9]{0,9})$/D',$ref,$parts))throw new InvalidArgumentException();
      $plan=$plans->find($uid,$parts[1]);
      if(!$plan||$plan['revision']!==(int)$parts[2])return $this->reply(['error'=>'Plan unavailable or changed'],409);
+     $data['sourceTitles'][$ref]=$plan['title'];
     }
     $data['sourcePlans']=array_values(array_unique($refs));
    }
