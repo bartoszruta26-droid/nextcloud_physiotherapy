@@ -1108,13 +1108,19 @@
                     "enum": [
                       true
                     ]
+                  },
+                  "baseSha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$",
+                    "description": "Original sha256 from readText before editing"
                   }
                 },
                 "required": [
                   "path",
                   "text",
                   "etag",
-                  "confirm"
+                  "confirm",
+                  "baseSha256"
                 ]
               }
             }
