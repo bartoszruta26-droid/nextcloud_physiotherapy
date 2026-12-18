@@ -74,6 +74,7 @@ function init() {
       })
     })
     syncResults()
+    syncHidden()
     status.textContent = 'Zaznaczono: ' + selected.size + ' · Ukryto: ' + hidden.size +
       (selected.size ? ' · ' + Array.from(selected, m => m.name || m.parent?.name || 'Siatka').slice(0,4).join(', ') : '')
     if (selected.size) {
@@ -120,7 +121,39 @@ function init() {
     refresh()
   })
   action('Izoluj', () => { if (selected.size) isolated = true; refresh() })
-  action('Pokaż wszystkie', () => { hidden.clear(); isolated = false; refresh() })
+  const concealed = document.createElement('details')
+  concealed.dataset.hiddenStructures = ''
+  const summary = document.createElement('summary')
+  const restoreList = document.createElement('div')
+  concealed.append(summary, restoreList)
+  concealed.hidden = true
+  tools.append(concealed)
+  concealed.ontoggle = syncHidden
+  function syncHidden() {
+    concealed.hidden = hidden.size === 0
+    summary.textContent = 'Ukryte struktury (' + hidden.size + ')'
+    restoreList.replaceChildren()
+    if (!hidden.size) concealed.open = false
+    if (!concealed.open) return
+    const fragment = document.createDocumentFragment()
+    for (const {mesh, title} of index) {
+      if (!hidden.has(mesh)) continue
+      const restore = document.createElement('button')
+      restore.type = 'button'
+      restore.textContent = 'Przywróć · ' + title
+      restore.onclick = () => {
+        if (!model || !hidden.delete(mesh)) return
+        // Isolation only displays selected meshes. Keep the existing selection.
+        if (isolated) selected.add(mesh)
+        refresh()
+        if (hidden.size) summary.focus()
+        else showAll.focus()
+      }
+      fragment.append(restore)
+    }
+    restoreList.append(fragment)
+  }
+  const showAll = action('Pokaż wszystkie', () => { hidden.clear(); isolated = false; refresh() })
   action('Resetuj widok struktur', reset)
   const coverage = new WeakMap()
   function setCoverage(mesh, value) {
