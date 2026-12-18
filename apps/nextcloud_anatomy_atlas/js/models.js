@@ -123,7 +123,7 @@
             link.hidden = true
             link.onclick = null
             link.removeAttribute?.('href')
-            if (option && !structures) structures = directStructures.get(option.value)?.join(',') || ''
+            if (option && !structures) structures = option.dataset?.planStructures || ''
             slug = slug || ''
             if ((!slug && !structures) || !root.dataset.physio) return
             const url = new URL(root.dataset.physio, location.href)
@@ -136,6 +136,12 @@
                 e.preventDefault()
                 window.opener.postMessage({type:'physio-select-muscle',muscle:slug,...(structures ? {structures} : {})}, location.origin)
                 window.opener.focus()
+            }
+        }
+        if (typeof window !== 'undefined') {
+            for (const option of get('select').options) {
+                const keys = directStructures.get(option.value)
+                if (keys) option.dataset.planStructures = keys.join(',')
             }
         }
         if (typeof window !== 'undefined') window.AtlasLayers?.(root, decode, renderer, connectPlan)
