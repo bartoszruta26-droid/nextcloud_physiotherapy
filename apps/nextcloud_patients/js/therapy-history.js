@@ -1,0 +1,130 @@
+(() => {
+ 'use strict';
+ const panel=document.getElementById('therapy-history');
+ if(!panel)return;
+ const body=panel.querySelector('[data-results]'),status=panel.querySelector('output'),next=panel.querySelector('[data-next]'),prev=panel.querySelector('[data-prev]');
+ let patient=null,offset=0,request=null;
+ function reset(id=null){
+  request?.abort();patient=id;offset=0;body.replaceChildren();status.textContent='';next.disabled=prev.disabled=true;panel.open=false;
+ }
+ function add(parent,tag,value){const n=document.createElement(tag);n.textContent=value;parent.append(n);return n;}
+ async function load(page){
+  if(!/^[a-f0-9]{32}$/.test(patient||''))return;
+  request?.abort();const token=request=new AbortController();
+  body.replaceChildren();next.disabled=prev.disabled=true;status.textContent='Wczytywanie…';
+  try{
+   const url=new URL(panel.dataset.url.replace('PATIENTID',patient),location.href);
+   if(url.origin!==location.origin)throw Error();
+   url.searchParams.set('offset',String(page));
+   const response=await fetch(url,{credentials:'same-origin',cache:'no-store',redirect:'error',headers:{Accept:'application/json',requesttoken:OC.requestToken},signal:token.signal});
+   if(!response.ok)throw Error();
+   const data=await response.json();
+   if(token.signal.aborted)return;
+   if(!Array.isArray(data.items)||data.items.length>50)throw Error();
+   for(const row of data.items){
+    const s=row.session;
+    if(!s||!Array.isArray(s.items))throw Error();
+    const card=add(body,'article','');
+    add(card,'h4',new Date(row.createdAt*1000).toLocaleString('pl-PL')+' — '+(s.status==='completed'?'Ukończona':'Przerwana'));
+    add(card,'p','Wersja programu: '+row.revision+' · Ćwiczenia: '+s.items.filter(i=>i.completed).length+'/'+s.plannedCount);
+    add(card,'p','Ból przed: '+(s.painBefore??'—')+' · po: '+(s.painAfter??'—'));
+    if(s.comment)add(card,'p',s.comment);
+    const list=add(card,'ul','');
+    for(const i of s.items)add(list,'li','Ćwiczenie '+(i.index+1)+' · '+(i.completed?'ukończone':'nieukończone')+' · powtórzenia: '+(i.repetitions??'—')+' · trudność: '+(i.difficulty??'—'));
+   }
+   offset=page;prev.disabled=offset===0;next.disabled=!data.hasMore;status.textContent=data.items.length?'':'Brak sesji na tej stronie.';
+  }catch{if(!token.signal.aborted){body.replaceChildren();status.textContent='Nie można pobrać historii rehabilitacji.';prev.disabled=offset===0;}}
+ }
+ panel.querySelector('[data-load]').onclick=()=>load(0);
+ prev.onclick=()=>load(Math.max(0,offset-50));next.onclick=()=>load(offset+50);
+ const chart=document.getElementById('chart-programs');
+ if(!chart){globalThis.PatientTherapyHistory={reset};return;}
+ const find=key=>chart.querySelector(key);
+ const historyBox=find('[data-history]'),editor=find('[data-editor]'),message=find('output');
+ const select=find('select'),title=find('input'),start=find('[data-start]');
+ const back=find('[data-back]'),forward=find('[data-forward]');
+ let generation=0,page=0,templates=[],busy=false;
+ const refs=new Map();
+ const selection=add(chart,'div','');
+ function attach(entry,label){
+  const key=entry.kind==='visit'?'visitId':'resultId';
+  refs.set(key,{id:entry.id,label:label+' · '+entry.eventDate+' · '+entry.id.slice(0,8)});
+  selection.replaceChildren();
+  for(const [field,ref] of refs){
+   const line=add(selection,'p',ref.label+' ');
+   const remove=add(line,'button','Odłącz');remove.type='button';
+   remove.onclick=()=>{refs.delete(field);line.remove();};
+  }
+  chart.open=true;chart.scrollIntoView({block:'nearest'});
+ }
+ function clearChart(id){
+  refs.clear();selection.replaceChildren();
+  reset(id);generation++;page=0;templates=[];busy=false;
+  chart.open=false;editor.hidden=true;select.replaceChildren();title.value='';
+  historyBox.replaceChildren();find('[data-preview]').replaceChildren();message.textContent='';
+  back.disabled=forward.disabled=true;start.disabled=false;
+ }
+ async function run(action){
+  if(busy||!/^[a-f0-9]{32}$/.test(patient||''))return;
+  const ticket=generation;busy=true;message.textContent='Proszę czekać…';
+  try{
+   await action(async (path,payload)=>{
+    const url=new URL(path,location.href);
+    if(url.origin!==location.origin)throw Error();
+    const response=await fetch(url,{credentials:'same-origin',cache:'no-store',redirect:'error',
+     method:payload?'POST':'GET',body:payload?JSON.stringify(payload):undefined,
+     headers:{Accept:'application/json','Content-Type':'application/json',requesttoken:OC.requestToken}});
+    if(!response.ok)throw Error();
+    const data=await response.json();
+    if(ticket!==generation)throw Error();
+    return data;
+   });
+  }catch{if(ticket===generation)message.textContent='Nie potwierdzono operacji. Odśwież historię przed ponowieniem.';}
+  finally{if(ticket===generation)busy=false;}
+ }
+ const endpoint=()=>chart.dataset.api.replace('PATIENTID',patient);
+ function renderItems(box,items){
+  for(const i of items)add(box,'p',i.title+' · serie '+i.sets+' · powtórzenia '+i.repetitions+' · czas '+i.durationSeconds+' s · przerwa '+i.restSeconds+' s '+(i.notes||''));
+ }
+ function link(box,id,revision){
+  if(!/^[a-f0-9]{32}$/.test(id))throw Error();
+  const url=new URL(chart.dataset.page,location.href);
+  if(url.origin!==location.origin)throw Error();
+  url.hash='plan-source-'+id+':'+revision;
+  add(box,'a','Otwórz bieżący konspekt').href=url.href;
+ }
+ function show(target){
+  return run(async read=>{
+   const data=await read(endpoint()+'?offset='+target);
+   historyBox.replaceChildren();
+   for(const row of data.items){
+    const box=add(historyBox,'details','');
+    add(box,'summary',row.plan.title+' · wersja '+row.revision+' · '+new Date(row.created_at*1000).toLocaleString('pl-PL'));
+    for(const ref of row.plan.references||[])add(box,'p',(ref.kind==='visit'?'Wizyta':'Badanie')+' · '+ref.date+' · '+ref.id.slice(0,8));
+    add(box,'p',row.plan.description);renderItems(box,row.plan.items);link(box,row.plan_id,row.revision);
+   }
+   page=target;back.disabled=!page;forward.disabled=!data.hasMore;
+   message.textContent=data.items.length?'':'Brak programów utworzonych z kartoteki.';
+  });
+ }
+ find('[data-refresh]').onclick=()=>show(0);
+ back.onclick=()=>show(Math.max(0,page-50));forward.onclick=()=>show(page+50);
+ select.onchange=()=>{
+  const preview=find('[data-preview]');preview.replaceChildren();
+  const plan=templates[select.selectedIndex];if(plan)renderItems(preview,plan.items);
+ };
+ find('[data-fetch]').onclick=()=>run(async read=>{
+  templates=await read(chart.dataset.plans);
+  select.replaceChildren(...templates.map(p=>new Option(p.title+' · v'+p.revision,p.id)));
+  editor.hidden=!templates.length;select.onchange();
+  message.textContent=templates.length?'':'Brak własnych konspektów.';
+ });
+ start.onclick=()=>run(async read=>{
+  const plan=templates[select.selectedIndex];
+  if(!plan||!title.value.trim()){message.textContent='Wybierz konspekt i podaj nazwę.';return;}
+  const result=await read(endpoint(),{source:plan.id,revision:plan.revision,title:title.value.trim(),...Object.fromEntries(Array.from(refs,([key,ref])=>[key,ref.id]))});
+  refs.clear();selection.replaceChildren();editor.hidden=true;title.value='';message.textContent='Utworzono program. ';
+  link(message,result.id,1);
+ });
+ globalThis.PatientTherapyHistory={reset:clearChart,attach:chart.dataset.manage==="yes"?attach:null};
+})();

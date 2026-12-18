@@ -171,6 +171,25 @@ test_http() {
   physio_api PUT "plans/$plan_id" 409 "{\"revision\":1,\"plan\":$plan}"
   # Exercise the actual Files backend with a reviewed synthetic plan.
   local preview_request export_request review_hash export_name export_dav denied
+  # Chart programs are independent of grants and retain immutable versions.
+  printf -v chart_request '{"source":"%s","revision":2,"title":"Individual"}' "$plan_id"
+  physio_api POST "patients/$created/programs" 404 "$chart_request"
+  physio_api POST "patients/$first/programs" 404 "${chart_request/\"revision\":2/\"revision\":1}"
+  physio_api POST "patients/$first/programs" 201 "$chart_request"
+  chart_plan=$(result_id)
+  [[ "$chart_plan" != "$plan_id" ]]
+  physio_api PUT "plans/$chart_plan" 200 "{\"revision\":1,\"plan\":$plan}"
+  physio_api PUT "plans/$chart_plan" 409 "{\"revision\":1,\"plan\":$plan}"
+  physio_api DELETE "plans/$chart_plan" 200 '{}'
+  physio_api GET "patients/$first/programs" 200 '{}'
+  php -r '
+    $rows=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR)["items"];
+    if(count($rows)!==2 || array_map("intval",array_column($rows,"revision"))!==[2,1]
+      || array_column($rows,"plan_id")!==[$argv[2],$argv[2]]
+      || $rows[1]["plan"]["title"]!=="Individual" || $rows[0]["plan"]["title"]!=="Synthetic") exit(1);
+  ' "$tmp/result" "$chart_plan"
+  physio_api GET "patients/$created/programs" 200 '{}'
+  php -r 'if(json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR)["items"]!==[]) exit(1);' "$tmp/result"
   printf -v preview_request '{"planId":"%s","revision":2}' "$plan_id"
   physio_api POST public-plan-preview 200 "$preview_request"
   review_hash=$(php -r '

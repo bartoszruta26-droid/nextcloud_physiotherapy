@@ -76,5 +76,33 @@
 </nav>
 <?php if (!empty($_['links']['mesh'])) { script("nextcloud_anatomy_atlas","models"); script("nextcloud_patients","nrs-preview"); } ?>
 <span hidden id="patient-mesh" data-url="<?php p($_['links']['mesh'] ?? ''); ?>"></span>
-<label>Rodzaj wpisu na stronie <select id="medical-filter" aria-controls="medical-list"><option value="">Wszystkie</option><option value="visit">Wizyta</option><option value="assessment">Ocena</option><option value="treatment">Postępowanie</option><option value="history">Wywiad</option><option value="examination">Badanie przedmiotowe</option><option value="diagnosis">Rozpoznanie</option><option value="recommendation">Zalecenia</option><option value="result">Wynik badania</option><option value="measurement">Pomiar</option><option value="functional_scale">Skala funkcjonalna (wynik ręczny)</option><option value="correction">Sprostowanie</option></select></label><div id="medical-list"></div><details><summary>Historia pomiarów i skal funkcjonalnych</summary><p>Porównywane są wyłącznie pomiary o identycznej nazwie, metodzie, jednostce, obszarze i stronie oraz skale o identycznej nazwie, wersji, metodzie, zakresie i kontekście. Sprostowane pomiary są pomijane, bez automatycznego zastępowania ich treścią sprostowania. Wykres nie stanowi oceny klinicznej.</p><button id="medical-history-load" type="button">Pobierz historię</button><p id="medical-history-status" role="status"></p><label>Grupa <select id="medical-history-group" disabled></select></label><div id="medical-history-body"></div></details><details><summary>Historia operacji na kartotece</summary><p>Widok ograniczony do własnych operacji na tym rekordzie; nie jest kompletnym audytem systemu.</p><button id="medical-audit-load" type="button">Pobierz audyt</button><button id="medical-audit-prev" type="button" disabled>Poprzednia</button><button id="medical-audit-next" type="button" disabled>Następna</button><p id="medical-audit-status" role="status"></p><div id="medical-audit-list"></div></details></section>
+<label>Rodzaj wpisu na stronie <select id="medical-filter" aria-controls="medical-list"><option value="">Wszystkie</option><option value="visit">Wizyta</option><option value="assessment">Ocena</option><option value="treatment">Postępowanie</option><option value="history">Wywiad</option><option value="examination">Badanie przedmiotowe</option><option value="diagnosis">Rozpoznanie</option><option value="recommendation">Zalecenia</option><option value="result">Wynik badania</option><option value="measurement">Pomiar</option><option value="functional_scale">Skala funkcjonalna (wynik ręczny)</option><option value="correction">Sprostowanie</option></select></label><div id="medical-list"></div>
+<?php if (!empty($_['links']['therapySessions'])): ?>
+<?php if (!empty($_['links']['programs'])): ?>
+<details id="chart-programs" data-manage="<?php p($_['role']==='manage'?'yes':'no'); ?>" data-api="<?php p($_['links']['programs']); ?>" data-page="<?php p($_['links']['physio']); ?>" data-plans="<?php p($_['links']['plans']); ?>">
+<summary>Programy pacjenta i historia zmian</summary>
+<button type="button" data-refresh>Odśwież historię</button>
+<button type="button" data-back disabled>Poprzednie</button>
+<button type="button" data-forward disabled>Następne</button>
+<div data-history></div>
+<button type="button" data-fetch <?php if ($_['role']!=='manage') p('hidden'); ?>>Wybierz własny konspekt</button>
+<div data-editor hidden>
+<label>Konspekt źródłowy <select></select></label>
+<label>Nazwa nowego programu <input maxlength="160"></label>
+<p>Sprawdź ćwiczenia i dawkowanie. Opis i notatki zostaną pominięte. Program pozostanie prywatny. Historia wersji zostanie w kartotece także po usunięciu programu.</p>
+<div data-preview></div>
+<button type="button" data-start>Utwórz program w kartotece</button>
+</div>
+<output aria-live="polite"></output>
+</details>
+<?php endif; ?>
+<details id="therapy-history" data-url="<?php p($_['links']['therapySessions']); ?>">
+<summary>Historia rehabilitacji domowej</summary>
+<button type="button" data-load>Pobierz sesje</button>
+<button type="button" data-prev disabled>Poprzednie</button>
+<button type="button" data-next disabled>Następne</button>
+<output aria-live="polite"></output><div data-results></div>
+</details>
+<?php script('nextcloud_patients','therapy-history'); endif; ?>
+<details><summary>Historia pomiarów i skal funkcjonalnych</summary><p>Porównywane są wyłącznie pomiary o identycznej nazwie, metodzie, jednostce, obszarze i stronie oraz skale o identycznej nazwie, wersji, metodzie, zakresie i kontekście. Sprostowane pomiary są pomijane, bez automatycznego zastępowania ich treścią sprostowania. Wykres nie stanowi oceny klinicznej.</p><button id="medical-history-load" type="button">Pobierz historię</button><p id="medical-history-status" role="status"></p><label>Grupa <select id="medical-history-group" disabled></select></label><div id="medical-history-body"></div></details><details><summary>Historia operacji na kartotece</summary><p>Widok ograniczony do własnych operacji na tym rekordzie; nie jest kompletnym audytem systemu.</p><button id="medical-audit-load" type="button">Pobierz audyt</button><button id="medical-audit-prev" type="button" disabled>Poprzednia</button><button id="medical-audit-next" type="button" disabled>Następna</button><p id="medical-audit-status" role="status"></p><div id="medical-audit-list"></div></details></section>
 </main>
