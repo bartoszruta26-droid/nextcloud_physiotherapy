@@ -243,7 +243,8 @@ const fs = require('node:fs')
 ;(async () => {
   const browser = await chromium.launch({channel:'chrome', args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']})
   try {
-    const page = await browser.newPage({deviceScaleFactor:2})
+    const context = await browser.newContext({deviceScaleFactor:2})
+    const page = await context.newPage()
     await page.addInitScript(() => {
       Object.defineProperty(navigator,'hardwareConcurrency',{get:() => 4})
     })
