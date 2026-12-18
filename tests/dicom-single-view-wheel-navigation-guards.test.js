@@ -52,3 +52,19 @@ test('horizontal, tied-axis, and modified wheel inputs leave the next ordinary i
   assert.deepEqual(h.navigation, ['next']);
   assert.equal(h.prevented(), 1);
 });
+
+for (const [label, event] of [
+  ['already handled', {defaultPrevented: true}],
+  ['Alt-modified', {altKey: true}],
+]) {
+  test(label + ' wheel input does not navigate or consume the next wheel step', () => {
+    const h = fixture();
+    h.wheel(event);
+    assert.deepEqual(h.navigation, []);
+    assert.equal(h.prevented(), 0);
+    h.setTime(51);
+    h.wheel({deltaY: -12});
+    assert.deepEqual(h.navigation, ['previous']);
+    assert.equal(h.prevented(), 1);
+  });
+}
