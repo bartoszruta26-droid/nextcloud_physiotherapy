@@ -4,11 +4,54 @@ namespace OCA\NextcloudPhysiotherapy\Service;
 use OCP\IDBConnection;
 use OCP\App\IAppManager;
 final class PatientPlanLinkStore {
- public function __construct(private IDBConnection $db,private IAppManager $apps,private \OCP\IUserSession $session){}
+ public function __construct(private IDBConnection $db,private IAppManager $apps,private \OCP\IUserSession $session,private PlanStore $plans){}
  private function check(string $uid,string ...$ids):void {
   foreach($ids as $id)if(!PlanShareData::validId($id))throw new \InvalidArgumentException('Invalid identifier');
   $user=$this->session->getUser();
   if(!$user||$user->getUID()!==$uid||!$this->apps->isEnabledForUser('nextcloud_patients',$user))throw new \DomainException('Patients unavailable');
+ }
+ public function start(string $uid,string $patient,string $source,int $revision,string $title):string {
+  $this->check($uid,$patient,$source);
+  $title=PlanData::text($title,160);
+  if($title==='')throw new \InvalidArgumentException('Title required');
+  $this->db->beginTransaction();
+  try {
+   $q=$this->db->getQueryBuilder();
+   $q->select('id')->from('physio_patients')
+    ->where($q->expr()->eq('owner',$q->createNamedParameter($uid)))
+    ->andWhere($q->expr()->eq('id',$q->createNamedParameter($patient)))
+    ->andWhere($q->expr()->eq('archived',$q->createNamedParameter(0)));
+   $r=$q->executeQuery();
+   try{$active=$r->fetch(\PDO::FETCH_ASSOC);}finally{$r->closeCursor();}
+   if(!$active)throw new \DomainException('Unavailable');
+   $template=$this->plans->find($uid,$source);
+   if(!$template||$template['revision']!==$revision)throw new \DomainException('Unavailable');
+   $items=$template['data']['items'];
+   foreach($items as &$item)$item['notes']='';
+   unset($item);
+   $data=['title'=>$title,'description'=>'','items'=>$items];
+   $id=$this->plans->create($uid,$data);
+   $this->plans->recordVersion($uid,$patient,$id,1,$data);
+   $this->db->commit();
+   return $id;
+  }catch(\Throwable $e){$this->db->rollBack();throw $e;}
+ }
+ public function history(string $uid,string $patient,int $offset):array {
+  $this->check($uid,$patient);
+  if($offset<0||$offset>100000)throw new \InvalidArgumentException();
+  $q=$this->db->getQueryBuilder();
+  $q->select('h.plan_id','h.revision','h.payload','h.created_at')->from('physio_chart_plans','h')
+   ->innerJoin('h','physio_patients','c',$q->expr()->andX($q->expr()->eq('c.owner','h.owner'),$q->expr()->eq('c.id','h.patient_id')))
+   ->where($q->expr()->eq('h.owner',$q->createNamedParameter($uid)))
+   ->andWhere($q->expr()->eq('h.patient_id',$q->createNamedParameter($patient)))
+   ->orderBy('h.created_at','DESC')->addOrderBy('h.plan_id','ASC')->addOrderBy('h.revision','DESC')
+   ->setFirstResult($offset)->setMaxResults(51);
+  $rows=[];$r=$q->executeQuery();
+  try{while($row=$r->fetch(\PDO::FETCH_ASSOC)){
+   $row['plan']=json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR);
+   unset($row['payload']);$rows[]=$row;
+  }}finally{$r->closeCursor();}
+  return ['items'=>array_slice($rows,0,50),'hasMore'=>count($rows)>50];
  }
  public function link(string $uid,string $patient,string $grant,string $confirmedRecipient):void {
   $this->check($uid,$patient,$grant);

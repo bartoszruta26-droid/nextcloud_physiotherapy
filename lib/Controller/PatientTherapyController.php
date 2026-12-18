@@ -20,6 +20,22 @@ final class PatientTherapyController extends Controller {
  }
  /** @NoAdminRequired */
  #[NoAdminRequired]
+ public function start(string $id,string $source,int $revision,string $title):JSONResponse {
+  $uid=$this->uid(true);if($uid===null)return PublicPlanResponse::json([],403);
+  try{return PublicPlanResponse::json(['id'=>$this->links->start($uid,$id,$source,$revision,$title)],201);}
+  catch(\InvalidArgumentException $e){return PublicPlanResponse::json([],400);}
+  catch(\DomainException $e){return PublicPlanResponse::json([],404);}
+ }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
+ public function history(string $id,int $offset=0):JSONResponse {
+  $uid=$this->uid();if($uid===null)return PublicPlanResponse::json([],403);
+  try{return PublicPlanResponse::json($this->links->history($uid,$id,$offset));}
+  catch(\InvalidArgumentException $e){return PublicPlanResponse::json([],400);}
+  catch(\DomainException $e){return PublicPlanResponse::json([],404);}
+ }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
  public function link(string $id,string $grantId,string $confirmedRecipient):JSONResponse {
   $uid=$this->uid(true);if($uid===null)return PublicPlanResponse::json([],403);
   try{$this->links->link($uid,$id,$grantId,$confirmedRecipient);return PublicPlanResponse::json(['ok'=>true],201);}
