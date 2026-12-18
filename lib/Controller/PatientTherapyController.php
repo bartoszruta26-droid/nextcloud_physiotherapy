@@ -15,14 +15,14 @@ final class PatientTherapyController extends Controller {
   if(!$u||!$u->isEnabled())return null;
   $id=$u->getUID();
   if(!$this->groups->isInGroup($id,'physio-clinicians'))return null;
-  if($write&&($this->groups->isInGroup($id,'physio-readonly')||$this->groups->isInGroup($id,'physio-documentation')))return null;
+  if($write&&($this->groups->isInGroup($id,'physio-patients-readonly')||$this->groups->isInGroup($id,'physio-patients-documentation')||$this->groups->isInGroup($id,'physio-readonly')||$this->groups->isInGroup($id,'physio-documentation')))return null;
   return $id;
  }
  /** @NoAdminRequired */
  #[NoAdminRequired]
- public function start(string $id,string $source,int $revision,string $title):JSONResponse {
+ public function start(string $id,string $source,int $revision,string $title,string $visitId="",string $resultId=""):JSONResponse {
   $uid=$this->uid(true);if($uid===null)return PublicPlanResponse::json([],403);
-  try{return PublicPlanResponse::json(['id'=>$this->links->start($uid,$id,$source,$revision,$title)],201);}
+  try{return PublicPlanResponse::json(['id'=>$this->links->start($uid,$id,$source,$revision,$title,$visitId,$resultId)],201);}
   catch(\InvalidArgumentException $e){return PublicPlanResponse::json([],400);}
   catch(\DomainException $e){return PublicPlanResponse::json([],404);}
  }

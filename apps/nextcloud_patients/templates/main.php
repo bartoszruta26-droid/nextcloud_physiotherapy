@@ -79,13 +79,13 @@
 <label>Rodzaj wpisu na stronie <select id="medical-filter" aria-controls="medical-list"><option value="">Wszystkie</option><option value="visit">Wizyta</option><option value="assessment">Ocena</option><option value="treatment">Postępowanie</option><option value="history">Wywiad</option><option value="examination">Badanie przedmiotowe</option><option value="diagnosis">Rozpoznanie</option><option value="recommendation">Zalecenia</option><option value="result">Wynik badania</option><option value="measurement">Pomiar</option><option value="functional_scale">Skala funkcjonalna (wynik ręczny)</option><option value="correction">Sprostowanie</option></select></label><div id="medical-list"></div>
 <?php if (!empty($_['links']['therapySessions'])): ?>
 <?php if (!empty($_['links']['programs'])): ?>
-<details id="chart-programs" data-api="<?php p($_['links']['programs']); ?>" data-page="<?php p($_['links']['physio']); ?>" data-plans="<?php p($_['links']['plans']); ?>">
+<details id="chart-programs" data-manage="<?php p($_['role']==='manage'?'yes':'no'); ?>" data-api="<?php p($_['links']['programs']); ?>" data-page="<?php p($_['links']['physio']); ?>" data-plans="<?php p($_['links']['plans']); ?>">
 <summary>Programy pacjenta i historia zmian</summary>
 <button type="button" data-refresh>Odśwież historię</button>
 <button type="button" data-back disabled>Poprzednie</button>
 <button type="button" data-forward disabled>Następne</button>
 <div data-history></div>
-<button type="button" data-fetch>Wybierz własny konspekt</button>
+<button type="button" data-fetch <?php if ($_['role']!=='manage') p('hidden'); ?>>Wybierz własny konspekt</button>
 <div data-editor hidden>
 <label>Konspekt źródłowy <select></select></label>
 <label>Nazwa nowego programu <input maxlength="160"></label>

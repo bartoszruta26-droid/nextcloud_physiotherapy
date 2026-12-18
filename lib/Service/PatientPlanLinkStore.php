@@ -10,7 +10,21 @@ final class PatientPlanLinkStore {
   $user=$this->session->getUser();
   if(!$user||$user->getUID()!==$uid||!$this->apps->isEnabledForUser('nextcloud_patients',$user))throw new \DomainException('Patients unavailable');
  }
- public function start(string $uid,string $patient,string $source,int $revision,string $title):string {
+ private function entry(string $uid,string $patient,string $id,array $kinds):array {
+  if(!PlanShareData::validId($id))throw new \InvalidArgumentException();
+  $q=$this->db->getQueryBuilder();
+  $q->select('payload')->from('physio_medical_entries')
+   ->where($q->expr()->eq('patient_id',$q->createNamedParameter($patient)))
+   ->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)))
+   ->andWhere($q->expr()->eq('id',$q->createNamedParameter($id)));
+  $r=$q->executeQuery();
+  try{$row=$r->fetch(\PDO::FETCH_ASSOC);}finally{$r->closeCursor();}
+  if(!$row)throw new \DomainException('Unavailable');
+  $data=json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR);
+  if(!in_array($data['kind'],$kinds,true))throw new \DomainException('Unavailable');
+  return ['id'=>$id,'kind'=>$data['kind'],'date'=>$data['eventDate']];
+ }
+ public function start(string $uid,string $patient,string $source,int $revision,string $title,string $visitId,string $resultId):string {
   $this->check($uid,$patient,$source);
   $title=PlanData::text($title,160);
   if($title==='')throw new \InvalidArgumentException('Title required');
@@ -31,6 +45,9 @@ final class PatientPlanLinkStore {
    unset($item);
    $data=['title'=>$title,'description'=>'','items'=>$items];
    $id=$this->plans->create($uid,$data);
+   $data['references']=[];
+   if($visitId!=='')$data['references'][]=$this->entry($uid,$patient,$visitId,['visit']);
+   if($resultId!=='')$data['references'][]=$this->entry($uid,$patient,$resultId,['assessment','examination','measurement','functional_scale','result']);
    $this->plans->recordVersion($uid,$patient,$id,1,$data);
    $this->db->commit();
    return $id;

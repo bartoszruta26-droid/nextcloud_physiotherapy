@@ -11,7 +11,16 @@ use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\IRequest;
 use OCP\IUserSession;
 final class PlanController extends Controller {
- public function __construct(IRequest $request,private IUserSession $session,private PlanStore $plans,private ExerciseStore $exercises,private \OCA\NextcloudPhysiotherapy\Service\PlanAtlas $atlas){parent::__construct('nextcloud_physiotherapy',$request);}
+ public function __construct(IRequest $request,private IUserSession $session,private PlanStore $plans,private ExerciseStore $exercises,private \OCA\NextcloudPhysiotherapy\Service\PlanAtlas $atlas,private \OCP\IGroupManager $groups,private \OCP\App\IAppManager $apps){parent::__construct('nextcloud_physiotherapy',$request);}
+ private function canChange(string $id):bool {
+  $uid=$this->uid();
+  if($this->plans->chartPatient($uid,$id)===null)return true;
+  if(!$this->apps->isEnabledForUser('nextcloud_patients')||!$this->groups->isInGroup($uid,'physio-clinicians'))return false;
+  foreach(['physio-patients-readonly','physio-patients-documentation','physio-readonly','physio-documentation'] as $group){
+   if($this->groups->isInGroup($uid,$group))return false;
+  }
+  return true;
+ }
  private function uid(): string{return $this->session->getUser()->getUID();}
  /**
   * @NoAdminRequired
@@ -61,6 +70,7 @@ final class PlanController extends Controller {
  }
  #[NoAdminRequired]
  public function update(string $id,array $plan,int $revision=0): JSONResponse {
+  if(!$this->canChange($id))return new JSONResponse([],403);
   $saved=$this->plans->find($this->uid(),$id);if($saved===null)return $this->missing();
   if($revision<1||$revision>=2147483647||$revision!==$saved['revision'])return new JSONResponse(['error'=>'Revision conflict'],409);
   try{$data=$this->data($plan,$saved['data']['items']);}catch(InvalidArgumentException $e){return new JSONResponse(['error'=>$e->getMessage()],400);}
@@ -98,5 +108,5 @@ final class PlanController extends Controller {
   return new JSONResponse(['id'=>$this->plans->create($this->uid(),$saved['data'])],201);
  }
  #[NoAdminRequired]
- public function delete(string $id): JSONResponse{return $this->plans->delete($this->uid(),$id)?new JSONResponse(['ok'=>true]):$this->missing();}
+ public function delete(string $id): JSONResponse{if(!$this->canChange($id))return new JSONResponse([],403);return $this->plans->delete($this->uid(),$id)?new JSONResponse(['ok'=>true]):$this->missing();}
 }

@@ -90,6 +90,10 @@
   const visible=medicalRows.filter(entry=>!medicalFilter.value||entry.kind===medicalFilter.value);
   for(const entry of visible){
    const a=el(ml,'article');el(a,'h3',(Object.hasOwn(labels,entry.kind)?labels[entry.kind]:'Wpis')+' · '+entry.eventDate);
+   if(ml.dataset?.readOnly!=='yes'&&!medicalPatient.archived&&globalThis.PatientTherapyHistory?.attach&&
+    ['visit','assessment','examination','result','measurement','functional_scale'].includes(entry.kind)){
+    button(a,'Powiąż z nowym programem',()=>globalThis.PatientTherapyHistory.attach(entry,labels[entry.kind]));
+   }
    if(entry.kind==='examination' && entry.details?.markerType){
     const d=entry.details;
     el(a,'strong',[d.markerType,d.markerRegion,d.markerSide].join(' · '));

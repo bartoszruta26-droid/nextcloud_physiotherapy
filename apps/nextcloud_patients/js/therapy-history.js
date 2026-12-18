@@ -44,7 +44,21 @@
  const select=find('select'),title=find('input'),start=find('[data-start]');
  const back=find('[data-back]'),forward=find('[data-forward]');
  let generation=0,page=0,templates=[],busy=false;
+ const refs=new Map();
+ const selection=add(chart,'div','');
+ function attach(entry,label){
+  const key=entry.kind==='visit'?'visitId':'resultId';
+  refs.set(key,{id:entry.id,label:label+' · '+entry.eventDate+' · '+entry.id.slice(0,8)});
+  selection.replaceChildren();
+  for(const [field,ref] of refs){
+   const line=add(selection,'p',ref.label+' ');
+   const remove=add(line,'button','Odłącz');remove.type='button';
+   remove.onclick=()=>{refs.delete(field);line.remove();};
+  }
+  chart.open=true;chart.scrollIntoView({block:'nearest'});
+ }
  function clearChart(id){
+  refs.clear();selection.replaceChildren();
   reset(id);generation++;page=0;templates=[];busy=false;
   chart.open=false;editor.hidden=true;select.replaceChildren();title.value='';
   historyBox.replaceChildren();find('[data-preview]').replaceChildren();message.textContent='';
@@ -86,6 +100,7 @@
    for(const row of data.items){
     const box=add(historyBox,'details','');
     add(box,'summary',row.plan.title+' · wersja '+row.revision+' · '+new Date(row.created_at*1000).toLocaleString('pl-PL'));
+    for(const ref of row.plan.references||[])add(box,'p',(ref.kind==='visit'?'Wizyta':'Badanie')+' · '+ref.date+' · '+ref.id.slice(0,8));
     add(box,'p',row.plan.description);renderItems(box,row.plan.items);link(box,row.plan_id,row.revision);
    }
    page=target;back.disabled=!page;forward.disabled=!data.hasMore;
@@ -107,9 +122,9 @@
  start.onclick=()=>run(async read=>{
   const plan=templates[select.selectedIndex];
   if(!plan||!title.value.trim()){message.textContent='Wybierz konspekt i podaj nazwę.';return;}
-  const result=await read(endpoint(),{source:plan.id,revision:plan.revision,title:title.value.trim()});
-  editor.hidden=true;title.value='';message.textContent='Utworzono program. ';
+  const result=await read(endpoint(),{source:plan.id,revision:plan.revision,title:title.value.trim(),...Object.fromEntries(Array.from(refs,([key,ref])=>[key,ref.id]))});
+  refs.clear();selection.replaceChildren();editor.hidden=true;title.value='';message.textContent='Utworzono program. ';
   link(message,result.id,1);
  });
- globalThis.PatientTherapyHistory={reset:clearChart};
+ globalThis.PatientTherapyHistory={reset:clearChart,attach:chart.dataset.manage==="yes"?attach:null};
 })();
