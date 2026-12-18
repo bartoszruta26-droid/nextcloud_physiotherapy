@@ -305,9 +305,9 @@
    for(const p of panels){populate(p);if(!p.element.hidden&&groups[p.number])selectSeries(p,String(p.number));}
    activate(0);
   }
-  let gpuRenderer=null,gpuFrame=0,activeSegment=null;
+  let gpuRenderer=null,gpuFrame=0,activeSegment=null,segmentEditor=null;
   function resetGpu(){
-   cancelAnimationFrame(gpuFrame);gpuFrame=0;activeSegment=null;
+   cancelAnimationFrame(gpuFrame);gpuFrame=0;activeSegment=null;segmentEditor=null;
    if(gpuRenderer){gpuRenderer.dispose();gpuRenderer=null;}
    get('gpu-segment-mode').value='0';get('gpu-segment-stats').textContent='';get('gpu-canvas').hidden=true;get('gpu-start').disabled=!volume;get('gpu-status').textContent='';
   }
@@ -335,12 +335,31 @@
     if(!low.value||!high.value)throw Error('Missing bounds');
     const mask=PhysioDicomSegmentation.threshold(volume,Number(low.value),Number(high.value));
     const stats=PhysioDicomSegmentation.statistics(volume,mask);
-    gpuRenderer.setMask(mask);activeSegment=mask;
+    gpuRenderer.setMask(mask);activeSegment=mask;segmentEditor=PhysioDicomSegmentEditor.create(volume.spec,mask);
     get('gpu-segment-mode').value='1';
     get('gpu-segment-stats').textContent=stats.count+' wokseli; '+stats.volumeMm3.toFixed(2)+' mm³ (techniczne)';
     get('gpu-status').textContent='';drawGpu();
-   }catch(e){activeSegment=null;get('gpu-segment-mode').value='0';get('gpu-segment-stats').textContent='';get('gpu-status').textContent='Nie można obliczyć segmentu.';drawGpu();}
+   }catch(e){activeSegment=null;segmentEditor=null;get('gpu-segment-mode').value='0';get('gpu-segment-stats').textContent='';get('gpu-status').textContent='Nie można obliczyć segmentu.';drawGpu();}
   });
+  function editSegment(action){
+   if(!segmentEditor||!gpuRenderer||!volume){get('gpu-status').textContent='Najpierw oblicz segment.';return;}
+   try{
+    if(action==='undo')segmentEditor.undo();
+    else if(action==='redo')segmentEditor.redo();
+    else{
+     const fields=['x','y','z','radius'].map(k=>get('gpu-brush-'+k));
+     if(fields.some(f=>!f.value.trim()))throw Error('Missing coordinates');
+     const [x,y,z,radius]=fields.map(f=>Number(f.value));
+     const plane=get('gpu-brush-plane').value;
+     segmentEditor.brush([x,y,z],radius,action==='add'?1:0,plane==='all'?null:Number(plane));
+    }
+    const mask=segmentEditor.snapshot();gpuRenderer.setMask(mask);activeSegment=mask;
+    const stats=segmentEditor.stats();
+    get('gpu-segment-stats').textContent=stats.voxels+' wokseli; '+stats.volumeMm3.toFixed(2)+' mm³ (techniczne)';
+    get('gpu-segment-mode').value='1';get('gpu-status').textContent='';drawGpu();
+   }catch(e){resetGpu();get('gpu-status').textContent='Edycja nie powiodła się. Utwórz segment ponownie.';}
+  }
+  for(const action of ['add','erase','undo','redo'])get('gpu-brush-'+action).addEventListener('click',()=>editSegment(action));
   function exportSegment(format){
    if(!volume||!activeSegment){get('gpu-status').textContent='Najpierw oblicz segment.';return;}
    if(!window.confirm('Model może zawierać geometrię pacjenta. Zapisz wyłącznie w uprawnionym miejscu. Eksport techniczny, nie do diagnostyki.'))return;
