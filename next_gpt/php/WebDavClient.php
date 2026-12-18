@@ -156,7 +156,7 @@ final class WebDavClient
             $ok = curl_exec($handle);
             $status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
             if ($ok === false || $status < 200 || $status >= 300) {
-                throw new \RuntimeException('WebDAV transfer failed (HTTP ' . $status . ')');
+                throw new \RuntimeException('WebDAV transfer failed (HTTP ' . $status . ')', $status);
             }
             return $status;
         } finally {
