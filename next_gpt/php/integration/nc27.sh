@@ -68,7 +68,7 @@ mkdir "$NEXT_GPT_DATA_DIR"
 export NEXT_GPT_PHP_MASTER_KEY=$(openssl rand -base64 32)
 token=$(openssl rand -hex 32)
 limited=$(openssl rand -hex 32)
-export NEXT_GPT_CLIENTS=$(jq -cn --arg limitedHash "$(printf %s "$limited" | sha256sum | cut -d' ' -f1)" --arg hash "$(printf %s "$token" | sha256sum | cut -d' ' -f1)" '{($limitedHash):{profile:"fixture",rights:["read","write"],scopes:["private"]},($hash):{profile:"fixture",rights:["read","write","edit","history","catalog","draft"]}}')
+export NEXT_GPT_CLIENTS=$(jq -cn --arg limitedHash "$(printf %s "$limited" | sha256sum | cut -d' ' -f1)" --arg hash "$(printf %s "$token" | sha256sum | cut -d' ' -f1)" '{($limitedHash):{profile:"fixture",rights:["read","write"],scopes:["private"],folders:{private:{read:["Anatomia/Opisy"],write:["Anatomia/Opisy"]}}},($hash):{profile:"fixture",rights:["read","write","edit","history","catalog","draft"]}}')
 jq -cn --arg password "$appPassword" --arg share "$share" --arg url "$base" '{NC_LOGIN:"fixture",NC_PASSWORD:$password,NC_URL:$url,NC_FOLDER:"Atlas",NC_SHARE_TOKEN:$share}' |
   php "$app/manage-profiles.php" put fixture Fixture
 php -d post_max_size=32M -d upload_max_filesize=24M -d curl.cainfo="$tmp/cert.pem" -S 127.0.0.1:18088 -t "$app/public" >gateway.log 2>&1 &
@@ -90,6 +90,13 @@ done
 test "$(restricted -o /dev/null -w '%{http_code}' -F scope=public "$api/index.php/upload")" = 403
 restricted -H 'Content-Type: application/json' --data '{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"browse","arguments":{"scope":"public"}}}' "$api/mcp.php" | jq -e '.error.message=="Forbidden destination"'
 restricted -H 'Content-Type: application/json' --data '{"path":"Anatomia/Opisy/demo.txt"}' "$api/index.php/readText" | jq -e '.text=="Próba 27"'
+echo 'Checking subtree grants on the same private profile'
+for request in 'browse {}' 'browse {"path":"Anatomia/Opisy2"}' 'copyResource {"path":"Anatomia/Opisy/demo.txt","destination":"Inne/demo.txt"}' 'enqueueBatch {"items":[{"scope":"private","atlas":"Anatomia","name":"a.txt","text":"a"},{"scope":"private","atlas":"Ćwiczenia","name":"b.txt","text":"b"}]}'; do
+  test "$(restricted -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' --data "${request#* }" "$api/index.php/${request%% *}")" = 403
+done
+restricted -H 'Content-Type: application/json' --data '{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"browse","arguments":{"path":"Anatomia"}}}' "$api/mcp.php" | jq -e '.error.message=="Forbidden destination"'
+restricted -H 'Content-Type: application/json' --data '{"atlas":"Anatomia","name":"allowed.txt","text":"ok"}' "$api/index.php/publishText" | jq -e '.verification=="verified"'
+restricted -H 'Content-Type: application/json' --data '{"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"readText","arguments":{"path":"Anatomia/Opisy/allowed.txt"}}}' "$api/mcp.php" | jq -e '(.result.content[0].text|fromjson).text=="ok"'
 echo 'Reading back via MCP'
 call mcp.php '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"readText","arguments":{"path":"Anatomia/Opisy/demo.txt"}}}' |
   jq -e '(.result.content[0].text|fromjson).text=="Próba 27"'
