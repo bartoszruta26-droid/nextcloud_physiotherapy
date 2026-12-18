@@ -48,7 +48,17 @@ node proxy.cjs &
 pids+=($!)
 curl --retry 8 --retry-connrefused --cacert cert.pem -fsS "$base/status.php" | jq -e '.versionstring=="27.1.11"'
 curl --cacert cert.pem -fsS -u "fixture:$password" -X MKCOL "$base/remote.php/dav/files/fixture/Atlas"
-appPassword=$(cd nextcloud && OC_PASS="$password" php occ user:add-app-password --password-from-env fixture | tail -1)
+appPassword=$(openssl rand -hex 32)
+(
+  cd nextcloud
+  FIXTURE_PASS="$password" FIXTURE_TOKEN="$appPassword" php -r '
+    define("OC_CONSOLE", true);
+    require "lib/base.php";
+    $provider = \OC::$server->get(\OC\Authentication\Token\IProvider::class);
+    $provider->generateToken(getenv("FIXTURE_TOKEN"), "fixture", "fixture", getenv("FIXTURE_PASS"),
+        "Next GPT integration", \OC\Authentication\Token\IToken::PERMANENT_TOKEN);
+  '
+)
 [[ -n "$appPassword" && "$appPassword" != "$password" ]]
 curl --cacert cert.pem -fsS -u "fixture:$appPassword" -X MKCOL "$base/remote.php/dav/files/fixture/Shared"
 share=$(curl --cacert cert.pem -fsS -u "fixture:$appPassword" -H 'OCS-APIRequest: true' \
