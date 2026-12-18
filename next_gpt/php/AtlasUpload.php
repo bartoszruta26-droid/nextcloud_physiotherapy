@@ -16,7 +16,7 @@ final class AtlasUpload
     }
 
     /** @param resource $source */
-    public function save(string $scope, string $atlas, string $name, $source, int $size, ?callable $progress = null): array
+    public function save(string $scope, string $atlas, string $name, $source, int $size, ?callable $progress = null, ?callable $cancelled = null): array
     {
         if (!in_array($scope, ['private','public'], true) || !is_resource($source)
             || get_resource_type($source) !== 'stream' || $size < 0) {
@@ -26,6 +26,9 @@ final class AtlasUpload
         $useChunks = $scope === 'private' && $plan['category'] === 'Filmy' && $size > 10 * 1024 * 1024;
         if ($useChunks && ($this->chunked === null || $size > ChunkReader::MAX_LENGTH)) {
             throw new \InvalidArgumentException('Chunked upload unavailable or size exceeds limit');
+        }
+        if ($cancelled !== null && !$useChunks) {
+            throw new \InvalidArgumentException('Cancellation supported only for chunked uploads');
         }
         $id = $this->history?->begin($scope, $plan['path'], $size);
         $progressWarning = false;
@@ -44,6 +47,9 @@ final class AtlasUpload
         }
         try {
             foreach ($plan['folders'] as $folder) {
+                if ($cancelled !== null && $cancelled()) {
+                    throw new UploadCancelled('Upload cancelled');
+                }
                 try {
                     ($this->mkdir)($scope, $folder);
                 } catch (\RuntimeException $e) {
@@ -57,7 +63,7 @@ final class AtlasUpload
                 }
             }
             if ($useChunks) {
-                $transfer = ($this->chunked)($plan['path'], $source, $size, $report);
+                $transfer = ($this->chunked)($plan['path'], $source, $size, $report, $cancelled);
                 $result = ['path'=>$plan['path'], 'category'=>$plan['category'], 'transfer'=>$transfer];
             } else {
                 $status = ($this->upload)($scope, $plan['path'], $source, $size);
@@ -65,7 +71,13 @@ final class AtlasUpload
             }
         } catch (\Throwable $e) {
             if ($id !== null) {
-                try { $this->history->finish($id, false); } catch (\Throwable $ignored) {}
+                try {
+                    if ($e instanceof UploadCancelled) {
+                        $this->history->cancel($id);
+                    } else {
+                        $this->history->finish($id, false);
+                    }
+                } catch (\Throwable $ignored) {}
             }
             throw $e;
         }
