@@ -68,3 +68,5 @@ jobs:
       - run: bash tests/package-assets-failure.test.sh
       - run: bash -n tests/package-local-boundary.test.sh
       - run: bash tests/package-local-boundary.test.sh
+      - name: Reject a blocked package output before staging
+        run: bash tests/package-output-file-blocker.test.sh
