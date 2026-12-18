@@ -6,7 +6,7 @@ require_once __DIR__.'/ActionRouter.php';
 /** Stateless JSON-RPC MCP tool adapter over the authenticated application router. */
 final class McpServer
 {
-    public function __construct(private ActionRouter $router,private string $authorization,private array $schema) {}
+    public function __construct(private ActionRouter $router,private string $authorization,private array $schema, private ?ProfileAccess $access=null) {}
     private function tools(): array
     {
         $tools=[];
@@ -42,6 +42,9 @@ final class McpServer
                     $args=$params['arguments']??[];
                     if (!is_string($name)||!is_array($args)||!in_array($name,array_column($this->tools(),'name'),true)) return $base+['error'=>['code'=>-32602,'message'=>'Invalid tool arguments']];
                     try {
+                        if ($this->access && !$this->access->permits($name, $args)) {
+                            return $base+['error'=>['code'=>-32602,'message'=>'Forbidden destination']];
+                        }
                         $data=$this->router->dispatch($this->authorization,$name,$args);
                         $result=['content'=>[['type'=>'text','text'=>json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)]]];
                     } catch (\Throwable $e) {
