@@ -1,4 +1,5 @@
 <?php declare(strict_types=1);
+script('nextcloud_exercise_atlas', 'atlas-media');
 use OCA\NextcloudExerciseAtlas\Service\MuscleLinks;
 $structure=$_['structure']??'';
 $structures=\OCA\NextcloudExerciseAtlas\Service\ExerciseData::STRUCTURES;
@@ -141,6 +142,12 @@ if ($region !== null && ($peer || $physio)):
 <?php if (!$_['exercises']): ?><p><?php p(($_['query'] ?? '') !== '' || ($_['category'] ?? '') !== '' || $structure!=='' || !empty($chosen) || ($_['difficulty'] ?? '') !== '' || ($_['equipment'] ?? '') !== '' ? $l->t('No matching exercises.') : $l->t('No exercises available.')); ?></p><?php endif; ?>
 <?php foreach ($_['exercises'] as $exercise): ?>
 <article><p><?php p(!empty($exercise['editable']) ? $l->t('Own exercise') : $l->t('Shared exercise (read only)')); ?></p><h3><?php p($exercise['title'] ?? ''); ?></h3>
+<?php if (!empty($exercise['id'])): ?>
+<div class="atlas-media">
+ <button type="button" data-nextcloud_exercise_atlas-media value="<?php p($exercise['id']); ?>">Materiały z Nextcloud</button>
+ <span role="status"></span><ul></ul>
+</div>
+<?php endif; ?>
 <?php if (!empty($exercise['editable']) && !empty($_['optionalApps']['nextcloud_physiotherapy']) && preg_match('/^[a-f0-9]{32}$/D', $exercise['id'] ?? '')): ?>
 <a href="<?php p(explode('#', $_['optionalApps']['nextcloud_physiotherapy'], 2)[0].'#atlas-copy-'.$exercise['id']); ?>"><?php p($l->t('Copy to Physiotherapy')); ?></a>
 <?php endif; ?>
