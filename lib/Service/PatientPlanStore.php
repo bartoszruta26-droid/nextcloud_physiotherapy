@@ -13,6 +13,18 @@ final class PatientPlanStore {
   ])->executeStatement();
   return true;
  }
+ /** Atomically create an owned plan and its patient association. Data must already be validated. */
+ public function createForPatient(string $uid,string $patientId,array $data):?string {
+  if(!$this->access->allows($uid,$patientId))return null;
+  $this->db->beginTransaction();
+  try {
+   $id=$this->plans->create($uid,$data);
+   if(!$this->link($uid,$patientId,$id)){
+    $this->db->rollBack();return null;
+   }
+   $this->db->commit();return $id;
+  }catch(\Throwable $e){$this->db->rollBack();throw $e;}
+ }
  public function history(string $uid,string $patientId):array {
   if(!$this->access->allows($uid,$patientId))return [];
   $q=$this->db->getQueryBuilder();
