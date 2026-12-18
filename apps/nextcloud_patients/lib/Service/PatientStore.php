@@ -9,6 +9,24 @@ final class PatientStore {
   $q=$this->db->getQueryBuilder();
   $q->insert('physio_patient_audit')->values(['id'=>$q->createNamedParameter(bin2hex(random_bytes(16))),'actor'=>$q->createNamedParameter($uid),'record_id'=>$q->createNamedParameter($id),'action'=>$q->createNamedParameter($action),'occurred_at'=>$q->createNamedParameter(time(),IQueryBuilder::PARAM_INT)])->executeStatement();
  }
+ public function byProgram(string $uid,string $id):?array{
+  $q=$this->db->getQueryBuilder();
+  $q->select('c.id','c.payload','c.revision','c.archived')->from('physio_patients','c')
+   ->innerJoin('c','physio_chart_plans','h',$q->expr()->andX(
+    $q->expr()->eq('c.owner','h.owner'),$q->expr()->eq('c.id','h.patient_id')))
+   ->innerJoin('h','physio_plans','p',$q->expr()->andX(
+    $q->expr()->eq('p.owner','h.owner'),$q->expr()->eq('p.id','h.plan_id')))
+   ->where($q->expr()->eq('c.owner',$q->createNamedParameter($uid)))
+   ->andWhere($q->expr()->eq('h.plan_id',$q->createNamedParameter($id)))
+   ->andWhere($q->expr()->eq('h.revision',$q->createNamedParameter(1)));
+  $r=$q->executeQuery();
+  try{$row=$r->fetch(\PDO::FETCH_ASSOC);}finally{$r->closeCursor();}
+  if(!$row)return null;
+  $data=json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR);
+  return ['id'=>$row['id'],'revision'=>(int)$row['revision'],
+   'archived'=>in_array($row['archived'],[true,1,'1','t'],true),
+   'givenName'=>$data['givenName']??'','familyName'=>$data['familyName']??''];
+ }
  public function list(string $uid,int $offset):array{
   $q=$this->db->getQueryBuilder();
   $q->select('id','payload','revision','archived','updated_at')->from('physio_patients')->where($q->expr()->eq('owner',$q->createNamedParameter($uid)))->orderBy('updated_at','DESC')->addOrderBy('id','ASC')->setFirstResult($offset)->setMaxResults(100);

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 return ['routes'=>[
  ['name'=>'page#index','url'=>'/','verb'=>'GET'],
+ ['name'=>'patient#byProgram','url'=>'/api/v1/patients/program/{id}','verb'=>'GET'],
  ['name'=>'patient#index','url'=>'/api/v1/patients','verb'=>'GET'],
  ['name'=>'patient#create','url'=>'/api/v1/patients','verb'=>'POST'],
  ['name'=>'patient#update','url'=>'/api/v1/patients/{id}','verb'=>'PUT'],

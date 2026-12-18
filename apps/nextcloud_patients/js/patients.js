@@ -371,5 +371,16 @@
  document.getElementById('medical-audit-load').addEventListener('click',()=>{auditOffset=0;loadAudit();});
  auditPrev.addEventListener('click',()=>{auditOffset=Math.max(0,auditOffset-50);loadAudit();});
  auditNext.addEventListener('click',()=>{auditOffset+=50;loadAudit();});
- load().catch(e=>status.textContent=e.message);
+ async function initialChart(){
+  const target=/^#chart-program-([a-f0-9]{32})$/.exec(globalThis.location?.hash||'');
+  const ticket=medicalTicket;
+  await load();
+  if(!target||ticket!==medicalTicket)return;
+  const record=await req('/program/'+target[1]);
+  if(ticket!==medicalTicket||globalThis.location.hash!==target[0])return;
+  if(!/^[a-f0-9]{32}$/.test(record?.id)||!Number.isSafeInteger(record.revision))throw Error('Kartoteka niedostępna');
+  await openMedical(record);
+  if(medicalPatient?.id===record.id)medical.scrollIntoView({block:'start'});
+ }
+ initialChart().catch(e=>status.textContent=e.message);
 })();

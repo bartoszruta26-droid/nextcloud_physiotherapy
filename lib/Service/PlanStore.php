@@ -12,6 +12,18 @@ final class PlanStore {
   finally {$r->closeCursor();}
   return $rows;
  }
+ public function chartPrograms(string $uid):array {
+  $q=$this->db->getQueryBuilder();
+  $q->select('h.plan_id')->from('physio_chart_plans','h')
+   ->innerJoin('h','physio_plans','p',$q->expr()->andX(
+    $q->expr()->eq('p.owner','h.owner'),$q->expr()->eq('p.id','h.plan_id')))
+   ->where($q->expr()->eq('h.owner',$q->createNamedParameter($uid)))
+   ->andWhere($q->expr()->eq('h.revision',$q->createNamedParameter(1)));
+  $r=$q->executeQuery();$ids=[];
+  try{while($row=$r->fetch(\PDO::FETCH_ASSOC))$ids[$row['plan_id']]=true;}
+  finally{$r->closeCursor();}
+  return $ids;
+ }
  public function create(string $uid,array $data): string {
   $id=bin2hex(random_bytes(16)); $q=$this->db->getQueryBuilder();
   $q->insert('physio_plans')->values(['id'=>$q->createNamedParameter($id),'owner'=>$q->createNamedParameter($uid),'payload'=>$q->createNamedParameter(json_encode($data,JSON_THROW_ON_ERROR)),'updated_at'=>$q->createNamedParameter(time()),'revision'=>$q->createNamedParameter(1)])->executeStatement();

@@ -11,7 +11,7 @@ use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\IRequest;
 use OCP\IUserSession;
 final class PlanController extends Controller {
- public function __construct(IRequest $request,private IUserSession $session,private PlanStore $plans,private ExerciseStore $exercises,private \OCA\NextcloudPhysiotherapy\Service\PlanAtlas $atlas,private \OCP\IGroupManager $groups,private \OCP\App\IAppManager $apps){parent::__construct('nextcloud_physiotherapy',$request);}
+ public function __construct(IRequest $request,private IUserSession $session,private PlanStore $plans,private ExerciseStore $exercises,private \OCA\NextcloudPhysiotherapy\Service\PlanAtlas $atlas,private \OCP\IGroupManager $groups,private \OCP\App\IAppManager $apps,private \OCP\IURLGenerator $urls){parent::__construct('nextcloud_physiotherapy',$request);}
  private function canChange(string $id):bool {
   $uid=$this->uid();
   if($this->plans->chartPatient($uid,$id)===null)return true;
@@ -62,7 +62,22 @@ final class PlanController extends Controller {
   return PlanData::validate($plan,$owned,$saved);
  }
  #[NoAdminRequired]
- public function index(): JSONResponse{return new JSONResponse($this->plans->list($this->uid()));}
+ public function index(): JSONResponse{
+  $uid=$this->uid();
+  $plans=$this->plans->list($uid);
+  if($this->groups->isInGroup($uid,'physio-clinicians')&&$this->apps->isEnabledForUser('nextcloud_patients')){
+   try{
+    $page=$this->urls->linkToRoute('nextcloud_patients.page.index');
+    $linked=$this->plans->chartPrograms($uid);
+    foreach($plans as $i=>$plan){
+     if(isset($linked[$plan['id']]))$plans[$i]['chartUrl']=$page.'#chart-program-'.$plan['id'];
+    }
+   }catch(\Symfony\Component\Routing\Exception\RouteNotFoundException $e){
+    // Patients may be unavailable during an independent upgrade.
+   }
+  }
+  return PublicPlanResponse::json($plans);
+ }
  #[NoAdminRequired]
  public function create(array $plan): JSONResponse {
   try{$data=$this->data($plan);}catch(InvalidArgumentException $e){return new JSONResponse(['error'=>$e->getMessage()],400);}

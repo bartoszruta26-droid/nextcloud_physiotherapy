@@ -178,9 +178,27 @@ test_http() {
   physio_api POST "patients/$first/programs" 201 "$chart_request"
   chart_plan=$(result_id)
   [[ "$chart_plan" != "$plan_id" ]]
+  physio_api GET plans 200 '{}'
+  php -r '
+    $plans=array_column(json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR),null,"id");
+    $url=$plans[$argv[2]]["chartUrl"]??"";
+    if(!str_ends_with($url,"#chart-program-".$argv[2])||str_contains($url,$argv[3])||isset($plans[$argv[4]]["chartUrl"]))exit(1);
+  ' "$tmp/result" "$chart_plan" "$first" "$plan_id"
+  patient_api GET 200 "/program/$chart_plan"
+  php -r '
+    $r=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR);
+    if($r["id"]!==$argv[2]||$r["givenName"]!=="Gamma"||count($r)!==5)exit(1);
+  ' "$tmp/result" "$first"
+  patient_api GET 404 "/program/$plan_id"
+  jar="$tmp/colleague.cookies"
+  open_records
+  patient_api GET 404 "/program/$chart_plan"
+  jar="$tmp/clinician.cookies"
+  open_records
   physio_api PUT "plans/$chart_plan" 200 "{\"revision\":1,\"plan\":$plan}"
   physio_api PUT "plans/$chart_plan" 409 "{\"revision\":1,\"plan\":$plan}"
   physio_api DELETE "plans/$chart_plan" 200 '{}'
+  patient_api GET 404 "/program/$chart_plan"
   physio_api GET "patients/$first/programs" 200 '{}'
   php -r '
     $rows=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR)["items"];
