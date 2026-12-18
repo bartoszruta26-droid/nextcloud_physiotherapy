@@ -24,6 +24,15 @@ final class LaboratoryController extends Controller {
  }
  /** @NoAdminRequired */
  #[NoAdminRequired]
+ public function import(string $id,int $revision,array $observations):JSONResponse {
+  if (!$this->access->uid(Access::APPEND)) return $this->reply(['error'=>'Forbidden'],403);
+  if (!preg_match('/^[a-f0-9]{32}$/D',$id)||$revision<1||$revision>=2147483647) return $this->reply(['error'=>'Invalid parameters'],400);
+  try {$ids=$this->store->appendBatch($id,$revision,$observations);}
+  catch (\InvalidArgumentException $e){return $this->reply(['error'=>'Invalid batch'],400);}
+  return $ids===null?$this->reply(['error'=>'Record unavailable or revision conflict'],409):$this->reply(['ids'=>$ids,'revision'=>$revision+1],201);
+ }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
  public function index(string $id,int $offset=0):JSONResponse {
   if (!$this->access->uid(Access::READ)) return $this->reply(['error'=>'Forbidden'],403);
   if (!preg_match('/^[a-f0-9]{32}$/D',$id)||$offset<0||$offset>100000) return $this->reply(['error'=>'Invalid parameters'],400);
