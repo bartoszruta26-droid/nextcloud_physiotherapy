@@ -2,6 +2,7 @@
 declare(strict_types=1);
 use NextGpt\{McpServer,ActionRouter,MediaGateway,CredentialStore,MasterKeyProvider,TransferHistory,PublicationQueue,MediaIndex};
 require_once dirname(__DIR__).'/McpServer.php';
+require_once dirname(__DIR__).'/WorkspaceFactory.php';
 header('Cache-Control: no-store');
 header('Content-Type: application/json; charset=utf-8');
 try {
@@ -23,9 +24,18 @@ try {
     if ($raw===false||strlen($raw)>2097152) {http_response_code(413);exit;}
     $request=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
     if (!is_array($request)||array_is_list($request)) {http_response_code(400);exit;}
+    $profile=$_GET['profile']??null;
+    if($profile!==null) {
+        if(!is_string($profile)) throw new InvalidArgumentException('Invalid profile');
+        $registry=new NextGpt\ServerRegistry(new CredentialStore($dir.'/profiles.enc',MasterKeyProvider::fromEnvironment()));
+        $root=$dir.'/workspaces';
+        if(!is_dir($root)&&!mkdir($root,0700)&&!is_dir($root)) throw new RuntimeException('Cannot create workspace root');
+        $router=(new NextGpt\WorkspaceFactory($registry,$root))->router($profile,$token);
+    } else {
     $store=new CredentialStore($dir.'/settings.enc',MasterKeyProvider::fromEnvironment());
     $gateway=new MediaGateway($store->load(),new TransferHistory(new PDO('sqlite:'.$dir.'/transfers.sqlite')),new MediaIndex(new PDO('sqlite:'.$dir.'/media.sqlite')));
     $router=new ActionRouter($gateway,$token,new PublicationQueue(new PDO('sqlite:'.$dir.'/publication.sqlite')));
+    }
     $schema=json_decode(file_get_contents(dirname(__DIR__).'/openapi.json'),true,32,JSON_THROW_ON_ERROR);
     $server=new McpServer($router,$auth,$schema);
     $response=$server->handle($request);
