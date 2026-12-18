@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace NextGpt;
 require_once __DIR__ . '/ChunkReader.php';
+require_once __DIR__ . '/ChunkTransport.php';
 require_once __DIR__ . '/WebDavDestination.php';
 
 /** Orchestrates private Nextcloud chunk uploads through an injected DAV transport.
@@ -9,7 +10,12 @@ require_once __DIR__ . '/WebDavDestination.php';
  */
 final class ChunkedUpload
 {
-    public function __construct(private array $config, private \Closure $request) {}
+    private \Closure $request;
+
+    public function __construct(private array $config, ?\Closure $request = null)
+    {
+        $this->request = $request ?? \Closure::fromCallable(new ChunkTransport());
+    }
 
     /** @param resource $source */
     public function upload(string $path, $source, int $length, ?callable $progress = null): array
