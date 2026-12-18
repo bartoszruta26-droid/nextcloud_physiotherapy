@@ -197,6 +197,7 @@
    }
   }
   catalogue=local.concat(extra);
+  offerAtlasExercise();
   updateChoices();
   refreshTemplateControls();
  }
@@ -231,7 +232,34 @@
  refreshTemplateControls();
  if(globalThis.PhysioAtlas) globalThis.PhysioAtlas.saved=()=>refreshCatalogue().catch(()=>{status.textContent='Odśwież katalog przed dodaniem ćwiczenia.';});
  button(document.getElementById('physio-plan-actions'),'Odśwież katalog',refreshCatalogue);
- button(document.getElementById('physio-plan-actions'),'Dodaj ćwiczenie',()=>{const x=catalogue.find(x=>x.id===chooser.value);if(!x)throw Error('Wybierz ćwiczenie lub zmień filtr mięśnia.');if(draft.length>=100)throw new Error('Limit 100 ćwiczeń');draft.push({exerciseId:x.id,title:x.title,section:'Część główna',notes:'',...Object.fromEntries(Object.keys(fields).map(k=>[k,x[k]??0]))});renderDraft();});
+ function appendExercise(x){
+  if(form.querySelector('button[type=submit]')?.disabled)throw Error('Poczekaj na zakończenie zapisywania.');
+  if(!x)throw Error('Wybierz ćwiczenie lub zmień filtr mięśnia.');
+  if(draft.length>=100)throw new Error('Limit 100 ćwiczeń');
+  draft.push({exerciseId:x.id,title:x.title,section:'Część główna',notes:'',...Object.fromEntries(Object.keys(fields).map(k=>[k,x[k]??0]))});
+  renderDraft();
+ }
+ const actions=document.getElementById('physio-plan-actions');
+ button(actions,'Dodaj ćwiczenie',()=>appendExercise(catalogue.find(x=>x.id===chooser.value)));
+ let atlasAction;
+ function offerAtlasExercise(){
+  if(atlasAction)atlasAction.hidden=true;
+  const match=/^#atlas-plan-([a-f0-9]{32})$/.exec(globalThis.location?.hash||'');
+  if(!match)return;
+  const find=()=>catalogue.find(x=>x.fromAtlas===true&&x.id===match[1]);
+  const exercise=find();
+  if(!exercise){status.textContent='Wskazane ćwiczenie z atlasu jest niedostępne.';return;}
+  atlasAction=button(actions,'Dodaj z atlasu: '+exercise.title,()=>{
+   appendExercise(find());
+   atlasAction.hidden=true;
+   status.textContent='Dodano ćwiczenie do szkicu. Zapisz konspekt, aby zachować zmiany.';
+   history.replaceState(null,'',location.pathname+location.search);
+  });
+  const details=form.closest('details');
+  if(details)details.open=true;
+  atlasAction.focus();
+ }
+ window.addEventListener('hashchange',offerAtlasExercise);
  function openEditor(p){
   editorGeneration++;
   form.elements.id.value=p.id;form.elements.title.value=p.title;form.elements.description.value=p.description;revision=p.revision;
