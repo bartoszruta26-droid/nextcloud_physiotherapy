@@ -79,11 +79,12 @@ $planModels = [
  <label>Wyszukaj model <input type="search" placeholder="Region, nazwa angielska, FMA lub FJ"></label>
  <select aria-label="Model anatomiczny">
  <?php foreach ($_['models'] as $id => $model): ?>
-  <option data-polish="<?php p($polish[$muscleNames[$parts[$id] ?? ''] ?? ''] ?? ''); ?>" data-muscle="<?php p($parts[$id] ?? ''); ?>" data-exercises="<?php p($exerciseLinks[$parts[$id] ?? ''] ?? ''); ?>" value="<?php p($id); ?>"><?php p($model['label']); ?></option>
+  <option data-triangles="<?php p($model['triangles'] ?? 0); ?>" data-polish="<?php p($polish[$muscleNames[$parts[$id] ?? ''] ?? ''] ?? ''); ?>" data-muscle="<?php p($parts[$id] ?? ''); ?>" data-exercises="<?php p($exerciseLinks[$parts[$id] ?? ''] ?? ''); ?>" value="<?php p($id); ?>"><?php p($model['label']); ?></option>
  <?php endforeach; ?>
  </select>
  <label>Układ anatomiczny <select data-system-filter><option value="">Wszystkie układy</option></select></label>
  <button type="button" data-same-fma hidden>Pokaż modele z tym samym FMA</button>
+ <div data-fma-compare hidden role="group" aria-label="Wybór modelu według liczby trójkątów"></div>
  <label>Weryfikacja klasyfikacji <select data-review>
   <option value="">Wszystkie źródła</option>
   <option value="other">Dawna kategoria „Pozostałe”</option>
