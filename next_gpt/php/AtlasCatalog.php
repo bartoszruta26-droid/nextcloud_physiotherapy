@@ -8,7 +8,21 @@ final class AtlasCatalog
 {
     private const TEXT = ['txt','md','csv','json','vtt','srt'];
     private const IMAGE = ['png','jpg','jpeg','webp','gif'];
+    private const AUDIO = ['mp3','wav','ogg','m4a','opus','flac'];
     private const VIDEO = ['mp4','webm','mov'];
+
+    public static function kind(string $name): string
+    {
+        $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+        return match (true) {
+            in_array($ext, ['vtt','srt'], true) => 'captions',
+            in_array($ext, self::TEXT, true) => 'text',
+            in_array($ext, self::IMAGE, true) => 'image',
+            in_array($ext, self::AUDIO, true) => 'audio',
+            in_array($ext, self::VIDEO, true) => 'video',
+            default => throw new \InvalidArgumentException('Unsupported atlas media'),
+        };
+    }
 
     public static function plan(string $atlas, string $name): array
     {
@@ -16,12 +30,11 @@ final class AtlasCatalog
             throw new \InvalidArgumentException('Invalid atlas or filename');
         }
         WebDavDestination::path($name);
-        $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
-        $category = match (true) {
-            in_array($ext, self::TEXT, true) => 'Opisy',
-            in_array($ext, self::IMAGE, true) => 'Obrazy',
-            in_array($ext, self::VIDEO, true) => 'Filmy',
-            default => throw new \InvalidArgumentException('Unsupported atlas media'),
+        $category = match (self::kind($name)) {
+            'text','captions' => 'Opisy',
+            'image' => 'Obrazy',
+            'video' => 'Filmy',
+            'audio' => 'Audio',
         };
         $folder = $atlas . '/' . $category;
         return ['folders'=>[$atlas,$folder], 'path'=>$folder.'/'.$name, 'category'=>$category];
