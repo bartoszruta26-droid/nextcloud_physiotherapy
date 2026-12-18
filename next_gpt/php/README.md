@@ -150,3 +150,28 @@ Granica dostępu to profil wraz z jego folderem i skonfigurowanym udziałem
 publicznym. Klienci tego samego profilu współdzielą dane. Nie używaj ponownie
 identyfikatora profilu dla innego właściciela. Dla atlasów wydziel konto
 edukacyjne bez dokumentacji pacjentów. Tokeny nie realizują logowania OAuth.
+
+### Połączenie z obiema aplikacjami atlasów
+
+W config/config.php serwera Nextcloud dodaj wpis
+
+```php
+'next_gpt_atlas' => [
+    'url' => 'https://bridge.example.org/index.php/atlasMedia',
+    'token' => getenv('ATLAS_CATALOG_TOKEN'),
+    'folder' => 'Biblioteka edukacyjna',
+],
+```
+
+Użyj osobnego tokenu z prawem catalog. Adres HTTPS musi być dostępny
+z Nextcloud bez przekierowań. Folder w Plikach odbiorcy musi odpowiadać
+katalogowi bazowemu profilu Next GPT. Udostępnij wyłącznie materiały edukacyjne.
+Zatwierdzenie wpisu nie nadaje praw w Plikach. Odbiorcy udziału mogą też
+przeglądać folder poza atlasem.
+
+W draftMedia podaj exercise zgodne z ID ćwiczenia lub structure zgodne
+z kluczem MuscleLinks::LABELS. Po zatwierdzeniu otwórz „Materiały z Nextcloud”.
+Sprawdź na dwóch kontach, czy link otwiera plik z prawidłowym autorem
+i licencją oraz czy po cofnięciu udziału znika po odświeżeniu.
+Zmiana ETag wymaga nowej akceptacji. Link prowadzi do bieżącej wersji
+w Plikach. Struktury bez klucza mięśnia nie mają jeszcze przycisku.
