@@ -35,6 +35,36 @@ final class MediaIndex
         $db->exec('CREATE INDEX IF NOT EXISTS atlas_links ON atlas_media(destination,exercise,structure,path)');
         $db->exec('CREATE INDEX IF NOT EXISTS media_name ON media_index(destination,scope,name)');
     }
+    /** Upgrade only the namespace proven by the currently loaded credentials. */
+    public function destination(array $config, string $scope): string
+    {
+        $target = WebDavDestination::resolve($config,$scope);
+        $principal = $scope === 'private' ? $config['NC_LOGIN'] : $config['NC_SHARE_TOKEN'];
+        $stable = hash('sha256', "atlas-v2\0".$scope."\0".$target['url']."\0".$principal);
+        $legacy = hash('sha256',$target['url']."\0".$target['headers']['Authorization']);
+        $check = $this->db->prepare('SELECT EXISTS(SELECT 1 FROM atlas_media WHERE destination=?)
+            OR EXISTS(SELECT 1 FROM atlas_locations WHERE destination=?)
+            OR EXISTS(SELECT 1 FROM media_index WHERE destination=?)');
+        $check->execute([$legacy,$legacy,$legacy]);
+        $needed = $check->fetchColumn();
+        $check->closeCursor();
+        if (!$needed) return $stable;
+
+        $this->db->beginTransaction();
+        try {
+            // Fail on collisions rather than overwrite newer locations or search results.
+            foreach (['atlas_media','atlas_locations','media_index'] as $table) {
+                $q = $this->db->prepare("UPDATE $table SET destination=? WHERE destination=?");
+                $q->execute([$stable,$legacy]);
+            }
+            $this->db->commit();
+        } catch (\Throwable $error) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $error;
+        }
+        return $stable;
+    }
+
     private function locate(string $destination, string $id, string $path): void
     {
         $q = $this->db->prepare('INSERT INTO atlas_locations VALUES (?,?,?)
