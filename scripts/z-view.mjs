@@ -76,6 +76,13 @@ function init() {
     syncResults()
     status.textContent = 'Zaznaczono: ' + selected.size + ' · Ukryto: ' + hidden.size +
       (selected.size ? ' · ' + Array.from(selected, m => m.name || m.parent?.name || 'Siatka').slice(0,4).join(', ') : '')
+    if (selected.size) {
+      let triangles = 0
+      for (const {geometry} of selected) {
+        triangles += Math.floor((geometry.index?.count ?? geometry.attributes.position.count) / 3)
+      }
+      status.textContent += ' · Z-Anatomy · Trójkąty: ' + triangles
+    }
     draw()
   }
   function reset() {
