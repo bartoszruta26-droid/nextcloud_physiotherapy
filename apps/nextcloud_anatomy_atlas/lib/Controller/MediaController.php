@@ -63,6 +63,7 @@ final class MediaController extends Controller
                 try {
                     $file = $base->get($path);
                     if (!$file instanceof File || !$file->isReadable()) continue;
+                    if (isset($entry['fileId']) && $entry['fileId'] !== (string)$file->getId()) continue;
                     $etag = $file->getEtag();
                     if (!$etag || !in_array($entry['etag'],[$etag,'"'.$etag.'"'],true)) continue;
                     $items[] = ['fileId'=>(string)$file->getId(),'name'=>$file->getName(),
