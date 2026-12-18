@@ -24,6 +24,8 @@ final class ActionRouter {
         return match($action) {
             'enqueueBatch'=>['batch'=>$this->publicationQueue()->enqueue($input['items']??[])],
             'batchStatus'=>['jobs'=>$this->publicationQueue()->status(self::field($input,'batch'))],
+            'indexMedia'=>$this->gateway->indexMedia($scope,$path),
+            'searchMedia'=>['entries'=>$this->gateway->searchMedia($scope,self::field($input,'term'))],
             'browse'=>['entries'=>$this->gateway->browse($scope,$path)],
             'metadata'=>$this->gateway->metadata($scope,$path),
             'history'=>['transfers'=>$this->gateway->history()],
