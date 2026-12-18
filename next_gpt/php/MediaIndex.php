@@ -86,7 +86,7 @@ final class MediaIndex
         return ['revision'=>(int)$this->db->lastInsertId(),'etag'=>$etag,'status'=>'draft'];
     }
 
-    public function catalog(string $destination, string $exercise, string $structure, callable $stat, int $after=0): array
+    private function approved(string $destination, string $exercise, string $structure, int $after, int $limit): array
     {
         self::identifier($exercise);
         self::identifier($structure);
@@ -105,9 +105,53 @@ final class MediaIndex
                 $args[] = $id;
             }
         }
-        $q = $this->db->prepare($sql.' ORDER BY revision LIMIT 21');
+        $q = $this->db->prepare($sql.' ORDER BY revision LIMIT '.$limit);
         $q->execute($args);
-        $rows = $q->fetchAll(\PDO::FETCH_ASSOC);
+        return $q->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
+    public function coverage(string $destination, string $exercise, string $structure, callable $stat): array
+    {
+        $rows = $this->approved($destination,$exercise,$structure,0,501);
+        $states = array_fill_keys(['text','image','video','audio','captions'], 'missing');
+        $cache = [];
+        $truncated = count($rows)>500;
+        foreach (array_slice($rows,0,500) as $row) {
+            $path = $row['path'];
+            $kind = AtlasCatalog::kind($path);
+            if ($states[$kind] === 'available') continue;
+            if (!array_key_exists($path,$cache)) {
+                if (count($cache)>=20) {
+                    $states[$kind] = 'unknown';
+                    $truncated = true;
+                    continue;
+                }
+                try {
+                    $file = $stat('private',$path);
+                    $cache[$path] = ($file['directory'] ?? true) ? null : ($file['etag'] ?? null);
+                } catch (\RuntimeException $e) {
+                    $cache[$path] = null;
+                }
+            }
+            if ($cache[$path] === $row['etag']) {
+                $states[$kind] = 'available';
+            } elseif (!$cache[$path]) {
+                $states[$kind] = 'unknown';
+            } elseif ($states[$kind] !== 'unknown') {
+                $states[$kind] = 'changed';
+            }
+        }
+        if (count($rows)>500) {
+            foreach ($states as $kind=>$state) {
+                if ($state !== 'available') $states[$kind] = 'unknown';
+            }
+        }
+        return ['schema'=>1,'states'=>$states,'checked'=>count($cache),'truncated'=>$truncated];
+    }
+
+    public function catalog(string $destination, string $exercise, string $structure, callable $stat, int $after=0): array
+    {
+        $rows = $this->approved($destination,$exercise,$structure,$after,21);
         $next = count($rows)>20 ? $rows[19]['revision'] : null;
         $entries = [];
         $unavailable = 0;
