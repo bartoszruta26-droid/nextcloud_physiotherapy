@@ -67,7 +67,7 @@ export NEXT_GPT_DATA_DIR="$tmp/data"
 mkdir "$NEXT_GPT_DATA_DIR"
 export NEXT_GPT_PHP_MASTER_KEY=$(openssl rand -base64 32)
 token=$(openssl rand -hex 32)
-export NEXT_GPT_CLIENTS=$(jq -cn --arg hash "$(printf %s "$token" | sha256sum | cut -d' ' -f1)" '{($hash):{profile:"fixture",rights:["read","write","history","catalog","draft"]}}')
+export NEXT_GPT_CLIENTS=$(jq -cn --arg hash "$(printf %s "$token" | sha256sum | cut -d' ' -f1)" '{($hash):{profile:"fixture",rights:["read","write","edit","history","catalog","draft"]}}')
 jq -cn --arg password "$appPassword" --arg share "$share" --arg url "$base" '{NC_LOGIN:"fixture",NC_PASSWORD:$password,NC_URL:$url,NC_FOLDER:"Atlas",NC_SHARE_TOKEN:$share}' |
   php "$app/manage-profiles.php" put fixture Fixture
 php -d post_max_size=32M -d upload_max_filesize=24M -d curl.cainfo="$tmp/cert.pem" -S 127.0.0.1:18088 -t "$app/public" >gateway.log 2>&1 &
@@ -82,6 +82,15 @@ call index.php/publishText '{"atlas":"Anatomia","name":"demo.txt","text":"Próba
 echo 'Reading back via MCP'
 call mcp.php '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"readText","arguments":{"path":"Anatomia/Opisy/demo.txt"}}}' |
   jq -e '(.result.content[0].text|fromjson).text=="Próba 27"'
+echo 'Editing through MCP and rejecting a stale second writer'
+doc='{"path":"Anatomia/Opisy/demo.txt"}'
+tag=$(call index.php/readText "$doc" | jq -er '.etag')
+edit=$(jq -cn --argjson doc "$doc" --arg etag "$tag" '$doc+{etag:$etag,text:"Wersja druga",confirm:true}')
+call mcp.php "$(jq -cn --argjson edit "$edit" '{jsonrpc:"2.0",id:2,method:"tools/call",params:{name:"updateText",arguments:$edit}}')" |
+  jq -e '(.result.content[0].text|fromjson) | .updated and .verification=="verified"'
+call index.php/updateText "$(jq -c '.text="stale overwrite"' <<<"$edit")" |
+  jq -e '.updated==false and .error=="version_conflict"'
+call index.php/readText "$doc" | jq -e '.text=="Wersja druga"'
 for name in demo.png demo.wav demo.mp4; do
   echo "Testing binary transport $name"
   size=1
