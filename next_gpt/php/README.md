@@ -104,3 +104,20 @@ przekazuj next jako after aż do null. unavailable zlicza pominięte pozycje,
 w tym błędy sieci. Po zmianie ETag przygotuj nową propozycję.
 Zmiana hasła zmienia klucz indeksu. Zatwierdzenie dotyczy tylko atlasMedia,
 nie ogranicza dostępu przez Files ani pozostałe operacje bramki.
+
+### Sprawdzanie kompletności materiałów
+
+Wywołaj mediaCoverage z {"exercise":"ex1"} lub {"structure":"FMA:1"}.
+Oba identyfikatory razem zawężają wynik do ich wspólnego przypisania.
+Operacja dotyczy prywatnego katalogu. Zwraca states dla text, image, audio,
+video i captions. Typ wynika z rozszerzenia. VTT i SRT pozostają w Opisy,
+a MP3, WAV, OGG, M4A, OPUS i FLAC trafiają do Audio.
+
+- available oznacza przynajmniej jeden zatwierdzony plik ze zgodnym ETag.
+- missing oznacza brak zatwierdzonego przypisania. Szkic może już istnieć.
+- changed oznacza zmianę wersji wymagającą ponownej oceny.
+- unknown oznacza brak pewnego wyniku. Sprawdź dostęp przed tworzeniem kopii.
+
+Limit wynosi 500 przypisań i 20 zapytań WebDAV. Pole checked liczy zapytania,
+a truncated sygnalizuje ograniczenie kontroli. Wynik nie ocenia treści,
+kompletności faz ćwiczenia ani jakości nagrania.
