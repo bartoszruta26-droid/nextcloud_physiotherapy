@@ -803,6 +803,11 @@
                     "type": "string",
                     "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}$"
                   },
+                  "setVersion": {
+                    "type": "string",
+                    "pattern": "^(latest|[0-9a-f]{64})$",
+                    "description": "Start with latest and after=0. Send the returned setVersion with each next cursor. On restart=true discard all pages and start over. Always check unavailable."
+                  },
                   "after": {
                     "type": "integer",
                     "minimum": 0
