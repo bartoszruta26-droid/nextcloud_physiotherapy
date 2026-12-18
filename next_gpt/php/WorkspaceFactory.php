@@ -6,6 +6,7 @@ require_once __DIR__.'/ActionRouter.php';
 require_once __DIR__.'/BinaryPublicationQueue.php';
 
 /** Isolates media indexes, transfer histories and queues by connection profile. */
+require_once __DIR__.'/PublicationRecovery.php';
 final class WorkspaceFactory {
     public function __construct(private ServerRegistry $registry,private string $root) {
         if(!is_dir($root)||is_link($root)||(fileperms($root)&0077)!==0) throw new \RuntimeException('Private workspace root required');
@@ -25,8 +26,11 @@ final class WorkspaceFactory {
         if(is_link($dir)||(fileperms($dir)&0077)!==0) throw new \RuntimeException('Invalid workspace');
         $history=new TransferHistory($this->database($dir,'transfers'));
         $index=new MediaIndex($this->database($dir,'media'));
-        $queue=new PublicationQueue($this->database($dir,'publication'));
-        return ['index'=>$index,'gateway'=>new MediaGateway($config,$history,$index),'queue'=>$queue,'binary'=>new BinaryPublicationQueue($this->database($dir,'binary'),$dir.'/spool')];
+        $textDb=$this->database($dir,'publication');
+        $binaryDb=$this->database($dir,'binary');
+        $queue=new PublicationQueue($textDb);
+        $recovery=new PublicationRecovery($textDb,$binaryDb,$dir.'/spool');
+        return ['recovery'=>$recovery,'index'=>$index,'gateway'=>new MediaGateway($config,$history,$index),'queue'=>$queue,'binary'=>new BinaryPublicationQueue($binaryDb,$dir.'/spool')];
     }
     public function router(string $id,string $token): ActionRouter {
         $workspace=$this->open($id);
