@@ -34,4 +34,11 @@ final class TeamController extends Controller {
   catch(\DomainException $e){return $this->reply(['error'=>'Unavailable'],404);}
   return $this->reply(['ok'=>true]);
  }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
+ public function transfer(string $id,string $recipient,int $revision):JSONResponse {
+  try{return $this->reply($this->grants->transfer($id,$recipient,$revision));}
+  catch(\InvalidArgumentException $e){return $this->reply(['error'=>'Invalid transfer'],400);}
+  catch(\DomainException $e){return $this->reply(['error'=>'Unavailable or revision conflict'],409);}
+ }
 }
