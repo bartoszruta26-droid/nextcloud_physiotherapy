@@ -1,0 +1,45 @@
+<?php
+declare(strict_types=1);
+namespace OCA\NextcloudPhysiotherapy\Controller;
+use OCP\AppFramework\Controller;
+use OCP\AppFramework\Http\Attribute\NoAdminRequired;
+use OCP\AppFramework\Http\JSONResponse;
+use OCP\IRequest;
+use OCP\IUserSession;
+use OCP\IGroupManager;
+use OCA\NextcloudPhysiotherapy\Service\PatientPlanLinkStore;
+final class PatientTherapyController extends Controller {
+ public function __construct(IRequest $request,private IUserSession $session,private IGroupManager $groups,private PatientPlanLinkStore $links){parent::__construct('nextcloud_physiotherapy',$request);}
+ private function uid(bool $write=false):?string {
+  $u=$this->session->getUser();
+  if(!$u||!$u->isEnabled())return null;
+  $id=$u->getUID();
+  if(!$this->groups->isInGroup($id,'physio-clinicians'))return null;
+  if($write&&($this->groups->isInGroup($id,'physio-readonly')||$this->groups->isInGroup($id,'physio-documentation')))return null;
+  return $id;
+ }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
+ public function link(string $id,string $grantId,string $confirmedRecipient):JSONResponse {
+  $uid=$this->uid(true);if($uid===null)return PublicPlanResponse::json([],403);
+  try{$this->links->link($uid,$id,$grantId,$confirmedRecipient);return PublicPlanResponse::json(['ok'=>true],201);}
+  catch(\InvalidArgumentException $e){return PublicPlanResponse::json([],400);}
+  catch(\DomainException $e){return PublicPlanResponse::json([],404);}
+ }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
+ public function plans(string $id,int $offset=0):JSONResponse {
+  $uid=$this->uid();if($uid===null)return PublicPlanResponse::json([],403);
+  try{return PublicPlanResponse::json($this->links->list($uid,$id,$offset));}
+  catch(\InvalidArgumentException $e){return PublicPlanResponse::json([],400);}
+  catch(\DomainException $e){return PublicPlanResponse::json([],404);}
+ }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
+ public function sessions(string $id,int $offset=0):JSONResponse {
+  $uid=$this->uid();if($uid===null)return PublicPlanResponse::json([],403);
+  try{return PublicPlanResponse::json($this->links->sessions($uid,$id,$offset));}
+  catch(\InvalidArgumentException $e){return PublicPlanResponse::json([],400);}
+  catch(\DomainException $e){return PublicPlanResponse::json([],404);}
+ }
+}
