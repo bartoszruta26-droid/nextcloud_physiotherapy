@@ -99,6 +99,15 @@
         const root = document.querySelector('#bp-view')
         if (!root) return
         const get = selector => root.querySelector(selector)
+        // Only a complete single-model mapping identifies a structure on its own.
+        // Multi-bone joint previews still require the marked set in layers.js.
+        const directStructures = new Map()
+        for (const [key, ids] of Object.entries(JSON.parse(root.dataset.planModels || '{}'))) {
+            if (!/^FJ[0-9]+M?$/.test(ids)) continue
+            const keys = directStructures.get(ids) || []
+            keys.push(key)
+            directStructures.set(ids, keys)
+        }
         function connectPlan(link, slug, option, structures='') {
             const choose = link?.nextElementSibling
             if (choose?.hasAttribute('data-choose-structure')) {
@@ -113,6 +122,9 @@
             if (!link) return
             link.hidden = true
             link.onclick = null
+            link.removeAttribute?.('href')
+            if (option && !structures) structures = directStructures.get(option.value)?.join(',') || ''
+            slug = slug || ''
             if ((!slug && !structures) || !root.dataset.physio) return
             const url = new URL(root.dataset.physio, location.href)
             if (url.origin !== location.origin) return
