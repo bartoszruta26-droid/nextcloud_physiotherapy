@@ -11,6 +11,7 @@ final class ProfileAccess
         'write'=>['createFolder','publishText','upload','enqueueBinary','enqueueBatch'],
         'history'=>['history','binaryStatus','batchStatus'],
         'draft'=>['draftMedia'],
+        'edit'=>['updateText'],
         'move'=>['moveResource']
     ];
 
@@ -43,8 +44,9 @@ final class ProfileAccess
 
     public function allows(string $action): bool
     {
-        if ($this->rights===null) return true;
+        if ($this->rights===null) return $action!=='updateText';
         $has=fn(string $right)=>in_array($right,$this->rights,true);
+        if ($action==='updateText') return $has('read') && $has('write') && $has('edit');
         if ($action==='copyResource') return $has('read') && $has('write');
         if ($action==='moveResource') return $has('read') && $has('write') && $has('move');
         foreach ($this->rights as $right) {
