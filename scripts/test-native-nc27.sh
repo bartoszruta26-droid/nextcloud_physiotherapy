@@ -468,7 +468,15 @@ const fs = require('node:fs')
         await canvas.click({position:{x:rect.width/2+x*rect.height/32,y:rect.height*y}})
         const label = await box.locator('output').innerText()
         count = Number(label.match(/Zaznaczono: ([0-9]+)/)?.[1] || 0)
-        if (count === 2) break
+        if (count === 2) {
+          const position = {x:rect.width/2+x*rect.height/32,y:rect.height*y}
+          await canvas.click({position})
+          if (!/^Zaznaczono: 1 ·/.test(await box.locator('output').innerText())) throw Error('Repeated pick did not deselect')
+          await canvas.click({position})
+          if (await box.locator('output').innerText() !== label) throw Error('Repeated pick changed mesh or triangle count')
+          console.log('Chrome verified repeated Z-Anatomy picking')
+          break
+        }
         if (count === 1) break
       }
       if (count === 2) break
