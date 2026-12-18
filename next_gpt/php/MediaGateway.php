@@ -25,6 +25,9 @@ final class MediaGateway {
     public function inspect(string $scope,string $path,?string $expected=null): array {
         return $this->dav->inspect($scope,$path,$expected);
     }
+    public function updateText(string $path,string $text,string $etag): array {
+        return $this->dav->updateText($path,$text,$etag);
+    }
     public function transferResource(string $scope,string $path,string $destination,bool $move): array {
         $status=$move ? $this->dav->move($scope,$path,$destination)
                       : $this->dav->copy($scope,$path,$destination);
