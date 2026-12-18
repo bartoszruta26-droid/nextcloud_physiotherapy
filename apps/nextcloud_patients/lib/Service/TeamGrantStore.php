@@ -39,6 +39,22 @@ final class TeamGrantStore {
    'action'=>$q->createNamedParameter($action),'occurred_at'=>$q->createNamedParameter(time(),IQueryBuilder::PARAM_INT)
   ])->executeStatement();
  }
+ public function listGrants(string $patient,int $offset=0):array {
+  if(!preg_match('/\A[a-f0-9]{32}\z/',$patient)||$offset<0||$offset>100000)
+   throw new \InvalidArgumentException('Invalid parameters');
+  $actor=$this->owner($patient);
+  $q=$this->db->getQueryBuilder();
+  $q->select('grantee','category','permission','expires_at')->from('physio_patient_grants')
+   ->where($q->expr()->eq('patient_id',$q->createNamedParameter($patient)))
+   ->andWhere($q->expr()->eq('granted_by',$q->createNamedParameter($actor)))
+   ->orderBy('grantee','ASC')->addOrderBy('category','ASC')->setFirstResult($offset)->setMaxResults(101);
+  $r=$q->executeQuery();$rows=[];
+  try{while($row=$r->fetch(\PDO::FETCH_ASSOC)){
+   $row['expires_at']=(int)$row['expires_at'];$row['expired']=$row['expires_at']<=time();$rows[]=$row;
+  }}finally{$r->closeCursor();}
+  $more=count($rows)>100;if($more)array_pop($rows);
+  return ['grants'=>$rows,'nextOffset'=>$more?$offset+100:null];
+ }
  public function grant(string $patient,string $grantee,string $category,string $permission,int $expires):void {
   $this->validate($patient,$grantee,$category);
   if(!in_array($permission,[Access::READ,Access::APPEND],true)||$expires<=time()||$expires>time()+366*86400)
