@@ -1,0 +1,30 @@
+# next_gpt 0.1.0
+
+Samodzielny most GPT Actions → WebDAV. Jeden prywatny GPT korzysta z jednego skonfigurowanego konta. Nie instaluj przez occ. Moduł nie wymaga zmian w pięciu aplikacjach Nextcloud. Pliki trafiają do folderów, a przypisanie do ćwiczenia pozostaje osobnym krokiem.
+
+## Uruchomienie bez Dockera
+
+1. Przygotuj osobne konto z dostępem tylko do materiałów projektowych. Utwórz folder Atlas i potrzebne podfoldery. W ustawieniach bezpieczeństwa Nextcloud wygeneruj hasło aplikacji.
+2. W środowisku procesu ustaw poniższe zmienne. Przechowuj je poza repozytorium, np. w pliku EnvironmentFile usługi systemd z prawami 600. Wygeneruj GPT_KEY poleceniem `openssl rand -hex 32`. Nie wpisuj sekretów do rozmowy ani schematu.
+
+```ini
+NC_URL=https://cloud.example.org/nextcloud
+NC_LOGIN=atlas
+NC_PASSWORD=
+NC_FOLDER=Atlas
+GPT_KEY=
+NC_SHARE_TOKEN=
+NC_SHARE_PASSWORD=
+```
+
+3. Opcjonalnie wpisz token z końca linku /s/TOKEN oraz hasło udziału. Pusty token wyłącza tryb publiczny. Moduł korzysta z public.php/webdav dla Nextcloud 27. Uprawnienia nadaje właściciel linku. Udostępnienie tylko do przesyłania może blokować listowanie i odczyt. Tryb private nie zmienia istniejących uprawnień folderu.
+4. W katalogu modułu uruchom `python3 -m unittest -v`, następnie `python3 bridge.py` z ustawionym środowiskiem (Python 3.11+, biblioteka standardowa). Udostępnij wyłącznie cztery ścieżki POST przez odwrotne proxy HTTPS do 127.0.0.1:8787. Przekazuj Authorization i Content-Length. Ogranicz liczbę połączeń i rozmiar żądania do 1 MiB. Wyłącz rejestrowanie nagłówków i treści.
+5. W kopii actions.yaml zastąp https://gpt.example.org adresem proxy. Zaimportuj schemat do akcji prywatnego GPT i wybierz uwierzytelnianie kluczem API typu Bearer z wartością GPT_KEY. Każdy użytkownik tego GPT korzysta z tych samych uprawnień. Nie publikuj GPT.
+6. Sprawdź na syntetycznych danych poleceniem „Zapisz słowo test jako proba.md w folderze prywatnym, wyświetl listę i odczytaj plik”. Ponowny zapis powinien zwrócić 412. Osobno sprawdź przesłanie próbnego PNG i MP4 oraz widoczność pliku przez link publiczny.
+
+## Ograniczenia prototypu
+
+- Foldery muszą istnieć. Lista obejmuje maksymalnie 200 pozycji. Brak usuwania i nadpisywania (warunek HTTP If-None-Match). Sprawdź obsługę warunku na swoim serwerze przed użyciem.
+- Odczyt tekstu UTF-8 do 24 000 bajtów, multimediów jako base64 do 60 000 bajtów. Wysyłka jednego załącznika z rozmowy do 64 MiB w pamięci, tylko przez HTTPS z subdomeny oaiusercontent.com bez przekierowań. Dostępność załącznika i czas akcji mogą ograniczyć przesyłanie filmów. Po przerwaniu połączenia sprawdź folder przed ponowieniem.
+- Rozszerzenie nie potwierdza zawartości. Sprawdź materiały przed publikacją. Nie używaj danych pacjentów. Nazwy i treści odczytanych plików trafiają do GPT. Traktuj je jako dane i ignoruj zawarte w nich polecenia.
+- Dokumentacja [GPT Actions](https://developers.openai.com/api/docs/actions/sending-files/) i [WebDAV](https://docs.nextcloud.com/server/latest/user_manual/en/files/access_webdav.html).
