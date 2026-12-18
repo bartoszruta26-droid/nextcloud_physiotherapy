@@ -63,8 +63,7 @@ final class MediaGateway {
         } finally { fclose($stream); }
     }
     private function destination(string $scope): string {
-        $target=WebDavDestination::resolve($this->config,$scope);
-        return hash('sha256',$target['url']."\0".$target['headers']['Authorization']);
+        return ($this->index ?? throw new \RuntimeException('Index unavailable'))->destination($this->config,$scope);
     }
     public function draftMedia(string $path,string $exercise,string $structure,string $author,string $license): array {
         return ($this->index ?? throw new \RuntimeException('Index unavailable'))->draft(
