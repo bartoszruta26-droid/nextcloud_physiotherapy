@@ -292,4 +292,28 @@ Ustaw własny termin expiresAt jako całkowitą liczbę sekund Unix. Od tego mom
 
 Lista scopes dopuszcza private (folder NC_FOLDER profilu) i public (udział profilu). Dla zgodności wcześniejsze wpisy bez scopes zachowują oba zakresy. Pusta lista jest błędem. Klient wyłącznie publiczny musi jawnie wskazać public, ponieważ domyślny zakres to private. Każdy element enqueueBatch wymaga własnego dozwolonego zakresu. Jeden niedozwolony element blokuje cały pakiet.
 
-Historia i statusy kolejek obejmują cały profil, więc są niedostępne dla klientów z jednym zakresem. Katalog atlasów, szkice i edycja dokumentów wymagają zakresu prywatnego. Dla różnych katalogów i użytkowników stosuj oddzielne profile oraz konta z odpowiednimi prawami w Nextcloud. Zakresy nie rozdzielają podfolderów jednego profilu.
+Historia i statusy kolejek obejmują cały profil, więc są niedostępne dla klientów z jednym zakresem. Katalog atlasów, szkice i edycja dokumentów wymagają zakresu prywatnego. Dla różnych katalogów i użytkowników stosuj oddzielne profile oraz konta z odpowiednimi prawami w Nextcloud. Aby ograniczyć dostęp w obrębie profilu, dodaj folders.
+
+### Podkatalogi klienta
+
+Przykładowy wpis w NEXT_GPT_CLIENTS dla klienta z dostępem do opisów i odczytem źródeł
+
+```json
+{
+  "profile": "atlas",
+  "rights": ["read", "write"],
+  "scopes": ["private"],
+  "folders": {
+    "private": {
+      "read": ["Anatomia/Opisy", "Źródła"],
+      "write": ["Anatomia/Opisy"]
+    }
+  }
+}
+```
+
+Ścieżki podawaj względem NC_FOLDER lub korzenia udziału public, bez początkowego i końcowego ukośnika. Dozwolone są całe poddrzewa. Wielkość liter ma znaczenie. Pominięcie folders zachowuje dotychczasowe prawa. Przy włączonym folders brak reguły oznacza odmowę. Reguła nie nadaje uprawnień wykraczających poza rights i scopes.
+
+Podaj path także przy przeglądaniu. Dla samego korzenia reguły odczytu dostępne są browse i metadata. Kopiowanie wymaga odczytu źródła i zapisu celu. Przenoszenie dodatkowo wymaga zapisu źródła. Edycja wymaga odczytu i zapisu oraz edit. Publikacja sprawdza wynik AtlasCatalog::plan dla każdego pliku przed przyjęciem zadania. Usługa może utworzyć brakujące katalogi nadrzędne na drodze do dozwolonego pliku i odczytać go do weryfikacji zapisu.
+
+Historia, statusy, wyszukiwanie w indeksie, indeksowanie, szkice i zbiorcze zapytania katalogowe są wyłączone przy folders. Reguły dotyczą ścieżek, więc zmiana zawartości dozwolonego folderu zmienia dostępne dane. Oddziel dokumentację medyczną przez niezależne konta i profile.
