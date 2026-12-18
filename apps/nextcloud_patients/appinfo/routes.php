@@ -14,4 +14,5 @@ return ['routes'=>[
  ['name'=>'laboratory#index','url'=>'/api/v1/patients/{id}/laboratory','verb'=>'GET'],
  ['name'=>'laboratory#append','url'=>'/api/v1/patients/{id}/laboratory','verb'=>'POST'],
  ['name'=>'laboratory#fhir','url'=>'/api/v1/patients/{id}/laboratory/fhir','verb'=>'GET'],
+ ['name'=>'laboratory#import','url'=>'/api/v1/patients/{id}/laboratory/import','verb'=>'POST'],
 ]];
