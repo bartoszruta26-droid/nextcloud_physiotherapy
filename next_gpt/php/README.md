@@ -317,3 +317,21 @@ Przykładowy wpis w NEXT_GPT_CLIENTS dla klienta z dostępem do opisów i odczyt
 Podaj path także przy przeglądaniu. Dla samego korzenia reguły odczytu dostępne są browse i metadata. Kopiowanie wymaga odczytu źródła i zapisu celu. Przenoszenie dodatkowo wymaga zapisu źródła. Edycja wymaga odczytu i zapisu oraz edit. Publikacja sprawdza wynik AtlasCatalog::plan dla każdego pliku przed przyjęciem zadania. Usługa może utworzyć brakujące katalogi nadrzędne na drodze do dozwolonego pliku i odczytać go do weryfikacji zapisu.
 
 Historia, statusy, wyszukiwanie w indeksie, indeksowanie, szkice i zbiorcze zapytania katalogowe są wyłączone przy folders. Reguły dotyczą ścieżek, więc zmiana zawartości dozwolonego folderu zmienia dostępne dane. Oddziel dokumentację medyczną przez niezależne konta i profile.
+
+### Spójne pobieranie wielu stron atlasMedia
+
+Przez REST lub MCP zacznij od `{"exercise":"ex1","setVersion":"latest"}`.
+Zachowaj zwrócony setVersion. Na kolejnych stronach wysyłaj ten sam filtr,
+ten sam skrót i after równy poprzedniemu next. Jeśli restart jest true,
+odrzuć wszystkie zebrane strony i pobierz zestaw od początku. Ogranicz liczbę
+ponowień. Przy next równym null i restart równym false zakończ odczyt.
+Jeżeli którakolwiek strona zgłosiła unavailable, traktuj wynik jako niepełny.
+Po odmowie dostępu nie pokazuj starego wpisu z pamięci podręcznej.
+
+Skrót SHA-256 identyfikuje stan zatwierdzonego indeksu dla wybranego profilu
+docelowego i filtrów. Obejmuje rewizje, przypisania, ETag, autorów, licencje
+i rozpoznane ścieżki. Nie archiwizuje plików. Zmiany w WebDAV poza indeksem
+mogą wpływać na dostępność bez zmiany skrótu. Bramka weryfikuje pliki
+na każdej stronie. Tryb wersjonowany odczytuje wszystkie pasujące rekordy
+indeksu strumieniowo na każdą stronę. Pominięcie setVersion zachowuje
+dotychczasową paginację bez gwarancji spójności między stronami.
