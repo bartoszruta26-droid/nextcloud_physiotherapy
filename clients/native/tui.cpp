@@ -52,7 +52,7 @@ int main(int argc,char** argv){
                     std::cout<<"ID rekordu (bez cudzysłowów): ";if(!read_input_line(id))break;
                     std::cout<<record_details(lib,kind,id).dump(2)<<'\n';continue;
                 }
-                if(cmd=="4"){std::string title,cat;std::cout<<"Nazwa: ";if(!read_input_line(title))break;std::cout<<"Kategoria (gymnastics/fitness/rehabilitation): ";if(!read_input_line(cat))break;lib.add(title,cat);continue;}
+                if(cmd=="4"){std::string title,cat;std::cout<<"Nazwa: ";if(!read_input_line(title))break;std::cout<<"Kategoria (gymnastics/fitness/rehabilitation): ";if(!read_input_line(cat))break;lib.add(title,cat);std::cout<<"Dodano ćwiczenie.\n";continue;}
                 if(cmd=="5"){
                     for(const auto& row:lib.query())std::cout<<row["id"].get<std::string>()<<" | "<<row["title"].get<std::string>()<<'\n';
                     std::string title,line;std::cout<<"Nazwa konspektu: ";if(!read_input_line(title))break;

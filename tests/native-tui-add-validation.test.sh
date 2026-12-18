@@ -55,4 +55,10 @@ printf 'ADD|%s|fitness\n' "$title" | cmp - "$tmp/err"
 printf '4\n%s\ninvalid\n4\n%s\nfitness\n0\n' "$title" "$title" | "$tmp/tui" > "$tmp/out" 2> "$tmp/err"
 printf 'ADD|%s|invalid\nOdrzucono testową kategorię\nADD|%s|fitness\n' "$title" "$title" | cmp - "$tmp/err"
 test "$(grep -o 'Kategoria (' "$tmp/out" | wc -l)" -eq 2
-echo '3 synthetic add cases passed'
+test "$(grep -oF 'Dodano ćwiczenie.' "$tmp/out" | wc -l)" -eq 1
+printf '4\n%s\ninvalid\n0\n' "$title" | "$tmp/tui" > "$tmp/out" 2> "$tmp/err"
+if grep -Fq 'Dodano ćwiczenie.' "$tmp/out"; then
+    echo 'Rejected exercise must not be confirmed' >&2
+    exit 1
+fi
+echo '4 synthetic add cases passed'
