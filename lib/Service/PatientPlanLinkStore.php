@@ -38,4 +38,18 @@ final class PatientPlanLinkStore {
   $r=$q->executeQuery();$rows=[];try{while($row=$r->fetch(\PDO::FETCH_ASSOC))$rows[]=$row;}finally{$r->closeCursor();}
   return ['items'=>array_slice($rows,0,50),'hasMore'=>count($rows)>50];
  }
+ public function sessions(string $uid,string $patient,int $offset=0):array {
+  $this->check($uid,$patient);
+  if($offset<0||$offset>100000)throw new \InvalidArgumentException('Invalid offset');
+  $q=$this->db->getQueryBuilder();
+  $q->select('s.id','s.payload','s.created_at','s.revision','l.plan_id')->from('physio_patient_plan_links','l')
+   ->innerJoin('l','physio_patients','c',$q->expr()->andX($q->expr()->eq('c.id','l.patient_id'),$q->expr()->eq('c.owner','l.owner')))
+   ->innerJoin('l','physio_sessions','s',$q->expr()->andX($q->expr()->eq('s.plan_id','l.grant_id'),$q->expr()->eq('s.owner','l.recipient'),$q->expr()->gte('s.created_at','l.created_at')))
+   ->where($q->expr()->eq('l.patient_id',$q->createNamedParameter($patient)))
+   ->andWhere($q->expr()->eq('c.owner',$q->createNamedParameter($uid)))
+   ->orderBy('s.created_at','DESC')->addOrderBy('s.id','DESC')->setFirstResult($offset)->setMaxResults(51);
+  $r=$q->executeQuery();$rows=[];
+  try{while($row=$r->fetch(\PDO::FETCH_ASSOC))$rows[]=['id'=>$row['id'],'planId'=>$row['plan_id'],'createdAt'=>(int)$row['created_at'],'revision'=>(int)$row['revision'],'session'=>json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR)];}finally{$r->closeCursor();}
+  return ['items'=>array_slice($rows,0,50),'hasMore'=>count($rows)>50];
+ }
 }
