@@ -25,6 +25,13 @@ final class MediaGateway {
     public function inspect(string $scope,string $path,?string $expected=null): array {
         return $this->dav->inspect($scope,$path,$expected);
     }
+    public function transferResource(string $scope,string $path,string $destination,bool $move): array {
+        $status=$move ? $this->dav->move($scope,$path,$destination)
+                      : $this->dav->copy($scope,$path,$destination);
+        // 207 may contain individual failures for a collection.
+        if ($status!==201) throw new \RuntimeException('Resource transfer not confirmed');
+        return ['operation'=>$move?'move':'copy','scope'=>$scope,'path'=>$path,'destination'=>$destination];
+    }
     public function createFolder(string $scope,string $path): array {
         if (trim($path)==='') throw new \InvalidArgumentException('Folder required');
         $status=$this->dav->mkdir($scope,$path);
