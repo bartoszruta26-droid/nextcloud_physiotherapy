@@ -26,6 +26,13 @@ final class TransferHistory
         return $id;
     }
 
+    public function unverified(string $id, bool $mismatch): void
+    {
+        $q = $this->db->prepare("UPDATE next_gpt_transfer SET state=?,updated=? WHERE id=? AND state='pending'");
+        $q->execute([$mismatch ? 'mismatch' : 'unverified', time(), $id]);
+        if ($q->rowCount() !== 1) throw new \RuntimeException('Transfer state conflict');
+    }
+
     public function finish(string $id, bool $success): void
     {
         $q = $this->db->prepare("UPDATE next_gpt_transfer SET state=?,updated=? WHERE id=? AND state='pending'");
