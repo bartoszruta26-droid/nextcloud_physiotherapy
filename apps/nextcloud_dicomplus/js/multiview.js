@@ -305,9 +305,9 @@
    for(const p of panels){populate(p);if(!p.element.hidden&&groups[p.number])selectSeries(p,String(p.number));}
    activate(0);
   }
-  let gpuRenderer=null,gpuFrame=0;
+  let gpuRenderer=null,gpuFrame=0,activeSegment=null;
   function resetGpu(){
-   cancelAnimationFrame(gpuFrame);gpuFrame=0;
+   cancelAnimationFrame(gpuFrame);gpuFrame=0;activeSegment=null;
    if(gpuRenderer){gpuRenderer.dispose();gpuRenderer=null;}
    get('gpu-segment-mode').value='0';get('gpu-segment-stats').textContent='';get('gpu-canvas').hidden=true;get('gpu-start').disabled=!volume;get('gpu-status').textContent='';
   }
@@ -335,12 +335,27 @@
     if(!low.value||!high.value)throw Error('Missing bounds');
     const mask=PhysioDicomSegmentation.threshold(volume,Number(low.value),Number(high.value));
     const stats=PhysioDicomSegmentation.statistics(volume,mask);
-    gpuRenderer.setMask(mask);
+    gpuRenderer.setMask(mask);activeSegment=mask;
     get('gpu-segment-mode').value='1';
     get('gpu-segment-stats').textContent=stats.count+' wokseli; '+stats.volumeMm3.toFixed(2)+' mm³ (techniczne)';
     get('gpu-status').textContent='';drawGpu();
-   }catch(e){get('gpu-segment-mode').value='0';get('gpu-segment-stats').textContent='';get('gpu-status').textContent='Nie można obliczyć segmentu.';drawGpu();}
+   }catch(e){activeSegment=null;get('gpu-segment-mode').value='0';get('gpu-segment-stats').textContent='';get('gpu-status').textContent='Nie można obliczyć segmentu.';drawGpu();}
   });
+  function exportSegment(format){
+   if(!volume||!activeSegment){get('gpu-status').textContent='Najpierw oblicz segment.';return;}
+   if(!window.confirm('Model może zawierać geometrię pacjenta. Zapisz wyłącznie w uprawnionym miejscu. Eksport techniczny, nie do diagnostyki.'))return;
+   try{
+    const mesh=PhysioDicomSegmentMesh.surface(volume.spec,activeSegment,500000);
+    if(!mesh.triangles)throw Error('Empty segment');
+    const bytes=format==='stl'?PhysioDicomSegmentMesh.stl(mesh):PhysioDicomSegmentGlb.encode(mesh);
+    const url=URL.createObjectURL(new Blob([bytes],{type:format==='stl'?'model/stl':'model/gltf-binary'}));
+    const a=document.createElement('a');a.href=url;a.download='segment.'+format;
+    document.body.appendChild(a);try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+    get('gpu-status').textContent='Przygotowano model: '+mesh.triangles+' trójkątów.';
+   }catch(e){get('gpu-status').textContent='Eksport niemożliwy: pusty segment lub przekroczony budżet geometrii.';}
+  }
+  get('gpu-export-stl').addEventListener('click',()=>exportSegment('stl'));
+  get('gpu-export-glb').addEventListener('click',()=>exportSegment('glb'));
   for(const key of ['gpu-yaw','gpu-pitch','gpu-opacity','gpu-mode','gpu-segment-mode'])get(key).addEventListener('input',drawGpu);
   get('gpu-panel').addEventListener('toggle',()=>{if(!get('gpu-panel').open)resetGpu();});
   window.addEventListener('pagehide',resetGpu);
