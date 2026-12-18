@@ -77,3 +77,16 @@ test('inactive panel ignores keys',()=>{let h=keyFixture(1);h.send('ArrowDown');
 test('Shift plus remains a zoom shortcut',()=>{let h=keyFixture();h.send('+',{shiftKey:true});assert.equal(h.p.settings.zoom,2.5);assert.deepEqual(h.counts(),[1,1,1]);});
 test('modified zoom shortcut remains with browser',()=>{let h=keyFixture();h.send('+',{ctrlKey:true});assert.equal(h.p.settings.zoom,2);assert.deepEqual(h.counts(),[0,0,0]);});
 }
+
+for (const option of ['defaultPrevented','isComposing','altKey','ctrlKey','metaKey','shiftKey']) {
+ test('Escape preserves enlarged panel when '+option,()=>{
+  const app=harness(3);
+  app.events.click();
+  app.events.keydown({key:'Escape',[option]:true});
+  assert.equal(app.grid.dataset.expanded,'2');
+  assert.deepEqual(app.calls(),[1,1]);
+  app.events.keydown({key:'Escape'});
+  assert.equal(Object.hasOwn(app.grid.dataset,'expanded'),false);
+  assert.deepEqual(app.calls(),[2,2]);
+ });
+}

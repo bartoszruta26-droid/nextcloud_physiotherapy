@@ -361,7 +361,7 @@
   get('zoom').addEventListener('input',()=>{const p=panels[active];if(p?.displayed){p.settings.zoom=PhysioDicomViewportSettings.zoomFactor(Number(get('zoom').value));fit(p);get('zoom-label').textContent=Math.round(p.settings.zoom*100)+'%';}});
   get('fit').addEventListener('click',()=>{const p=panels[active];if(p?.displayed){p.settings.zoom=1;p.settings.x=0;p.settings.y=0;fit(p);controls();}});
   get('expand').addEventListener('click',()=>{if(count<2)return;expanded=!expanded;if(expanded)grid.dataset.expanded=String(active+1);else delete grid.dataset.expanded;panels.forEach(fit);controls();overlays();});
-  grid.addEventListener('keydown',e=>{if(e.key==='Escape'&&expanded){expanded=false;delete grid.dataset.expanded;panels.forEach(fit);controls();overlays();}});
+  grid.addEventListener('keydown',e=>{if(e.key==='Escape'&&expanded&&!e.defaultPrevented&&!e.isComposing&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){expanded=false;delete grid.dataset.expanded;panels.forEach(fit);controls();overlays();}});
   for(const command of ['first','previous','next','last'])get(command).addEventListener('click',()=>navigate(panels[active],command));
   window.addEventListener('resize',()=>panels.forEach(fit));
   if(typeof ResizeObserver!=='undefined'){const observer=new ResizeObserver(()=>panels.forEach(fit));observer.observe(grid);}
