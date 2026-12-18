@@ -25,6 +25,7 @@ script('nextcloud_physiotherapy','plans');
 script('nextcloud_physiotherapy','program-template');
 script('nextcloud_physiotherapy','qrcode-vendor');
 script('nextcloud_physiotherapy','grant-qr');
+script('nextcloud_physiotherapy','therapy-report');
 script('nextcloud_physiotherapy','plan-grants');
 script('nextcloud_physiotherapy','session-timer');
 ?>
