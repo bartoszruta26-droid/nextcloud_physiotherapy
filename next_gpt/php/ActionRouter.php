@@ -21,7 +21,7 @@ final class ActionRouter {
         if(!$this->authorize($authorization)) throw new \RuntimeException('Unauthorized',401);
         $scope=self::field($input,'scope','private');
         $path=self::field($input,'path');
-        if (in_array($action,['draftMedia','atlasMedia'],true) && $scope!=='private') {
+        if (in_array($action,['draftMedia','atlasMedia','mediaCoverage'],true) && $scope!=='private') {
             throw new \InvalidArgumentException('Private atlas only');
         }
         return match($action) {
@@ -29,6 +29,7 @@ final class ActionRouter {
             'batchStatus'=>['jobs'=>$this->publicationQueue()->status(self::field($input,'batch'))],
             'draftMedia'=>$this->gateway->draftMedia($path,self::field($input,'exercise'),self::field($input,'structure'),
                 self::field($input,'author'),self::field($input,'license')),
+            'mediaCoverage'=>$this->gateway->mediaCoverage(self::field($input,'exercise'),self::field($input,'structure')),
             'atlasMedia'=>$this->gateway->atlasMedia(self::field($input,'exercise'),self::field($input,'structure'),
                 is_int($input['after']??0) ? ($input['after']??0) : throw new \InvalidArgumentException('Invalid cursor')),
             'indexMedia'=>$this->gateway->indexMedia($scope,$path),
