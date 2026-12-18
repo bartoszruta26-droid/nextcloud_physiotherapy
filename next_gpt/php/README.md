@@ -187,3 +187,23 @@ lub wersji przygotuj nową propozycję. Stare wpisy bez ID działają według
 ścieżki i ETag do czasu ponownego zgłoszenia i zatwierdzenia materiału.
 Przed aktualizacją wykonaj kopię media.sqlite. Migracja dodaje kolumnę
 fileId oraz tabelę atlas_locations podczas otwarcia indeksu.
+
+### Załączniki GPT Actions w PHP
+
+Ustaw adres HTTPS w openapi.json. Nadaj klientowi prawo write w NEXT_GPT_CLIENTS.
+Profil przypisany do tokenu jest wybierany automatycznie. Sam NEXT_GPT_API_TOKEN
+obsługuje wyłącznie settings.enc bez parametru profile.
+
+Wybierz upload dla bezpośredniego zapisu albo enqueueBinary dla kolejki profilu.
+Przekaż atlas (Anatomia lub Ćwiczenia), name z rozszerzeniem źródła, scope
+(private domyślnie lub public) i dokładnie jeden identyfikator openaiFileIdRefs.
+Bramka oczekuje po rozwinięciu przez Actions obiektu z name i download_link.
+Nie zapisuj podpisanego adresu w logach żądań. MCP nie oferuje tych dwóch akcji.
+
+PHP pobiera plik przed zwróceniem odpowiedzi, także dla kolejki. Pobieranie trwa
+maksymalnie 120 s. Limit wynosi 1 MiB dla tekstu i napisów, 32 MiB dla obrazów
+i dźwięku oraz 256 MiB dla filmów. Zapewnij miejsce na plik tymczasowy i kopię
+kolejki. Identyfikator kolejki potwierdza przyjęcie zadania. Sprawdź binaryStatus
+z uprawnieniem history i zweryfikuj wynik w Files. Po wygaśnięciu adresu potrzebny
+jest nowy załącznik. Test test_action_attachment.php używa symulowanego pobierania.
+Odbiór wymaga osobnego testu z rzeczywistym klientem Actions i Nextcloud.
