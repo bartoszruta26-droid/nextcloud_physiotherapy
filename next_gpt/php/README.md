@@ -335,3 +335,16 @@ mogą wpływać na dostępność bez zmiany skrótu. Bramka weryfikuje pliki
 na każdej stronie. Tryb wersjonowany odczytuje wszystkie pasujące rekordy
 indeksu strumieniowo na każdą stronę. Pominięcie setVersion zachowuje
 dotychczasową paginację bez gwarancji spójności między stronami.
+
+### Aktualizacja klientów atlasów
+
+Najpierw zaktualizuj bramkę z obsługą setVersion, następnie oba atlasy.
+Po zmianie skryptów odśwież pamięć podręczną przeglądarki. Nowy interfejs
+wymaga wersjonowanych odpowiedzi. Starsza bramka zwróci niepełny kontrakt
+i atlas przerwie pobieranie. Starsi klienci mogą nadal pominąć setVersion.
+
+Przy pobieraniu kolejnej strony zmiana zestawu usuwa wyświetlone odnośniki
+i powoduje jedną próbę odczytu od początku. Po ostatniej stronie przycisk
+„Odśwież materiały” uruchamia nowy odczyt. Brak cyklicznej synchronizacji
+w tle. Test interfejsów uruchom z katalogu głównego repozytorium poleceniem
+`node next_gpt/php/test_atlas_consumers.cjs`.
