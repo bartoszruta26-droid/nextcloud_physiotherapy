@@ -253,3 +253,21 @@ do zatwierdzenia w katalogu atlasów.
 Bramka sprawdza skrót przed PUT i wysyła If-Match. Nie jest to blokada pliku.
 Jeżeli serwer powtórzy ETag, zmiana między ostatnim GET i PUT może pozostać
 niewykryta. Unikaj równoczesnej edycji tego samego pliku przez wielu klientów.
+
+### Odzyskiwanie publikacji z panelu
+
+Wybierz profil, kolejkę tekstów lub multimediów i „Odzyskaj transfery”.
+Lista zawiera zadania uncertain. Po awarii najpierw uruchom ponownie proces
+obsługi kolejki. Dla tekstu proces rozpoznaje przerwane zadanie po wygaśnięciu
+godzinnej dzierżawy. Sprawdź, czy poprzedni proces rzeczywiście zakończył pracę.
+
+„Sprawdź i rozlicz zgodną kopię” porównuje liczbę bajtów i SHA-256 z Files.
+Zgodna kopia kończy zadanie bez zapisu i pozwala usunąć zgodny plik tymczasowy.
+Przy braku pliku zaznacz potwierdzenie i wybierz „Sprawdź i ponów”. Tylko HTTP
+404 przy kolejnym sprawdzeniu pozwala przywrócić zadanie do kolejki. Proces
+wysyła plik od początku. Konflikt, brak dostępu lub uszkodzenie lokalnej kopii
+blokują ponowienie. Udziały publiczne wymagają ręcznej kontroli.
+
+Użyj nowego ID profilu po zmianie serwera, konta, folderu lub tokenu udziału.
+Odzyskiwanie obejmuje kolejki PHP, bez historycznych transferów z Pythona
+i bez jednorazowych wysyłek poza kolejką.
