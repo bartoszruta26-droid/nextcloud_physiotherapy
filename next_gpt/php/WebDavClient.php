@@ -78,7 +78,16 @@ final class WebDavClient
         $hash = hash_init('sha256');
         $bytes = 0;
         $text = '';
+        $etag = null;
         $status = $this->request($scope, $path, [
+            CURLOPT_HEADERFUNCTION => static function ($ch,string $line) use (&$etag): int {
+                if (str_starts_with($line,'HTTP/')) $etag = null;
+                if (stripos($line,'ETag:')===0) {
+                    $value = trim(substr($line,5));
+                    $etag = self::strongTag($value) ? $value : null;
+                }
+                return strlen($line);
+            },
             CURLOPT_WRITEFUNCTION => static function ($ch, string $data) use ($hash, &$bytes, &$text, $expected): int {
                 if (curl_getinfo($ch, CURLINFO_RESPONSE_CODE) !== 200) return strlen($data);
                 $bytes += strlen($data);
@@ -97,7 +106,42 @@ final class WebDavClient
         if (str_contains($text, "\0") || !preg_match('//u', $text)) {
             throw new \InvalidArgumentException('UTF-8 text required');
         }
-        return $result + ['text'=>$text];
+        return $result + ['text'=>$text,'etag'=>$etag];
+    }
+
+    private static function strongTag(string $tag): bool
+    {
+        return preg_match('/\A"[a-zA-Z0-9._:-]{1,256}"\z/D',$tag)===1;
+    }
+
+    public function updateText(string $path,string $text,string $etag): array
+    {
+        if (!self::strongTag($etag) || strlen($text)>65536 || str_contains($text,"\0")
+            || !preg_match('//u',$text) || !in_array(strtolower(pathinfo($path,PATHINFO_EXTENSION)),
+                ['txt','md','csv','json','vtt','srt'],true)) {
+            throw new \InvalidArgumentException('Invalid document or version');
+        }
+        try {
+            $status = $this->request('private',$path,[
+                CURLOPT_CUSTOMREQUEST=>'PUT',
+                CURLOPT_POSTFIELDS=>$text,
+            ],['If-Match: '.$etag,'Content-Type: text/plain; charset=utf-8']);
+        } catch (\RuntimeException $error) {
+            if (in_array($error->getCode(),[404,412],true)) {
+                return ['updated'=>false,'error'=>'version_conflict'];
+            }
+            throw $error;
+        }
+        $digest = hash('sha256',$text);
+        try {
+            $copy = $this->inspect('private',$path);
+            if (hash_equals($digest,$copy['sha256'])) {
+                return ['updated'=>true,'verification'=>'verified','etag'=>$copy['etag'],'sha256'=>$digest];
+            }
+        } catch (\Throwable $ignored) {
+            // PUT succeeded. Never retry automatically after an inconclusive readback.
+        }
+        return ['updated'=>true,'verification'=>'unconfirmed','status'=>$status];
     }
 
     /** Create a directory within the configured destination. */
