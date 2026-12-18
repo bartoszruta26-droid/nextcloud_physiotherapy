@@ -29,4 +29,25 @@ accessCheck($get('admin')->allows('moveResource') && !$get('admin')->allows('unk
 unset($clients[hash('sha256',$tokens['atlas'])]);
 putenv('NEXT_GPT_CLIENTS='.json_encode($clients));
 accessCheck($get('atlas')===null);
+$grant = ['profile'=>'writer','rights'=>['read','write','catalog','history','edit'],'scopes'=>['public']];
+$configure = function(array $entry) use ($tokens, $get) {
+    putenv('NEXT_GPT_CLIENTS='.json_encode([hash('sha256',$tokens['writer'])=>$entry]));
+    return $get('writer');
+};
+foreach ([null, [], ['unknown'], 'private', [false]] as $bad) {
+    accessCheck($configure(['scopes'=>$bad]+$grant)===null);
+}
+foreach ([time(), time()-5, null, 'never'] as $bad) {
+    accessCheck($configure(['expiresAt'=>$bad]+$grant)===null);
+}
+$limited = $configure(['expiresAt'=>time()+600]+$grant);
+foreach (['history','batchStatus','binaryStatus','atlasMedia','updateText'] as $name) {
+    accessCheck(!$limited->allows($name));
+}
+foreach (['browse','upload','enqueueBinary','publishText','copyResource'] as $name) {
+    accessCheck(!$limited->permits($name, []));
+    accessCheck($limited->permits($name, ['scope'=>'public']));
+}
+accessCheck($limited->permits('enqueueBatch',['items'=>[['scope'=>'public']]]));
+accessCheck(!$limited->permits('enqueueBatch',['items'=>[['scope'=>'public'],['scope'=>'private']]]));
 echo "Profile access passed\n";
