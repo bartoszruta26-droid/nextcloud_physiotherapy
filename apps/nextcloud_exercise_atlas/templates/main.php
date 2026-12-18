@@ -142,6 +142,7 @@ if ($region !== null && ($peer || $physio)):
 <?php foreach ($_['exercises'] as $exercise): ?>
 <article><p><?php p(!empty($exercise['editable']) ? $l->t('Own exercise') : $l->t('Shared exercise (read only)')); ?></p><h3><?php p($exercise['title'] ?? ''); ?></h3>
 <?php if (!empty($exercise['editable']) && !empty($_['optionalApps']['nextcloud_physiotherapy']) && preg_match('/^[a-f0-9]{32}$/D', $exercise['id'] ?? '')): ?>
+<a data-atlas-plan href="<?php p(explode('#', $_['optionalApps']['nextcloud_physiotherapy'], 2)[0].'#atlas-plan-'.substr(hash('sha256','nextcloud_exercise_atlas:'.$exercise['id']),0,32)); ?>">Dodaj do konspektu</a>
 <a href="<?php p(explode('#', $_['optionalApps']['nextcloud_physiotherapy'], 2)[0].'#atlas-copy-'.$exercise['id']); ?>"><?php p($l->t('Copy to Physiotherapy')); ?></a>
 <?php endif; ?>
 <p><?php p($l->t($exercise['category'] ?? '')); ?> — <?php p($exercise['bodyRegion'] ?? ''); ?></p>

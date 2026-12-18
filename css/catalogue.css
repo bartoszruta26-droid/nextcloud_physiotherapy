@@ -20,3 +20,7 @@
 #physio-import-preview label { overflow-wrap: anywhere; }
 
 #physio-public-review{margin:24px 0;padding:16px;border:1px solid var(--color-border);border-radius:8px}#physio-public-review[hidden]{display:none}#physio-public-review-body{white-space:pre-wrap;overflow-wrap:anywhere;max-height:28rem;overflow:auto;padding:12px;border:1px solid var(--color-border);font:inherit}#physio-public-review label{display:block;margin:12px 0}#physio-public-review button{margin-inline-end:8px}
+
+/* Nextcloud constrains the application host to the viewport. Keep long drafts reachable. */
+#physio-app{box-sizing:border-box;width:100%;min-width:0;min-height:0;max-height:100%;overflow:auto;align-self:stretch}
+#physio-plan-form>button{max-width:100%;height:auto;white-space:normal;overflow-wrap:anywhere}

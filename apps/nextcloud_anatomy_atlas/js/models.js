@@ -99,6 +99,15 @@
         const root = document.querySelector('#bp-view')
         if (!root) return
         const get = selector => root.querySelector(selector)
+        // Only a complete single-model mapping identifies a structure on its own.
+        // Multi-bone joint previews still require the marked set in layers.js.
+        const directStructures = new Map()
+        for (const [key, ids] of Object.entries(JSON.parse(root.dataset.planModels || '{}'))) {
+            if (!/^FJ[0-9]+M?$/.test(ids)) continue
+            const keys = directStructures.get(ids) || []
+            keys.push(key)
+            directStructures.set(ids, keys)
+        }
         function connectPlan(link, slug, option, structures='') {
             const choose = link?.nextElementSibling
             if (choose?.hasAttribute('data-choose-structure')) {
@@ -113,6 +122,9 @@
             if (!link) return
             link.hidden = true
             link.onclick = null
+            link.removeAttribute?.('href')
+            if (option && !structures) structures = option.dataset?.planStructures || ''
+            slug = slug || ''
             if ((!slug && !structures) || !root.dataset.physio) return
             const url = new URL(root.dataset.physio, location.href)
             if (url.origin !== location.origin) return
@@ -126,6 +138,12 @@
                 window.opener.focus()
             }
         }
+        if (typeof window !== 'undefined') {
+            for (const option of get('select').options) {
+                const keys = directStructures.get(option.value)
+                if (keys) option.dataset.planStructures = keys.join(',')
+            }
+        }
         if (typeof window !== 'undefined') window.AtlasLayers?.(root, decode, renderer, connectPlan)
         const select = get('select'), search = get('[type=search]'), output = get('output')
         const canvas = get('canvas'), zoom = get('[type=range]'), button = get('[data-load]')
@@ -133,6 +151,11 @@
         const filter = get('[data-system-filter]')
         const review = get('[data-review]')
         const frequencies = new Map()
+        const fmaCounts = new Map()
+        const identifier = text => {
+            const match = /^(FMA|FJ)[\s:_-]*(\d+)(M?)$/i.exec(text.trim())
+            return match ? (match[1]+match[2]+match[3]).toUpperCase() : ''
+        }
         // Byte-identical decoded vertices and indices, verified by ATLAS_FULL_TEST.
         const twins = new Map()
         for (const pair of ["FJ1684:FJ5108","FJ1702:FJ5224","FJ1703:FJ5225","FJ1712:FJ5157","FJ1916:FJ2386","FJ1924:FJ2394","FJ2440:FJ2769","FJ2653:FJ3664","FJ2654:FJ3665","FJ2772:FJ3201"]) {
@@ -145,6 +168,11 @@
             for (const option of options) {
                 const [region,name] = option.text.split(' · ')
                 const system = window.atlasSystem(region,name)
+                const fma = identifier(option.text.split(' · ')[2] || '')
+                if (fma.startsWith('FMA')) {
+                    option.dataset.fma = fma
+                    fmaCounts.set(fma,(fmaCounts.get(fma)||0)+1)
+                }
                 option.dataset.system = system
                 counts.set(system,(counts.get(system)||0)+1)
                 option.text = [system,name,...option.text.split(' · ').slice(2)].join(' · ')
@@ -158,13 +186,37 @@
             if (review) review.onchange = () => search.oninput()
             filter.onchange = () => search.oninput()
         }
+        const comparison = get('[data-fma-compare]')
+        const related = get('[data-same-fma]')
         const all = get('[data-all]')
         const exercises = get('a[data-exercises]')
         const muscle = root.dataset.muscle
         let scope = muscle ? options.filter(o => o.dataset.muscle === muscle) : options
         let request, draw, yaw, pitch, frame, last
+        // Keep only part-local buffers. GLB views otherwise retain the entire pack.
+        const geometry = new Map()
+        const memory = globalThis.navigator?.deviceMemory
+        const budget = (memory > 4 ? 24 : 8) * 1024 * 1024
+        let used = 0
+        function remember(id, vertices, faces) {
+            const bytes = vertices.length * 8 + faces.length * 4
+            if (bytes > budget) return
+            while (used + bytes > budget || geometry.size >= 24) {
+                const oldest = geometry.keys().next().value
+                used -= geometry.get(oldest).bytes
+                geometry.delete(oldest)
+            }
+            geometry.set(id, {vertices: Float64Array.from(vertices), faces: Uint32Array.from(faces), bytes})
+            used += bytes
+        }
+        globalThis.addEventListener?.('pagehide', () => {
+            request?.abort()
+            geometry.clear()
+            used = 0
+        })
         function clear() {
             request?.abort()
+            draw = null
             cancelAnimationFrame(frame)
             canvas.hidden = get('[data-controls]').hidden = true
             const url = select.selectedOptions[0]?.dataset?.exercises
@@ -172,15 +224,59 @@
             exercises.hidden = !url
             exercises.href = url || ''
             button.disabled = !select.value
+            if (related) {
+                const fma = select.selectedOptions[0]?.dataset?.fma
+                const count = fmaCounts.get(fma) || 0
+                related.hidden = count < 2
+                related.textContent = 'Pokaż modele ' + fma + ' (' + count + ')'
+            }
+            const current = select.selectedOptions[0]
+            if (comparison?.replaceChildren) {
+                comparison.replaceChildren()
+                const group = current?.dataset?.fma
+                comparison.hidden = !group || select.length < 2 || identifier(search.value.trim()) !== group
+                if (!comparison.hidden) {
+                    for (const option of select.options) {
+                        const pick = document.createElement('button')
+                        pick.type = 'button'
+                        pick.dataset.part = option.value
+                        pick.textContent = option.value + ' · Trójkąty: ' + (+option.dataset.triangles || 'brak danych')
+                        pick.setAttribute('aria-pressed', String(option === current))
+                        pick.onclick = () => {
+                            if (select.value === option.value) return
+                            select.value = option.value
+                            clear()
+                            comparison.querySelector('[aria-pressed="true"]')?.focus()
+                        }
+                        comparison.append(pick)
+                    }
+                }
+            }
             output.textContent = 'Wyniki: ' + select.length
+            if (+current?.dataset?.triangles) output.textContent += ' · Trójkąty w katalogu: ' + current.dataset.triangles
         }
         search.oninput = () => {
             const q = search.value.toLowerCase().trim()
+            const exact = identifier(q)
             select.replaceChildren(...scope.filter(o =>
                 (!review?.value || (review.value==='mesh' ? twins.has(o.value) : o.dataset.region==='Pozostałe' &&
                     (review.value!=='repeat' || frequencies.get(o.dataset.sourceName)>1))) &&
                 (!filter?.value || filter.value===o.dataset.system) &&
-                (o.text.toLowerCase().includes(q) || o.dataset?.region?.toLowerCase().includes(q))))
+                (exact ? (o.dataset?.fma === exact || o.value === exact) :
+                 o.text.toLowerCase().includes(q) || o.dataset?.region?.toLowerCase().includes(q))))
+            clear()
+        }
+        if (related) related.onclick = () => {
+            const fma = select.selectedOptions[0]?.dataset?.fma
+            if (!fma) return
+            scope = options
+            if (review) review.value = ''
+            if (filter) filter.value = ''
+            const previous = select.value
+            search.value = fma
+            all.hidden = false
+            search.oninput()
+            select.value = previous
             clear()
         }
         select.onchange = clear
@@ -199,7 +295,7 @@
         } else clear()
         function refresh() {
             cancelAnimationFrame(frame)
-            frame = requestAnimationFrame(() => draw(yaw, pitch, zoom.value/100))
+            frame = requestAnimationFrame(() => draw?.(yaw, pitch, zoom.value/100))
         }
         function reset() {
             yaw = pitch = 0
@@ -214,14 +310,25 @@
             const token = request = new AbortController()
             output.textContent = 'Wczytywanie…'
             try {
-                const response = await fetch(url, {signal: token.signal})
-                if (!response.ok) throw Error()
-                const data = await response.arrayBuffer()
-                if (token.signal.aborted) return
-                draw = renderer(canvas, ...decode(data, id))
+                const cached = geometry.get(id)
+                let vertices, faces
+                if (cached) {
+                    vertices = cached.vertices
+                    faces = cached.faces
+                    geometry.delete(id)
+                    geometry.set(id, cached)
+                } else {
+                    const response = await fetch(url, {signal: token.signal})
+                    if (!response.ok) throw Error()
+                    const data = await response.arrayBuffer()
+                    if (token.signal.aborted) return
+                    ;[vertices, faces] = decode(data, id)
+                }
+                draw = renderer(canvas, vertices, faces)
+                if (!cached) remember(id, vertices, faces)
                 canvas.hidden = get('[data-controls]').hidden = false
                 get('a[download]').href = url
-                output.textContent = select.selectedOptions[0].text
+                output.textContent = select.selectedOptions[0].text + ' · BodyParts3D · Trójkąty: ' + faces.length / 3
                 reset()
             } catch {
                 if (!token.signal.aborted) output.textContent = 'Nie udało się otworzyć modelu. Spróbuj ponownie.'

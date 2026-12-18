@@ -20,7 +20,11 @@ test('the editor accepts the hundredth exercise without exceeding the limit', ()
     {id: 'fixture-replacement', title: 'Następna próba', repetitions: 2}
   ];
   let add, renders = 0;
-  vm.runInNewContext(match, {
+  const start = source.indexOf(' function appendExercise(');
+  const end = source.indexOf(' let atlasAction;', start);
+  assert.ok(start >= 0 && end > start);
+  vm.runInNewContext(source.slice(start, end), {
+    form: {querySelector: () => null},
     document: {getElementById: id => id},
     button(id, _label, fn) { assert.equal(id, 'physio-plan-actions'); add = fn; },
     draft, catalogue, chooser, fields: {repetitions: 'Powtórzenia'},

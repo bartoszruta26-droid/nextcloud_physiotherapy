@@ -5,6 +5,28 @@ script('nextcloud_anatomy_atlas', 'layers');
 script('nextcloud_anatomy_atlas', 'models');
 style('nextcloud_anatomy_atlas', 'models');
 ?>
+<?php if (is_file(__DIR__.'/../js/z-view.js')): ?>
+<?php script('nextcloud_anatomy_atlas', 'z-view'); ?>
+<section id="z-view">
+ <h3>Z-Anatomy 3D</h3>
+ <p>Warstwy Z-Anatomy są niezależne od katalogu BodyParts3D. Tryb oszczędny zachowuje geometrię. Liczba trójkątów obejmuje wszystkie zaznaczone siatki.</p>
+ <label>Układ anatomiczny
+ <select>
+  <option value="skeletal">Kości</option>
+  <option value="muscular">Mięśnie</option>
+  <option value="joints">Stawy</option>
+  <option value="visceral">Narządy wewnętrzne</option>
+  <option value="cardiovascular">Układ krążenia</option>
+  <option value="lymphatic">Układ limfatyczny</option>
+  <option value="nervous">Układ nerwowy</option>
+ </select></label>
+ <button type="button">Wczytaj model</button>
+ <button type="button" data-clear>Zamknij model</button>
+ <output aria-live="polite"></output>
+ <canvas hidden aria-label="Model Z-Anatomy 3D"></canvas>
+ <p>Z-Anatomy · <a href="https://www.z-anatomy.com/" rel="noreferrer">Źródło i autorzy</a></p>
+</section>
+<?php endif; ?>
 <?php $parts = \OCA\NextcloudAnatomyAtlas\Service\MuscleLinks::MODELS;
 $muscleNames = \OCA\NextcloudAnatomyAtlas\Service\MuscleLinks::LABELS;
 $polish = \OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::polishLabels();
@@ -53,13 +75,16 @@ $planModels = [
 ?>
 <section data-plan-models="<?php p(json_encode($planModels)); ?>" data-physio="<?php p($_['optionalApps']['nextcloud_physiotherapy'] ?? ''); ?>" id="bp-view" data-muscle="<?php p($activeMuscle ?: ''); ?>" data-url="<?php p($_['modelUrl']); ?>">
  <h3>BodyParts3D · Atlas 3D</h3>
+ <p>Wpisz kod FMA, aby znaleźć powiązane modele, albo kod FJ, aby wybrać konkretny plik. Ten sam kod FMA może obejmować różne części struktury. Liczba trójkątów opisuje złożoność siatki, a nie dokładność anatomiczną.</p>
  <label>Wyszukaj model <input type="search" placeholder="Region, nazwa angielska, FMA lub FJ"></label>
  <select aria-label="Model anatomiczny">
  <?php foreach ($_['models'] as $id => $model): ?>
-  <option data-polish="<?php p($polish[$muscleNames[$parts[$id] ?? ''] ?? ''] ?? ''); ?>" data-muscle="<?php p($parts[$id] ?? ''); ?>" data-exercises="<?php p($exerciseLinks[$parts[$id] ?? ''] ?? ''); ?>" value="<?php p($id); ?>"><?php p($model['label']); ?></option>
+  <option data-triangles="<?php p($model['triangles'] ?? 0); ?>" data-polish="<?php p($polish[$muscleNames[$parts[$id] ?? ''] ?? ''] ?? ''); ?>" data-muscle="<?php p($parts[$id] ?? ''); ?>" data-exercises="<?php p($exerciseLinks[$parts[$id] ?? ''] ?? ''); ?>" value="<?php p($id); ?>"><?php p($model['label']); ?></option>
  <?php endforeach; ?>
  </select>
  <label>Układ anatomiczny <select data-system-filter><option value="">Wszystkie układy</option></select></label>
+ <button type="button" data-same-fma hidden>Pokaż modele z tym samym FMA</button>
+ <div data-fma-compare hidden role="group" aria-label="Wybór modelu według liczby trójkątów"></div>
  <label>Weryfikacja klasyfikacji <select data-review>
   <option value="">Wszystkie źródła</option>
   <option value="other">Dawna kategoria „Pozostałe”</option>
