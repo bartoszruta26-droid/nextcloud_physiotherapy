@@ -1,0 +1,48 @@
+<?php
+declare(strict_types=1);
+namespace NextGpt;
+require_once __DIR__ . '/ChunkReader.php';
+require_once __DIR__ . '/WebDavDestination.php';
+
+/** Orchestrates private Nextcloud chunk uploads through an injected DAV transport.
+ * Transport must throw on non-success HTTP responses and enforce TLS.
+ */
+final class ChunkedUpload
+{
+    public function __construct(private array $config, private \Closure $request) {}
+
+    /** @param resource $source */
+    public function upload(string $path, $source, int $length, ?callable $progress = null): array
+    {
+        if ($path === '' || !is_resource($source) || get_resource_type($source) !== 'stream'
+            || $length <= 0 || $length > ChunkReader::MAX_LENGTH) {
+            throw new \InvalidArgumentException('Invalid upload source');
+        }
+        $target = WebDavDestination::resolve($this->config, 'private', $path);
+        $id = bin2hex(random_bytes(16));
+        $staging = rtrim($this->config['NC_URL'], '/') . '/remote.php/dav/uploads/'
+            . WebDavDestination::path($this->config['NC_LOGIN']) . '/' . $id;
+        $headers = $target['headers'] + ['Destination' => $target['url'], 'OC-Total-Length' => (string)$length];
+        $send = $this->request;
+        $sent = 0;
+        $hash = hash_init('sha256');
+        $send('MKCOL', $staging, $headers, null);
+        try {
+            foreach (ChunkReader::read($source, $length) as $index => $data) {
+                $send('PUT', $staging . '/' . sprintf('%05d', $index), $headers, $data);
+                hash_update($hash, $data);
+                $sent += strlen($data);
+                if ($progress !== null) {
+                    $progress($sent, $length);
+                }
+            }
+            $send('MOVE', $staging . '/.file', $headers + ['Overwrite' => 'F'], null);
+        } catch (\Throwable $e) {
+            try {
+                $send('DELETE', $staging, $target['headers'], null);
+            } catch (\Throwable $ignored) {}
+            throw $e;
+        }
+        return ['bytes' => $sent, 'sha256' => hash_final($hash), 'upload_id' => $id];
+    }
+}
