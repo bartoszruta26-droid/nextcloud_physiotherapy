@@ -13,6 +13,13 @@ final class TeamController extends Controller {
  }
  /** @NoAdminRequired */
  #[NoAdminRequired]
+ public function index(string $id,int $offset=0):JSONResponse {
+  try{return $this->reply($this->grants->listGrants($id,$offset));}
+  catch(\InvalidArgumentException $e){return $this->reply(['error'=>'Invalid parameters'],400);}
+  catch(\DomainException $e){return $this->reply(['error'=>'Unavailable'],404);}
+ }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
  public function grant(string $id,string $grantee,string $category,string $permission,int $expires):JSONResponse {
   try{$this->grants->grant($id,$grantee,$category,$permission,$expires);}
   catch(\InvalidArgumentException $e){return $this->reply(['error'=>'Invalid grant'],400);}
