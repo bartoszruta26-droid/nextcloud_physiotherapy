@@ -30,4 +30,13 @@ final class TherapySessionController extends Controller {
   catch(\InvalidArgumentException $e){return $this->reply(['error'=>$e->getMessage()],400);}
   catch(\DomainException $e){return $this->reply(['error'=>'Report unavailable'],409);}
  }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
+ public function timeline(string $id,int $from,int $until,string $period='week'):JSONResponse {
+  $uid=$this->session->getUser()?->getUID();
+  if($uid===null)return $this->reply(['error'=>'Authentication required'],401);
+  try{return $this->reply($this->store->timeline($uid,$id,$from,$until,$period));}
+  catch(\InvalidArgumentException $e){return $this->reply(['error'=>$e->getMessage()],400);}
+  catch(\DomainException $e){return $this->reply(['error'=>'Report unavailable'],409);}
+ }
 }
