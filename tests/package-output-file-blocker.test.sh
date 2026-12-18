@@ -18,15 +18,33 @@ chmod +x "$tmp/bin/mktemp"
 blocker="$tmp/regular file"
 printf 'must remain byte-for-byte identical\n' > "$blocker"
 expected="$(sha256sum -- "$blocker")"
-for output in "$blocker" "$blocker/nested"; do
-  status=0
+check_blocked_output() {
+  local output="$1" status=0
   PATH="$tmp/bin:$PATH" bash "$repo/scripts/package-nextcloud.sh" "$output" \
     > "$tmp/stdout" 2> "$tmp/stderr" || status=$?
-  [[ "$status" == 1 ]]
-  [[ ! -s "$tmp/stdout" ]]
-  grep -Fq -- "$blocker" "$tmp/stderr"
-  [[ "$(sha256sum -- "$blocker")" == "$expected" ]]
-  [[ ! -e "$TRACE" && ! -e "$repo/dist" ]]
-  [[ -z "$(find "$TMPDIR" -mindepth 1 -print -quit)" ]]
+  if [[ "$status" != 1 || -s "$tmp/stdout" ]] ||
+     ! grep -Fxq -- "Could not create package output directory: $output" "$tmp/stderr" ||
+     [[ "$(sha256sum -- "$blocker")" != "$expected" ]] ||
+     [[ -e "$TRACE" || -e "$repo/dist" ]] ||
+     [[ -n "$(find "$TMPDIR" -mindepth 1 -print -quit)" ]]; then
+    printf 'Unexpected packaging failure mode for %s (status %s)\n' "${output#"$tmp/"}" "$status" >&2
+    cat -- "$tmp/stderr" >&2
+    exit 1
+  fi
   printf 'Blocked without staging: %s\n' "${output#"$tmp/"}"
+}
+
+for output in "$blocker" "$blocker/nested"; do
+  check_blocked_output "$output"
+done
+
+# Diagnostics from the host mkdir may differ. Even silent failure gets
+# the packager's own actionable output path without any staging.
+cat > "$tmp/bin/mkdir" <<'STUB'
+#!/usr/bin/env bash
+exit 1
+STUB
+chmod +x "$tmp/bin/mkdir"
+for output in "$blocker" "$blocker/nested"; do
+  check_blocked_output "$output"
 done
