@@ -4,10 +4,11 @@ namespace OCA\NextcloudPhysiotherapy\Service;
 use OCP\IDBConnection;
 use OCP\App\IAppManager;
 final class PatientPlanLinkStore {
- public function __construct(private IDBConnection $db,private IAppManager $apps){}
+ public function __construct(private IDBConnection $db,private IAppManager $apps,private \OCP\IUserSession $session){}
  private function check(string $uid,string ...$ids):void {
   foreach($ids as $id)if(!PlanShareData::validId($id))throw new \InvalidArgumentException('Invalid identifier');
-  if(!$this->apps->isEnabledForUser('nextcloud_patients',$uid))throw new \DomainException('Patients unavailable');
+  $user=$this->session->getUser();
+  if(!$user||$user->getUID()!==$uid||!$this->apps->isEnabledForUser('nextcloud_patients',$user))throw new \DomainException('Patients unavailable');
  }
  public function link(string $uid,string $patient,string $grant,string $confirmedRecipient):void {
   $this->check($uid,$patient,$grant);
