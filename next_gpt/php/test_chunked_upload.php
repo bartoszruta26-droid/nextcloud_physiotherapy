@@ -21,8 +21,24 @@ try {
     $u->upload('a.mp4',$source,4);
     throw new LogicException('Expected truncated stream failure');
 } catch (RuntimeException $e) {
-    if (array_column($calls,0) !== ['MKCOL','DELETE']) {
-        throw new RuntimeException('Expected staging cleanup');
+    if ($calls !== [] || $e->getMessage() !== 'Incomplete chunk source') {
+        throw new RuntimeException('Expected rejection before remote staging');
+    }
+}
+rewind($source);
+$calls = [];
+$u = new ChunkedUpload($cfg, static function ($method,$url,$headers,$data) use (&$calls) {
+    $calls[] = $method;
+    if ($method === 'PUT') {
+        throw new RuntimeException('Simulated network failure');
+    }
+});
+try {
+    $u->upload('a.mp4',$source,3);
+    throw new LogicException('Expected transport failure');
+} catch (RuntimeException $e) {
+    if ($calls !== ['MKCOL','PUT','DELETE'] || $e->getMessage() !== 'Simulated network failure') {
+        throw new RuntimeException('Expected staging cleanup after transport failure');
     }
 }
 fclose($source);
