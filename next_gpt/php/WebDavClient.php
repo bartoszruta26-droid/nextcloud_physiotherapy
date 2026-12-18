@@ -77,6 +77,21 @@ final class WebDavClient
     /** Return bounded DAV metadata for a directory, including its immediate children. */
     public function listing(string $scope, string $path = ''): string
     {
+        return $this->properties($scope, $path, 1);
+    }
+
+    /** Read metadata of one resource without enumerating its children. */
+    public function stat(string $scope, string $path = ''): array
+    {
+        $entries = WebDavListing::parse($this->properties($scope, $path, 0));
+        if (count($entries) !== 1) {
+            throw new \RuntimeException('Unexpected DAV metadata response');
+        }
+        return $entries[0];
+    }
+
+    private function properties(string $scope, string $path, int $depth): string
+    {
         $this->requireCurl();
         $xml = '';
         $this->request($scope, $path, [
@@ -89,7 +104,7 @@ final class WebDavClient
                 $xml .= $data;
                 return strlen($data);
             },
-        ], ['Depth: 1', 'Content-Type: application/xml; charset=utf-8'], true);
+        ], ['Depth: ' . $depth, 'Content-Type: application/xml; charset=utf-8'], true);
         return $xml;
     }
 
