@@ -6,6 +6,9 @@ tmp=$(mktemp -d)
 pids=()
 cleanup() {
   for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || true; done
+  if [[ -f gateway.log ]]; then
+    grep -E 'fixture-error|\[[0-9]{3}\]: (MKCOL|GET|PUT|POST|PROPFIND|MOVE)' gateway.log nc.log | tail -30 || true
+  fi
   rm -rf -- "$tmp"
 }
 trap cleanup EXIT
@@ -52,11 +55,16 @@ token=$(openssl rand -hex 32)
 export NEXT_GPT_CLIENTS=$(jq -cn --arg hash "$(printf %s "$token" | sha256sum | cut -d' ' -f1)" '{($hash):{profile:"fixture",rights:["read","write","history","catalog","draft"]}}')
 jq -cn --arg password "$password" --arg url "$base" '{NC_LOGIN:"fixture",NC_PASSWORD:$password,NC_URL:$url,NC_FOLDER:"Atlas"}' |
   php "$app/manage-profiles.php" put fixture Fixture
-php -d post_max_size=32M -d upload_max_filesize=24M -d curl.cainfo="$tmp/cert.pem" -S 127.0.0.1:18088 -t "$app/public" >gateway.log 2>&1 &
+mkdir public
+cp "$app"/public/*.php public/
+sed -i "s|dirname(__DIR__)|'$app'|g" public/*.php
+sed -i '/catch *(Throwable \$e) *{/a\    error_log("fixture-error ".get_class($e)." ".$e->getCode()." ".basename($e->getFile())." ".$e->getLine());' public/index.php
+php -d post_max_size=32M -d upload_max_filesize=24M -d curl.cainfo="$tmp/cert.pem" -S 127.0.0.1:18088 -t "$tmp/public" >gateway.log 2>&1 &
 pids+=($!)
 api=http://127.0.0.1:18088
+curl --retry 5 --retry-connrefused -sS -o /dev/null "$api/index.php"
 call() {
-  curl --retry 3 --retry-connrefused -fsS -H "Authorization: Bearer $token" -H 'Content-Type: application/json' --data "$2" "$api/$1"
+  curl -fsS -H "Authorization: Bearer $token" -H 'Content-Type: application/json' --data "$2" "$api/$1"
 }
 echo 'Publishing UTF-8 text via the HTTP gateway'
 call index.php/publishText '{"atlas":"Anatomia","name":"demo.txt","text":"Próba 27"}' | jq -e '.verification=="verified"'
