@@ -33,6 +33,14 @@ final class LaboratoryController extends Controller {
  }
  /** @NoAdminRequired */
  #[NoAdminRequired]
+ public function importFhir(string $id,int $revision,array $bundle):JSONResponse {
+  if (!$this->access->uid(Access::APPEND)) return $this->reply(['error'=>'Forbidden'],403);
+  try {$rows=\OCA\NextcloudPatients\Service\LaboratoryFhirImport::parse($bundle,$id);}
+  catch (\InvalidArgumentException|\TypeError $e){return $this->reply(['error'=>'Unsupported FHIR bundle'],400);}
+  return $this->import($id,$revision,$rows);
+ }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
  public function index(string $id,int $offset=0):JSONResponse {
   if (!$this->access->uid(Access::READ)) return $this->reply(['error'=>'Forbidden'],403);
   if (!preg_match('/^[a-f0-9]{32}$/D',$id)||$offset<0||$offset>100000) return $this->reply(['error'=>'Invalid parameters'],400);
