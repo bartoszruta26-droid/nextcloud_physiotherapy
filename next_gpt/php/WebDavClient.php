@@ -157,7 +157,7 @@ final class WebDavClient
         $xml = '';
         $this->request($scope, $path, [
             CURLOPT_CUSTOMREQUEST => 'PROPFIND',
-            CURLOPT_POSTFIELDS => '<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:displayname/><d:resourcetype/><d:getcontentlength/><d:getcontenttype/><d:getetag/></d:prop></d:propfind>',
+            CURLOPT_POSTFIELDS => '<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:displayname/><d:resourcetype/><d:getcontentlength/><d:getcontenttype/><d:getetag/><oc:fileid xmlns:oc="http://owncloud.org/ns"/></d:prop></d:propfind>',
             CURLOPT_WRITEFUNCTION => static function ($ch, string $data) use (&$xml): int {
                 if (strlen($xml) + strlen($data) > 8 * 1024 * 1024) {
                     return 0;
