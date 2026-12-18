@@ -41,7 +41,7 @@ static std::string selected(Ui* u){
 static void changed(GtkWidget*,gpointer p){refresh(static_cast<Ui*>(p));}
 static void add(GtkWidget*,gpointer p){
     auto u=static_cast<Ui*>(p);
-    try{const char* cats[]={"gymnastics","fitness","rehabilitation"};int n=gtk_combo_box_get_active(GTK_COMBO_BOX(u->category));if(n<0||n>2)return;u->lib.add(gtk_entry_get_text(GTK_ENTRY(u->title)),cats[n]);gtk_entry_set_text(GTK_ENTRY(u->title),"");gtk_combo_box_set_active(GTK_COMBO_BOX(u->kind),0);refresh(u);}
+    try{const char* cats[]={"gymnastics","fitness","rehabilitation"};int n=gtk_combo_box_get_active(GTK_COMBO_BOX(u->category));if(n<0||n>2)return;u->lib.add(gtk_entry_get_text(GTK_ENTRY(u->title)),cats[n]);gtk_entry_set_text(GTK_ENTRY(u->title),"");gtk_entry_set_text(GTK_ENTRY(u->search),"");gtk_combo_box_set_active(GTK_COMBO_BOX(u->kind),0);refresh(u);}
     catch(const std::exception& e){status(u,e.what());}
 }
 struct Draft {GtkWidget* choice;GtkWidget* list;std::vector<std::pair<std::string,std::string>> items;};
