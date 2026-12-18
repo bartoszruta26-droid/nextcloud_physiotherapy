@@ -102,7 +102,13 @@ Najnowsza zatwierdzona rewizja zastępuje starszą dla tej samej ścieżki i par
 Katalog sprawdza do 20 wpisów na stronę przez WebDAV. Nawet przy pustym entries
 przekazuj next jako after aż do null. unavailable zlicza pominięte pozycje,
 w tym błędy sieci. Po zmianie ETag przygotuj nową propozycję.
-Zmiana hasła zmienia klucz indeksu. Zatwierdzenie dotyczy tylko atlasMedia,
+Klucz indeksu zależy od adresu, zakresu i konta z folderem lub tokenu udziału.
+Zmiana samego hasła zachowuje katalog. Przed aktualizacją zatrzymaj stare procesy
+i wykonaj kopię katalogu danych. Panel i manage-profiles.php przenoszą stary
+indeks przed zmianą hasła. Przy ręcznej wymianie settings.enc najpierw uruchom
+searchMedia dla każdego zakresu z dotychczasową konfiguracją. Bez starego hasła
+nie można automatycznie przypisać wcześniejszego indeksu do konta.
+Konflikt kluczy przerywa migrację bez nadpisywania danych. Zatwierdzenie dotyczy tylko atlasMedia,
 nie ogranicza dostępu przez Files ani pozostałe operacje bramki.
 
 ### Sprawdzanie kompletności materiałów
