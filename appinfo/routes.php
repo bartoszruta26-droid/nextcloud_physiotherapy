@@ -31,4 +31,5 @@ return ['routes' => [
  ['name'=>'plan#createForPatient','url'=>'/api/v1/patients/{patientId}/plans/create','verb'=>'POST'],
  ['name'=>'patientPlan#link','url'=>'/api/v1/patients/{patientId}/plans','verb'=>'POST'],
  ['name'=>'patientPlan#history','url'=>'/api/v1/patients/{patientId}/plans','verb'=>'GET'],
+ ['name'=>'therapySession#patientReport','url'=>'/api/v1/patients/{patientId}/therapy-report','verb'=>'GET'],
 ]];
