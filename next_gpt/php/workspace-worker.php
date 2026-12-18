@@ -17,7 +17,8 @@ foreach($registry->list() as $profile) {
     try {
         $workspace=$factory->open($profile['id']);
         $worker=new PublicationWorker($workspace['queue'],$workspace['gateway']->text(...));
-        echo $profile['id'].': '.$worker->run()." jobs processed\n";
+        echo $profile['id'].': '.$worker->run()." text jobs processed\n";
+        echo $profile['id'].': '.$workspace['binary']->run($workspace['gateway']->publish(...))." binary jobs processed\n";
     } catch(Throwable $e) {
         $failed=true;
         fwrite(STDERR,$profile['id'].": worker failed\n");
