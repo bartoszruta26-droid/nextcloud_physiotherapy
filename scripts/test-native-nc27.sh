@@ -338,9 +338,10 @@ const fs = require('node:fs')
         await editor.locator('[name=description]').inputValue() !== 'Existing notes' ||
         await editor.locator('#physio-plan-items article').count() !== 1 ||
         await append.isVisible()) throw Error('Atlas append corrupted draft')
-    const savedPlan = planPage.waitForResponse(r => r.url().endsWith('/api/v1/plans') && r.request().method()==='POST')
-    await editor.locator('button[type=submit]').click()
-    const response = await savedPlan
+    const [response] = await Promise.all([
+      planPage.waitForResponse(r => new URL(r.url()).pathname.endsWith('/api/v1/plans') && r.request().method()==='POST'),
+      editor.locator('button[type=submit]').click({timeout:10000})
+    ])
     const payload = response.request().postDataJSON().plan
     if (response.status() !== 201 || payload.items.length !== 1 ||
         payload.items[0].sets !== 3 || payload.items[0].repetitions !== 7) throw Error('Atlas plan save failed')
