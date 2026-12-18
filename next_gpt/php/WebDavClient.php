@@ -172,7 +172,12 @@ final class WebDavClient
     /** Structured metadata; href values are display metadata, not request targets. */
     public function listEntries(string $scope, string $path = ''): array
     {
-        return WebDavListing::parse($this->listing($scope, $path));
+        $rows = WebDavListing::parse($this->listing($scope, $path));
+        $url = WebDavDestination::resolve($this->config,$scope,$path)['url'];
+        $self = rtrim(rawurldecode(parse_url($url, PHP_URL_PATH)), '/');
+        return array_values(array_filter($rows, static function ($row) use ($self) {
+            return rtrim(rawurldecode((string)parse_url($row['href'], PHP_URL_PATH)), '/') !== $self;
+        }));
     }
 
     private function requireCurl(): void
