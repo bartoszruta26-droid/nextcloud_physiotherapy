@@ -6,7 +6,7 @@ require_once __DIR__.'/PublicationQueue.php';
 
 /** Explicit operation allowlist; authentication must precede dispatch. */
 final class ActionRouter {
-    public function __construct(private MediaGateway $gateway,private string $token,private ?PublicationQueue $queue=null) {
+    public function __construct(private MediaGateway $gateway,private string $token,private ?PublicationQueue $queue=null,private ?BinaryPublicationQueue $binary=null) {
         if(strlen($token)<32) throw new \InvalidArgumentException('Strong API token required');
     }
     public function authorize(string $authorization): bool {
@@ -26,6 +26,7 @@ final class ActionRouter {
             'batchStatus'=>['jobs'=>$this->publicationQueue()->status(self::field($input,'batch'))],
             'indexMedia'=>$this->gateway->indexMedia($scope,$path),
             'searchMedia'=>['entries'=>$this->gateway->searchMedia($scope,self::field($input,'term'))],
+            'binaryStatus'=>['job'=>($this->binary ?? throw new \RuntimeException('Binary queue unavailable'))->status(self::field($input,'id'))],
             'browse'=>['entries'=>$this->gateway->browse($scope,$path)],
             'metadata'=>$this->gateway->metadata($scope,$path),
             'history'=>['transfers'=>$this->gateway->history()],
@@ -35,6 +36,10 @@ final class ActionRouter {
     }
     private function publicationQueue(): PublicationQueue {
         return $this->queue ?? throw new \RuntimeException('Publication queue unavailable');
+    }
+    public function enqueueBinary(string $authorization,array $input,$stream,int $size): array {
+        if(!$this->authorize($authorization)) throw new \RuntimeException('Unauthorized',401);
+        return ['id'=>($this->binary ?? throw new \RuntimeException('Binary queue unavailable'))->enqueue(self::field($input,'scope','private'),self::field($input,'atlas'),self::field($input,'name'),$stream,$size)];
     }
     public function upload(string $authorization,array $input,$stream,int $size): array {
         if(!$this->authorize($authorization)) throw new \RuntimeException('Unauthorized',401);
