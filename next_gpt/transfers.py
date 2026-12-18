@@ -137,7 +137,11 @@ def submit(cfg, route, args, execute, background, target):
     try:
         record('w toku')
         if background:
-            Thread(target=work, daemon=False).start()
+            try:
+                Thread(target=work, daemon=False).start()
+            except Exception:
+                record('błąd', True)
+                raise
             return {'transfer': uid, 'status': 'w toku'}
     except Exception:
         if background:
