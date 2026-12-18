@@ -51,7 +51,7 @@ namespace OCP\Http\Client {
         public function getBody() {
             $row=$this->body+['etag'=>'"v1"','approved'=>123,'author'=>'A','license'=>'CC0'];
             return json_encode(['schema'=>1,'entries'=>[
-                ['path'=>'ok.png']+$row,['path'=>'denied']+$row,
+                ['path'=>'ok.png','fileId'=>'42']+$row,['path'=>'replacement','fileId'=>'43']+$row,['path'=>'denied']+$row,
                 ['path'=>'../outside']+$row,['path'=>'changed','etag'=>'v2']+$row,
                 ['path'=>'wrong','exercise'=>'other','structure'=>'other']+$row,
                 ['path'=>'draft','approved'=>null]+$row
