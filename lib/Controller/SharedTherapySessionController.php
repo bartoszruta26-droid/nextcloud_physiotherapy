@@ -19,4 +19,14 @@ final class SharedTherapySessionController extends Controller {
   catch(\InvalidArgumentException $e){return $this->reply(['error'=>$e->getMessage()],400);}
   catch(\DomainException $e){return $this->reply(['error'=>'Grant unavailable or request conflict'],409);}
  }
+
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
+ public function report(string $id,int $from,int $until,string $period='week'):JSONResponse {
+  $user=$this->session->getUser();
+  if($user===null||!$user->isEnabled())return $this->reply(['error'=>'Authentication required'],403);
+  try{return $this->reply($this->store->report($user->getUID(),$id,$from,$until,$period));}
+  catch(\InvalidArgumentException $e){return $this->reply(['error'=>$e->getMessage()],400);}
+  catch(\DomainException $e){return $this->reply(['error'=>'Report unavailable'],409);}
+ }
 }
