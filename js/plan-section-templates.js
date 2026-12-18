@@ -1,12 +1,17 @@
 /* SPDX-License-Identifier: MIT */
 (function(root){
  'use strict';
- const MAX_TEMPLATES=20,MAX_ITEMS=100;
+ const MAX_TEMPLATES=20,MAX_ITEMS=100,MAX_NAME=100;
  const limits={sets:100,repetitions:1000,durationSeconds:86400,restSeconds:3600};
+ function isValidName(value){
+  if(typeof value!=='string')return false;
+  const name=value.trim();
+  return name.length>0&&name.length<=MAX_NAME*2&&Array.from(name).length<=MAX_NAME;
+ }
  function nameOf(value){
   if(typeof value!=='string')throw Error('Podaj nazwę szablonu.');
   const name=value.trim();
-  if(!name||name.length>100)throw Error('Nazwa szablonu musi mieć 1–100 znaków.');
+  if(!isValidName(value))throw Error('Nazwa szablonu musi mieć 1–100 znaków.');
   return name;
  }
  function keyOf(name){return nameOf(name).normalize('NFKC').toLocaleLowerCase('pl');}
@@ -49,6 +54,6 @@
   const missing=count?items.filter(x=>!ids.has(x.exerciseId)).length:0;
   return {count,missing,canPaste:count>0&&missing===0&&Number.isInteger(draftCount)&&draftCount>=0&&draftCount+count<=MAX_ITEMS};
  }
- const api=Object.freeze({create,copyItems,inspect,MAX_TEMPLATES});
+ const api=Object.freeze({create,copyItems,inspect,isValidName,MAX_TEMPLATES});
  if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioSectionTemplates=api;
 })(globalThis);
