@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 use NextGpt\{ActionRouter,MediaGateway,CredentialStore,MasterKeyProvider,TransferHistory,PublicationQueue,MediaIndex};
-require_once dirname(__DIR__).'/ActionRouter.php';
+require_once dirname(__DIR__).'/WorkspaceFactory.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 try {
@@ -13,9 +13,18 @@ try {
     }
     if(!is_string($dir)||!is_dir($dir)||is_link($dir)||(fileperms($dir)&0077)!==0) throw new RuntimeException('Invalid data directory');
     umask(0077);
+    $profile=$_GET['profile']??null;
+    if($profile!==null) {
+        if(!is_string($profile)) throw new InvalidArgumentException('Invalid profile');
+        $registry=new NextGpt\ServerRegistry(new CredentialStore($dir.'/profiles.enc',MasterKeyProvider::fromEnvironment()));
+        $root=$dir.'/workspaces';
+        if(!is_dir($root)&&!mkdir($root,0700)&&!is_dir($root)) throw new RuntimeException('Cannot create workspace root');
+        $router=(new NextGpt\WorkspaceFactory($registry,$root))->router($profile,$token);
+    } else {
     $store=new CredentialStore($dir.'/settings.enc',MasterKeyProvider::fromEnvironment());
     $db=new PDO('sqlite:'.$dir.'/transfers.sqlite');
     $router=new ActionRouter(new MediaGateway($store->load(),new TransferHistory($db),new MediaIndex(new PDO('sqlite:'.$dir.'/media.sqlite'))),$token,new PublicationQueue(new PDO('sqlite:'.$dir.'/publication.sqlite')));
+    }
     if(($_SERVER['REQUEST_METHOD']??'')!=='POST') {http_response_code(405);echo '{"error":"method"}';exit;}
     $action=$_GET['action']??ltrim($_SERVER['PATH_INFO']??'', '/');
     if($action==='upload') {
