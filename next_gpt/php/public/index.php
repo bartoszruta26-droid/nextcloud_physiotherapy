@@ -32,6 +32,9 @@ try {
     if (!is_string($action) || !$access->allows($action)) {
         http_response_code(403); echo '{"error":"forbidden"}'; exit;
     }
+    if ($action === 'enqueueBinary' && $profile === null) {
+        http_response_code(400); echo '{"error":"profile_required"}'; exit;
+    }
     $attachment = in_array($action,['upload','enqueueBinary'],true)
         && strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0])) === 'application/json';
     if(!$attachment && in_array($action,['upload','enqueueBinary'],true)) {
