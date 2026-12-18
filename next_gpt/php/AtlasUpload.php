@@ -46,8 +46,8 @@ final class AtlasUpload
                 $transfer = ($this->chunked)($plan['path'], $source, $size, $progress);
                 $result = ['path'=>$plan['path'], 'category'=>$plan['category'], 'transfer'=>$transfer];
             } else {
-            $status = ($this->upload)($scope, $plan['path'], $source, $size);
-            $result = ['path'=>$plan['path'], 'category'=>$plan['category'], 'status'=>$status];
+                $status = ($this->upload)($scope, $plan['path'], $source, $size);
+                $result = ['path'=>$plan['path'], 'category'=>$plan['category'], 'status'=>$status];
             }
         } catch (\Throwable $e) {
             if ($id !== null) {
@@ -56,8 +56,13 @@ final class AtlasUpload
             throw $e;
         }
         if ($id !== null) {
-            $this->history->finish($id, true);
             $result['history_id'] = $id;
+            try {
+                $this->history->finish($id, true);
+            } catch (\Throwable $e) {
+                // The remote upload already succeeded; do not encourage a duplicate retry.
+                $result['history_warning'] = 'history_finalization_failed';
+            }
         }
         return $result;
     }
