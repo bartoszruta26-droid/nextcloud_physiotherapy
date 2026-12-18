@@ -24,6 +24,13 @@ final class ChunkedUpload
             || $length <= 0 || $length > ChunkReader::MAX_LENGTH) {
             throw new \InvalidArgumentException('Invalid upload source');
         }
+        if (stream_get_meta_data($source)['seekable']) {
+            require_once __DIR__ . '/UploadIdentity.php';
+            if (ftell($source) !== 0) {
+                throw new \InvalidArgumentException('Upload source must start at offset zero');
+            }
+            UploadIdentity::fingerprint($source, $length, $path);
+        }
         $target = WebDavDestination::resolve($this->config, 'private', $path);
         $id = bin2hex(random_bytes(16));
         $staging = rtrim($this->config['NC_URL'], '/') . '/remote.php/dav/uploads/'
