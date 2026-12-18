@@ -16,6 +16,7 @@ final class WebDavClient
         if (!is_resource($stream) || get_resource_type($stream) !== 'stream' || $size < 0) {
             throw new \InvalidArgumentException('Invalid upload stream or size');
         }
+        $this->requireCurl();
         return $this->request($scope, $path, [
             CURLOPT_UPLOAD => true,
             CURLOPT_INFILE => $stream,
@@ -29,6 +30,7 @@ final class WebDavClient
         if (!is_resource($stream) || get_resource_type($stream) !== 'stream') {
             throw new \InvalidArgumentException('Invalid download stream');
         }
+        $this->requireCurl();
         return $this->request($scope, $path, [
             CURLOPT_WRITEFUNCTION => static function ($ch, string $data) use ($stream): int {
                 $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
@@ -44,6 +46,7 @@ final class WebDavClient
     /** Create a directory within the configured destination. */
     public function mkdir(string $scope, string $path): int
     {
+        $this->requireCurl();
         return $this->request($scope, $path, [CURLOPT_CUSTOMREQUEST => 'MKCOL'], []);
     }
 
@@ -54,15 +57,42 @@ final class WebDavClient
             throw new \InvalidArgumentException('Invalid move destination');
         }
         $target = WebDavDestination::resolve($this->config, $scope, $destination);
+        $this->requireCurl();
         return $this->request($scope, $source, [CURLOPT_CUSTOMREQUEST => 'MOVE'], [
             'Destination: ' . $target['url'],
             'Overwrite: F',
         ]);
     }
 
-    private function request(string $scope, string $path, array $options, array $extra): int
+    /** Return bounded DAV metadata for a directory, including its immediate children. */
+    public function listing(string $scope, string $path = ''): string
     {
-        if ($path === '') {
+        $this->requireCurl();
+        $xml = '';
+        $this->request($scope, $path, [
+            CURLOPT_CUSTOMREQUEST => 'PROPFIND',
+            CURLOPT_POSTFIELDS => '<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:displayname/><d:resourcetype/><d:getcontentlength/><d:getcontenttype/><d:getetag/></d:prop></d:propfind>',
+            CURLOPT_WRITEFUNCTION => static function ($ch, string $data) use (&$xml): int {
+                if (strlen($xml) + strlen($data) > 8 * 1024 * 1024) {
+                    return 0;
+                }
+                $xml .= $data;
+                return strlen($data);
+            },
+        ], ['Depth: 1', 'Content-Type: application/xml; charset=utf-8'], true);
+        return $xml;
+    }
+
+    private function requireCurl(): void
+    {
+        if (!extension_loaded('curl')) {
+            throw new \RuntimeException('PHP cURL extension required');
+        }
+    }
+
+    private function request(string $scope, string $path, array $options, array $extra, bool $allowRoot = false): int
+    {
+        if ($path === '' && !$allowRoot) {
             throw new \InvalidArgumentException('File path required');
         }
         $target = WebDavDestination::resolve($this->config, $scope, $path);
