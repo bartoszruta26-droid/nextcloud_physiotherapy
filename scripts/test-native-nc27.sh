@@ -312,13 +312,20 @@ const fs = require('node:fs')
         if (link.hidden || !link.hash.endsWith('&structures='+key)) throw Error('Invalid plan filter '+key)
         links.push([key,link.href])
       }
-      choose('FJ1285')
+      if (Array.from(select.options).some(o => !(+o.dataset.triangles > 0))) throw Error('Missing triangle metadata')
+      choose('FJ1286')
+      root.querySelector('[data-same-fma]').click()
+      const group = root.querySelector('[data-fma-compare]')
+      if (group.hidden || select.value !== 'FJ1286' || group.children.length !== 2 ||
+          !group.querySelector('[aria-pressed="true"]').textContent.includes('6704')) throw Error('Lost FMA selection')
+      group.querySelector('[data-part="FJ1285"]').click()
+      if (select.value !== 'FJ1285' || !group.querySelector('[aria-pressed="true"]').textContent.includes('28918')) throw Error('FMA switch')
       if (!link.hidden || link.hasAttribute('href')) throw Error('Stale plan link')
       return links
     })
     if (directLinks.length < 12) throw Error('Missing direct mappings')
     await page.locator('#bp-view [data-load]').click()
-    await page.waitForFunction(() => /BodyParts3D · Trójkąty: [1-9]/.test(document.querySelector('#bp-view output').textContent))
+    await page.waitForFunction(() => /BodyParts3D · Trójkąty: 28918$/.test(document.querySelector('#bp-view output').textContent))
     const planPage = await page.context().newPage()
     for (const [key,href] of directLinks.filter(([k])=>k.startsWith('achilles-'))) {
       await planPage.goto(href,{waitUntil:'domcontentloaded'})
