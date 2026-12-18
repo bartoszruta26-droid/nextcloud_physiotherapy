@@ -12,7 +12,7 @@ final class McpServer
         $tools=[];
         foreach ($this->schema['paths'] as $path) {
             $op=$path['post']??null;
-            if (!$op) continue;
+            if (!$op || in_array($op['operationId'], ['upload','enqueueBinary'], true)) continue;
             $tools[]=['name'=>$op['operationId'],'description'=>$op['summary'],
                 'inputSchema'=>$op['requestBody']['content']['application/json']['schema']];
         }
