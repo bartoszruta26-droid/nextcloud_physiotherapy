@@ -68,3 +68,15 @@ Po kontroli ustaw NEXT_GPT_DATA_DIR na nowy katalog, skonfiguruj osobny
 NEXT_GPT_API_TOKEN i usuń stary klucz ze środowiska PHP. Sprawdź odczyt
 katalogu i historię przed przełączeniem klientów. Po błędzie lub przerwaniu
 nie aktywuj katalogu docelowego. Ponów próbę w nowym katalogu.
+
+### Kontrola kopii po publikacji w atlasie
+
+Dla zakresu private Next GPT pobiera cały zapisany plik strumieniowo
+po PUT lub po złożeniu filmu. Wymaga to prawa odczytu i dodatkowego
+transferu o rozmiarze pliku. Wynik verified oznacza zgodność SHA-256
+oraz liczby bajtów. W historii mismatch oznacza rozbieżność, a unverified
+oznacza brak potwierdzenia odczytu. Plik może już istnieć. Przed ponowieniem
+sprawdź go przez verifyFile z sumą oryginału. Bramka nie usuwa kopii.
+Dla public wynik skipped_public oznacza pominięcie odczytu nawet w przypadku
+udziału umożliwiającego pobieranie. Stan complete oznacza wtedy wyłącznie
+zakończony zapis. Pole sha256 w odpowiedzi zawiera sumę źródła.
