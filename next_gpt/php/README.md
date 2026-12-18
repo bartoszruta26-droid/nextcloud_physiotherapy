@@ -175,3 +175,15 @@ Sprawdź na dwóch kontach, czy link otwiera plik z prawidłowym autorem
 i licencją oraz czy po cofnięciu udziału znika po odświeżeniu.
 Zmiana ETag wymaga nowej akceptacji. Link prowadzi do bieżącej wersji
 w Plikach. Struktury bez klucza mięśnia nie mają jeszcze przycisku.
+
+### Tożsamość plików w atlasach
+
+Nowe propozycje zapamiętują oc:fileid, jeśli serwer je zwraca. Obie aplikacje
+muszą korzystać z tej samej instancji Nextcloud co profil. Po zmianie nazwy
+przez moveResource lokalizacja aktualizuje się automatycznie. Po zmianie
+w Plikach uruchom indexMedia dla folderu docelowego. Akceptacja pozostaje
+ważna przy zgodności ID, ETag, folderu i rozszerzenia. Po zmianie kategorii
+lub wersji przygotuj nową propozycję. Stare wpisy bez ID działają według
+ścieżki i ETag do czasu ponownego zgłoszenia i zatwierdzenia materiału.
+Przed aktualizacją wykonaj kopię media.sqlite. Migracja dodaje kolumnę
+fileId oraz tabelę atlas_locations podczas otwarcia indeksu.
