@@ -29,3 +29,15 @@ Stosuj POST jak wyżej, zmieniając browse na nazwę operacji. Ścieżki są wzg
 - verifyFile przyjmuje path i sha256 z lokalnego oryginału (64 małe znaki szesnastkowe). Pobiera cały plik strumieniowo. Sprawdź matches dla poprawnej i zmienionej sumy. Sam sukces HTTP nie potwierdza zgodności.
 
 Schemat openapi.json i public/mcp.php udostępniają nazwy operacji. Przed podłączeniem zewnętrznym skonfiguruj HTTPS i właściwy adres w schemacie. Żądania bez parametru profile używają settings.enc. Profil CLI nie tworzy tego pliku. Test lokalny nie potwierdza działania klienta ChatGPT.
+
+### Kopiowanie i zmiana nazwy
+
+Po utworzeniu folderu Proba wywołaj copyResource z parametrami
+`{"path":"opis.txt","destination":"Proba/kopia.txt","scope":"private"}`.
+Po potwierdzeniu przez użytkownika wywołaj moveResource z parametrami
+`{"path":"Proba/kopia.txt","destination":"Proba/nowa.txt","confirmMove":true}`.
+Flaga jest deklaracją klienta. Klient MCP powinien sam zapytać o zgodę.
+Obie ścieżki dotyczą tego samego katalogu bazowego lub udziału publicznego.
+Serwer musi obsługiwać operację i zezwalać na nią. Cel musi być wolny.
+Po odpowiedzi 207 sprawdź oba katalogi przed ponowieniem, bo część plików
+mogła zostać przeniesiona. Operacje nie aktualizują indeksu atlasów.
