@@ -46,7 +46,7 @@ final class PatientStore {
   $r=$q->executeQuery();try{$allowed=$r->fetch(\PDO::FETCH_ASSOC)!==false;}finally{$r->closeCursor();}
   if(!$allowed)return null;
   $q=$this->db->getQueryBuilder();
-  $q->select('action','actor','occurred_at')->from('physio_patient_audit')->where($q->expr()->eq('record_id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('actor',$q->createNamedParameter($uid)))->andWhere($q->expr()->neq('action',$q->createNamedParameter('audit_read')))->orderBy('occurred_at','DESC')->addOrderBy('id','DESC')->setFirstResult($offset)->setMaxResults(51);
+  $q->select('action','actor','occurred_at')->from('physio_patient_audit','a')->innerJoin('a','physio_patients','p',$q->expr()->eq('a.record_id','p.id'))->where($q->expr()->eq('a.record_id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('p.owner',$q->createNamedParameter($uid)))->andWhere($q->expr()->neq('action',$q->createNamedParameter('audit_read')))->orderBy('occurred_at','DESC')->addOrderBy('a.id','DESC')->setFirstResult($offset)->setMaxResults(51);
   $r=$q->executeQuery();$rows=[];
   try{while($x=$r->fetch(\PDO::FETCH_ASSOC))$rows[]=['action'=>$x['action'],'actor'=>$x['actor'],'occurredAt'=>(int)$x['occurred_at']];}finally{$r->closeCursor();}
   $this->audit($uid,'audit_read',$id);
@@ -98,17 +98,23 @@ final class PatientStore {
   $this->db->beginTransaction();
   try{
    $q=$this->db->getQueryBuilder();
+   // Resolve the current owner without exposing the patient payload.
+   $lookup=$this->db->getQueryBuilder();
+   $lookup->select('owner')->from('physio_patients')->where($lookup->expr()->eq('id',$lookup->createNamedParameter($id)));
+   $result=$lookup->executeQuery();
+   try{$patient=$result->fetch(\PDO::FETCH_ASSOC);}finally{$result->closeCursor();}
+   if(!$patient){$this->db->rollBack();return null;}
+   $owner=$patient['owner'];
    $grant=$this->db->getQueryBuilder();
-   $grant->select('g.patient_id')->from('physio_patient_grants','g')
-    ->innerJoin('g','physio_patients','p',$grant->expr()->eq('g.patient_id','p.id'))
-    ->where($grant->expr()->eq('g.granted_by','p.owner'))
-    ->andWhere($grant->expr()->eq('g.grantee',$q->createNamedParameter($uid)))
-    ->andWhere($grant->expr()->eq('g.category',$q->createNamedParameter('medical')))
-    ->andWhere($grant->expr()->eq('g.permission',$q->createNamedParameter('append')))
-    ->andWhere($grant->expr()->gt('g.expires_at',$q->createNamedParameter(time(),IQueryBuilder::PARAM_INT)));
+   $grant->select('patient_id')->from('physio_patient_grants')
+    ->where($grant->expr()->eq('granted_by',$q->createNamedParameter($owner)))
+    ->andWhere($grant->expr()->eq('grantee',$q->createNamedParameter($uid)))
+    ->andWhere($grant->expr()->eq('category',$q->createNamedParameter('medical')))
+    ->andWhere($grant->expr()->eq('permission',$q->createNamedParameter('append')))
+    ->andWhere($grant->expr()->gt('expires_at',$q->createNamedParameter(time(),IQueryBuilder::PARAM_INT)));
    $ok=$q->update('physio_patients')->set('revision',$q->createNamedParameter($revision+1,IQueryBuilder::PARAM_INT))->set('updated_at',$q->createNamedParameter(time(),IQueryBuilder::PARAM_INT))->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->orX(
     $q->expr()->eq('owner',$q->createNamedParameter($uid)),
-    $q->expr()->in('id',$grant->getSQL())
+    $q->expr()->andX($q->expr()->eq('owner',$q->createNamedParameter($owner)),$q->expr()->in('id',$grant->getSQL()))
    ))->andWhere($q->expr()->eq('revision',$q->createNamedParameter($revision,IQueryBuilder::PARAM_INT)))->andWhere($q->expr()->eq('archived',$q->createNamedParameter(0,IQueryBuilder::PARAM_INT)))->executeStatement()===1;
    if(!$ok){$this->db->rollBack();return null;}
    if($data['corrects']!==null){
