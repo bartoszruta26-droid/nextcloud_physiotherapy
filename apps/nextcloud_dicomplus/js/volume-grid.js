@@ -85,5 +85,27 @@
   const spacing=axis==='xy'?s.dz:axis==='xz'?s.dy:s.dx;
   return {geometry:g,study:s.study,projection:{mode,first,last,count:last-first+1,centerSpan:(last-first)*spacing},image:{rows:g.rows,cols:g.cols,values,inverted:volume.inverted,center:volume.center,width:volume.width,modality:s.modality}};
  }
- const api={specification,Builder,length,geometry,slice,project};if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioDicomVolume=api;
+ // Patient-coordinate oblique reslice with trilinear interpolation.
+ function oblique(volume,plane){
+  const s=volume.spec,{position,u,v,rows,cols,spacing}=plane;
+  if(!vector(position,3)||!vector(u,3)||!vector(v,3)||!vector(spacing,2)||spacing.some(a=>a<=0)||Math.abs(norm(u)-1)>1e-5||Math.abs(norm(v)-1)>1e-5||Math.abs(dot(u,v))>1e-5||!Number.isInteger(rows)||!Number.isInteger(cols)||rows<1||cols<1||rows*cols>MAX_PLANE)throw Error('Invalid oblique plane');
+  if(!(volume.values instanceof Float64Array)||volume.values.length!==s.nx*s.ny*s.nz||volume.values.length>MAX_VOXELS)throw Error('Invalid volume');
+  const values=new Float64Array(rows*cols),mask=new Uint8Array(rows*cols);
+  const at=(x,y,z)=>volume.values[(z*s.ny+y)*s.nx+x];
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+   const p=sub(add(add(position,u,c*spacing[1]),v,r*spacing[0]),s.origin);
+   const coords=[dot(p,s.x)/s.dx,dot(p,s.y)/s.dy,dot(p,s.n)/s.dz],dims=[s.nx,s.ny,s.nz];
+   if(coords.some((a,i)=>!Number.isFinite(a)||a< -1e-7||a>dims[i]-1+1e-7))continue;
+   const q=coords.map((a,i)=>Math.max(0,Math.min(dims[i]-1,a))),lo=q.map(Math.floor),hi=lo.map((a,i)=>Math.min(a+1,dims[i]-1)),f=q.map((a,i)=>a-lo[i]);
+   let sum=0;
+   for(let z=0;z<2;z++)for(let y=0;y<2;y++)for(let x=0;x<2;x++){
+    const a=at(x?hi[0]:lo[0],y?hi[1]:lo[1],z?hi[2]:lo[2]);
+    if(!Number.isFinite(a))throw Error('Invalid voxel');
+    sum+=a*(x?f[0]:1-f[0])*(y?f[1]:1-f[1])*(z?f[2]:1-f[2]);
+   }
+   values[r*cols+c]=sum;mask[r*cols+c]=1;
+  }
+  return {geometry:{rows,cols,orientation:[...u,...v],spacing:[...spacing],position:[...position],frame:s.frame},study:s.study,mask,image:{rows,cols,values,inverted:volume.inverted,center:volume.center,width:volume.width,modality:s.modality}};
+ }
+ const api={oblique,specification,Builder,length,geometry,slice,project};if(typeof module==='object'&&module.exports)module.exports=api;else root.PhysioDicomVolume=api;
 })(globalThis);
