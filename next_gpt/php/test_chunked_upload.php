@@ -41,5 +41,24 @@ try {
         throw new RuntimeException('Expected staging cleanup after transport failure');
     }
 }
+rewind($source);
+$calls = [];
+$u = new ChunkedUpload($cfg, static function ($method) use (&$calls) {
+    $calls[] = $method;
+});
+foreach ([true, false] as $early) {
+    rewind($source);
+    $calls = [];
+    try {
+        $u->upload('a.mp4', $source, 3, null, static function () use ($early, &$calls) {
+            return $early || in_array('PUT', $calls, true);
+        });
+        throw new LogicException('Expected cancellation');
+    } catch (\NextGpt\UploadCancelled $e) {
+        if ($calls !== ($early ? [] : ['MKCOL', 'PUT', 'DELETE'])) {
+            throw new LogicException('Unexpected cancellation sequence');
+        }
+    }
+}
 fclose($source);
 echo "Chunk upload tests passed\n";
