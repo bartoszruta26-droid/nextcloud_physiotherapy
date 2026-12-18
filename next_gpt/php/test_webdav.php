@@ -52,4 +52,7 @@ try {
 } finally {
     fclose($stream);
 }
+rejects(static fn() => $client->move('private', 'a', ''));
+rejects(static fn() => $client->move('private', 'a', 'a'));
+rejects(static fn() => $client->move('private', 'a', '../outside'));
 echo "WebDAV validation tests passed\n";
