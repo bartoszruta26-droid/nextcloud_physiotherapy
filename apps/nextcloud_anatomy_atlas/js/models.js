@@ -193,6 +193,27 @@
         const muscle = root.dataset.muscle
         let scope = muscle ? options.filter(o => o.dataset.muscle === muscle) : options
         let request, draw, yaw, pitch, frame, last
+        // Keep only part-local buffers. GLB views otherwise retain the entire pack.
+        const geometry = new Map()
+        const memory = globalThis.navigator?.deviceMemory
+        const budget = (memory > 4 ? 24 : 8) * 1024 * 1024
+        let used = 0
+        function remember(id, vertices, faces) {
+            const bytes = vertices.length * 8 + faces.length * 4
+            if (bytes > budget) return
+            while (used + bytes > budget || geometry.size >= 24) {
+                const oldest = geometry.keys().next().value
+                used -= geometry.get(oldest).bytes
+                geometry.delete(oldest)
+            }
+            geometry.set(id, {vertices: Float64Array.from(vertices), faces: Uint32Array.from(faces), bytes})
+            used += bytes
+        }
+        globalThis.addEventListener?.('pagehide', () => {
+            request?.abort()
+            geometry.clear()
+            used = 0
+        })
         function clear() {
             request?.abort()
             draw = null
@@ -289,12 +310,22 @@
             const token = request = new AbortController()
             output.textContent = 'Wczytywanie…'
             try {
-                const response = await fetch(url, {signal: token.signal})
-                if (!response.ok) throw Error()
-                const data = await response.arrayBuffer()
-                if (token.signal.aborted) return
-                const [vertices, faces] = decode(data, id)
+                const cached = geometry.get(id)
+                let vertices, faces
+                if (cached) {
+                    vertices = cached.vertices
+                    faces = cached.faces
+                    geometry.delete(id)
+                    geometry.set(id, cached)
+                } else {
+                    const response = await fetch(url, {signal: token.signal})
+                    if (!response.ok) throw Error()
+                    const data = await response.arrayBuffer()
+                    if (token.signal.aborted) return
+                    ;[vertices, faces] = decode(data, id)
+                }
                 draw = renderer(canvas, vertices, faces)
+                if (!cached) remember(id, vertices, faces)
                 canvas.hidden = get('[data-controls]').hidden = false
                 get('a[download]').href = url
                 output.textContent = select.selectedOptions[0].text + ' · BodyParts3D · Trójkąty: ' + faces.length / 3
