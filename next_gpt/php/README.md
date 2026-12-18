@@ -271,3 +271,13 @@ blokują ponowienie. Udziały publiczne wymagają ręcznej kontroli.
 Użyj nowego ID profilu po zmianie serwera, konta, folderu lub tokenu udziału.
 Odzyskiwanie obejmuje kolejki PHP, bez historycznych transferów z Pythona
 i bez jednorazowych wysyłek poza kolejką.
+
+## Wymiana klucza poświadczeń PHP
+
+1. Zatrzymaj bramkę, panel i procesy kolejki. Nie uruchamiaj równolegle importu ani edycji profili. Zrób kopię katalogu danych i zachowaj dotychczasowy klucz osobno.
+2. Jako użytkownik usługi ustaw NEXT_GPT_DATA_DIR i dotychczasowy NEXT_GPT_PHP_MASTER_KEY. Przekaż niezależny nowy klucz przez NEXT_GPT_PHP_NEW_MASTER_KEY wyłącznie do CLI. Oba klucze to po 32 losowe bajty w standardowym Base64.
+3. Uruchom `php rotate-key.php check`. Sprawdź, czy suma obu liczników odpowiada liczbie oczekiwanych plików profiles.enc i settings.enc. Kontrola może utworzyć profiles.lock. Brak obu plików lub błąd uwierzytelnienia zatrzymuje operację.
+4. Uruchom `php rotate-key.php apply`, następnie ponownie `php rotate-key.php check`. Wymagany wynik to pending równe zero. Każdy plik jest zastępowany atomowo osobno. Po przerwaniu pozostaw usługę wyłączoną i powtórz apply z tą samą parą kluczy. Aby wycofać zmianę, odwróć role kluczy i powtórz kontrolę oraz zapis.
+5. Ustaw docelowy klucz jako NEXT_GPT_PHP_MASTER_KEY we wszystkich procesach. Usuń zmienną pomocniczą. Sprawdź `php manage-profiles.php list` dla instalacji z profilami, uruchom usługę i sprawdź odczyt testowy. Zachowaj stary klucz oddzielnie do czasu wygaśnięcia kopii zapasowych.
+
+Operacja nie zmienia haseł aplikacyjnych, tokenów klientów, klucza panelu ani plików Fernet. Nie szyfruje baz SQLite i plików kolejki.
