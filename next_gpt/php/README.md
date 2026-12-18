@@ -41,3 +41,30 @@ Obie ścieżki dotyczą tego samego katalogu bazowego lub udziału publicznego.
 Serwer musi obsługiwać operację i zezwalać na nią. Cel musi być wolny.
 Po odpowiedzi 207 sprawdź oba katalogi przed ponowieniem, bo część plików
 mogła zostać przeniesiona. Operacje nie aktualizują indeksu atlasów.
+
+### Migracja jednego konta z wersji Python
+
+Zatrzymaj starą usługę i zachowaj kopię katalogu wraz z osobną kopią klucza.
+Importer PHP wymaga OpenSSL, sodium i PDO SQLite. Pracuje poza WWW,
+na zaszyfrowanym settings.json i history.db z prawami 0600.
+Katalog źródłowy i rodzic nowego katalogu muszą mieć prawa 0700.
+Przekaż przez środowisko CLI stary NEXT_GPT_MASTER_KEY (Fernet) oraz
+nowy, niezależny NEXT_GPT_PHP_MASTER_KEY. Nie wpisuj sekretów w polecenie.
+
+```sh
+php import-legacy.php "$HOME/.config/next_gpt" "$HOME/.config/next_gpt-php"
+```
+
+Cel musi być nowy. Po sukcesie porównaj imported, otherAccount (pominięte
+konta lub wyłączone udziały), interrupted oraz unknownSize ze źródłem.
+Wpisy bez rozmiaru mają zastępcze 0 bajtów. Identyfikatory otrzymują
+osiem zer z lewej. Zachowane są czasy, ścieżki, zakres, stan i postęp.
+Błędy HTTP trafiają do failed. Stan interrupted wymaga sprawdzenia celu
+przed ponowieniem. Argumenty żądań, linki pobierania, sumy, dane załączników
+i stary GPT_KEY nie przechodzą do nowej bazy. SQLite zawiera jawne ścieżki.
+Importer wymaga poprawnej konfiguracji prywatnej i istniejącej historii.
+
+Po kontroli ustaw NEXT_GPT_DATA_DIR na nowy katalog, skonfiguruj osobny
+NEXT_GPT_API_TOKEN i usuń stary klucz ze środowiska PHP. Sprawdź odczyt
+katalogu i historię przed przełączeniem klientów. Po błędzie lub przerwaniu
+nie aktywuj katalogu docelowego. Ponów próbę w nowym katalogu.
