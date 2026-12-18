@@ -190,3 +190,16 @@ class Tests(unittest.TestCase):
         _, _, state, item = next(transfers.history())
         self.assertEqual(state, 'błąd')
         self.assertEqual(item['args'], args)
+
+    def test_worker_busy_does_not_create_job(self):
+        execute = Mock()
+        slots = transfers.BoundedSemaphore(1)
+        slots.acquire()
+        with patch('transfers.SLOTS', slots):
+            with self.assertRaises(BlockingIOError):
+                transfers.submit(cfg, '/upload', dict(path='x.mp4'),
+                                 execute, True, 'x.mp4')
+            self.assertFalse(slots.acquire(False))
+        slots.release()
+        execute.assert_not_called()
+        self.assertEqual(list(transfers.history()), [])
