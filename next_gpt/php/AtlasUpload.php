@@ -28,6 +28,20 @@ final class AtlasUpload
             throw new \InvalidArgumentException('Chunked upload unavailable or size exceeds limit');
         }
         $id = $this->history?->begin($scope, $plan['path'], $size);
+        $progressWarning = false;
+        $report = $progress;
+        if ($id !== null) {
+            $report = function (int $sent, int $total) use ($id, $progress, &$progressWarning): void {
+                try {
+                    $this->history->progress($id, $sent);
+                } catch (\Throwable $e) {
+                    $progressWarning = true;
+                }
+                if ($progress !== null) {
+                    $progress($sent, $total);
+                }
+            };
+        }
         try {
             foreach ($plan['folders'] as $folder) {
                 try {
@@ -43,7 +57,7 @@ final class AtlasUpload
                 }
             }
             if ($useChunks) {
-                $transfer = ($this->chunked)($plan['path'], $source, $size, $progress);
+                $transfer = ($this->chunked)($plan['path'], $source, $size, $report);
                 $result = ['path'=>$plan['path'], 'category'=>$plan['category'], 'transfer'=>$transfer];
             } else {
                 $status = ($this->upload)($scope, $plan['path'], $source, $size);
@@ -63,6 +77,9 @@ final class AtlasUpload
                 // The remote upload already succeeded; do not encourage a duplicate retry.
                 $result['history_warning'] = 'history_finalization_failed';
             }
+        }
+        if ($progressWarning) {
+            $result['progress_warning'] = 'history_progress_failed';
         }
         return $result;
     }
