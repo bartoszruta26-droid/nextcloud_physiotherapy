@@ -21,9 +21,16 @@ final class ActionRouter {
         if(!$this->authorize($authorization)) throw new \RuntimeException('Unauthorized',401);
         $scope=self::field($input,'scope','private');
         $path=self::field($input,'path');
+        if (in_array($action,['draftMedia','atlasMedia'],true) && $scope!=='private') {
+            throw new \InvalidArgumentException('Private atlas only');
+        }
         return match($action) {
             'enqueueBatch'=>['batch'=>$this->publicationQueue()->enqueue($input['items']??[])],
             'batchStatus'=>['jobs'=>$this->publicationQueue()->status(self::field($input,'batch'))],
+            'draftMedia'=>$this->gateway->draftMedia($path,self::field($input,'exercise'),self::field($input,'structure'),
+                self::field($input,'author'),self::field($input,'license')),
+            'atlasMedia'=>$this->gateway->atlasMedia(self::field($input,'exercise'),self::field($input,'structure'),
+                is_int($input['after']??0) ? ($input['after']??0) : throw new \InvalidArgumentException('Invalid cursor')),
             'indexMedia'=>$this->gateway->indexMedia($scope,$path),
             'searchMedia'=>['entries'=>$this->gateway->searchMedia($scope,self::field($input,'term'))],
             'binaryStatus'=>['job'=>($this->binary ?? throw new \RuntimeException('Binary queue unavailable'))->status(self::field($input,'id'))],
