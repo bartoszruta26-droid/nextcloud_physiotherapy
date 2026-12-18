@@ -20,6 +20,10 @@ fixture_app(){
 fixture_app nextcloud_physiotherapy "$repo"
 fixture_app nextcloud_patients "$repo/apps/nextcloud_patients"
 fixture_app nextcloud_dicomplus "$repo/apps/nextcloud_dicomplus"
+fixture_app nextcloud_anatomy_atlas "$repo/apps/nextcloud_anatomy_atlas"
+fixture_app nextcloud_exercise_atlas "$repo/apps/nextcloud_exercise_atlas"
+apps=(nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus
+      nextcloud_anatomy_atlas nextcloud_exercise_atlas)
 printf 'synthetic license\n' > "$repo/LICENSE"
 printf '{}\n' > "$repo/apps/nextcloud_dicomplus/package.json"
 cat > "$repo/apps/nextcloud_dicomplus/build-assets.sh" <<'STUB'
@@ -41,7 +45,7 @@ STUB
 mkdir -p "$tmp/staging"
 bash "$repo/scripts/package-nextcloud.sh" "$out"
 (cd -- "$out" && sha256sum ./*.tar.gz > "$tmp/before.sha256")
-[[ "$(wc -l < "$tmp/before.sha256")" -eq 3 ]]
+[[ "$(wc -l < "$tmp/before.sha256")" -eq "${#apps[@]}" ]]
 printf 'changed synthetic license\n' > "$repo/LICENSE"
 status=0
 FAIL_ASSET_BUILD=1 TMPDIR="$tmp/staging" \
@@ -50,9 +54,12 @@ FAIL_ASSET_BUILD=1 TMPDIR="$tmp/staging" \
 grep -Fxq 'synthetic asset build failed after writing both files' "$tmp/build.log"
 ! grep -Fq 'Packages in ' "$tmp/build.log"
 (cd -- "$out" && sha256sum --strict -c "$tmp/before.sha256")
+archives=("$out"/*.tar.gz)
+[[ "${#archives[@]}" -eq "${#apps[@]}" ]]
 [[ -z "$(find "$tmp/staging" -mindepth 1 -print -quit)" ]]
 bash "$repo/scripts/package-nextcloud.sh" "$out"
-for app in nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus; do
+for app in "${apps[@]}"; do
+ bash "$repo/scripts/verify-nextcloud-package.sh" "$out/$app.tar.gz" "$app"
  [[ "$(tar -xOzf "$out/$app.tar.gz" "$app/LICENSE")" == 'changed synthetic license' ]]
 done
-echo 'Failed asset generation preserves all three candidates; explicit retry publishes them.'
+echo 'Failed asset generation preserves all five candidates; explicit retry publishes them.'
