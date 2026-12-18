@@ -17,7 +17,7 @@ try {
     $db=new PDO('sqlite:'.$dir.'/transfers.sqlite');
     $router=new ActionRouter(new MediaGateway($store->load(),new TransferHistory($db)),$token);
     if(($_SERVER['REQUEST_METHOD']??'')!=='POST') {http_response_code(405);echo '{"error":"method"}';exit;}
-    $action=$_GET['action']??'';
+    $action=$_GET['action']??ltrim($_SERVER['PATH_INFO']??'', '/');
     if($action==='upload') {
         $file=$_FILES['file']??null;
         if(!is_array($file)||$file['error']!==UPLOAD_ERR_OK||!is_uploaded_file($file['tmp_name'])) throw new InvalidArgumentException('Invalid upload');
