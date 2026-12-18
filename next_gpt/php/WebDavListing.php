@@ -39,6 +39,10 @@ final class WebDavListing
                 }
                 $valid = true;
                 foreach ($xp->query('d:prop/*', $stat) as $prop) {
+                    if ($prop->namespaceURI === 'http://owncloud.org/ns' && $prop->localName === 'fileid') {
+                        $id = trim($prop->textContent);
+                        if (preg_match('/^[1-9][0-9]{0,18}$/D', $id)) $row['fileId'] = $id;
+                    }
                     if ($prop->namespaceURI !== 'DAV:') {
                         continue;
                     }
@@ -55,6 +59,7 @@ final class WebDavListing
                     }
                 }
             }
+            if ($row['name'] === '') $row['name'] = rawurldecode(basename(rtrim($href,'/')));
             if ($valid) {
                 $rows[] = $row;
             }
