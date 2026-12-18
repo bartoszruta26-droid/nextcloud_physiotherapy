@@ -67,7 +67,8 @@ export NEXT_GPT_DATA_DIR="$tmp/data"
 mkdir "$NEXT_GPT_DATA_DIR"
 export NEXT_GPT_PHP_MASTER_KEY=$(openssl rand -base64 32)
 token=$(openssl rand -hex 32)
-export NEXT_GPT_CLIENTS=$(jq -cn --arg hash "$(printf %s "$token" | sha256sum | cut -d' ' -f1)" '{($hash):{profile:"fixture",rights:["read","write","edit","history","catalog","draft"]}}')
+limited=$(openssl rand -hex 32)
+export NEXT_GPT_CLIENTS=$(jq -cn --arg limitedHash "$(printf %s "$limited" | sha256sum | cut -d' ' -f1)" --arg hash "$(printf %s "$token" | sha256sum | cut -d' ' -f1)" '{($limitedHash):{profile:"fixture",rights:["read","write"],scopes:["private"]},($hash):{profile:"fixture",rights:["read","write","edit","history","catalog","draft"]}}')
 jq -cn --arg password "$appPassword" --arg share "$share" --arg url "$base" '{NC_LOGIN:"fixture",NC_PASSWORD:$password,NC_URL:$url,NC_FOLDER:"Atlas",NC_SHARE_TOKEN:$share}' |
   php "$app/manage-profiles.php" put fixture Fixture
 php -d post_max_size=32M -d upload_max_filesize=24M -d curl.cainfo="$tmp/cert.pem" -S 127.0.0.1:18088 -t "$app/public" >gateway.log 2>&1 &
@@ -79,6 +80,16 @@ call() {
 }
 echo 'Publishing UTF-8 text via the HTTP gateway'
 call index.php/publishText '{"atlas":"Anatomia","name":"demo.txt","text":"Próba 27"}' | jq -e '.verification=="verified"'
+echo 'Checking restricted client over REST, multipart and MCP'
+restricted() {
+  curl -sS -H "Authorization: Bearer $limited" "$@"
+}
+for op in browse upload enqueueBinary enqueueBatch; do
+  test "$(restricted -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' --data '{"scope":"public","items":[{"scope":"private"},{"scope":"public"}]}' "$api/index.php/$op")" = 403
+done
+test "$(restricted -o /dev/null -w '%{http_code}' -F scope=public "$api/index.php/upload")" = 403
+restricted -H 'Content-Type: application/json' --data '{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"browse","arguments":{"scope":"public"}}}' "$api/mcp.php" | jq -e '.error.message=="Forbidden destination"'
+restricted -H 'Content-Type: application/json' --data '{"path":"Anatomia/Opisy/demo.txt"}' "$api/index.php/readText" | jq -e '.text=="Próba 27"'
 echo 'Reading back via MCP'
 call mcp.php '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"readText","arguments":{"path":"Anatomia/Opisy/demo.txt"}}}' |
   jq -e '(.result.content[0].text|fromjson).text=="Próba 27"'
