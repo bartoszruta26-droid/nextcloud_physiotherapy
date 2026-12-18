@@ -44,9 +44,226 @@ jobs:
       - run: bash tests/native-tui-plan-order.test.sh
       - run: bash tests/native-tui-detail-kind.test.sh
       - run: |
-          if git ls-files | grep -E '\.(py|pyw|pyc)$'; then
-            echo 'Disallowed project files'; exit 1
-          fi
+          # Freeze legacy Next GPT blobs until PHP parity is verified. Deletion is allowed.
+          legacy=(
+            '100644 8a066efcd1489466b4e90b3b54c74fc30ea460b0 0'
+  js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: find js apps tests \( -name '*.js' -o -name '*.cjs' \) -print0 | xargs -0 -n1 node --check
+      - name: Run upstream anatomy atlas regression suite
+        run: node apps/nextcloud_anatomy_atlas/third_party/open-anatomy-atlas/test/run-tests.js
+      - run: bash apps/nextcloud_dicomplus/build-assets.sh
+      - name: Run all JavaScript regression suites
+        run: node --test tests/*.test.js tests/*.test.cjs
+      - name: Validate packaging shell scripts individually
+        run: |
+          for script in scripts/package-nextcloud.sh scripts/verify-nextcloud-package.sh tests/package-verification.test.sh tests/package-staging.test.sh; do
+            bash -n "$script" || exit 1
+          done
+      - run: bash tests/package-staging.test.sh
+      - run: bash tests/package-verification.test.sh
+      - run: bash -n tests/package-assets-failure.test.sh
+      - run: bash tests/package-assets-failure.test.sh
+      - run: bash -n tests/package-local-boundary.test.sh
+      - run: bash tests/package-local-boundary.test.sh
+\t''next_gpt/bridge.py'
+            '100644 cb01381d989ae389e9712def4a6f9a07e97c9fb0 0'
+  js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: find js apps tests \( -name '*.js' -o -name '*.cjs' \) -print0 | xargs -0 -n1 node --check
+      - name: Run upstream anatomy atlas regression suite
+        run: node apps/nextcloud_anatomy_atlas/third_party/open-anatomy-atlas/test/run-tests.js
+      - run: bash apps/nextcloud_dicomplus/build-assets.sh
+      - name: Run all JavaScript regression suites
+        run: node --test tests/*.test.js tests/*.test.cjs
+      - name: Validate packaging shell scripts individually
+        run: |
+          for script in scripts/package-nextcloud.sh scripts/verify-nextcloud-package.sh tests/package-verification.test.sh tests/package-staging.test.sh; do
+            bash -n "$script" || exit 1
+          done
+      - run: bash tests/package-staging.test.sh
+      - run: bash tests/package-verification.test.sh
+      - run: bash -n tests/package-assets-failure.test.sh
+      - run: bash tests/package-assets-failure.test.sh
+      - run: bash -n tests/package-local-boundary.test.sh
+      - run: bash tests/package-local-boundary.test.sh
+\t''next_gpt/panel.py'
+            '100644 a35cba88f5826d19ec50691d9fdf5087209b6dfe 0'
+  js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: find js apps tests \( -name '*.js' -o -name '*.cjs' \) -print0 | xargs -0 -n1 node --check
+      - name: Run upstream anatomy atlas regression suite
+        run: node apps/nextcloud_anatomy_atlas/third_party/open-anatomy-atlas/test/run-tests.js
+      - run: bash apps/nextcloud_dicomplus/build-assets.sh
+      - name: Run all JavaScript regression suites
+        run: node --test tests/*.test.js tests/*.test.cjs
+      - name: Validate packaging shell scripts individually
+        run: |
+          for script in scripts/package-nextcloud.sh scripts/verify-nextcloud-package.sh tests/package-verification.test.sh tests/package-staging.test.sh; do
+            bash -n "$script" || exit 1
+          done
+      - run: bash tests/package-staging.test.sh
+      - run: bash tests/package-verification.test.sh
+      - run: bash -n tests/package-assets-failure.test.sh
+      - run: bash tests/package-assets-failure.test.sh
+      - run: bash -n tests/package-local-boundary.test.sh
+      - run: bash tests/package-local-boundary.test.sh
+\t''next_gpt/settings.py'
+            '100644 a56948adc9aa6f6dbf4e9920d4cbd0321b631dda 0'
+  js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: find js apps tests \( -name '*.js' -o -name '*.cjs' \) -print0 | xargs -0 -n1 node --check
+      - name: Run upstream anatomy atlas regression suite
+        run: node apps/nextcloud_anatomy_atlas/third_party/open-anatomy-atlas/test/run-tests.js
+      - run: bash apps/nextcloud_dicomplus/build-assets.sh
+      - name: Run all JavaScript regression suites
+        run: node --test tests/*.test.js tests/*.test.cjs
+      - name: Validate packaging shell scripts individually
+        run: |
+          for script in scripts/package-nextcloud.sh scripts/verify-nextcloud-package.sh tests/package-verification.test.sh tests/package-staging.test.sh; do
+            bash -n "$script" || exit 1
+          done
+      - run: bash tests/package-staging.test.sh
+      - run: bash tests/package-verification.test.sh
+      - run: bash -n tests/package-assets-failure.test.sh
+      - run: bash tests/package-assets-failure.test.sh
+      - run: bash -n tests/package-local-boundary.test.sh
+      - run: bash tests/package-local-boundary.test.sh
+\t''next_gpt/support_tests.py'
+            '100644 5c65c2ce8fb9968136c325ebf12a78cd819e7615 0'
+  js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: find js apps tests \( -name '*.js' -o -name '*.cjs' \) -print0 | xargs -0 -n1 node --check
+      - name: Run upstream anatomy atlas regression suite
+        run: node apps/nextcloud_anatomy_atlas/third_party/open-anatomy-atlas/test/run-tests.js
+      - run: bash apps/nextcloud_dicomplus/build-assets.sh
+      - name: Run all JavaScript regression suites
+        run: node --test tests/*.test.js tests/*.test.cjs
+      - name: Validate packaging shell scripts individually
+        run: |
+          for script in scripts/package-nextcloud.sh scripts/verify-nextcloud-package.sh tests/package-verification.test.sh tests/package-staging.test.sh; do
+            bash -n "$script" || exit 1
+          done
+      - run: bash tests/package-staging.test.sh
+      - run: bash tests/package-verification.test.sh
+      - run: bash -n tests/package-assets-failure.test.sh
+      - run: bash tests/package-assets-failure.test.sh
+      - run: bash -n tests/package-local-boundary.test.sh
+      - run: bash tests/package-local-boundary.test.sh
+\t''next_gpt/test_bridge.py'
+            '100644 e4dd6609eaecdd2a5675999e136958ab88acb4b5 0'
+  js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: find js apps tests \( -name '*.js' -o -name '*.cjs' \) -print0 | xargs -0 -n1 node --check
+      - name: Run upstream anatomy atlas regression suite
+        run: node apps/nextcloud_anatomy_atlas/third_party/open-anatomy-atlas/test/run-tests.js
+      - run: bash apps/nextcloud_dicomplus/build-assets.sh
+      - name: Run all JavaScript regression suites
+        run: node --test tests/*.test.js tests/*.test.cjs
+      - name: Validate packaging shell scripts individually
+        run: |
+          for script in scripts/package-nextcloud.sh scripts/verify-nextcloud-package.sh tests/package-verification.test.sh tests/package-staging.test.sh; do
+            bash -n "$script" || exit 1
+          done
+      - run: bash tests/package-staging.test.sh
+      - run: bash tests/package-verification.test.sh
+      - run: bash -n tests/package-assets-failure.test.sh
+      - run: bash tests/package-assets-failure.test.sh
+      - run: bash -n tests/package-local-boundary.test.sh
+      - run: bash tests/package-local-boundary.test.sh
+\t''next_gpt/test_panel.py'
+            '100644 7f072b153647b27fb2cd9448c2dd78623dee31a4 0'
+  js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: find js apps tests \( -name '*.js' -o -name '*.cjs' \) -print0 | xargs -0 -n1 node --check
+      - name: Run upstream anatomy atlas regression suite
+        run: node apps/nextcloud_anatomy_atlas/third_party/open-anatomy-atlas/test/run-tests.js
+      - run: bash apps/nextcloud_dicomplus/build-assets.sh
+      - name: Run all JavaScript regression suites
+        run: node --test tests/*.test.js tests/*.test.cjs
+      - name: Validate packaging shell scripts individually
+        run: |
+          for script in scripts/package-nextcloud.sh scripts/verify-nextcloud-package.sh tests/package-verification.test.sh tests/package-staging.test.sh; do
+            bash -n "$script" || exit 1
+          done
+      - run: bash tests/package-staging.test.sh
+      - run: bash tests/package-verification.test.sh
+      - run: bash -n tests/package-assets-failure.test.sh
+      - run: bash tests/package-assets-failure.test.sh
+      - run: bash -n tests/package-local-boundary.test.sh
+      - run: bash tests/package-local-boundary.test.sh
+\t''next_gpt/test_transfers.py'
+            '100644 571b2d3310a3f1ffe5978252011b7d01c50293f2 0'
+  js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: find js apps tests \( -name '*.js' -o -name '*.cjs' \) -print0 | xargs -0 -n1 node --check
+      - name: Run upstream anatomy atlas regression suite
+        run: node apps/nextcloud_anatomy_atlas/third_party/open-anatomy-atlas/test/run-tests.js
+      - run: bash apps/nextcloud_dicomplus/build-assets.sh
+      - name: Run all JavaScript regression suites
+        run: node --test tests/*.test.js tests/*.test.cjs
+      - name: Validate packaging shell scripts individually
+        run: |
+          for script in scripts/package-nextcloud.sh scripts/verify-nextcloud-package.sh tests/package-verification.test.sh tests/package-staging.test.sh; do
+            bash -n "$script" || exit 1
+          done
+      - run: bash tests/package-staging.test.sh
+      - run: bash tests/package-verification.test.sh
+      - run: bash -n tests/package-assets-failure.test.sh
+      - run: bash tests/package-assets-failure.test.sh
+      - run: bash -n tests/package-local-boundary.test.sh
+      - run: bash tests/package-local-boundary.test.sh
+\t''next_gpt/transfers.py'
+            '100644 007888aa64c654fad2e88d9815f2230b8cae34e2 0'
+  js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: find js apps tests \( -name '*.js' -o -name '*.cjs' \) -print0 | xargs -0 -n1 node --check
+      - name: Run upstream anatomy atlas regression suite
+        run: node apps/nextcloud_anatomy_atlas/third_party/open-anatomy-atlas/test/run-tests.js
+      - run: bash apps/nextcloud_dicomplus/build-assets.sh
+      - name: Run all JavaScript regression suites
+        run: node --test tests/*.test.js tests/*.test.cjs
+      - name: Validate packaging shell scripts individually
+        run: |
+          for script in scripts/package-nextcloud.sh scripts/verify-nextcloud-package.sh tests/package-verification.test.sh tests/package-staging.test.sh; do
+            bash -n "$script" || exit 1
+          done
+      - run: bash tests/package-staging.test.sh
+      - run: bash tests/package-verification.test.sh
+      - run: bash -n tests/package-assets-failure.test.sh
+      - run: bash tests/package-assets-failure.test.sh
+      - run: bash -n tests/package-local-boundary.test.sh
+      - run: bash tests/package-local-boundary.test.sh
+\t''next_gpt/views.py'
+          )
+          git ls-files --stage -z > "$RUNNER_TEMP/tracked"
+          while IFS= read -r -d '' entry; do
+            case "$entry" in
+              *.py|*.pyw|*.pyc)
+                for allowed in "${legacy[@]}"; do
+                  [[ "$entry" == "$allowed" ]] && continue 2
+                done
+                echo 'New or modified Python file'; exit 1 ;;
+            esac
+          done < "$RUNNER_TEMP/tracked"
   js:
     runs-on: ubuntu-latest
     steps:
