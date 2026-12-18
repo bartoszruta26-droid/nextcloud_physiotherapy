@@ -42,6 +42,13 @@ final class MediaIndex
         $q->execute([$destination,$id,$path]);
     }
 
+    public function renamed(string $destination, string $source, string $target): void
+    {
+        WebDavDestination::path($target);
+        $q = $this->db->prepare('UPDATE atlas_locations SET currentPath=? WHERE destination=? AND currentPath=?');
+        $q->execute([$target,$destination,$source]);
+    }
+
     private static function sameFile(array $row, array $file): bool
     {
         return ($file['directory'] ?? true) === false && ($file['etag'] ?? null) === $row['etag']
