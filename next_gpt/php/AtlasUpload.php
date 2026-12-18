@@ -4,14 +4,15 @@ namespace NextGpt;
 require_once __DIR__ . '/AtlasCatalog.php';
 require_once __DIR__ . '/WebDavClient.php';
 require_once __DIR__ . '/ChunkedUpload.php';
+require_once __DIR__ . '/TransferHistory.php';
 
 final class AtlasUpload
 {
-    public function __construct(private \Closure $mkdir, private \Closure $stat, private \Closure $upload, private ?\Closure $chunked = null) {}
+    public function __construct(private \Closure $mkdir, private \Closure $stat, private \Closure $upload, private ?\Closure $chunked = null, private ?TransferHistory $history = null) {}
 
-    public static function fromClient(WebDavClient $client, ?ChunkedUpload $chunked = null): self
+    public static function fromClient(WebDavClient $client, ?ChunkedUpload $chunked = null, ?TransferHistory $history = null): self
     {
-        return new self($client->mkdir(...), $client->stat(...), $client->upload(...), $chunked === null ? null : $chunked->upload(...));
+        return new self($client->mkdir(...), $client->stat(...), $client->upload(...), $chunked === null ? null : $chunked->upload(...), $history);
     }
 
     /** @param resource $source */
@@ -26,24 +27,38 @@ final class AtlasUpload
         if ($useChunks && ($this->chunked === null || $size > ChunkReader::MAX_LENGTH)) {
             throw new \InvalidArgumentException('Chunked upload unavailable or size exceeds limit');
         }
-        foreach ($plan['folders'] as $folder) {
-            try {
-                ($this->mkdir)($scope, $folder);
-            } catch (\RuntimeException $e) {
-                if ($e->getCode() !== 405) {
-                    throw $e;
-                }
-                $entry = ($this->stat)($scope, $folder);
-                if (($entry['directory'] ?? false) !== true) {
-                    throw new \RuntimeException('Atlas folder conflicts with existing file');
+        $id = $this->history?->begin($scope, $plan['path'], $size);
+        try {
+            foreach ($plan['folders'] as $folder) {
+                try {
+                    ($this->mkdir)($scope, $folder);
+                } catch (\RuntimeException $e) {
+                    if ($e->getCode() !== 405) {
+                        throw $e;
+                    }
+                    $entry = ($this->stat)($scope, $folder);
+                    if (($entry['directory'] ?? false) !== true) {
+                        throw new \RuntimeException('Atlas folder conflicts with existing file');
+                    }
                 }
             }
+            if ($useChunks) {
+                $transfer = ($this->chunked)($plan['path'], $source, $size, $progress);
+                $result = ['path'=>$plan['path'], 'category'=>$plan['category'], 'transfer'=>$transfer];
+            } else {
+            $status = ($this->upload)($scope, $plan['path'], $source, $size);
+            $result = ['path'=>$plan['path'], 'category'=>$plan['category'], 'status'=>$status];
+            }
+        } catch (\Throwable $e) {
+            if ($id !== null) {
+                try { $this->history->finish($id, false); } catch (\Throwable $ignored) {}
+            }
+            throw $e;
         }
-        if ($useChunks) {
-            $transfer = ($this->chunked)($plan['path'], $source, $size, $progress);
-            return ['path'=>$plan['path'], 'category'=>$plan['category'], 'transfer'=>$transfer];
+        if ($id !== null) {
+            $this->history->finish($id, true);
+            $result['history_id'] = $id;
         }
-        $status = ($this->upload)($scope, $plan['path'], $source, $size);
-        return ['path'=>$plan['path'], 'category'=>$plan['category'], 'status'=>$status];
+        return $result;
     }
 }
