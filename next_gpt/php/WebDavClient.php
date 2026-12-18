@@ -50,6 +50,38 @@ final class WebDavClient
         ], []);
     }
 
+    /** Read small UTF-8 documents or verify a remote object without buffering it. */
+    public function inspect(string $scope, string $path, ?string $expected = null): array
+    {
+        if (trim($path) === '' || ($expected !== null && !preg_match('/^[a-f0-9]{64}$/D', $expected))) {
+            throw new \InvalidArgumentException('Invalid path or digest');
+        }
+        $this->requireCurl();
+        $hash = hash_init('sha256');
+        $bytes = 0;
+        $text = '';
+        $status = $this->request($scope, $path, [
+            CURLOPT_WRITEFUNCTION => static function ($ch, string $data) use ($hash, &$bytes, &$text, $expected): int {
+                if (curl_getinfo($ch, CURLINFO_RESPONSE_CODE) !== 200) return strlen($data);
+                $bytes += strlen($data);
+                if ($expected === null) {
+                    if ($bytes > 65536) throw new \InvalidArgumentException('Document too large');
+                    $text .= $data;
+                }
+                hash_update($hash, $data);
+                return strlen($data);
+            },
+        ], []);
+        if ($status !== 200) throw new \RuntimeException('Incomplete download');
+        $digest = hash_final($hash);
+        $result = ['bytes'=>$bytes, 'sha256'=>$digest];
+        if ($expected !== null) return $result + ['matches'=>hash_equals($expected, $digest)];
+        if (str_contains($text, "\0") || !preg_match('//u', $text)) {
+            throw new \InvalidArgumentException('UTF-8 text required');
+        }
+        return $result + ['text'=>$text];
+    }
+
     /** Create a directory within the configured destination. */
     public function mkdir(string $scope, string $path): int
     {
