@@ -141,4 +141,17 @@ $id=$w["binary"]->enqueue("private","Anatomia","demo.mp4",fopen("demo.mp4","rb")
 $w["binary"]->run(static fn()=>throw new RuntimeException("lost response"));
 if ($w["recovery"]->reconcile("binary",$id,$inspect)!=="complete") throw new Exception("binary recovery");
 ' "$app"
+echo 'Checking approved set version across REST and MCP'
+before=$(call index.php/atlasMedia '{"exercise":"ex1","setVersion":"latest"}' | jq -er '.setVersion | select(length==64)')
+php -d curl.cainfo="$tmp/cert.pem" -r '
+require $argv[1]."/WorkspaceFactory.php";
+$dir=getenv("NEXT_GPT_DATA_DIR");
+$registry=new NextGpt\ServerRegistry(new NextGpt\CredentialStore($dir."/profiles.enc",NextGpt\MasterKeyProvider::fromEnvironment()));
+$gateway=(new NextGpt\WorkspaceFactory($registry,$dir."/workspaces"))->open("fixture")["gateway"];
+$draft=$gateway->draftMedia("Anatomia/Opisy/demo.txt","ex1","FMA:1","Fixture","CC0");
+$gateway->approveDraft($draft["revision"]);
+' "$app"
+call index.php/atlasMedia "$(jq -cn --arg v "$before" '{exercise:"ex1",setVersion:$v}')" | jq -e '.restart==true and .entries==[]'
+call mcp.php '{"jsonrpc":"2.0","id":13,"method":"tools/call","params":{"name":"atlasMedia","arguments":{"exercise":"ex1","setVersion":"latest"}}}' |
+  jq -e --arg old "$before" '(.result.content[0].text|fromjson) | .restart==false and .setVersion!=$old and .entries[0].path=="Anatomia/Opisy/demo.txt"'
 echo 'Native NC27 gateway tests passed'
