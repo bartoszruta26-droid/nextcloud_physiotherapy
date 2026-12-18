@@ -29,4 +29,5 @@ return ['routes' => [
  ['name'=>'therapySession#report','url'=>'/api/v1/plans/{id}/sessions/report','verb'=>'GET'],
  ['name'=>'therapySession#timeline','url'=>'/api/v1/plans/{id}/sessions/timeline','verb'=>'GET'],
  ['name'=>'sharedTherapySession#record','url'=>'/api/v1/plan-grants/{id}/sessions','verb'=>'POST'],
+ ['name'=>'sharedTherapySession#report','url'=>'/api/v1/plan-grants/{id}/sessions/report','verb'=>'GET'],
 ]];
