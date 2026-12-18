@@ -234,3 +234,18 @@ Przydziel uprawnienia klientom osobno. Eksport OpenAPI przyjmuje bazowy adres
 HTTPS bramki bez index.php. Panel nie wyświetla kluczy GPT. Miniatury i ponawianie
 historycznych transferów z panelu Python pozostają poza tym zakresem.
 Test lokalny `php test_admin_http.php` wymaga wolnego portu 8091, proc_open i curl.
+
+### Edycja prywatnego dokumentu przez HTTP lub MCP
+
+Dla profilu w NEXT_GPT_CLIENTS nadaj łącznie read, write i edit. Wspólny token
+nie obsługuje updateText. Najpierw wykonaj readText i zachowaj etag wraz z
+cudzysłowami. Jeśli brakuje silnego ETag, edycja pozostaje niedostępna.
+Po uzyskaniu potwierdzenia wyślij do updateText pola path, etag, text i confirm
+równe true. Pole text zastępuje cały dokument, również gdy jest pustym ciągiem.
+Obsługiwane są TXT, MD, JSON, CSV, SRT i VTT do 65 536 bajtów UTF-8.
+
+Sprawdź treść odpowiedzi także przy HTTP 200. Przy version_conflict pobierz plik
+ponownie i porównaj zmiany przed kolejnym potwierdzeniem. Gdy updated jest true
+i verification ma wartość unconfirmed, zapis został przyjęty, ale zawartość wymaga
+sprawdzenia. Nie ponawiaj zapisu automatycznie. Po zmianie ETag zgłoś nowy szkic
+do zatwierdzenia w katalogu atlasów.
