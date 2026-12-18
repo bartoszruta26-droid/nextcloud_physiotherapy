@@ -28,6 +28,7 @@ return ['routes' => [
  ['name'=>'therapySession#create','url'=>'/api/v1/therapy-sessions/{grantId}','verb'=>'POST'],
  ['name'=>'therapySession#history','url'=>'/api/v1/therapy-sessions/{grantId}','verb'=>'GET'],
  ['name'=>'therapySession#report','url'=>'/api/v1/therapy-sessions/{grantId}/report','verb'=>'GET'],
+ ['name'=>'plan#createForPatient','url'=>'/api/v1/patients/{patientId}/plans/create','verb'=>'POST'],
  ['name'=>'patientPlan#link','url'=>'/api/v1/patients/{patientId}/plans','verb'=>'POST'],
  ['name'=>'patientPlan#history','url'=>'/api/v1/patients/{patientId}/plans','verb'=>'GET'],
 ]];
