@@ -8,11 +8,11 @@ require_once __DIR__ . '/TransferHistory.php';
 
 final class AtlasUpload
 {
-    public function __construct(private \Closure $mkdir, private \Closure $stat, private \Closure $upload, private ?\Closure $chunked = null, private ?TransferHistory $history = null) {}
+    public function __construct(private \Closure $mkdir, private \Closure $stat, private \Closure $upload, private ?\Closure $chunked = null, private ?TransferHistory $history = null, private ?\Closure $inspect = null) {}
 
     public static function fromClient(WebDavClient $client, ?ChunkedUpload $chunked = null, ?TransferHistory $history = null): self
     {
-        return new self($client->mkdir(...), $client->stat(...), $client->upload(...), $chunked === null ? null : $chunked->upload(...), $history);
+        return new self($client->mkdir(...), $client->stat(...), $client->uploadWithDigest(...), $chunked === null ? null : $chunked->upload(...), $history, $client->inspect(...));
     }
 
     /** @param resource $source */
@@ -31,6 +31,8 @@ final class AtlasUpload
             throw new \InvalidArgumentException('Cancellation supported only for chunked uploads');
         }
         $id = $this->history?->begin($scope, $plan['path'], $size);
+        $checking = false;
+        $mismatch = false;
         $progressWarning = false;
         $report = $progress;
         if ($id !== null) {
@@ -67,12 +69,29 @@ final class AtlasUpload
                 $result = ['path'=>$plan['path'], 'category'=>$plan['category'], 'transfer'=>$transfer];
             } else {
                 $status = ($this->upload)($scope, $plan['path'], $source, $size);
-                $result = ['path'=>$plan['path'], 'category'=>$plan['category'], 'status'=>$status];
+                $result = ['path'=>$plan['path'], 'category'=>$plan['category'], 'status'=>is_array($status) ? $status['status'] : $status];
+            }
+            if ($this->inspect !== null) {
+                $digest = $useChunks ? $transfer['sha256'] : $status['sha256'];
+                $result['sha256'] = $digest;
+                // Public drop folders may only grant write access.
+                $result['verification'] = 'skipped_public';
+                if ($scope === 'private') {
+                    $checking = true;
+                    $copy = ($this->inspect)($scope, $plan['path'], $digest);
+                    if ($copy['matches'] !== true || $copy['bytes'] !== $size) {
+                        $mismatch = true;
+                        throw new \RuntimeException('Uploaded copy differs from source');
+                    }
+                    $result['verification'] = 'verified';
+                }
             }
         } catch (\Throwable $e) {
             if ($id !== null) {
                 try {
-                    if ($e instanceof UploadCancelled) {
+                    if ($checking) {
+                        $this->history->unverified($id, $mismatch);
+                    } elseif ($e instanceof UploadCancelled) {
                         $this->history->cancel($id);
                     } else {
                         $this->history->finish($id, false);
