@@ -9,6 +9,7 @@ style('nextcloud_anatomy_atlas', 'models');
 <?php script('nextcloud_anatomy_atlas', 'z-view'); ?>
 <section id="z-view">
  <h3>Z-Anatomy 3D</h3>
+ <p>Warstwy Z-Anatomy są niezależne od katalogu BodyParts3D. Tryb oszczędny zachowuje geometrię. Liczba trójkątów obejmuje wszystkie zaznaczone siatki.</p>
  <label>Układ anatomiczny
  <select>
   <option value="skeletal">Kości</option>
@@ -74,6 +75,7 @@ $planModels = [
 ?>
 <section data-plan-models="<?php p(json_encode($planModels)); ?>" data-physio="<?php p($_['optionalApps']['nextcloud_physiotherapy'] ?? ''); ?>" id="bp-view" data-muscle="<?php p($activeMuscle ?: ''); ?>" data-url="<?php p($_['modelUrl']); ?>">
  <h3>BodyParts3D · Atlas 3D</h3>
+ <p>Wpisz kod FMA, aby znaleźć powiązane modele, albo kod FJ, aby wybrać konkretny plik. Ten sam kod FMA może obejmować różne części struktury. Liczba trójkątów opisuje złożoność siatki, a nie dokładność anatomiczną.</p>
  <label>Wyszukaj model <input type="search" placeholder="Region, nazwa angielska, FMA lub FJ"></label>
  <select aria-label="Model anatomiczny">
  <?php foreach ($_['models'] as $id => $model): ?>
