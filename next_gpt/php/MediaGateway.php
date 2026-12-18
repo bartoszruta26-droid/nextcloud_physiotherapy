@@ -70,6 +70,13 @@ final class MediaGateway {
         return ($this->index ?? throw new \RuntimeException('Index unavailable'))->draft(
             $this->destination('private'),$path,$exercise,$structure,$author,$license,$this->dav->stat(...));
     }
+    public function reviewDrafts(int $after): array {
+        return ($this->index ?? throw new \RuntimeException('Index unavailable'))->pending($this->destination('private'),$after);
+    }
+    public function approveDraft(int $revision): void {
+        ($this->index ?? throw new \RuntimeException('Index unavailable'))->approveRevision(
+            $this->destination('private'),$revision,$this->dav->stat(...));
+    }
     public function mediaCoverage(string $exercise,string $structure): array {
         return ($this->index ?? throw new \RuntimeException('Index unavailable'))->coverage(
             $this->destination('private'),$exercise,$structure,$this->dav->stat(...));
