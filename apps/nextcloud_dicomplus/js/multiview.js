@@ -281,7 +281,7 @@
    activate(next.active);
   }
   function reset(){
-   referenceDrag=null;pointAnchor=null;indexToken++;pending.clear();groups=[];files=[];entries.clear();volume=null;building=false;get('volume-status').textContent='';
+   referenceDrag=null;pointAnchor=null;indexToken++;pending.clear();groups=[];files=[];entries.clear();volume=null;resetGpu();building=false;get('volume-status').textContent='';
    for(const p of panels){invalidate(p);p.group=null;p.index=0;p.projectionMode='slice';p.projectionRadius=2;p.settings=PhysioDicomViewportSettings.defaults();p.drag=null;populate(p);enqueue(p);}
    summary.textContent='';controls();overlays();
   }
@@ -305,6 +305,32 @@
    for(const p of panels){populate(p);if(!p.element.hidden&&groups[p.number])selectSeries(p,String(p.number));}
    activate(0);
   }
+  let gpuRenderer=null,gpuFrame=0;
+  function resetGpu(){
+   cancelAnimationFrame(gpuFrame);gpuFrame=0;
+   if(gpuRenderer){gpuRenderer.dispose();gpuRenderer=null;}
+   get('gpu-canvas').hidden=true;get('gpu-start').disabled=!volume;get('gpu-status').textContent='';
+  }
+  function drawGpu(){
+   if(!gpuRenderer)return;
+   cancelAnimationFrame(gpuFrame);
+   gpuFrame=requestAnimationFrame(()=>{
+    try{gpuRenderer.render({yaw:Number(get('gpu-yaw').value)*Math.PI/180,pitch:Number(get('gpu-pitch').value)*Math.PI/180,opacity:Number(get('gpu-opacity').value),mode:Number(get('gpu-mode').value),steps:256});}
+    catch(e){resetGpu();get('gpu-status').textContent='Renderowanie GPU niedostępne.';}
+   });
+  }
+  get('gpu-start').addEventListener('click',()=>{
+   if(!volume)return;
+   resetGpu();
+   try{
+    const width=Math.max(1,volume.width),center=volume.center;
+    gpuRenderer=PhysioDicomVolumeGpu.create(get('gpu-canvas'),volume,center-width/2,center+width/2);
+    get('gpu-canvas').hidden=false;drawGpu();
+   }catch(e){resetGpu();get('gpu-status').textContent='Nie można utworzyć widoku WebGL 2.';}
+  });
+  for(const key of ['gpu-yaw','gpu-pitch','gpu-opacity','gpu-mode'])get(key).addEventListener('input',drawGpu);
+  get('gpu-panel').addEventListener('toggle',()=>{if(!get('gpu-panel').open)resetGpu();});
+  window.addEventListener('pagehide',resetGpu);
   async function buildVolume(){
    const source=panels[active],group=source?.group;
    if(building||volume||!group||group.axis||group.items.length<3)return;
@@ -322,7 +348,7 @@
      builder.append(fileIndex,image);
     }
     if(token!==indexToken)return;
-    volume=builder.finish();
+    volume=builder.finish();get('gpu-start').disabled=false;
     const start=groups.length,axes=['xy','xz','yz'];
     for(const axis of axes)groups.push({axis,items:Array.from({length:PhysioDicomVolume.length(spec,axis)},(_,i)=>i)});
     for(const p of panels){const selected=groups.indexOf(p.group);populate(p);p.select.value=selected<0?'':String(selected);}
