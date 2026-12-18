@@ -8,8 +8,8 @@ static bool read_input_line(std::string& line){
     if (!line.empty() && line.back()=='\r') line.pop_back();
     return true;
 }
-static physio::Json record_details(physio::Library& lib,const std::string& kind,const std::string& id){
-    const auto rows=lib.query(kind);
+template<class Rows>
+static physio::Json record_details(const Rows& rows,const std::string& id){
     const auto it=std::find_if(rows.begin(),rows.end(),[&](const auto& row){return row.at("id")==id;});
     if(it==rows.end())throw std::runtime_error("Nie znaleziono rekordu");
     return *it;
@@ -30,7 +30,7 @@ int main(int argc,char** argv){
     try{
         physio::Library lib;
         if(argc>1){
-            if(cmd=="show"&&argc==4){std::cout<<record_details(lib,argv[2],argv[3]).dump(2)<<'\n';return 0;}
+            if(cmd=="show"&&argc==4){std::cout<<record_details(lib.query(argv[2]),argv[3]).dump(2)<<'\n';return 0;}
             if(cmd=="list"&&(argc==3||argc==4)){std::cout<<lib.query(argv[2],argc==4?argv[3]:"").dump()<<'\n';return 0;}
             if(cmd=="add"&&argc==4){std::cout<<lib.add(argv[2],argv[3]).dump()<<'\n';return 0;}
             if(cmd=="add-plan"&&argc>=4){std::vector<std::string> ids(argv+3,argv+argc);std::cout<<lib.add_plan(argv[2],ids).dump()<<'\n';return 0;}
@@ -50,7 +50,8 @@ int main(int argc,char** argv){
                     if(candidates.empty()){std::cout<<"Brak rekordów tego rodzaju.\n";continue;}
                     for(const auto& row:candidates)std::cout<<row.at("id").get<std::string>()<<" | "<<row.at("title").get<std::string>()<<'\n';
                     std::cout<<"ID rekordu (bez cudzysłowów): ";if(!read_input_line(id))break;
-                    std::cout<<record_details(lib,kind,id).dump(2)<<'\n';continue;
+                    // Use the same snapshot that was shown before the ID prompt.
+                    std::cout<<record_details(candidates,id).dump(2)<<'\n';continue;
                 }
                 if(cmd=="4"){std::string title,cat;std::cout<<"Nazwa: ";if(!read_input_line(title))break;std::cout<<"Kategoria (gymnastics/fitness/rehabilitation): ";if(!read_input_line(cat))break;lib.add(title,cat);std::cout<<"Dodano ćwiczenie.\n";continue;}
                 if(cmd=="5"){
