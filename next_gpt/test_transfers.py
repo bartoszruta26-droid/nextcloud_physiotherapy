@@ -163,3 +163,15 @@ class Tests(unittest.TestCase):
         transfers.chunks(cfg, 'dest', {}, src, Mock(), lambda *args: events.append(args))
         self.assertEqual(events[:-1], [(0,7,0),(3,7,1),(6,7,2),(7,7,3)])
         self.assertEqual(events[-1][-1], transfers.hashlib.sha256(b'abcdefg').hexdigest())
+
+    @patch('transfers.CHUNK', 3)
+    def test_short_reads(self):
+        class ShortStream(io.BytesIO):
+            def read(self, size=-1):
+                return super().read(min(size, 1))
+        source = ShortStream(b'abcdefg')
+        source.headers = {'Content-Length': '7'}
+        req = Mock()
+        self.assertEqual(transfers.chunks(cfg, 'dest', {}, source, req), 7)
+        self.assertEqual([c.args[3] for c in req.call_args_list
+                          if c.args[1] == 'PUT'], [b'abc', b'def', b'g'])
