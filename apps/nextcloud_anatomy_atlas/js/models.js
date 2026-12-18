@@ -265,10 +265,11 @@
                 if (!response.ok) throw Error()
                 const data = await response.arrayBuffer()
                 if (token.signal.aborted) return
-                draw = renderer(canvas, ...decode(data, id))
+                const [vertices, faces] = decode(data, id)
+                draw = renderer(canvas, vertices, faces)
                 canvas.hidden = get('[data-controls]').hidden = false
                 get('a[download]').href = url
-                output.textContent = select.selectedOptions[0].text
+                output.textContent = select.selectedOptions[0].text + ' · BodyParts3D · Trójkąty: ' + faces.length / 3
                 reset()
             } catch {
                 if (!token.signal.aborted) output.textContent = 'Nie udało się otworzyć modelu. Spróbuj ponownie.'
