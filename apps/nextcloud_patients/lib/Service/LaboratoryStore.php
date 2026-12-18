@@ -41,6 +41,11 @@ final class LaboratoryStore {
   $uid=$this->access->uid(Access::READ);
   if (!$uid || !preg_match('/^[a-f0-9]{32}$/D',$patient) || $offset<0 || $offset>100000) return null;
   $q=$this->db->getQueryBuilder();
+  $q->select('id')->from('physio_patients')->where($q->expr()->eq('id',$q->createNamedParameter($patient)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)));
+  $check=$q->executeQuery();
+  try {$allowed=$check->fetch(\PDO::FETCH_ASSOC)!==false;} finally {$check->closeCursor();}
+  if (!$allowed) return null;
+  $q=$this->db->getQueryBuilder();
   $q->select('l.id','l.payload','l.author','l.created_at')->from('physio_lab_results','l')
    ->innerJoin('l','physio_patients','p',$q->expr()->eq('l.patient_id','p.id'))
    ->where($q->expr()->eq('p.id',$q->createNamedParameter($patient)))
