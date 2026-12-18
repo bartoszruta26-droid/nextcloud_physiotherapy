@@ -50,6 +50,17 @@ final class TransferHistory
         }
     }
 
+    public function find(string $id): ?array
+    {
+        if (!preg_match('/^[a-f0-9]{32}$/D', $id)) {
+            throw new \InvalidArgumentException('Invalid transfer ID');
+        }
+        $q = $this->db->prepare("SELECT t.*, CASE WHEN t.state='complete' THEN t.bytes ELSE COALESCE(p.sent,0) END AS sent FROM next_gpt_transfer t LEFT JOIN next_gpt_progress p ON p.id=t.id WHERE t.id=?");
+        $q->execute([$id]);
+        $row = $q->fetch(\PDO::FETCH_ASSOC);
+        return $row === false ? null : $row;
+    }
+
     public function recent(int $limit = 50): array
     {
         if ($limit < 1 || $limit > 200) {
