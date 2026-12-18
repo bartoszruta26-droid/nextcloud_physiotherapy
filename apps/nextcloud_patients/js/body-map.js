@@ -180,9 +180,14 @@
   select.onchange=()=>choose(select.value)
   apply.onclick=()=>{
    if(!pending)return
+   const restoreFocus=document.activeElement===apply
+   const focusChoice=()=>{
+    if(restoreFocus && select.isConnected && (document.activeElement===apply || document.activeElement===document.body))select.focus()
+   }
    if(region.value!==pending.region || side.value!==pending.side){
     show(Number(views[1].getAttribute('aria-pressed')==='true'))
     message.textContent='Pola zmieniły się. Zachowano bieżący wpis. Wybierz okolicę ponownie.'
+    focusChoice()
     return
    }
    const {item}=pending
@@ -194,6 +199,7 @@
    region.dispatchEvent(new Event('input',{bubbles:true}))
    side.dispatchEvent(new Event('change',{bubbles:true}))
    message.textContent='Wpisano do formularza: '+item.label
+   focusChoice()
   }
   show(0)
  }
