@@ -90,7 +90,7 @@ def attachment(args, ext):
     return link
 
 
-def execute(cfg, route, args):
+def execute(cfg, route, args, progress=None):
     name = args.get('path', '')
     url, headers = destination(cfg, args.get('scope', 'private'), name)
     if route == "/folder" and name:
@@ -117,7 +117,7 @@ def execute(cfg, route, args):
             with build_opener(NoRedirect).open(link, timeout=60) as source:
                 if source.status != 200:
                     raise OSError()
-                size = transfers.chunks(cfg, url, headers, source, request)
+                size = transfers.chunks(cfg, url, headers, source, request, progress)
             return {'saved': name, 'scope': 'private', 'bytes': size}
         data = request(link, limit=64 * MB)
         mime = 'application/octet-stream'
@@ -127,12 +127,26 @@ def execute(cfg, route, args):
     return {'saved': name, 'scope': args.get('scope', 'private'), 'bytes': len(data)}
 
 
-def run(cfg, route, args):
-    if route == '/status':
-        for uid, _, state, item in transfers.history():
-            if uid == args.get('transfer') and item['account'] == transfers.account(cfg, item['scope']):
-                return {'status': state, 'path': item['path']}
+def lookup(cfg, uid):
+    if not isinstance(uid, str) or not re.fullmatch('[a-f0-9]{24}', uid):
         raise ValueError()
+    for _, _, state, item in transfers.history(uid):
+        if item['account'] == transfers.account(cfg, item['scope']):
+            return state, item
+    raise ValueError()
+
+
+def run(cfg, route, args):
+    if route in ('/status', '/retry-video'):
+        state, item = lookup(cfg, args.get('transfer'))
+        if route == '/status':
+            return {'status': state, 'path': item['path'], **item.get('progress', {})}
+        if (state in ('w toku', 'zapisano') or 'args' not in item
+                or item['scope'] != 'private' or item['route'] != '/upload'
+                or item['path'].rsplit('.', 1)[-1].lower() not in transfers.VIDEO):
+            raise ValueError()
+        # The caller cannot redirect a retry to another folder or public share.
+        return run(cfg, '/upload', dict(item['args'], openaiFileIdRefs=args['openaiFileIdRefs']))
     if route not in ('/text', '/upload'):
         return execute(cfg, route, args)
     name = args['path']
@@ -157,14 +171,14 @@ def run(cfg, route, args):
 
     target = folders[-1] + '/' + name if folders else name
 
-    def upload():
+    def upload(progress):
         for folder in folders:
             try:
                 execute(cfg, '/folder', dict(scope=scope, path=folder))
             except HTTPError as exc:
                 if exc.code != 405:
                     raise
-        return execute(cfg, route, dict(args, path=target))
+        return execute(cfg, route, dict(args, path=target), progress)
 
     video = route == '/upload' and ext in transfers.VIDEO and scope == 'private'
     return transfers.submit(cfg, route, args, upload, video, target)
@@ -199,6 +213,8 @@ class Handler(BaseHTTPRequestHandler):
         except HTTPError as exc:
             self.reply(exc.code if exc.code in (403, 404, 409, 412, 423, 507) else 502,
                        {'upstream_status': exc.code})
+        except BlockingIOError:
+            self.reply(429, {'error': 'Video workers busy. Retry later.'})
         except OverflowError:
             self.reply(413, {'error': 'Size limit exceeded'})
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):

@@ -61,13 +61,23 @@ def journal(token):
     for uid, ts, state, item in transfers.history():
         date = datetime.fromtimestamp(ts).strftime('%d.%m %H:%M')
         html += f'<p>{date} · {escape(item["scope"])} · {escape(item["path"])} · {escape(state)}</p>'
+        if 'progress' in item:
+            prog = item['progress']
+            html += (f'<progress max="100" value="{prog["percent"]}"></progress> '
+                     f'{prog["percent"]}% · {prog["parts"]} cz. · '
+                     f'{prog["sent"]:,} / {prog["total"]:,} B')
+            if 'sha256' in prog:
+                html += f'<p style="overflow-wrap:anywhere">SHA-256 · {escape(prog["sha256"])}</p>'
+        if (state != 'w toku' and 'args' in item and item['scope'] == 'private'
+                and item['path'].rsplit('.', 1)[-1].lower() in transfers.VIDEO):
+            html += f'<p>Po wygaśnięciu linku użyj retryVideo z nowym plikiem i ID {escape(uid)}.</p>'
         if 'args' in item and state != 'w toku':
             html += f'<form method="post"><input type="hidden" name="token" value="{token}"><button name="action" value="retry-{uid}">Ponów wysyłkę</button></form>'
     return html
 
 
 def repeat(cfg, uid):
-    for job, _, state, item in transfers.history():
-        if job == uid and state != 'w toku' and 'args' in item and item['account'] == transfers.account(cfg, item['scope']):
-            return bridge.run(cfg, item['route'], item['args'])
+    state, item = bridge.lookup(cfg, uid)
+    if state != 'w toku' and 'args' in item:
+        return bridge.run(cfg, item['route'], item['args'])
     raise ValueError()

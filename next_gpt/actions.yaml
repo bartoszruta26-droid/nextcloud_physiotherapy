@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: next_gpt
-  version: 0.3.0
+  version: 0.4.0
 servers:
   - url: https://gpt.example.org
 security:
@@ -192,4 +192,49 @@ paths:
                   status:
                     type: string
                   path:
+                    type: string
+                  sent:
+                    type: integer
+                  total:
+                    type: integer
+                  parts:
+                    type: integer
+                  percent:
+                    type: integer
+                  sha256:
+                    type: string
+                    description: Source video digest after successful MOVE.
+  /retry-video:
+    post:
+      operationId: retryVideo
+      summary: Restart a failed private video transfer from byte zero with a fresh attachment of the same extension. Keep the original target.
+      x-openai-isConsequential: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [transfer, openaiFileIdRefs]
+              properties:
+                transfer:
+                  type: string
+                openaiFileIdRefs:
+                  type: array
+                  minItems: 1
+                  maxItems: 1
+                  description: One fresh video attachment matching the original extension.
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: New transfer queued. Check transferStatus with the new identifier.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  transfer:
+                    type: string
+                  status:
                     type: string

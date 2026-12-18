@@ -25,8 +25,9 @@ def query(sql, params=()):
         return db.execute(sql, params).fetchall()
 
 
-def history():
-    rows = query('SELECT * FROM jobs ORDER BY rowid DESC LIMIT 100')
+def history(uid=None):
+    rows = (query('SELECT * FROM jobs WHERE id=?', (uid,)) if uid is not None
+            else query("SELECT * FROM jobs ORDER BY (state='w toku') DESC, rowid DESC LIMIT 100"))
     for uid, ts, state, blob in rows:
         try:
             item = json.loads(settings.cipher().decrypt(blob))
@@ -45,10 +46,13 @@ def retry(call):
             time.sleep(2**attempt)
 
 
-def chunks(cfg, url, headers, source, request):
+def chunks(cfg, url, headers, source, request, progress=None):
     length = int(source.headers['Content-Length'] or 0)
     if not 0 < length <= 8 * 1024**3:
         raise OverflowError()
+    digest = hashlib.sha256()
+    if progress:
+        progress(0, length, 0)
     base = cfg['NC_URL'].rstrip('/') + '/remote.php/dav/uploads/'
     from urllib.parse import quote
     staging = base + quote(cfg['NC_LOGIN'], safe='') + '/' + secrets.token_hex(16)
@@ -64,7 +68,10 @@ def chunks(cfg, url, headers, source, request):
                 raise OSError('Incomplete input')
             part = f'{staging}/{index:05d}'
             retry(lambda: request(part, 'PUT', auth, data))
+            digest.update(data)
             remaining -= size
+            if progress:
+                progress(length - remaining, length, index)
             index += 1
         request(staging + '/.file', 'MOVE', {**auth, 'Overwrite': 'F'})
     except Exception:
@@ -73,6 +80,8 @@ def chunks(cfg, url, headers, source, request):
         except OSError:
             pass
         raise
+    if progress:
+        progress(length, length, index - 1, digest.hexdigest())
     return length
 
 
@@ -95,9 +104,18 @@ def submit(cfg, route, args, execute, background, target):
               (uid, int(time.time()), state, key.encrypt(json.dumps(payload).encode())))
         query("DELETE FROM jobs WHERE state != 'w toku' AND rowid NOT IN (SELECT rowid FROM jobs ORDER BY rowid DESC LIMIT 100)")
 
+    def progress(sent, total, parts, checksum=None):
+        # A completed PUT for the last part does not confirm the final MOVE.
+        item['progress'] = dict(sent=sent, total=total, parts=parts,
+                                percent=min(99, sent * 100 // total))
+        if checksum:
+            item['progress'].update(percent=100, sha256=checksum)
+        else:
+            record('w toku')
+
     def work():
         try:
-            result = execute()
+            result = execute(progress)
         except Exception as exc:
             record('HTTP ' + str(exc.code) if isinstance(exc, HTTPError) else 'błąd', True)
             if not background:
@@ -110,7 +128,7 @@ def submit(cfg, route, args, execute, background, target):
                 SLOTS.release()
 
     if background and not SLOTS.acquire(False):
-        raise BlockingIOError()
+        raise BlockingIOError('Video workers busy')
     try:
         record('w toku')
         if background:

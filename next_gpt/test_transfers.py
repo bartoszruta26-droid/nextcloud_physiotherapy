@@ -101,5 +101,65 @@ class Tests(unittest.TestCase):
             if result['status'] != 'w toku':
                 break
             time.sleep(.01)
-        self.assertEqual(result, dict(status='zapisano', path='Ćwiczenia/Filmy/a.mp4'))
+        self.assertEqual(result['status'], 'zapisano')
+        self.assertEqual(result['path'], 'Ćwiczenia/Filmy/a.mp4')
+        self.assertEqual(result['percent'], 100)
+        self.assertEqual(result['sha256'], transfers.hashlib.sha256(b'video').hexdigest())
         self.assertEqual(req.call_args.args[1], 'MOVE')
+
+    def test_move_failure_does_not_confirm(self):
+        src = io.BytesIO(b'video')
+        src.headers = {'Content-Length': '5'}
+        req = Mock(side_effect=[None, None, HTTPError('', 412, '', {}, None), None])
+        def execute(progress):
+            transfers.chunks(cfg, 'dest', {}, src, req, progress)
+        with self.assertRaises(HTTPError):
+            transfers.submit(cfg, '/upload', dict(path='x.mp4'), execute, False, 'x.mp4')
+        uid, _, _, _ = next(transfers.history())
+        result = bridge.run(cfg, '/status', dict(transfer=uid))
+        self.assertEqual(result['status'], 'HTTP 412')
+        self.assertEqual(result['percent'], 99)
+        self.assertNotIn('sha256', result)
+        self.assertIn('99%', views.journal('token'))
+
+    def failed_job(self):
+        args = dict(path='test.mp4', atlas='Anatomia', openaiFileIdRefs=[
+            dict(name='test.mp4', download_link='https://files.oaiusercontent.com/expired')])
+        with self.assertRaises(OSError):
+            transfers.submit(cfg, '/upload', args, Mock(side_effect=OSError()), False,
+                             'Anatomia/Filmy/test.mp4')
+        return next(transfers.history())[0]
+
+    def test_fresh_attachment(self):
+        uid = self.failed_job()
+        self.assertIn(uid, views.journal('token'))
+        refs = [dict(name='new.mp4', download_link='https://files.oaiusercontent.com/fresh')]
+        with patch('transfers.submit', return_value={'transfer':'new'}) as submit:
+            reply = bridge.run(cfg, '/retry-video', dict(transfer=uid, scope='public',
+                               path='other.mp4', openaiFileIdRefs=refs))
+            self.assertEqual(reply['transfer'], 'new')
+            self.assertEqual(submit.call_args.args[-1], 'Anatomia/Filmy/test.mp4')
+            self.assertEqual(submit.call_args.args[2].get('scope', 'private'), 'private')
+            self.assertEqual(submit.call_args.args[2]['openaiFileIdRefs'], refs)
+
+    def test_reject_retry(self):
+        uid = self.failed_job()
+        args = dict(transfer=uid, openaiFileIdRefs=[
+            dict(name='other.mov', download_link='https://files.oaiusercontent.com/new')])
+        with self.assertRaises(ValueError):
+            bridge.run(cfg, '/retry-video', args)
+        with self.assertRaises(ValueError):
+            bridge.run(dict(cfg, NC_FOLDER='New'), '/status', args)
+        transfers.query("UPDATE jobs SET state='w toku' WHERE id=?", (uid,))
+        args['openaiFileIdRefs'][0]['name'] = 'new.mp4'
+        with self.assertRaises(ValueError):
+            bridge.run(cfg, '/retry-video', args)
+
+    @patch('transfers.CHUNK', 3)
+    def test_multiple_chunks_progress(self):
+        src = io.BytesIO(b'abcdefg')
+        src.headers = {'Content-Length': '7'}
+        events = []
+        transfers.chunks(cfg, 'dest', {}, src, Mock(), lambda *args: events.append(args))
+        self.assertEqual(events[:-1], [(0,7,0),(3,7,1),(6,7,2),(7,7,3)])
+        self.assertEqual(events[-1][-1], transfers.hashlib.sha256(b'abcdefg').hexdigest())
