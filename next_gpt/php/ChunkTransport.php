@@ -21,6 +21,23 @@ final class ChunkTransport
             }
             $lines[] = $name . ': ' . $value;
         }
+        // Only PUT of the same numbered chunk is safe to retry automatically.
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                $this->send($method, $url, $lines, $body);
+                return;
+            } catch (\RuntimeException $e) {
+                if ($method !== 'PUT' || $attempt >= 3
+                    || !in_array($e->getCode(), [408, 429, 500, 502, 503, 504, -7, -28, -55, -56], true)) {
+                    throw $e;
+                }
+                usleep(250000 * (2 ** ($attempt - 1)));
+            }
+        }
+    }
+
+    private function send(string $method, string $url, array $lines, ?string $body): void
+    {
         $ch = curl_init($url);
         if ($ch === false) {
             throw new \RuntimeException('Cannot initialize DAV transport');
@@ -47,7 +64,7 @@ final class ChunkTransport
             $ok = curl_exec($ch);
             $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
             if ($ok === false || $status < 200 || $status >= 300) {
-                throw new \RuntimeException('DAV request failed (HTTP ' . $status . ')');
+                throw new \RuntimeException('DAV request failed (HTTP ' . $status . ')', $ok === false ? -curl_errno($ch) : $status);
             }
         } finally {
             curl_close($ch);
