@@ -950,6 +950,134 @@
           }
         }
       }
+    },
+    "/index.php/upload": {
+      "post": {
+        "operationId": "upload",
+        "summary": "Publish one GPT file to an atlas",
+        "x-openai-isConsequential": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "scope": {
+                    "type": "string",
+                    "enum": [
+                      "private",
+                      "public"
+                    ],
+                    "default": "private"
+                  },
+                  "atlas": {
+                    "type": "string",
+                    "enum": [
+                      "Ćwiczenia",
+                      "Anatomia"
+                    ]
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "openaiFileIdRefs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "minItems": 1,
+                    "maxItems": 1,
+                    "description": "One file ID supplied by GPT Actions. Keep the original file extension in name."
+                  }
+                },
+                "required": [
+                  "atlas",
+                  "name",
+                  "openaiFileIdRefs"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/index.php/enqueueBinary": {
+      "post": {
+        "operationId": "enqueueBinary",
+        "summary": "Queue one GPT file for an atlas (named profile required)",
+        "x-openai-isConsequential": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "scope": {
+                    "type": "string",
+                    "enum": [
+                      "private",
+                      "public"
+                    ],
+                    "default": "private"
+                  },
+                  "atlas": {
+                    "type": "string",
+                    "enum": [
+                      "Ćwiczenia",
+                      "Anatomia"
+                    ]
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "openaiFileIdRefs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "minItems": 1,
+                    "maxItems": 1,
+                    "description": "One file ID supplied by GPT Actions. Keep the original file extension in name."
+                  }
+                },
+                "required": [
+                  "atlas",
+                  "name",
+                  "openaiFileIdRefs"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }
