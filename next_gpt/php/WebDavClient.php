@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace NextGpt;
 
 require_once __DIR__ . '/WebDavDestination.php';
+require_once __DIR__ . '/WebDavListing.php';
 
 /** Streaming WebDAV transport; configuration must originate from a trusted administrator. */
 final class WebDavClient
@@ -15,6 +16,9 @@ final class WebDavClient
     {
         if (!is_resource($stream) || get_resource_type($stream) !== 'stream' || $size < 0) {
             throw new \InvalidArgumentException('Invalid upload stream or size');
+        }
+        if ($path === '') {
+            throw new \InvalidArgumentException('File path required');
         }
         $this->requireCurl();
         return $this->request($scope, $path, [
@@ -29,6 +33,9 @@ final class WebDavClient
     {
         if (!is_resource($stream) || get_resource_type($stream) !== 'stream') {
             throw new \InvalidArgumentException('Invalid download stream');
+        }
+        if ($path === '') {
+            throw new \InvalidArgumentException('File path required');
         }
         $this->requireCurl();
         return $this->request($scope, $path, [
@@ -46,6 +53,9 @@ final class WebDavClient
     /** Create a directory within the configured destination. */
     public function mkdir(string $scope, string $path): int
     {
+        if ($path === '') {
+            throw new \InvalidArgumentException('File path required');
+        }
         $this->requireCurl();
         return $this->request($scope, $path, [CURLOPT_CUSTOMREQUEST => 'MKCOL'], []);
     }
@@ -81,6 +91,12 @@ final class WebDavClient
             },
         ], ['Depth: 1', 'Content-Type: application/xml; charset=utf-8'], true);
         return $xml;
+    }
+
+    /** Structured metadata; href values are display metadata, not request targets. */
+    public function listEntries(string $scope, string $path = ''): array
+    {
+        return WebDavListing::parse($this->listing($scope, $path));
     }
 
     private function requireCurl(): void
