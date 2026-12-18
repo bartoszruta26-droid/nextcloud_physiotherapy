@@ -3,24 +3,29 @@ declare(strict_types=1);
 namespace NextGpt;
 require_once __DIR__ . '/AtlasCatalog.php';
 require_once __DIR__ . '/WebDavClient.php';
+require_once __DIR__ . '/ChunkedUpload.php';
 
 final class AtlasUpload
 {
-    public function __construct(private \Closure $mkdir, private \Closure $stat, private \Closure $upload) {}
+    public function __construct(private \Closure $mkdir, private \Closure $stat, private \Closure $upload, private ?\Closure $chunked = null) {}
 
-    public static function fromClient(WebDavClient $client): self
+    public static function fromClient(WebDavClient $client, ?ChunkedUpload $chunked = null): self
     {
-        return new self($client->mkdir(...), $client->stat(...), $client->upload(...));
+        return new self($client->mkdir(...), $client->stat(...), $client->upload(...), $chunked === null ? null : $chunked->upload(...));
     }
 
     /** @param resource $source */
-    public function save(string $scope, string $atlas, string $name, $source, int $size): array
+    public function save(string $scope, string $atlas, string $name, $source, int $size, ?callable $progress = null): array
     {
         if (!in_array($scope, ['private','public'], true) || !is_resource($source)
             || get_resource_type($source) !== 'stream' || $size < 0) {
             throw new \InvalidArgumentException('Invalid atlas upload');
         }
         $plan = AtlasCatalog::plan($atlas, $name);
+        $useChunks = $scope === 'private' && $plan['category'] === 'Filmy' && $size > 10 * 1024 * 1024;
+        if ($useChunks && ($this->chunked === null || $size > ChunkReader::MAX_LENGTH)) {
+            throw new \InvalidArgumentException('Chunked upload unavailable or size exceeds limit');
+        }
         foreach ($plan['folders'] as $folder) {
             try {
                 ($this->mkdir)($scope, $folder);
@@ -33,6 +38,10 @@ final class AtlasUpload
                     throw new \RuntimeException('Atlas folder conflicts with existing file');
                 }
             }
+        }
+        if ($useChunks) {
+            $transfer = ($this->chunked)($plan['path'], $source, $size, $progress);
+            return ['path'=>$plan['path'], 'category'=>$plan['category'], 'transfer'=>$transfer];
         }
         $status = ($this->upload)($scope, $plan['path'], $source, $size);
         return ['path'=>$plan['path'], 'category'=>$plan['category'], 'status'=>$status];
