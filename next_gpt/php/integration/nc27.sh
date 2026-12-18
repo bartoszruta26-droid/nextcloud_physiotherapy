@@ -48,18 +48,19 @@ node proxy.cjs &
 pids+=($!)
 curl --retry 8 --retry-connrefused --cacert cert.pem -fsS "$base/status.php" | jq -e '.versionstring=="27.1.11"'
 curl --cacert cert.pem -fsS -u "fixture:$password" -X MKCOL "$base/remote.php/dav/files/fixture/Atlas"
+appPassword=$(cd nextcloud && OC_PASS="$password" php occ user:add-app-password --password-from-env fixture | tail -1)
+[[ -n "$appPassword" && "$appPassword" != "$password" ]]
+curl --cacert cert.pem -fsS -u "fixture:$appPassword" -X MKCOL "$base/remote.php/dav/files/fixture/Shared"
+share=$(curl --cacert cert.pem -fsS -u "fixture:$appPassword" -H 'OCS-APIRequest: true' \
+  -d 'path=/Shared&shareType=3&permissions=15' "$base/ocs/v2.php/apps/files_sharing/api/v1/shares?format=json" | jq -er '.ocs.data.token')
 export NEXT_GPT_DATA_DIR="$tmp/data"
 mkdir "$NEXT_GPT_DATA_DIR"
 export NEXT_GPT_PHP_MASTER_KEY=$(openssl rand -base64 32)
 token=$(openssl rand -hex 32)
 export NEXT_GPT_CLIENTS=$(jq -cn --arg hash "$(printf %s "$token" | sha256sum | cut -d' ' -f1)" '{($hash):{profile:"fixture",rights:["read","write","history","catalog","draft"]}}')
-jq -cn --arg password "$password" --arg url "$base" '{NC_LOGIN:"fixture",NC_PASSWORD:$password,NC_URL:$url,NC_FOLDER:"Atlas"}' |
+jq -cn --arg password "$appPassword" --arg share "$share" --arg url "$base" '{NC_LOGIN:"fixture",NC_PASSWORD:$password,NC_URL:$url,NC_FOLDER:"Atlas",NC_SHARE_TOKEN:$share}' |
   php "$app/manage-profiles.php" put fixture Fixture
-mkdir public
-cp "$app"/public/*.php public/
-sed -i "s|dirname(__DIR__)|'$app'|g" public/*.php
-sed -i '/catch *(Throwable \$e) *{/a\    error_log("fixture-error ".get_class($e)." ".$e->getCode()." ".basename($e->getFile())." ".$e->getLine());' public/index.php
-php -d post_max_size=32M -d upload_max_filesize=24M -d curl.cainfo="$tmp/cert.pem" -S 127.0.0.1:18088 -t "$tmp/public" >gateway.log 2>&1 &
+php -d post_max_size=32M -d upload_max_filesize=24M -d curl.cainfo="$tmp/cert.pem" -S 127.0.0.1:18088 -t "$app/public" >gateway.log 2>&1 &
 pids+=($!)
 api=http://127.0.0.1:18088
 curl --retry 5 --retry-connrefused -sS -o /dev/null "$api/index.php"
@@ -80,4 +81,7 @@ for name in demo.png demo.wav demo.mp4; do
   digest=$(sha256sum "$name" | cut -d' ' -f1)
   call index.php/verifyFile "$(jq -cn --arg path "$path" --arg sha256 "$digest" '{path:$path,sha256:$sha256}')" | jq -e '.matches'
 done
+echo 'Checking public share through independent owner readback'
+call index.php/publishText '{"scope":"public","atlas":"Anatomia","name":"shared.txt","text":"shared fixture"}' | jq -e '.path=="Anatomia/Opisy/shared.txt"'
+test "$(curl --cacert cert.pem -fsS -u "fixture:$appPassword" "$base/remote.php/dav/files/fixture/Shared/Anatomia/Opisy/shared.txt")" = 'shared fixture'
 echo 'Native NC27 gateway tests passed'
