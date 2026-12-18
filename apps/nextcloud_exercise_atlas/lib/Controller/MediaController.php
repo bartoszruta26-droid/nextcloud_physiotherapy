@@ -1,0 +1,87 @@
+<?php
+declare(strict_types=1);
+namespace OCA\NextcloudExerciseAtlas\Controller;
+
+use OCP\AppFramework\Controller;
+use OCP\AppFramework\Http\Attribute\NoAdminRequired;
+use OCP\AppFramework\Http\JSONResponse;
+use OCP\Files\File;
+use OCP\Files\Folder;
+use OCP\Files\IRootFolder;
+use OCP\Http\Client\IClientService;
+use OCP\IConfig;
+use OCP\IRequest;
+use OCP\IUserSession;
+
+final class MediaController extends Controller
+{
+    public function __construct(IRequest $request, private IConfig $config,
+        private IUserSession $session, private IRootFolder $files, private IClientService $clients)
+    {
+        parent::__construct('nextcloud_exercise_atlas', $request);
+    }
+
+    #[NoAdminRequired]
+    public function index(string $id, int $after = 0): JSONResponse
+    {
+        $user = $this->session->getUser();
+        if (!$user) return new JSONResponse([], 401);
+        if (!preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}$/D', $id) || $after < 0) {
+            return new JSONResponse([], 400);
+        }
+        $cfg = $this->config->getSystemValue('next_gpt_atlas', []);
+        $url = $cfg['url'] ?? '';
+        $token = $cfg['token'] ?? '';
+        $folder = $cfg['folder'] ?? '';
+        if (!is_string($url) || !filter_var($url, FILTER_VALIDATE_URL) ||
+            parse_url($url, PHP_URL_SCHEME) !== 'https' || parse_url($url, PHP_URL_USER) !== null ||
+            !is_string($token) || !preg_match('/^[!-~]{32,512}$/D',$token) ||
+            !is_string($folder) || !self::relative($folder)) return new JSONResponse([], 503);
+        try {
+            $root = $this->files->getUserFolder($user->getUID());
+            if (!$root->nodeExists($folder)) return new JSONResponse([], 403);
+            $base = $root->get($folder);
+            if (!$base instanceof Folder || !$base->isReadable()) return new JSONResponse([], 403);
+            $response = $this->clients->newClient()->post($url, [
+                'headers'=>['Authorization'=>'Bearer '.$token,'Content-Type'=>'application/json'],
+                'body'=>json_encode(['exercise'=>$id,'after'=>$after], JSON_THROW_ON_ERROR),
+                'allow_redirects'=>false, 'timeout'=>20, 'connect_timeout'=>4,
+            ]);
+            if ($response->getStatusCode() !== 200) throw new \RuntimeException();
+            $page = json_decode((string)$response->getBody(),true,16,JSON_THROW_ON_ERROR);
+            $next = $page['next'] ?? null;
+            if (($page['schema'] ?? null) !== 1 || !is_array($page['entries'] ?? null)
+                || count($page['entries']) > 20 || ($next !== null && (!is_int($next) || $next <= $after))) {
+                throw new \RuntimeException();
+            }
+            $items = [];
+            foreach ($page['entries'] as $entry) {
+                $path = $entry['path'] ?? '';
+                if (($entry['exercise'] ?? null) !== $id || !is_string($path) || !self::relative($path)
+                    || !is_string($entry['etag'] ?? null) || !is_string($entry['author'] ?? null)
+                    || !is_string($entry['license'] ?? null) || !is_int($entry['approved'] ?? null)) continue;
+                try {
+                    $file = $base->get($path);
+                    if (!$file instanceof File || !$file->isReadable()) continue;
+                    $etag = $file->getEtag();
+                    if (!$etag || !in_array($entry['etag'],[$etag,'"'.$etag.'"'],true)) continue;
+                    $items[] = ['fileId'=>(string)$file->getId(),'name'=>$file->getName(),
+                        'author'=>$entry['author'],'license'=>$entry['license']];
+                } catch (\OCP\Files\NotFoundException|\OCP\Files\NotPermittedException $e) {
+                    continue;
+                }
+            }
+            return new JSONResponse(['items'=>$items,'next'=>$next],200,['Cache-Control'=>'private, no-store']);
+        } catch (\Throwable $e) {
+            return new JSONResponse([],502);
+        }
+    }
+
+    private static function relative(string $path): bool
+    {
+        foreach (explode('/', $path) as $part) {
+            if ($part === '' || $part[0] === '.' || preg_match('/[\\\\%\x00-\x1f\x7f]/',$part)) return false;
+        }
+        return true;
+    }
+}
