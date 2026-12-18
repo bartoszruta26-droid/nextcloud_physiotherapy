@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-use NextGpt\{ActionRouter,MediaGateway,CredentialStore,MasterKeyProvider,TransferHistory,PublicationQueue};
+use NextGpt\{ActionRouter,MediaGateway,CredentialStore,MasterKeyProvider,TransferHistory,PublicationQueue,MediaIndex};
 require_once dirname(__DIR__).'/ActionRouter.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -15,7 +15,7 @@ try {
     umask(0077);
     $store=new CredentialStore($dir.'/settings.enc',MasterKeyProvider::fromEnvironment());
     $db=new PDO('sqlite:'.$dir.'/transfers.sqlite');
-    $router=new ActionRouter(new MediaGateway($store->load(),new TransferHistory($db)),$token,new PublicationQueue(new PDO('sqlite:'.$dir.'/publication.sqlite')));
+    $router=new ActionRouter(new MediaGateway($store->load(),new TransferHistory($db),new MediaIndex(new PDO('sqlite:'.$dir.'/media.sqlite'))),$token,new PublicationQueue(new PDO('sqlite:'.$dir.'/publication.sqlite')));
     if(($_SERVER['REQUEST_METHOD']??'')!=='POST') {http_response_code(405);echo '{"error":"method"}';exit;}
     $action=$_GET['action']??ltrim($_SERVER['PATH_INFO']??'', '/');
     if($action==='upload') {
