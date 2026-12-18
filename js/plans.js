@@ -84,12 +84,12 @@
   const placeholder=el(templateSelect,'option','Wybierz szablon');placeholder.value='';
   for(const entry of names){const option=el(templateSelect,'option',entry.name+' ('+entry.count+')');option.value=entry.name;}
   templateSelect.value=names.some(x=>x.name===selection)?selection:'';
-  const selected=!!templateSelect.value,validName=templateName.value.trim().length>0&&templateName.value.trim().length<=100;
+  const selected=!!templateSelect.value,validName=window.PhysioSectionTemplates.isValidName(templateName.value);
   const info=window.PhysioSectionTemplates.inspect(sectionTemplate,catalogue,draft.length);
   templateSelect.disabled=!names.length;templateSave.disabled=!validName||!info.count||names.length>=window.PhysioSectionTemplates.MAX_TEMPLATES;
   templateLoad.disabled=!selected;templateRename.disabled=!selected||!validName;templateDelete.disabled=!selected;templateClear.disabled=!names.length;
   templatePaste.disabled=!info.canPaste;clipboardClear.disabled=!info.count;clipboardPreview.disabled=!info.count;
-  templateInfo.textContent='Szablony sesji: '+names.length+' / 20. Schowek: '+info.count+' ćwiczeń; niedostępne: '+info.missing+'.'+(info.count&&draft.length+info.count>100?' Przekroczono limit 100 pozycji.':'');
+  templateInfo.textContent='Szablony sesji: '+names.length+' / 20. Schowek: '+info.count+' ćwiczeń; niedostępne: '+info.missing+'.'+(info.count&&draft.length+info.count>100?' Przekroczono limit 100 pozycji.':'')+(templateName.value.trim()&&!validName?' Skróć nazwę szablonu do 100 znaków.':'');
  }
  function templateAction(fn){return ()=>{try{fn();}catch(e){status.textContent=e.message;}finally{refreshTemplateControls();}};}
  function captureSection(index){
