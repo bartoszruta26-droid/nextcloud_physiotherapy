@@ -1,4 +1,5 @@
 <?php declare(strict_types=1);
+script('nextcloud_anatomy_atlas', 'atlas-media');
 use OCA\NextcloudAnatomyAtlas\Service\MuscleLinks;
 $exerciseAtlas = $_['optionalApps']['nextcloud_exercise_atlas'] ?? null;
 $exerciseLinks = [];
@@ -109,6 +110,12 @@ if ($region !== null && ($peer || $physio)):
  <?php foreach ($entries as $name => $latin): ?>
  <dt><?php p($l->t($name)); ?></dt><dd><span lang="la"><?php p($latin); ?></span> · <a href="<?php p('https://pl.wikipedia.org/wiki/Specjalna:Szukaj?search='.rawurlencode(\OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue::polishLabels()[$name]??$name)); ?>" rel="noreferrer noopener"><?php p($l->t('Wikipedia')); ?></a>
  <?php $slug = array_search($name, MuscleLinks::LABELS, true); ?>
+<?php if (!empty($slug)): ?>
+<div class="atlas-media">
+ <button type="button" data-nextcloud_anatomy_atlas-media value="<?php p($slug); ?>">Materiały z Nextcloud</button>
+ <span role="status"></span><ul></ul>
+</div>
+<?php endif; ?>
  <?php if ($exerciseAtlas && isset($structureFilters[$name])): ?>
  <?php foreach (['left'=>'lewa strona','right'=>'prawa strona'] as $side=>$sideLabel): ?>
  · <a href="<?php p($base.(str_contains($base,'?')?'&':'?').http_build_query(['structure'=>$structureFilters[$name].'-'.$side])); ?>">Ćwiczenia – <?php p($sideLabel); ?></a>
