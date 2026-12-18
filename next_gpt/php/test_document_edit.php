@@ -14,8 +14,8 @@ putenv('NEXT_GPT_CLIENTS');
 putenv('NEXT_GPT_API_TOKEN='.$token);
 if (ProfileAccess::authenticate($header,null)->allows('updateText')) throw new Exception('Legacy edit');
 $router = new ActionRouter(new MediaGateway([],new TransferHistory(new PDO('sqlite::memory:'))),$token);
-$valid = ['path'=>'note.txt','text'=>'new','confirm'=>true,'etag'=>'"abc"'];
-foreach ([['scope'=>'public'],['text'=>null],['text'=>str_repeat('a',65537)],['confirm'=>1],
+$valid = ['baseSha256'=>str_repeat('a',64),'path'=>'note.txt','text'=>'new','confirm'=>true,'etag'=>'"abc"'];
+foreach ([['baseSha256'=>'bad'],['scope'=>'public'],['text'=>null],['text'=>str_repeat('a',65537)],['confirm'=>1],
     ['etag'=>'*'],['etag'=>'W/"abc"'],['etag'=>"\"abc\"\r\nX: a"],['path'=>'video.mp4']] as $change) {
     try {
         $router->dispatch($header,'updateText',$change+$valid);
