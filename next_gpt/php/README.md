@@ -121,3 +121,32 @@ a MP3, WAV, OGG, M4A, OPUS i FLAC trafiają do Audio.
 Limit wynosi 500 przypisań i 20 zapytań WebDAV. Pole checked liczy zapytania,
 a truncated sygnalizuje ograniczenie kontroli. Wynik nie ocenia treści,
 kompletności faz ćwiczenia ani jakości nagrania.
+
+### Dostęp wielu klientów HTTP i MCP
+
+Zmiana zgodności. Wspólny NEXT_GPT_API_TOKEN działa wyłącznie bez parametru
+profile na domyślnym settings.enc. Przed aktualizacją klientów korzystających
+z profili skonfiguruj NEXT_GPT_CLIENTS w środowisku obu punktów wejścia.
+Ustawienie tej zmiennej wyłącza wspólny token. Przykładowa struktura JSON
+
+```json
+{"SHA256_TOKENU":{"profile":"atlas","rights":["catalog"]}}
+```
+
+Dla każdego klienta wygeneruj osobny token przez php -r 'echo bin2hex(random_bytes(32));'
+i zastąp klucz przykładu małymi cyframi szesnastkowymi SHA-256 tekstu tokenu
+bez końcowego znaku nowej linii. Klient przesyła oryginał jako Bearer przez HTTPS.
+Profil musi istnieć w profiles.enc. Serwer wybiera go z konfiguracji.
+Usuń wpis i przeładuj środowisko PHP, aby odwołać token.
+
+- catalog udostępnia atlasMedia i mediaCoverage.
+- read pozwala czytać pliki, przeglądać i odświeżać indeks.
+- write tworzy foldery i wysyła materiały, także do kolejek.
+- history udostępnia historię i statusy całego profilu.
+- draft pozwala proponować metadane.
+- Kopiowanie wymaga read i write. Przenoszenie wymaga dodatkowo move.
+
+Granica dostępu to profil wraz z jego folderem i skonfigurowanym udziałem
+publicznym. Klienci tego samego profilu współdzielą dane. Nie używaj ponownie
+identyfikatora profilu dla innego właściciela. Dla atlasów wydziel konto
+edukacyjne bez dokumentacji pacjentów. Tokeny nie realizują logowania OAuth.
