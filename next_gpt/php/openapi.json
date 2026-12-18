@@ -838,6 +838,118 @@
           }
         }
       }
+    },
+    "/index.php/mediaCoverage": {
+      "post": {
+        "operationId": "mediaCoverage",
+        "summary": "Check approved text, image, audio, video and captions by exercise or structure. Unknown means verification was inconclusive.",
+        "x-openai-isConsequential": false,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "exercise": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}$"
+                  },
+                  "structure": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}$"
+                  }
+                },
+                "anyOf": [
+                  {
+                    "required": [
+                      "exercise"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "structure"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Catalog result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "schema": {
+                      "type": "integer"
+                    },
+                    "checked": {
+                      "type": "integer"
+                    },
+                    "truncated": {
+                      "type": "boolean"
+                    },
+                    "states": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string",
+                          "enum": [
+                            "available",
+                            "missing",
+                            "unknown",
+                            "changed"
+                          ]
+                        },
+                        "image": {
+                          "type": "string",
+                          "enum": [
+                            "available",
+                            "missing",
+                            "unknown",
+                            "changed"
+                          ]
+                        },
+                        "audio": {
+                          "type": "string",
+                          "enum": [
+                            "available",
+                            "missing",
+                            "unknown",
+                            "changed"
+                          ]
+                        },
+                        "video": {
+                          "type": "string",
+                          "enum": [
+                            "available",
+                            "missing",
+                            "unknown",
+                            "changed"
+                          ]
+                        },
+                        "captions": {
+                          "type": "string",
+                          "enum": [
+                            "available",
+                            "missing",
+                            "unknown",
+                            "changed"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }
