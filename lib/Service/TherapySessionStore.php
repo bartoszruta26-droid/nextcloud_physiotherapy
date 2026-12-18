@@ -39,4 +39,23 @@ final class TherapySessionStore {
   }}finally{$r->closeCursor();}
   return ['items'=>array_slice($rows,0,100),'hasMore'=>count($rows)>100];
  }
+ public function report(string $uid,string $grantId,int $from,int $until):array {
+  if(!PlanShareData::validUid($uid)||!PlanShareData::validId($grantId)||$from<0||$until<=$from||$until-$from>366*86400)throw new InvalidArgumentException('Invalid report period');
+  $q=$this->db->getQueryBuilder();
+  $q->select('s.payload')->from('physio_sessions','s')
+   ->innerJoin('s','physio_plan_grants','g',$q->expr()->andX($q->expr()->eq('s.grant_id','g.id'),$q->expr()->eq('s.recipient','g.recipient')))
+   ->innerJoin('g','physio_plans','p',$q->expr()->andX($q->expr()->eq('p.id','g.plan_id'),$q->expr()->eq('p.owner','g.owner')))
+   ->where($q->expr()->eq('g.owner',$q->createNamedParameter($uid)))
+   ->andWhere($q->expr()->eq('g.id',$q->createNamedParameter($grantId)))
+   ->andWhere($q->expr()->gt('g.expires_at',$q->createNamedParameter(time(),IQueryBuilder::PARAM_INT)))
+   ->andWhere($q->expr()->gte('s.created_at',$q->createNamedParameter($from,IQueryBuilder::PARAM_INT)))
+   ->andWhere($q->expr()->lt('s.created_at',$q->createNamedParameter($until,IQueryBuilder::PARAM_INT)))
+   ->setMaxResults(10001);
+  $r=$q->executeQuery();$rows=[];
+  try{while($row=$r->fetch(\PDO::FETCH_ASSOC)){
+   if(count($rows)>=10000)throw new InvalidArgumentException('Report period contains too many sessions');
+   $rows[]=json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR);
+  }}finally{$r->closeCursor();}
+  return TherapySessionReport::summarize($rows);
+ }
 }
