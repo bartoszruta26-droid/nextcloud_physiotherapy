@@ -14,6 +14,12 @@ final class WebDavClient
     /** @param resource $stream */
     public function upload(string $scope, string $path, $stream, int $size): int
     {
+        return $this->uploadWithDigest($scope, $path, $stream, $size)['status'];
+    }
+
+    /** Hash exactly the bytes supplied to cURL, including non-seekable input. */
+    public function uploadWithDigest(string $scope, string $path, $stream, int $size): array
+    {
         if (!is_resource($stream) || get_resource_type($stream) !== 'stream' || $size < 0) {
             throw new \InvalidArgumentException('Invalid upload stream or size');
         }
@@ -21,11 +27,23 @@ final class WebDavClient
             throw new \InvalidArgumentException('File path required');
         }
         $this->requireCurl();
-        return $this->request($scope, $path, [
+        $hash = hash_init('sha256');
+        $remaining = $size;
+        $status = $this->request($scope, $path, [
+            CURLOPT_READFUNCTION => static function ($ch, $fd, int $limit) use ($stream, $hash, &$remaining): string {
+                if ($remaining === 0) return '';
+                $data = fread($stream, min($remaining, $limit));
+                if ($data === false || $data === '') throw new \RuntimeException('Incomplete upload input');
+                hash_update($hash, $data);
+                $remaining -= strlen($data);
+                return $data;
+            },
             CURLOPT_UPLOAD => true,
             CURLOPT_INFILE => $stream,
             CURLOPT_INFILESIZE => $size,
         ], ['If-None-Match: *', 'Content-Type: application/octet-stream']);
+        if ($remaining !== 0) throw new \RuntimeException('Incomplete upload');
+        return ['status'=>$status, 'sha256'=>hash_final($hash)];
     }
 
     /** @param resource $stream */
