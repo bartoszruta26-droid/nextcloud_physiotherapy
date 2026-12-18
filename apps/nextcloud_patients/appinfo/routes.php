@@ -11,4 +11,6 @@ return ['routes'=>[
  ['name'=>'patient#medicalIndex','url'=>'/api/v1/patients/{id}/medical','verb'=>'GET'],
  ['name'=>'patient#measurementHistory','url'=>'/api/v1/patients/{id}/measurements','verb'=>'GET'],
  ['name'=>'patient#medicalAppend','url'=>'/api/v1/patients/{id}/medical','verb'=>'POST'],
+ ['name'=>'team#grant','url'=>'/api/v1/patients/{id}/team','verb'=>'PUT'],
+ ['name'=>'team#revoke','url'=>'/api/v1/patients/{id}/team','verb'=>'DELETE'],
 ]];
