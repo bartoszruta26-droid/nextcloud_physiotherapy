@@ -127,6 +127,31 @@ final class MediaIndex
         return ['revision'=>(int)$this->db->lastInsertId(),'etag'=>$etag,'status'=>'draft'];
     }
 
+    public function pending(string $destination, int $after=0): array
+    {
+        $q = $this->db->prepare('SELECT revision,path,exercise,structure,author,license,etag,fileId
+            FROM atlas_media WHERE destination=? AND approved IS NULL AND revision>?
+            ORDER BY revision LIMIT 50');
+        $q->execute([$destination,$after]);
+        return $q->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
+    public function approveRevision(string $destination,int $revision,callable $stat): void
+    {
+        $q = $this->db->prepare('SELECT path,etag,fileId FROM atlas_media
+            WHERE destination=? AND revision=? AND approved IS NULL');
+        $q->execute([$destination,$revision]);
+        $row = $q->fetch(\PDO::FETCH_ASSOC);
+        $q->closeCursor();
+        if (!$row || !self::sameFile($row,$stat('private',$row['path']))) {
+            throw new \RuntimeException('Draft unavailable or changed');
+        }
+        $q = $this->db->prepare('UPDATE atlas_media SET approved=?
+            WHERE destination=? AND revision=? AND approved IS NULL AND etag=? AND path=? AND fileId IS ?');
+        $q->execute([time(),$destination,$revision,$row['etag'],$row['path'],$row['fileId']]);
+        if ($q->rowCount()!==1) throw new \RuntimeException('Concurrent review');
+    }
+
     private function approved(string $destination, string $exercise, string $structure, int $after, int $limit): array
     {
         self::identifier($exercise);
