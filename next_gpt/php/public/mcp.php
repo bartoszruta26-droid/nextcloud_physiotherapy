@@ -6,9 +6,10 @@ require_once dirname(__DIR__).'/WorkspaceFactory.php';
 header('Cache-Control: no-store');
 header('Content-Type: application/json; charset=utf-8');
 try {
-    $token=getenv('NEXT_GPT_API_TOKEN');
+    require_once dirname(__DIR__).'/ProfileAccess.php';
     $auth=$_SERVER['HTTP_AUTHORIZATION']??'';
-    if (!is_string($token)||strlen($token)<32||!hash_equals('Bearer '.$token,$auth)) {
+    $access=NextGpt\ProfileAccess::authenticate($auth,$_GET['profile']??null);
+    if ($access===null) {
         header('WWW-Authenticate: Bearer');
         http_response_code(401); exit;
     }
@@ -24,7 +25,8 @@ try {
     if ($raw===false||strlen($raw)>2097152) {http_response_code(413);exit;}
     $request=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
     if (!is_array($request)||array_is_list($request)) {http_response_code(400);exit;}
-    $profile=$_GET['profile']??null;
+    $profile=$access->profile;
+    $token=$access->token;
     if($profile!==null) {
         if(!is_string($profile)) throw new InvalidArgumentException('Invalid profile');
         $registry=new NextGpt\ServerRegistry(new CredentialStore($dir.'/profiles.enc',MasterKeyProvider::fromEnvironment()));
@@ -37,7 +39,7 @@ try {
     $router=new ActionRouter($gateway,$token,new PublicationQueue(new PDO('sqlite:'.$dir.'/publication.sqlite')));
     }
     $schema=json_decode(file_get_contents(dirname(__DIR__).'/openapi.json'),true,32,JSON_THROW_ON_ERROR);
-    $server=new McpServer($router,$auth,$schema);
+    $server=new McpServer($router,$auth,$access->filter($schema));
     $response=$server->handle($request);
     if ($response===null) {http_response_code(202);exit;}
     echo json_encode($response,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
