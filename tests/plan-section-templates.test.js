@@ -12,6 +12,17 @@ test('rename preserves contents and accepts case-only change',()=>{const s=creat
 test('rename collision cannot overwrite either record',()=>{const s=create();s.save('A',[item()]);s.save('B',[item({sets:6})]);assert.throws(()=>s.rename('A','b'),/istnieje/);assert.equal(s.load('A')[0].sets,1);assert.equal(s.load('B')[0].sets,6);});
 test('delete and clear are scoped to one session',()=>{const a=create(),b=create();a.save('A',[item()]);a.save('B',[item()]);b.save('A',[item()]);assert.equal(a.remove('A'),true);assert.equal(a.remove('A'),false);a.clear();assert.deepEqual(a.list(),[]);assert.equal(b.list().length,1);});
 test('invalid names rejected',()=>{const s=create();for(const name of ['', ' ', null,'x'.repeat(101)])assert.throws(()=>s.save(name,[item()]));assert.deepEqual(s.list(),[]);});
+test('template name limit matches the editor HTML maxlength in UTF-16 units',()=>{
+ const s=create();
+ s.save('ą'.repeat(100),[item()]);
+ s.save('🟢'.repeat(50),[item()]);
+ assert.throws(()=>s.save('ą'.repeat(101),[item()]),/1–100/);
+ assert.throws(()=>s.save('🟢'.repeat(51),[item()]),/1–100/);
+ assert.equal(s.list().length,2);
+ const fs=require('node:fs');
+ const markup=fs.readFileSync(require('node:path').join(__dirname,'../templates/main.php'),'utf8');
+ assert.match(markup, /<input\b(?=[^>]*\bid="physio-template-name")(?=[^>]*\bmaxlength="100")[^>]*>/);
+});
 test('template limit is enforced and removal frees a slot',()=>{const s=create();for(let i=0;i<20;i++)s.save('T'+i,[item()]);assert.throws(()=>s.save('Extra',[item()]),/Limit/);s.remove('T0');s.save('Extra',[item()]);assert.equal(s.list().length,20);});
 test('empty sparse malformed and oversized item sets rejected',()=>{for(const input of [[],[null],Array(2),Array.from({length:101},()=>item())])assert.throws(()=>copyItems(input));});
 test('dose bounds must be integer; zero values remain legal',()=>{for(const [key,value] of [['sets',101],['repetitions',-1],['durationSeconds',NaN],['restSeconds',2.5]])assert.throws(()=>copyItems([item({[key]:value})]));assert.equal(copyItems([item({sets:0})])[0].sets,0);});
