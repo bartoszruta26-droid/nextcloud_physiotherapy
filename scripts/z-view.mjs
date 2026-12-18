@@ -626,7 +626,7 @@ function init() {
         states: meshes().map(m => [m.name, selected.has(m), hidden.has(m), coverage.get(m) ?? 100])
       }
     }
-    async function restore(v) {
+    function validateView(v) {
       const vector = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite)
       if (!Array.isArray(v.layers) || !v.layers.length || !v.layers.every(k => systems.includes(k)) ||
           new Set(v.layers).size !== v.layers.length || !vector(v.camera) || !vector(v.target) ||
@@ -638,6 +638,9 @@ function init() {
             Array.isArray(row) && typeof row[0] === 'string' &&
             typeof row[1] === 'boolean' && typeof row[2] === 'boolean' &&
             Number.isFinite(row[3]) && row[3] >= 5 && row[3] <= 100)) throw Error()
+    }
+    async function restore(v) {
+      validateView(v)
       const prefix = layers.size <= v.layers.length && [...layers.keys()].every((k,i) => k === v.layers[i])
       const all = prefix && model ? meshes() : []
       const staged = []
@@ -689,6 +692,35 @@ function init() {
       const key = JSON.stringify(['z-atlas-v1',location.pathname,owner,slot])
       const row = document.createElement('div')
       shelf.append(row)
+      const preview = document.createElement('p')
+      preview.dataset.viewPreview = String(slot)
+      preview.setAttribute('aria-live', 'polite')
+      row.append(preview)
+      function describeView() {
+        const title = 'Widok ' + slot + ' · '
+        try {
+          const raw = localStorage.getItem(key)
+          if (raw === null) {
+            preview.textContent = title + 'Puste miejsce'
+            return
+          }
+          const v = JSON.parse(raw)
+          validateView(v)
+          const parts = [v.layers.map(k => labels.get(k) || k).join(', '),
+            'Zaznaczono: ' + v.states.filter(r => r[1]).length,
+            'Ukryto: ' + v.states.filter(r => r[2]).length,
+            'Zmienione krycie: ' + v.states.filter(r => r[3] < 100).length]
+          if (v.isolated) parts.push('Izolacja')
+          parts.push({x:'Strzałkowy', y:'Poprzeczny', z:'Czołowy', '':'Bez przekroju'}[v.axis])
+          preview.textContent = title + parts.join(' · ')
+        } catch {
+          preview.textContent = title + 'Nie można odczytać widoku'
+        }
+      }
+      describeView()
+      window.addEventListener('storage', event => {
+        if (event.key === key || event.key === null) describeView()
+      })
       for (const label of ['Zapisz','Odtwórz','Usuń']) {
         const b = document.createElement('button')
         b.type = 'button'
@@ -700,9 +732,11 @@ function init() {
             if (label === 'Zapisz') {
               if (!model) { status.textContent = 'Najpierw wczytaj model.'; return }
               localStorage.setItem(key,JSON.stringify(capture()))
+              describeView()
               status.textContent = 'Zapisano widok ' + slot
             } else if (label === 'Usuń') {
               localStorage.removeItem(key)
+              describeView()
               status.textContent = 'Usunięto widok ' + slot
             } else {
               const data = localStorage.getItem(key)
