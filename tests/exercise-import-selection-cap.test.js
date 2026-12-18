@@ -51,6 +51,7 @@ test('selection limit applies across preview pages without writing records', asy
   assert.equal(checks().length,5);
   get('select-page').emit('click');
   assert.ok(checks().every(check => !check.checked));
+  assert.match(get('status').textContent,/Limit wyboru/);
   const attempt = checks()[0];
   attempt.checked = true;
   attempt.emit('change');
@@ -58,14 +59,18 @@ test('selection limit applies across preview pages without writing records', asy
   assert.match(get('status').textContent,/Limit wyboru/);
   assert.match(get('count').textContent,/Zaznaczono: 100 \/ 100/);
   get('prev').emit('click');
+  assert.match(get('status').textContent,/Limit wyboru/);
   const previous = checks()[0];
   assert.equal(previous.checked,true);
   previous.checked = false;
   previous.emit('change');
+  assert.match(get('status').textContent,/Nowe: 105/);
   get('next').emit('click');
   get('select-page').emit('click');
   assert.deepEqual(Array.from(checks(), check => Boolean(check.checked)),[true,false,false,false,false]);
+  assert.match(get('status').textContent,/Limit wyboru/);
   get('clear').emit('click');
+  assert.match(get('status').textContent,/Nowe: 105/);
   get('prev').emit('click');
   assert.ok(checks().every(check => !check.checked));
   assert.equal(get('save').disabled,true);
