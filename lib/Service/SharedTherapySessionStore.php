@@ -25,4 +25,29 @@ final class SharedTherapySessionStore {
   $q->insert('physio_sessions')->values(array_map(fn($v)=>$q->createNamedParameter($v),$values))->executeStatement();
   return $id;
  }
+
+ public function report(string $therapist,string $grantId,int $from,int $until,string $period='week'):array {
+  if(!PlanShareData::validId($grantId)||$from<0||$until<=$from||$until-$from>366*86400||!in_array($period,['week','month'],true))throw new InvalidArgumentException('Invalid report parameters');
+  $q=$this->db->getQueryBuilder();
+  $q->select('g.id')->from('physio_plan_grants','g')->innerJoin('g','physio_plans','p',$q->expr()->andX($q->expr()->eq('p.id','g.plan_id'),$q->expr()->eq('p.owner','g.owner')))->where($q->expr()->eq('g.id',$q->createNamedParameter($grantId)))->andWhere($q->expr()->eq('g.owner',$q->createNamedParameter($therapist)));
+  $r=$q->executeQuery();try{$allowed=$r->fetch(\PDO::FETCH_ASSOC)!==false;}finally{$r->closeCursor();}
+  if(!$allowed)throw new DomainException('Report unavailable');
+  $q=$this->db->getQueryBuilder();
+  $q->select('s.payload','s.created_at')->from('physio_sessions','s')
+   ->innerJoin('s','physio_plan_grants','g',$q->expr()->andX($q->expr()->eq('s.plan_id','g.id'),$q->expr()->eq('s.owner','g.recipient')))
+   ->innerJoin('g','physio_plans','p',$q->expr()->andX($q->expr()->eq('p.id','g.plan_id'),$q->expr()->eq('p.owner','g.owner')))
+   ->where($q->expr()->eq('g.id',$q->createNamedParameter($grantId)))
+   ->andWhere($q->expr()->eq('g.owner',$q->createNamedParameter($therapist)))
+   ->andWhere($q->expr()->gte('s.created_at',$q->createNamedParameter($from)))
+   ->andWhere($q->expr()->lt('s.created_at',$q->createNamedParameter($until)))
+   ->orderBy('s.created_at','ASC')->setMaxResults(10001);
+  $r=$q->executeQuery();$groups=[];$all=[];
+  try{while($row=$r->fetch(\PDO::FETCH_ASSOC)){
+   if(count($all)>=10000)throw new DomainException('Report period too dense');
+   $data=json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR);
+   $all[]=$data;$groups[gmdate($period==='week'?'o-\\WW':'Y-m',(int)$row['created_at'])][]=$data;
+  }}finally{$r->closeCursor();}
+  $timeline=[];foreach($groups as $key=>$sessions)$timeline[]=['period'=>$key,'statistics'=>TherapySessionData::summarize($sessions)];
+  return ['timezone'=>'UTC','from'=>$from,'until'=>$until,'granularity'=>$period,'statistics'=>TherapySessionData::summarize($all),'periods'=>$timeline];
+ }
 }
