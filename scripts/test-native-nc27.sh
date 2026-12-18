@@ -169,6 +169,32 @@ test_http() {
   plan_id=$(result_id)
   physio_api PUT "plans/$plan_id" 200 "{\"revision\":1,\"plan\":$plan}"
   physio_api PUT "plans/$plan_id" 409 "{\"revision\":1,\"plan\":$plan}"
+  # Exercise the actual Files backend with a reviewed synthetic plan.
+  local preview_request export_request review_hash export_name export_dav denied
+  printf -v preview_request '{"planId":"%s","revision":2}' "$plan_id"
+  physio_api POST public-plan-preview 200 "$preview_request"
+  review_hash=$(php -r '
+    $v=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR);
+    if (!$v["text"] || $v["requiresReview"]!==true || hash("sha256",$v["text"])!==$v["reviewDigest"]) exit(1);
+    file_put_contents($argv[2],$v["text"]);
+    echo $v["reviewDigest"];' "$tmp/result" "$tmp/reviewed.txt")
+  printf -v export_request '{"planId":"%s","revision":2,"reviewDigest":"%s","reviewed":true}' "$plan_id" "$review_hash"
+  physio_api POST public-plan-file 400 "${export_request/true/false}"
+  physio_api POST public-plan-file 400 "${export_request/\"revision\":2/\"revision\":1}"
+  physio_api POST public-plan-file 400 "${export_request/$review_hash/$(printf '%064d' 0)}"
+  physio_api POST public-plan-file 201 "$export_request"
+  export_name=$(php -r '
+    $v=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR);
+    if ($v["shared"]!==false || $v["revision"]!==2 || $v["fileId"]<1 ||
+        !str_contains($v["fileUrl"],"/f/".$v["fileId"]) ||
+        !preg_match("/^konspekt-cwiczen-[a-f0-9]{16}[.]txt$/D",$v["name"])) exit(1);
+    echo rawurlencode($v["name"]);' "$tmp/result")
+  export_dav="http://127.0.0.1:$port/remote.php/dav/files/clinician/$export_name"
+  curl -fsS -u "clinician:$password" "$export_dav" -o "$tmp/plan-download.txt"
+  cmp "$tmp/reviewed.txt" "$tmp/plan-download.txt"
+  denied=$(curl -sS -u "colleague:$password" -o /dev/null -w '%{http_code}' "$export_dav")
+  [[ "$denied" == 403 || "$denied" == 404 ]]
+  echo "Files verified reviewed plan bytes and cross-user isolation"
   recommend "$first" 2 1 409
   recommend "$first" 2 2 201
   assert_record "$first" Gamma 3
