@@ -235,6 +235,8 @@
   selector.onchange();
   status.textContent='Odłączono powiązanie. Tekst zaleceń pozostał bez zmian.';
   target.dispatchEvent(new Event('input',{bubbles:true}));
+  // The source controls were removed or hidden; keep keyboard focus in this draft.
+  if(target===currentTarget())target.focus();
  }
  detach.onclick=()=>disconnect(currentTarget());
  function reset(){
