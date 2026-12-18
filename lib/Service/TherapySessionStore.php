@@ -6,7 +6,7 @@ use OCP\DB\QueryBuilder\IQueryBuilder;
 use InvalidArgumentException;
 
 final class TherapySessionStore {
- public function __construct(private IDBConnection $db,private PlanShareStore $grants){}
+ public function __construct(private IDBConnection $db,private PlanShareStore $grants,private PatientPlanAccess $patientAccess){}
  public function record(string $uid,string $grantId,int $revision,array $input):?string {
   if(!PlanShareData::validUid($uid)||!PlanShareData::validId($grantId))return null;
   $grant=$this->grants->read($uid,$grantId);
@@ -64,5 +64,27 @@ final class TherapySessionStore {
   foreach($days as $day=>$sessions)$report['daily'][]=['date'=>$day]+TherapySessionReport::summarize($sessions);
   $report['timezone']='UTC';
   return $report;
+ }
+ /** Aggregate sessions across a patient's owned, currently shared plans. */
+ public function patientReport(string $uid,string $patientId,int $from,int $until):?array {
+  if(!PlanShareData::validUid($uid)||$from<0||$until<=$from||$until-$from>366*86400)throw new InvalidArgumentException('Invalid report period');
+  if(!$this->patientAccess->allows($uid,$patientId))return null;
+  $q=$this->db->getQueryBuilder();
+  $q->select('s.payload','s.created_at')->from('physio_sessions','s')
+   ->innerJoin('s','physio_plan_grants','g',$q->expr()->andX($q->expr()->eq('s.grant_id','g.id'),$q->expr()->eq('s.recipient','g.recipient')))
+   ->innerJoin('g','physio_plans','p',$q->expr()->andX($q->expr()->eq('p.id','g.plan_id'),$q->expr()->eq('p.owner','g.owner')))
+   ->innerJoin('p','physio_patient_plans','l',$q->expr()->andX($q->expr()->eq('l.plan_id','p.id'),$q->expr()->eq('l.owner','p.owner')))
+   ->where($q->expr()->eq('l.owner',$q->createNamedParameter($uid)))
+   ->andWhere($q->expr()->eq('l.patient_id',$q->createNamedParameter($patientId)))
+   ->andWhere($q->expr()->gt('g.expires_at',$q->createNamedParameter(time(),IQueryBuilder::PARAM_INT)))
+   ->andWhere($q->expr()->gte('s.created_at',$q->createNamedParameter($from,IQueryBuilder::PARAM_INT)))
+   ->andWhere($q->expr()->lt('s.created_at',$q->createNamedParameter($until,IQueryBuilder::PARAM_INT)))
+   ->setMaxResults(10001);
+  $r=$q->executeQuery();$rows=[];
+  try{while($row=$r->fetch(\PDO::FETCH_ASSOC)){
+   if(count($rows)>=10000)throw new InvalidArgumentException('Report period contains too many sessions');
+   $rows[]=json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR);
+  }}finally{$r->closeCursor();}
+  return TherapySessionReport::summarize($rows);
  }
 }
