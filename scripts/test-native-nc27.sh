@@ -181,6 +181,9 @@ test_http() {
   patient_api GET 404 "/$first/medical"
   recommend "$created" 1 2 409
   assert_record "$created" Beta 1
+  curl -fsS -b "$jar" -H "requesttoken: $csrf" -H 'Content-Type: application/json' \
+    --data '{"exercise":{"title":"AtlasFixture42","category":"rehabilitation","sets":3,"repetitions":7}}' \
+    "$base/apps/nextcloud_exercise_atlas/api/v1/exercises" -o "$tmp/atlas-created"
   page anatomy_atlas 200 anatomy-query
   if [[ "$engine" == sqlite ]]; then
     # Audit the installed package, including every compressed member and shared pack.
@@ -323,6 +326,25 @@ const fs = require('node:fs')
       },key,{timeout:15000})
       await planPage.goto('about:blank')
     }
+    await planPage.goto(base+'/apps/nextcloud_exercise_atlas/?q=AtlasFixture42')
+    await planPage.locator('[data-atlas-plan]').first().click()
+    const editor = planPage.locator('#physio-plan-form')
+    const append = planPage.getByRole('button',{name:'Dodaj z atlasu: AtlasFixture42'})
+    await append.waitFor()
+    await editor.locator('[name=title]').fill('Synthetic draft')
+    await editor.locator('[name=description]').fill('Existing notes')
+    await append.click()
+    if (await editor.locator('[name=title]').inputValue() !== 'Synthetic draft' ||
+        await editor.locator('[name=description]').inputValue() !== 'Existing notes' ||
+        await editor.locator('#physio-plan-items article').count() !== 1 ||
+        await append.isVisible()) throw Error('Atlas append corrupted draft')
+    const savedPlan = planPage.waitForResponse(r => r.url().endsWith('/api/v1/plans') && r.request().method()==='POST')
+    await editor.locator('button[type=submit]').click()
+    const response = await savedPlan
+    const payload = response.request().postDataJSON().plan
+    if (response.status() !== 201 || payload.items.length !== 1 ||
+        payload.items[0].sets !== 3 || payload.items[0].repetitions !== 7) throw Error('Atlas plan save failed')
+    console.log('Chrome verified atlas card to saved plan with dose')
     await planPage.close()
     console.log('Chrome verified direct plan links',directLinks.length)
     const box = page.locator('#z-view')
