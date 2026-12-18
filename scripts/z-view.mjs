@@ -123,15 +123,15 @@ function init() {
   action('Izoluj', () => { if (selected.size) isolated = true; refresh() })
   const concealed = document.createElement('details')
   concealed.dataset.hiddenStructures = ''
-  const summary = document.createElement('summary')
+  const hiddenSummary = document.createElement('summary')
   const restoreList = document.createElement('div')
-  concealed.append(summary, restoreList)
+  concealed.append(hiddenSummary, restoreList)
   concealed.hidden = true
   tools.append(concealed)
   concealed.ontoggle = syncHidden
   function syncHidden() {
     concealed.hidden = hidden.size === 0
-    summary.textContent = 'Ukryte struktury (' + hidden.size + ')'
+    hiddenSummary.textContent = 'Ukryte struktury (' + hidden.size + ')'
     restoreList.replaceChildren()
     if (!hidden.size) concealed.open = false
     if (!concealed.open) return
@@ -146,7 +146,7 @@ function init() {
         // Isolation only displays selected meshes. Keep the existing selection.
         if (isolated) selected.add(mesh)
         refresh()
-        if (hidden.size) summary.focus()
+        if (hidden.size) hiddenSummary.focus()
         else showAll.focus()
       }
       fragment.append(restore)
