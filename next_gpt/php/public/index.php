@@ -32,7 +32,9 @@ try {
     if (!is_string($action) || !$access->allows($action)) {
         http_response_code(403); echo '{"error":"forbidden"}'; exit;
     }
-    if(in_array($action,['upload','enqueueBinary'],true)) {
+    $attachment = in_array($action,['upload','enqueueBinary'],true)
+        && strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0])) === 'application/json';
+    if(!$attachment && in_array($action,['upload','enqueueBinary'],true)) {
         $file=$_FILES['file']??null;
         if(!is_array($file)||$file['error']!==UPLOAD_ERR_OK||!is_uploaded_file($file['tmp_name'])) throw new InvalidArgumentException('Invalid upload');
         $stream=fopen($file['tmp_name'],'rb');
@@ -43,7 +45,13 @@ try {
         if($raw===false||strlen($raw)>2097152) throw new InvalidArgumentException('Invalid body');
         $input=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
         if(!is_array($input)||!is_string($action)) throw new InvalidArgumentException('Invalid request');
-        $result=$router->dispatch($auth,$action,$input);
+        if ($attachment) {
+            require_once dirname(__DIR__).'/ActionAttachment.php';
+            $result=NextGpt\ActionAttachment::receive($input,
+                static fn(array $fields,$stream,int $size): array => $router->$action($auth,$fields,$stream,$size));
+        } else {
+            $result=$router->dispatch($auth,$action,$input);
+        }
     }
     echo json_encode($result,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
 } catch(InvalidArgumentException|JsonException $e) {
