@@ -49,6 +49,9 @@ try {
     if ($cfg['NC_URL']!==$create['NC_URL'] || $cfg['NC_PASSWORD']!=='new-secret'
         || $cfg['NC_SHARE_TOKEN']!=='share-secret') throw new Exception('Incorrect rotation');
     requestPanel(200,$form+['op'=>'history']);
+    requestPanel(200,$form+['op'=>'recovery','kind'=>'text']);
+    requestPanel(200,$form+['op'=>'recovery','kind'=>'binary']);
+    requestPanel(400,$form+['op'=>'retryJob','job'=>str_repeat('a',32)]);
     $url = 'https://gateway.example.org/actions';
     $schema = json_decode(requestPanel(200,$form+['op'=>'schema','url'=>$url]),true,32,JSON_THROW_ON_ERROR);
     if ($schema['servers'][0]['url']!==$url) throw new Exception('Wrong schema');
