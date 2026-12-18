@@ -504,6 +504,10 @@ const fs = require('node:fs')
       const key = Object.keys(localStorage).find(k => k.startsWith('["z-atlas-v1",') && k.endsWith(','+n+']'))
       return JSON.parse(localStorage.getItem(key))
     },slot)
+    const previewOne = box.locator('[data-view-preview="1"]')
+    const description = await previewOne.textContent()
+    if (!description.includes('Zaznaczono: 2') || !description.includes('Zmienione krycie: 2') ||
+        !description.includes('Czołowy')) throw Error('Wrong view preview: '+description)
     const saved = await snapshot(1)
     if (saved.states.filter(row => row[1]).map(row => row[3]).sort().join(',') !== '45,46') throw Error('Wrong saved opacity')
     const requestsBeforeRestore = downloads.length
@@ -550,7 +554,10 @@ const fs = require('node:fs')
     for (const k of ['camera','target']) {
       if (saved[k].some((n,i) => Math.abs(n-restored[k][i])>1e-6)) throw Error('Camera mismatch')
     }
+    if (await previewOne.textContent() !== description) throw Error('View preview changed after reload')
     await view('Usuń widok 1')
+    if (!(await previewOne.textContent()).includes('Puste miejsce')) throw Error('Stale view preview')
+    console.log('Chrome verified view preview across save, reload and removal')
     await view('Usuń widok 2')
     if (await snapshot(1) || await snapshot(2)) throw Error('Local views still present')
     console.log('Chrome saved views verified after reload')
