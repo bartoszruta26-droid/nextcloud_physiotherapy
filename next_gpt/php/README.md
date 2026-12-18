@@ -80,3 +80,27 @@ sprawdź go przez verifyFile z sumą oryginału. Bramka nie usuwa kopii.
 Dla public wynik skipped_public oznacza pominięcie odczytu nawet w przypadku
 udziału umożliwiającego pobieranie. Stan complete oznacza wtedy wyłącznie
 zakończony zapis. Pole sha256 w odpowiedzi zawiera sumę źródła.
+
+### Katalog mediów atlasów w wersji 1
+
+Po zapisaniu prywatnego pliku wywołaj draftMedia. Przykład z fikcyjnymi identyfikatorami
+
+```json
+{"path":"Anatomia/Obrazy/test.png","exercise":"ex1","structure":"FMA:1","author":"Autor","license":"CC0"}
+```
+
+Wystarczy jeden identyfikator. Każda propozycja tworzy nową rewizję.
+W prywatnym katalogu roboczym z odpowiednim media.sqlite ustaw NEXT_GPT_DATA_DIR.
+Dla przykładowej rewizji 1 uruchom php review-media.php 1. Sprawdź treść pliku,
+wersję ETag, przypisania, autora i licencję. Po akceptacji terapeuty uruchom
+php review-media.php 1 SKROT, zastępując SKROT wypisaną sumą metadanych.
+Dostęp do CLI należy ograniczyć do uprawnionych osób. Suma nie potwierdza
+tożsamości recenzenta. Narzędzie nie sprawdza poprawności nazw ani praw do publikacji.
+
+atlasMedia przyjmuje exercise lub structure. Podanie obu wymaga zgodności obu.
+Najnowsza zatwierdzona rewizja zastępuje starszą dla tej samej ścieżki i pary ID.
+Katalog sprawdza do 20 wpisów na stronę przez WebDAV. Nawet przy pustym entries
+przekazuj next jako after aż do null. unavailable zlicza pominięte pozycje,
+w tym błędy sieci. Po zmianie ETag przygotuj nową propozycję.
+Zmiana hasła zmienia klucz indeksu. Zatwierdzenie dotyczy tylko atlasMedia,
+nie ogranicza dostępu przez Files ani pozostałe operacje bramki.
