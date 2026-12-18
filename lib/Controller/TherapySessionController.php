@@ -41,4 +41,12 @@ final class TherapySessionController extends Controller {
   try{return $this->reply($this->store->report($uid,$grantId,$from,$until));}
   catch(InvalidArgumentException $e){return $this->reply(['error'=>'Invalid report period or limit exceeded'],400);}
  }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
+ public function patientReport(string $patientId,int $from,int $until):JSONResponse{
+  $uid=$this->uid();if($uid===null)return $this->reply([],403);
+  try{$report=$this->store->patientReport($uid,$patientId,$from,$until);}
+  catch(InvalidArgumentException $e){return $this->reply(['error'=>'Invalid report period or limit exceeded'],400);}
+  return $report===null?$this->reply([],404):$this->reply($report);
+ }
 }
