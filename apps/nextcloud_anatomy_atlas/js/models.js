@@ -186,6 +186,7 @@
             if (review) review.onchange = () => search.oninput()
             filter.onchange = () => search.oninput()
         }
+        const comparison = get('[data-fma-compare]')
         const related = get('[data-same-fma]')
         const all = get('[data-all]')
         const exercises = get('a[data-exercises]')
@@ -194,6 +195,7 @@
         let request, draw, yaw, pitch, frame, last
         function clear() {
             request?.abort()
+            draw = null
             cancelAnimationFrame(frame)
             canvas.hidden = get('[data-controls]').hidden = true
             const url = select.selectedOptions[0]?.dataset?.exercises
@@ -207,7 +209,30 @@
                 related.hidden = count < 2
                 related.textContent = 'Pokaż modele ' + fma + ' (' + count + ')'
             }
+            const current = select.selectedOptions[0]
+            if (comparison) {
+                comparison.replaceChildren()
+                const group = current?.dataset.fma
+                comparison.hidden = !group || select.length < 2 || identifier(search.value.trim()) !== group
+                if (!comparison.hidden) {
+                    for (const option of select.options) {
+                        const pick = document.createElement('button')
+                        pick.type = 'button'
+                        pick.dataset.part = option.value
+                        pick.textContent = option.value + ' · Trójkąty: ' + (+option.dataset.triangles || 'brak danych')
+                        pick.setAttribute('aria-pressed', String(option === current))
+                        pick.onclick = () => {
+                            if (select.value === option.value) return
+                            select.value = option.value
+                            clear()
+                            comparison.querySelector('[aria-pressed="true"]')?.focus()
+                        }
+                        comparison.append(pick)
+                    }
+                }
+            }
             output.textContent = 'Wyniki: ' + select.length
+            if (+current?.dataset?.triangles) output.textContent += ' · Trójkąty w katalogu: ' + current.dataset.triangles
         }
         search.oninput = () => {
             const q = search.value.toLowerCase().trim()
@@ -226,9 +251,12 @@
             scope = options
             if (review) review.value = ''
             if (filter) filter.value = ''
+            const previous = select.value
             search.value = fma
             all.hidden = false
             search.oninput()
+            select.value = previous
+            clear()
         }
         select.onchange = clear
         all.onclick = () => {
@@ -246,7 +274,7 @@
         } else clear()
         function refresh() {
             cancelAnimationFrame(frame)
-            frame = requestAnimationFrame(() => draw(yaw, pitch, zoom.value/100))
+            frame = requestAnimationFrame(() => draw?.(yaw, pitch, zoom.value/100))
         }
         function reset() {
             yaw = pitch = 0
