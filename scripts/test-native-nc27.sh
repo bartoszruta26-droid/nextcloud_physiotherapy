@@ -185,14 +185,16 @@ test_http() {
   physio_api POST public-plan-file 201 "$export_request"
   export_name=$(php -r '
     $v=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR);
+    fwrite(STDERR,"Files route ".($v["fileUrl"] ?? "missing")." id=".($v["fileId"] ?? "missing").PHP_EOL);
     if ($v["shared"]!==false || $v["revision"]!==2 || $v["fileId"]<1 ||
-        !str_contains($v["fileUrl"],"/f/".$v["fileId"]) ||
+        !preg_match("~(?:/|[?&]fileid=)".$v["fileId"]."(?:[/?&]|$)~D",$v["fileUrl"]) ||
         !preg_match("/^konspekt-cwiczen-[a-f0-9]{16}[.]txt$/D",$v["name"])) exit(1);
     echo rawurlencode($v["name"]);' "$tmp/result")
   export_dav="http://127.0.0.1:$port/remote.php/dav/files/clinician/$export_name"
   curl -fsS -u "clinician:$password" "$export_dav" -o "$tmp/plan-download.txt"
   cmp "$tmp/reviewed.txt" "$tmp/plan-download.txt"
   denied=$(curl -sS -u "colleague:$password" -o /dev/null -w '%{http_code}' "$export_dav")
+  echo "Files WebDAV second account HTTP $denied"
   [[ "$denied" == 403 || "$denied" == 404 ]]
   echo "Files verified reviewed plan bytes and cross-user isolation"
   recommend "$first" 2 1 409
