@@ -30,6 +30,13 @@ final class MediaGateway {
                       : $this->dav->copy($scope,$path,$destination);
         // 207 may contain individual failures for a collection.
         if ($status!==201) throw new \RuntimeException('Resource transfer not confirmed');
+        if ($move && $scope==='private' && $this->index !== null) {
+            try {
+                $this->index->renamed($this->destination($scope),$path,$destination);
+            } catch (\Throwable $e) {
+                return ['operation'=>'move','scope'=>$scope,'path'=>$path,'destination'=>$destination,'warning'=>'rescan_required'];
+            }
+        }
         return ['operation'=>$move?'move':'copy','scope'=>$scope,'path'=>$path,'destination'=>$destination];
     }
     public function createFolder(string $scope,string $path): array {
