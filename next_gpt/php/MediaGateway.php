@@ -59,6 +59,14 @@ final class MediaGateway {
         $target=WebDavDestination::resolve($this->config,$scope);
         return hash('sha256',$target['url']."\0".$target['headers']['Authorization']);
     }
+    public function draftMedia(string $path,string $exercise,string $structure,string $author,string $license): array {
+        return ($this->index ?? throw new \RuntimeException('Index unavailable'))->draft(
+            $this->destination('private'),$path,$exercise,$structure,$author,$license,$this->dav->stat(...));
+    }
+    public function atlasMedia(string $exercise,string $structure,int $after): array {
+        return ($this->index ?? throw new \RuntimeException('Index unavailable'))->catalog(
+            $this->destination('private'),$exercise,$structure,$this->dav->stat(...),$after);
+    }
     public function indexMedia(string $scope,string $root): array {
         return ($this->index ?? throw new \RuntimeException('Index unavailable'))->scan($this->destination($scope),$scope,$root,$this->dav->listEntries(...),2000);
     }
