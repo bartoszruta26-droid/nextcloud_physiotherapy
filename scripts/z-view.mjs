@@ -75,6 +75,7 @@ function init() {
     })
     syncResults()
     syncHidden()
+    syncOpacityRows()
     status.textContent = 'Zaznaczono: ' + selected.size + ' · Ukryto: ' + hidden.size +
       (selected.size ? ' · ' + Array.from(selected, m => m.name || m.parent?.name || 'Siatka').slice(0,4).join(', ') : '')
     if (selected.size) {
@@ -166,8 +167,52 @@ function init() {
       m.needsUpdate = true
     })
   }
+  const individual = document.createElement('details')
+  individual.dataset.partOpacity = ''
+  individual.hidden = true
+  const heading = document.createElement('summary')
+  heading.textContent = 'Krycie poszczególnych struktur'
+  const rowsByMesh = new Map()
+  individual.append(heading)
+  tools.append(individual)
+  individual.ontoggle = syncOpacityRows
+  function syncOpacityRows() {
+    individual.hidden = !selected.size
+    if (!selected.size) individual.open = false
+    rowsByMesh.clear()
+    individual.replaceChildren(heading)
+    if (!individual.open) return
+    const fragment = document.createDocumentFragment()
+    for (const {mesh, title} of index) {
+      if (!selected.has(mesh)) continue
+      const label = document.createElement('label')
+      const control = opacity.cloneNode(false)
+      const percent = document.createElement('span')
+      const update = value => {
+        control.value = String(value)
+        percent.textContent = value + '%'
+        control.setAttribute('aria-valuetext', percent.textContent)
+      }
+      update(coverage.get(mesh) ?? 100)
+      rowsByMesh.set(mesh, update)
+      control.oninput = () => {
+        if (!selected.has(mesh)) return
+        const value = Number(control.value)
+        setCoverage(mesh, value)
+        update(value)
+        if (selected.size === 1) opacity.value = control.value
+        draw()
+      }
+      label.append(title + ' ', control, percent)
+      fragment.append(label)
+    }
+    individual.append(fragment)
+  }
   opacity.oninput = () => {
-    for (const mesh of selected) setCoverage(mesh, Number(opacity.value))
+    for (const mesh of selected) {
+      setCoverage(mesh, Number(opacity.value))
+      rowsByMesh.get(mesh)?.(Number(opacity.value))
+    }
     draw()
   }
   const layers = new Map()
