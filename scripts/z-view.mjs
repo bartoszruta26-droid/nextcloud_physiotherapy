@@ -297,15 +297,41 @@ function init() {
     section(axis)
   }
   const ray = new T.Raycaster()
+  // Cache world bounds per occurrence, since several nodes can share a geometry.
+  const pickBounds = new WeakMap()
+  function nearestVisible() {
+    const candidates = []
+    for (const mesh of pickable) {
+      if (!mesh.visible) continue
+      const local = mesh.geometry.boundingBox
+      if (local && !mesh.isSkinnedMesh && !mesh.isInstancedMesh && !mesh.morphTargetInfluences) {
+        let entry = pickBounds.get(mesh)
+        if (!entry || !entry.matrix.equals(mesh.matrixWorld) || entry.local !== local) {
+          entry = {matrix: mesh.matrixWorld.clone(), local, box: local.clone().applyMatrix4(mesh.matrixWorld)}
+          pickBounds.set(mesh, entry)
+        }
+        if (!ray.ray.intersectsBox(entry.box)) continue
+      }
+      candidates.push(mesh)
+    }
+    return ray.intersectObjects(candidates,false).find(hit =>
+      hit.object.isMesh && hit.object.visible && (!axis || plane.distanceToPoint(hit.point) >= 0)
+    )?.object
+  }
   canvas.addEventListener('pointerdown', e => { start = e.isPrimary ? e : null })
+  canvas.addEventListener('pointercancel', e => {
+    if (start?.pointerId === e.pointerId) start = null
+  })
   canvas.addEventListener('pointerup', e => {
     if (!model || !start || start.pointerId !== e.pointerId ||
         Math.hypot(start.clientX-e.clientX,start.clientY-e.clientY)>5) return
+    start = null
     const rect = canvas.getBoundingClientRect()
+    if (!rect.width || !rect.height) return
     camera.updateMatrixWorld()
     model.updateMatrixWorld()
     ray.setFromCamera({x:2*(e.clientX-rect.left)/rect.width-1,y:1-2*(e.clientY-rect.top)/rect.height},camera)
-    const mesh = ray.intersectObjects(pickable,false).find(hit => hit.object.isMesh && hit.object.visible && (!axis || plane.distanceToPoint(hit.point) >= 0))?.object
+    const mesh = nearestVisible()
     choose(mesh,e.shiftKey)
   })
   function choose(mesh,extend) {
