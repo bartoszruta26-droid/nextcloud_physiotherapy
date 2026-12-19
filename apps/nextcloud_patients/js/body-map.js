@@ -141,13 +141,22 @@
     'Niebieski – tylko A, pomarańczowy – tylko B, fioletowy – obie daty. Kolor oznacza obecność wpisu, nie nasilenie ani ustąpienie objawu.')
    const figures=add('div',result)
    figures.className='patient-body-map'
-   const plotted=new Set()
+   const plotted=new Set(),routes=new Set()
+   if(points.some(list=>list.some(point=>point.target))){
+    add('p',result,'Strzałka pokazuje zgłoszony kierunek między okolicami. Linia ciągła oznacza A, przerywana B. Nie przedstawia przebiegu nerwu.')
+   }
    for(const [index,view] of views2d.entries()){
     const title=(index?'Tył':'Przód')+' · '+selected.join(' / ')
     const figure=svg('svg',figures,{viewBox:'0 0 200 470',role:'img','aria-label':title,width:180,height:423})
     svg('title',figure,{}).textContent=title
+    const centers=new Map()
     for(const area of view){
      const path=outline(figure,area)
+     if(typeof path.getBBox==='function'){
+      const box=path.getBBox()
+      const x=box.x+box.width/2
+      if(box.width&&box.height)centers.set(area.name+'|'+(area.left?'left':'right'),[area.mirrored?200-x:x,box.y+box.height/2])
+     }
      let mask=0
      points.forEach((list,i)=>{
       for(const point of list){
@@ -159,6 +168,24 @@
      path.style.stroke='#475569'
      if(mask)svg('title',path,{}).textContent=area.label+' · '+['','A','B','A i B'][mask]
     }
+    points.forEach((list,i)=>{
+     for(const point of list){
+      if(!point.target)continue
+      const from=centers.get(point.region+'|'+point.side)
+      const to=centers.get(point.target.region+'|'+point.target.side)
+      if(!from||!to)continue
+      const dx=to[0]-from[0],dy=to[1]-from[1]
+      if(Math.hypot(dx,dy)<8)continue
+      const group=svg('g',figure,{'pointer-events':'none'})
+      svg('title',group,{}).textContent=(i?'B':'A')+' · nr '+point.sequence+' · '+point.region+' → '+point.target.region
+      const line={x1:from[0],y1:from[1],x2:to[0],y2:to[1]}
+      svg('line',group,{...line,stroke:'white','stroke-width':4})
+      svg('line',group,{...line,stroke:'#142839','stroke-width':2,'stroke-dasharray':i?'4 3':'none'})
+      svg('circle',group,{cx:from[0],cy:from[1],r:3,fill:'white',stroke:'#142839'})
+      svg('polygon',group,{points:'0,0 -9,-4 -9,4',transform:'translate('+to.join(' ')+') rotate('+Math.atan2(dy,dx)*180/Math.PI+')',fill:'#142839',stroke:'white','stroke-width':0.7})
+      routes.add(point)
+     }
+    })
    }
    for(const [i,list] of points.entries()){
     add('h4',result,(i?'B':'A')+' · '+selected[i])
@@ -166,7 +193,9 @@
     const ul=add('ul',result)
     for(const p of list){
      const value=p.value==null?'':' '+p.value+' '+p.unit
-     add('li',ul,'Nr '+p.sequence+' · '+p.type+value+' · '+p.region+' · '+(sideLabels[p.side]||p.side)+(plotted.has(p)?'':' · poza schematem'))
+     const quality=p.quality?' · '+p.quality:''
+     const target=p.target?' → '+p.target.region+' · '+sideLabels[p.target.side]+(routes.has(p)?'':' (kierunek tylko w opisie)'):''
+     add('li',ul,'Nr '+p.sequence+' · '+p.type+value+' · '+p.region+' · '+(sideLabels[p.side]||p.side)+(plotted.has(p)?'':' · poza schematem')+quality+target)
     }
    }
   }
