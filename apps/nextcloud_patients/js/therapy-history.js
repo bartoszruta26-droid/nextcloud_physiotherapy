@@ -146,15 +146,39 @@
  activeLoad.onclick=()=>showActive(0);
  activePrev.onclick=()=>showActive(Math.max(0,activePage-50));
  activeNext.onclick=()=>showActive(activePage+50);
+ function compareVersions(box,older,newer){
+  const before=older.plan,after=newer.plan;
+  const report=add(box,'section','');
+  add(report,'h4','Porównanie wersji '+older.revision+' → '+newer.revision);
+  for(const field of ['title','description']){
+   if(before[field]!==after[field])add(report,'p',(field==='title'?'Nazwa':'Opis')+': '+(before[field]||'—')+' → '+(after[field]||'—'));
+  }
+  const fields={title:'Ćwiczenie',sets:'Serie',repetitions:'Powtórzenia',durationSeconds:'Czas (s)',restSeconds:'Przerwa (s)',notes:'Notatki'};
+  let changes=0;
+  for(let i=0;i<Math.max(before.items.length,after.items.length);i++){
+   const a=before.items[i],b=after.items[i];
+   if(!a||!b){add(report,'p',(a?'Usunięto pozycję ':'Dodano pozycję ')+(i+1)+': '+(a||b).title);changes++;continue;}
+   for(const [key,label] of Object.entries(fields)){
+    if((a[key]??'')!==(b[key]??'')){add(report,'p','Pozycja '+(i+1)+' · '+label+': '+(a[key]??'—')+' → '+(b[key]??'—'));changes++;}
+   }
+  }
+  if(!changes)add(report,'p','Brak zmian porównywanych parametrów ćwiczeń.');
+ }
  function show(target){
   return run(async read=>{
    const data=await read(endpoint()+'?offset='+target);
    historyBox.replaceChildren();
+   const versions=new Map(data.items.map(row=>[row.plan_id+':'+row.revision,row]));
    for(const row of data.items){
     const box=add(historyBox,'details','');
     add(box,'summary',row.plan.title+' · wersja '+row.revision+' · '+new Date(row.created_at*1000).toLocaleString('pl-PL'));
     for(const ref of row.plan.references||[])add(box,'p',(ref.kind==='visit'?'Wizyta':'Badanie')+' · '+ref.date+' · '+ref.id.slice(0,8));
     add(box,'p',row.plan.description);renderItems(box,row.plan.items);link(box,row.plan_id,row.revision);
+    const older=versions.get(row.plan_id+':'+(Number(row.revision)-1));
+    if(older){
+     const comparison=add(box,'div','');
+     actionButton(box,'Porównaj z poprzednią wersją',()=>{comparison.replaceChildren();compareVersions(comparison,older,row);});
+    }
     if(chart.dataset.manage==='yes'){
      actionButton(box,'Przekaż aktualną wersję terapeucie',()=>offer(row));
      actionButton(box,'Unieważnij kody tego programu',()=>run(async request=>{
