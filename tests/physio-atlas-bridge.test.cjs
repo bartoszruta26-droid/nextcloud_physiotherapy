@@ -3,7 +3,7 @@ const assert=require('node:assert/strict')
 const vm=require('node:vm')
 const fs=require('node:fs')
 const src=fs.readFileSync(require.resolve('../js/atlas-bridge.js'),'utf8')
-function start(api='/exercise',structures=null){
+function start(api='/exercise',structures=null,initial={}){
  const fields={},el={}
  if(structures)fields.structures=structures
  const field=()=>({focus(){},replaceChildren(...list){this.options=list;this.selectedOptions=list.filter(x=>x.selected)}})
@@ -15,6 +15,7 @@ function start(api='/exercise',structures=null){
  const env={URL,location:{origin,href:origin,hash:''},OC:{requestToken:'token'},confirm:()=>true,
   Option:class{constructor(text,value,def,selected){Object.assign(this,{text,value,selected})}},
   document:{getElementById:id=>({'physio-form':form,'physio-links':nav,'physio-editor':editor}[id]),createElement:()=>({append(...a){this.children=(this.children||[]).concat(a)}})}}
+ Object.assign(env,initial)
  vm.runInNewContext(src,env)
  return {env,fields,el,editor}
 }
@@ -170,3 +171,30 @@ test('direct atlas picker combines title, source and anatomy without changing ex
  assert.equal(updates,3)
  assert.deepEqual(filter(rows),rows)
 })
+
+for(const scenario of ['failed request','invalid response','confirmed missing','confirmed present']){
+ test('exercise copy deep link distinguishes '+scenario,async()=>{
+  const id='a'.repeat(32), origin='https://cloud.example'
+  const row={id,title:'Fikcyjne ćwiczenie',editable:true,primaryMuscles:[],secondaryMuscles:[]}
+  const {el,fields}=start('/exercise',null,{
+   location:{origin,href:origin,hash:'#atlas-copy-'+id},
+   fetch:async()=>{
+    if(scenario==='failed request')throw new Error('offline')
+    return {ok:true,json:async()=>scenario==='invalid response'?{}:scenario==='confirmed present'?[row]:[{...row,id:'b'.repeat(32)}]}
+   },
+  })
+  fields.title.value='Niezapisany formularz'
+  await new Promise(resolve=>setImmediate(resolve))
+  const status=el.output.textContent
+  assert.equal(fields.title.value,'Niezapisany formularz')
+  assert.equal(el['[data-load]'].disabled,false)
+  if(scenario==='confirmed present'){
+   assert.equal(el.select.selectedIndex,0)
+   assert.equal(el['[data-copy]'].hidden,false)
+   assert.match(status,/Własne ćwiczenia: 1/)
+  }else{
+   assert.equal(el['[data-copy]'].hidden,true)
+   assert.match(status,scenario==='confirmed missing'?/Wskazane ćwiczenie nie jest dostępne/:/Nie udało się odczytać atlasu/)
+  }
+ })
+}
