@@ -104,4 +104,55 @@
             refresh()
         }
     }
+
+    function panel(parent,id,raw,change) {
+        const open=add(parent,'button',change?'Wskaż punkt bólu w 3D':'Pokaż zapisany punkt bólu w 3D')
+        const note=add(parent,'p')
+        note.setAttribute('role','status')
+        const area=add(parent,'div')
+        const request=new AbortController()
+        open.onclick=async()=>{
+            open.disabled=true
+            note.textContent='Wczytywanie struktury…'
+            try {
+                const data=await model(id,request.signal)
+                if(!open.isConnected) return
+                const saved=raw?decode(data,raw):null
+                if(raw&&!saved){
+                    note.textContent='Model lub punkt jest niezgodny z zapisem. Nie wyświetlono lokalizacji.'
+                    return
+                }
+                viewer(area,data,saved,change)
+                note.textContent=''
+                open.hidden=true
+            } catch {
+                if(!open.isConnected) return
+                area.replaceChildren()
+                note.textContent='Model niedostępny. Sprawdź dostęp i wersję atlasu oraz połączenie HTTPS.'
+                open.disabled=false
+            }
+        }
+        return ()=>request.abort()
+    }
+
+    function editor(parent) {
+        const field=add(parent,'input')
+        field.type='hidden'
+        field.dataset.detail='surfacePoint'
+        const area=add(parent,'div')
+        let context='',cancel
+        return (region,side,supported)=>{
+            const id=modelId(region)
+            const next=supported&&id&&side&&side!=='not_applicable'?region+'|'+side:''
+            if(context===next) return
+            context=next
+            cancel?.()
+            area.replaceChildren()
+            const cleared=!!field.value
+            field.value=''
+            if(cleared) add(area,'p','Po zmianie danych usunięto punkt ze szkicu.')
+            if(next) cancel=panel(area,id,null,value=>{field.value=value})
+        }
+    }
+    globalThis.PatientSurface={editor}
 })()
