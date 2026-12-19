@@ -79,6 +79,25 @@
         const dot=u.reduce((sum,x,i)=>sum+x*v[i],0)
         return {degrees:Math.atan2(cross,dot)*180/Math.PI,area:cross/2}
     }
+    function meshStats(vertices,faces) {
+        const count=vertices.length/3
+        if (!Number.isInteger(count) || !faces.length || faces.length%3 ||
+            faces.length>600000 || count>1000000) return null
+        let area=0, flat=0
+        for (let i=0;i<faces.length;i+=3) {
+            const a=faces[i], b=faces[i+1], c=faces[i+2]
+            if (![a,b,c].every(v=>Number.isInteger(v)&&v>=0&&v<count)) return null
+            const x=vertices[3*a], y=vertices[3*a+1], z=vertices[3*a+2]
+            const u=vertices[3*b]-x, v=vertices[3*b+1]-y, w=vertices[3*b+2]-z
+            const p=vertices[3*c]-x, q=vertices[3*c+1]-y, r=vertices[3*c+2]-z
+            const nx=v*r-w*q, ny=w*p-u*r, nz=u*q-v*p
+            const size=Math.hypot(nx,ny,nz)/2
+            if (!size) flat++
+            area+=size
+        }
+        if (!Number.isFinite(area)) return null
+        return {area,flat}
+    }
     function renderer(canvas, vertices, faces, scene = null, tint = [255,218,170], savedPreview = undefined) {
         const count = vertices.length / 3
         if (!count || !faces.length || faces.length % 3 || faces.some(i => !Number.isInteger(i) || i < 0 || i >= count)) throw Error()
