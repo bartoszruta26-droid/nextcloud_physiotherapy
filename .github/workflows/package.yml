@@ -55,3 +55,13 @@ jobs:
           path: ${{ runner.temp }}/nextcloud-candidates/
           if-no-files-found: error
           retention-days: 7
+      - name: Upload small package evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: nextcloud-candidate-evidence-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/nextcloud-candidates/SOURCE_SHA
+            ${{ runner.temp }}/nextcloud-candidates/BUILD_INFO.txt
+            ${{ runner.temp }}/nextcloud-candidates/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
