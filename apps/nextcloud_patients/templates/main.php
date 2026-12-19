@@ -75,7 +75,7 @@
 <button type="button" id="medical-prev" aria-controls="medical-list" disabled>Poprzednie</button><button type="button" id="medical-next" aria-controls="medical-list" disabled>Następne</button>
 </nav>
 <?php if (!empty($_['links']['mesh'])) { script("nextcloud_anatomy_atlas","models"); script("nextcloud_patients","nrs-preview"); } ?>
-<span hidden id="patient-mesh" data-url="<?php p($_['links']['mesh'] ?? ''); ?>"></span>
+<span hidden id="patient-mesh" data-directory="<?php p($_['links']['directory'] ?? ''); ?>" data-url="<?php p($_['links']['mesh'] ?? ''); ?>"></span>
 <label>Rodzaj wpisu na stronie <select id="medical-filter" aria-controls="medical-list"><option value="">Wszystkie</option><option value="visit">Wizyta</option><option value="assessment">Ocena</option><option value="treatment">Postępowanie</option><option value="history">Wywiad</option><option value="neurology">Badanie neurologiczne</option><option value="examination">Badanie przedmiotowe</option><option value="diagnosis">Rozpoznanie</option><option value="recommendation">Zalecenia</option><option value="result">Wynik badania</option><option value="measurement">Pomiar</option><option value="functional_scale">Skala funkcjonalna (wynik ręczny)</option><option value="correction">Sprostowanie</option></select></label><div id="medical-list"></div>
 <?php if (!empty($_['links']['therapySessions'])): ?>
 <?php if (!empty($_['links']['programs'])): ?>

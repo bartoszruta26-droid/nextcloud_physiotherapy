@@ -28,6 +28,7 @@ final class PageController extends Controller{
      if ($key==='physio') $links['therapySessions'] = $this->urls->linkToRoute($app.'.patientTherapy.sessions',['id'=>'PATIENTID']);
      if ($key==='physio') $links['programs'] = $this->urls->linkToRoute($app.'.patientTherapy.history',['id'=>'PATIENTID']);
      if ($key==='anatomy') $links['mesh'] = $this->urls->linkToRoute($app.'.page.model',['id'=>'MODELID']);
+     if ($key==='anatomy') $links['directory'] = $this->urls->linkToRoute($app.'.page.directory');
     } catch (\Symfony\Component\Routing\Exception\RouteNotFoundException $e) {
      // Older companion apps may not expose every route.
     }
