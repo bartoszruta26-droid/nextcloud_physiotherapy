@@ -163,5 +163,25 @@
         }
         panel(parent,id,details.surfacePoint,null)
     }
+
+    function groupsFor(days) {
+        const series=new Map()
+        for(const date of Object.keys(days).sort()){
+            for(const p of days[date]){
+                const id=modelId(p.region)
+                if(!id || !p.series || !p.surfacePoint?.startsWith('v1:'+id+':')) continue
+                const key=JSON.stringify([p.series,p.region,p.side,p.type,p.unit])
+                if(!series.has(key)) series.set(key,[])
+                series.get(key).push({...p,id,date})
+            }
+        }
+        return [...series.values()].filter(rows=>rows.length>1).map(rows=>
+            rows.sort((a,b)=>a.date.localeCompare(b.date)||a.sequence-b.sequence))
+    }
+
+    function caption(p){
+        return p.date+' · nr '+p.sequence+' · '+p.type+' '+p.value+' '+p.unit
+    }
+
     globalThis.PatientSurface={editor,history}
 })()
