@@ -81,7 +81,7 @@ final class PatientStore {
   try{while($x=$r->fetch(\PDO::FETCH_ASSOC))$rows[]=array_merge(json_decode($x['payload'],true,512,JSON_THROW_ON_ERROR),['id'=>$x['id'],'createdAt'=>(int)$x['created_at'],'sequence'=>(int)$x['seq'],'createdBy'=>$x['owner']]);}finally{$r->closeCursor();}
   $this->audit($uid,'medical_read',$id);return $rows;
  }
- public function measurementHistory(string $uid,string $id):?array {
+ public function measurementHistory(string $uid,string $id,bool $bodyMap=false):?array {
   $q=$this->db->getQueryBuilder();
   $q->select('id')->from('physio_patients')->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)));
   $r=$q->executeQuery();try{$allowed=$r->fetch(\PDO::FETCH_ASSOC)!==false;}finally{$r->closeCursor();}
@@ -91,7 +91,7 @@ final class PatientStore {
   $r=$q->executeQuery();
   try{
    $entries=(function()use($r){while($x=$r->fetch(\PDO::FETCH_ASSOC))yield array_merge(json_decode($x['payload'],true,512,JSON_THROW_ON_ERROR),['id'=>$x['id'],'sequence'=>(int)$x['seq']]);})();
-   $result=MeasurementHistory::summarize($entries);
+   $result=$bodyMap?BodyTimeline::summarize($entries):MeasurementHistory::summarize($entries);
   }finally{$r->closeCursor();}
   $this->audit($uid,'medical_read',$id);return $result;
  }
