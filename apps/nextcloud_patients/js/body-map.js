@@ -116,6 +116,55 @@
   }
  }
  const sideLabels={left:'lewa',right:'prawa',bilateral:'obustronnie',midline:'linia pośrodkowa',not_applicable:'nie dotyczy'}
+ function downloadComparison(result,figures,selected,filter){
+  if(!confirm('Raport zawiera informacje o zdrowiu, w tym opisy wpisane ręcznie. Zapisz plik wyłącznie w uprawnionym miejscu. Kontynuować?'))return
+  const report=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  report.setAttribute('width','880')
+  report.setAttribute('font-family','sans-serif')
+  svg('rect',report,{width:'100%',height:'100%',fill:'white'})
+  const text=(x,y,label,size=16,bold=false)=>{
+   const node=svg('text',report,{x,y,'font-size':size,'font-weight':bold?'bold':'normal',fill:'#142839'})
+   node.textContent=label
+  }
+  text(36,45,'Porównanie map ciała',27,true)
+  text(36,80,selected.map((date,i)=>(i?'B':'A')+' · '+date).join('     ')+'     |     '+filter,18,true)
+  text(36,111,'Schemat orientacyjny. Strony określono z perspektywy pacjenta.')
+  text(210,150,'Przód',18,true)
+  text(612,150,'Tył',18,true)
+  Array.from(figures.querySelectorAll('svg')).forEach((view,i)=>{
+   const copy=view.cloneNode(true)
+   copy.setAttribute('x',String(130+i*400))
+   copy.setAttribute('y','162')
+   copy.setAttribute('width','210')
+   copy.setAttribute('height','494')
+   report.appendChild(copy)
+  })
+  let y=690
+  for(const node of result.querySelectorAll('p,h4,li')){
+   const heading=node.tagName==='H4'
+   if(heading)y+=12
+   const chars=Array.from(node.textContent.replace(/[\x00-\x1f]+/g,' '))
+   while(chars.length){
+    let n=Math.min(chars.length,78)
+    if(chars.length>n){
+     const space=chars.slice(0,n).lastIndexOf(' ')
+     if(space>45)n=space+1
+    }
+    text(36,y,chars.splice(0,n).join(''),heading?18:15,heading)
+    y+=23
+   }
+   y+=6
+  }
+  report.setAttribute('height',String(y+24))
+  report.setAttribute('viewBox','0 0 880 '+(y+24))
+  const blob=new Blob([new XMLSerializer().serializeToString(report)],{type:'image/svg+xml;charset=utf-8'})
+  const url=URL.createObjectURL(blob)
+  const a=document.createElement('a')
+  a.href=url
+  a.download='mapa-ciala.svg'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(url),30000)
+ }
  function mapComparison(host,days){
   host.replaceChildren()
   const dates=Object.keys(days).sort()
@@ -141,6 +190,9 @@
     'Niebieski – tylko A, pomarańczowy – tylko B, fioletowy – obie daty. Kolor oznacza obecność wpisu, nie nasilenie ani ustąpienie objawu.')
    const figures=add('div',result)
    figures.className='patient-body-map'
+   const save=add('button',result,'Zapisz raport graficzny SVG')
+   save.type='button'
+   save.onclick=()=>downloadComparison(result,figures,selected,type.value)
    const plotted=new Set(),routes=new Set()
    if(points.some(list=>list.some(point=>point.target))){
     add('p',result,'Strzałka pokazuje zgłoszony kierunek między okolicami. Linia ciągła oznacza A, przerywana B. Nie przedstawia przebiegu nerwu.')
