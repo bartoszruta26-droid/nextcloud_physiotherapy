@@ -32,6 +32,7 @@ return ['routes' => [
  ['name'=>'sharedTherapySession#report','url'=>'/api/v1/plan-grants/{id}/sessions/report','verb'=>'GET'],
  ['name'=>'patientTherapy#handoff','url'=>'/api/v1/patients/{id}/programs/handoff','verb'=>'POST'],
  ['name'=>'patientTherapy#start','url'=>'/api/v1/patients/{id}/programs','verb'=>'POST'],
+ ['name'=>'patientTherapy#activePrograms','url'=>'/api/v1/patients/{id}/programs/active','verb'=>'GET'],
  ['name'=>'patientTherapy#history','url'=>'/api/v1/patients/{id}/programs','verb'=>'GET'],
  ['name'=>'patientTherapy#link','url'=>'/api/v1/patients/{id}/plans','verb'=>'POST'],
  ['name'=>'patientTherapy#plans','url'=>'/api/v1/patients/{id}/plans','verb'=>'GET'],
