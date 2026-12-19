@@ -6,30 +6,32 @@ const {test}=require('node:test');
 const vm=require('node:vm');
 
 const source=fs.readFileSync(require.resolve('../apps/nextcloud_patients/js/body-map.js'),'utf8');
-function fixture(){
+function fixture(onApplied=()=>{}){
  class Element {
   constructor(tag){
    this.tag=tag;this.children=[];this.attributes=new Map();this.events=[];
-   this.value='';this.textContent='';this.classList={toggle(){}};
+   this.isConnected=true;this.value='';this.textContent='';this.classList={toggle(){}};
   }
   appendChild(node){this.children.push(node);}
   replaceChildren(){this.children=[];}
   setAttribute(name,value){this.attributes.set(name,String(value));}
   getAttribute(name){return this.attributes.get(name);}
+  focus(){document.activeElement=this;}
   dispatchEvent(event){this.events.push(event.type);}
  }
  const document={createElement:tag=>new Element(tag),createElementNS:(_,tag)=>new Element(tag),querySelector:()=>null};
+ document.body=new Element('body');document.activeElement=document.body;
  const context=vm.createContext({document,Event:class {constructor(type){this.type=type;}}});
  vm.runInContext(source,context);
  const parent=new Element('fixture'),region=new Element('input'),side=new Element('input');
  let applied=0;
- context.PatientBodyMap(parent,region,side,false,()=>{applied++;});
+ context.PatientBodyMap(parent,region,side,false,()=>{applied++;onApplied({document,region});});
  const panel=parent.children[0];
  const select=panel.children.find(n=>n.tag==='select');
  const apply=panel.children.find(n=>n.tag==='button');
  const status=panel.children.find(n=>n.getAttribute('role')==='status');
  const chooseFirst=()=>{select.value=select.children[1].value;select.onchange();};
- return {region,side,select,apply,status,chooseFirst,applied:()=>applied};
+ return {document,region,side,select,apply,status,chooseFirst,applied:()=>applied};
 }
 
 for(const field of ['region','side']){
@@ -61,4 +63,52 @@ test('an unchanged draft accepts the selected option only once',()=>{
  assert.deepEqual(h.region.events,['input']);
  assert.deepEqual(h.side.events,['change']);
  assert.equal(h.apply.disabled,true);
+});
+
+test('keyboard focus returns to the map choice after applying',()=>{
+ const h=fixture(({document})=>{document.activeElement=document.body;});
+ h.chooseFirst();
+ h.apply.focus();
+ h.apply.onclick();
+ assert.equal(h.document.activeElement,h.select);
+ assert.equal(h.applied(),1);
+});
+
+test('keyboard focus returns to the map choice when the draft changed',()=>{
+ const h=fixture();
+ h.chooseFirst();
+ h.region.value='Nowy wpis fikcyjny';
+ h.apply.focus();
+ h.apply.onclick();
+ assert.equal(h.document.activeElement,h.select);
+ assert.equal(h.region.value,'Nowy wpis fikcyjny');
+ assert.equal(h.applied(),0);
+});
+
+test('changing focus during apply does not steal focus',()=>{
+ const h=fixture(({region})=>region.focus());
+ h.chooseFirst();
+ h.apply.focus();
+ h.apply.onclick();
+ assert.equal(h.document.activeElement,h.region);
+});
+
+test('a pointer action that did not focus Apply does not move focus',()=>{
+ const h=fixture();
+ h.region.focus();
+ h.chooseFirst();
+ h.apply.onclick();
+ assert.equal(h.document.activeElement,h.region);
+});
+
+test('removing the map during apply does not attempt to focus it',()=>{
+ let h;
+ h=fixture(({document})=>{
+  h.select.isConnected=false;
+  document.activeElement=document.body;
+ });
+ h.chooseFirst();
+ h.apply.focus();
+ h.apply.onclick();
+ assert.equal(h.document.activeElement,h.document.body);
 });

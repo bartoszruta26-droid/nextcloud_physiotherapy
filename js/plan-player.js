@@ -159,4 +159,5 @@
  window.speechSynthesis?.addEventListener?.('voiceschanged',()=>{if(!root.hidden)updateVoiceStatus();});
  function pauseOnHide(){if(repeat)repeat.disabled=true;if(player?.state==='running'){player.pause();stop();render();}cancelVoice();}
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseOnHide();else updateVoiceStatus();});window.addEventListener('pagehide',pauseOnHide);
+ window.addEventListener('pageshow',event=>{if(event?.persisted&&!document.hidden&&!root.hidden)updateVoiceStatus();});
 })();

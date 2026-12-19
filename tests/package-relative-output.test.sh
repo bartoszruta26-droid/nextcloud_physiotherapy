@@ -13,7 +13,8 @@ cp "$root/scripts/"{package-nextcloud,verify-nextcloud-package}.sh "$repo/script
 printf 'fixture license\n' > "$repo/LICENSE"
 printf 'unchanged\n' > "$decoy/$target/marker.txt"
 
-apps=(nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus)
+apps=(nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus
+      nextcloud_anatomy_atlas nextcloud_exercise_atlas)
 for app in "${apps[@]}"; do
   base="$repo"
   if [[ "$app" != nextcloud_physiotherapy ]]; then base="$repo/apps/$app"; fi
@@ -46,4 +47,4 @@ done
 [[ "$(cat "$decoy/$target/marker.txt")" == unchanged ]]
 [[ -z "$(find "$decoy" "$repo" -type f -name '*.tar.gz' -print -quit)" ]]
 [[ -z "$(find "$tmp/staging" -mindepth 1 -print -quit)" ]]
-printf 'Three verified candidates are relative to the caller, not CDPATH.\n'
+printf 'Five verified candidates are relative to the caller, not CDPATH.\n'

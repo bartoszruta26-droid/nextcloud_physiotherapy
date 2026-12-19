@@ -9,7 +9,10 @@ fi
 root="$(cd -- "$(dirname -- "$0")/.." && pwd)"
 out="$root/dist"
 if [ "$#" -gt 0 ]; then out="$1"; fi
-mkdir -p "$out"
+if ! mkdir -p -- "$out"; then
+ printf 'Could not create package output directory: %s\n' "$out" >&2
+ exit 1
+fi
 out="$(cd -- "$out" && pwd)"
 # A directory with a package filename is not a valid publication target.
 for app in nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus nextcloud_anatomy_atlas nextcloud_exercise_atlas; do

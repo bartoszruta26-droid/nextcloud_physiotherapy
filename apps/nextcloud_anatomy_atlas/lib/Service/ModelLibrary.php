@@ -37,6 +37,17 @@ final class ModelLibrary {
         return $data;
     }
 
+    /** Public model identifiers and labels only, without storage metadata. */
+    public static function directory(): array {
+        $items = [];
+        foreach (self::models() as $id => $model) {
+            if (preg_match('/^FJ[0-9]{4}M?$/D', $id)) {
+                $items[] = ['id' => $id, 'label' => $model['label']];
+            }
+        }
+        return $items;
+    }
+
     public static function models(): array {
         $models = [];
         foreach (self::GROUPS as $dir => $group) {

@@ -59,7 +59,7 @@ test('medical submission retains tests and markers, blocks incomplete rows and p
  const mf={elements:{kind:{value:'examination'},body:{value:'Test'},eventDate:{value:'2026-01-01'}},
   querySelector:()=>button,addEventListener:(_,handler)=>{submit=handler}}
  const context={mf,ms,detailBox:{querySelectorAll:()=>[field,marker]},medicalPatient:{id:'fixture',revision:1},
-  clearHistory(){},clearAudit(){},loadMedical(){},load(){},resetEntry(){resets++},
+  clearBodyHistory(){},clearHistory(){},clearAudit(){},loadMedical(){},load(){},resetEntry(){resets++},
   req:(_,method,payload)=>new Promise(resolve=>{sent=payload;finish=resolve})}
  vm.runInNewContext(src.slice(src.indexOf(' function readDetails('),src.indexOf(' const fields='))+
   src.slice(src.indexOf(" mf.addEventListener('submit'"),src.indexOf(' const historySelect=')),context)

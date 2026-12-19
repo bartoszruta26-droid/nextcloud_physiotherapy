@@ -212,6 +212,35 @@ check($plans->update($uid,$pid,$plan,1),'update plan');
 check(!$plans->update($uid,$pid,array_replace($plan,['title'=>'Stale fixture']),1),'reject stale plan update');
 $saved=$plans->find($uid,$pid);
 check($saved!==null&&$saved['revision']===2&&$saved['data']===$plan,'persist plan revision');
+$stage='chart program revision history';
+$chartPlan=$plans->create($uid,$plan);
+$references=['visit'=>['id'=>$result['id'],'kind'=>'visit','date'=>'2020-01-01']];
+$plans->recordVersion($uid,$id,$chartPlan,1,array_merge($plan,['references'=>$references]));
+check($plans->chartPatient($uid,$chartPlan)===$id,'chart program patient link');
+check($plans->chartPatient($other,$chartPlan)===null,'foreign chart link hidden');
+check(isset($plans->chartPrograms($uid)[$chartPlan])&&!isset($plans->chartPrograms($other)[$chartPlan]),'chart program ownership isolated');
+$changed=array_replace($plan,['title'=>'Chart revision two']);
+check($plans->update($uid,$chartPlan,$changed,1),'chart revision update');
+check(!$plans->update($uid,$chartPlan,$plan,1),'stale chart revision rejected');
+check(!$plans->update($other,$chartPlan,$plan,2),'foreign chart revision rejected');
+$readChartHistory=static function()use($db,$uid,$chartPlan):array{
+ $q=$db->getQueryBuilder();
+ $q->select('patient_id','revision','payload')->from('physio_chart_plans')
+  ->where($q->expr()->eq('owner',$q->createNamedParameter($uid)))
+  ->andWhere($q->expr()->eq('plan_id',$q->createNamedParameter($chartPlan)))
+  ->orderBy('revision','ASC');
+ $r=$q->executeQuery();$rows=[];
+ try{while($row=$r->fetch(\PDO::FETCH_ASSOC))$rows[]=$row;}finally{$r->closeCursor();}
+ return $rows;
+};
+$chartHistory=$readChartHistory();
+check(array_map('intval',array_column($chartHistory,'revision'))===[1,2],'exact chart revisions without rejected writes');
+check(array_column($chartHistory,'patient_id')===[$id,$id],'chart revisions retain patient');
+check(json_decode($chartHistory[0]['payload'],true,512,JSON_THROW_ON_ERROR)===array_merge($plan,['references'=>$references]),'original chart snapshot immutable');
+check(json_decode($chartHistory[1]['payload'],true,512,JSON_THROW_ON_ERROR)===array_merge($changed,['references'=>$references]),'new chart snapshot retains clinical references');
+check($plans->delete($uid,$chartPlan),'delete active chart program');
+check(!isset($plans->chartPrograms($uid)[$chartPlan]),'deleted chart program absent from active list');
+check($readChartHistory()===$chartHistory,'chart history retained after deletion');
 $stage='owner publication preview';
 $previewService=new \OCA\NextcloudPhysiotherapy\Service\PublicPlanPreview($plans);
 $review=$previewService->prepare($uid,$pid,2);
@@ -242,6 +271,30 @@ try{
 }finally{
  try{if($node!==null)$node->delete();}finally{$session->setUser(null);$plans->delete('smoke_admin',$nativePid);}
 }
+$stage='active chart programs';
+$chartOwner='smoke_admin';
+$chartPatient=$patients->create($chartOwner,$data);
+$chartPlan=$plans->create($chartOwner,$plan);
+$plans->recordVersion($chartOwner,$chartPatient,$chartPlan,1,$plan);
+$links=new \OCA\NextcloudPhysiotherapy\Service\PatientPlanLinkStore($db,\OCP\Server::get(\OCP\App\IAppManager::class),$session,$plans);
+try{
+ $session->setUser($admin);
+ $active=$links->activePrograms($chartOwner,$chartPatient);
+ check(count($active['items'])===1&&!$active['hasMore'],'active chart program listed');
+ check($active['items'][0]['id']===$chartPlan&&$active['items'][0]['revision']===1,'active chart identity and revision');
+ check($links->activePrograms($chartOwner,$id)['items']===[],'foreign patient programs hidden');
+ check($links->activePrograms($chartOwner,$chartPatient,1)['items']===[],'active chart offset respected');
+ $updated=array_replace($plan,['title'=>'Updated chart fixture']);
+ check($plans->update($chartOwner,$chartPlan,$updated,1),'update active chart program');
+ $active=$links->activePrograms($chartOwner,$chartPatient);
+ check($active['items'][0]['title']===$updated['title']&&$active['items'][0]['revision']===2,'active chart shows current revision');
+ check($patients->change($chartOwner,$chartPatient,1,null,true),'archive chart patient');
+ check($links->activePrograms($chartOwner,$chartPatient)['items']===[],'archived patient programs hidden');
+ check($patients->restore($chartOwner,$chartPatient,2),'restore chart patient');
+ check(count($links->activePrograms($chartOwner,$chartPatient)['items'])===1,'restored patient programs visible');
+ check($plans->delete($chartOwner,$chartPlan),'delete chart program');
+ check($links->activePrograms($chartOwner,$chartPatient)['items']===[],'deleted chart program hidden');
+}finally{$session->setUser(null);}
 $stage='stable plan ordering';
 $orderingOwner='smoke_plan_order';
 for($i=0;$i<12;$i++)$plans->create($orderingOwner,$plan);

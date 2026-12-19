@@ -55,9 +55,10 @@
   ['Okolica pośladkowa',['hip','sacroiliac']],['Kolano',['knee']],
   ['Staw skokowy',['ankle','subtalar']]
  ])
- function atlasLink(host,name,direction){
+ function atlasLink(host,name,direction,caption='Otwórz widok kostny okolicy w atlasie 3D'){
+  const structure=/^(FJ[0-9]{4}M?) · /.exec(name)?.[1]
   const joints=jointViews.get(name.split(' · ')[0])
-  if(!joints)return
+  if(!structure&&(!joints||direction<0))return
   const base=document.querySelector?.('#care-links a[data-app="anatomy"]')
   if(!base)return
   let url
@@ -65,8 +66,8 @@
   if(url.origin!==location.origin || url.username || url.password)return
   const sides=direction===2?['left','right']:[direction===0?'left':'right']
   url.search=''
-  url.hash='joints='+sides.flatMap(side=>joints.map(key=>key+'-'+side)).join(',')
-  const link=add('a',host,'Otwórz widok kostny okolicy w atlasie 3D')
+  url.hash=structure?'structure-'+structure:'joints='+sides.flatMap(side=>joints.map(key=>key+'-'+side)).join(',')
+  const link=add('a',host,caption)
   link.href=url.href
   link.target='_blank'
   link.rel='noopener noreferrer'
@@ -115,9 +116,177 @@
    select.onchange()
   }
  }
+ const sideLabels={left:'lewa',right:'prawa',bilateral:'obustronnie',midline:'linia pośrodkowa',not_applicable:'nie dotyczy'}
+ function downloadComparison(result,figures,selected,filter){
+  if(!confirm('Raport zawiera informacje o zdrowiu, w tym opisy wpisane ręcznie. Zapisz plik wyłącznie w uprawnionym miejscu. Kontynuować?'))return
+  const report=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  report.setAttribute('width','880')
+  report.setAttribute('font-family','sans-serif')
+  svg('rect',report,{width:'100%',height:'100%',fill:'white'})
+  const text=(x,y,label,size=16,bold=false)=>{
+   const node=svg('text',report,{x,y,'font-size':size,'font-weight':bold?'bold':'normal',fill:'#142839'})
+   node.textContent=label
+  }
+  text(36,45,'Porównanie map ciała',27,true)
+  text(36,80,selected.map((date,i)=>(i?'B':'A')+' · '+date).join('     ')+'     |     '+filter,18,true)
+  text(36,111,'Schemat orientacyjny. Strony określono z perspektywy pacjenta.')
+  text(210,150,'Przód',18,true)
+  text(612,150,'Tył',18,true)
+  Array.from(figures.querySelectorAll('svg')).forEach((view,i)=>{
+   const copy=view.cloneNode(true)
+   copy.setAttribute('x',String(130+i*400))
+   copy.setAttribute('y','162')
+   copy.setAttribute('width','210')
+   copy.setAttribute('height','494')
+   report.appendChild(copy)
+  })
+  let y=690
+  for(const node of result.querySelectorAll('p,h4,li')){
+   const heading=node.tagName==='H4'
+   if(heading)y+=12
+   const chars=Array.from((node.firstChild?.textContent||node.textContent).replace(/[\x00-\x1f]+/g,' '))
+   while(chars.length){
+    let n=Math.min(chars.length,78)
+    if(chars.length>n){
+     const space=chars.slice(0,n).lastIndexOf(' ')
+     if(space>45)n=space+1
+    }
+    text(36,y,chars.splice(0,n).join(''),heading?18:15,heading)
+    y+=23
+   }
+   y+=6
+  }
+  report.setAttribute('height',String(y+24))
+  report.setAttribute('viewBox','0 0 880 '+(y+24))
+  const blob=new Blob([new XMLSerializer().serializeToString(report)],{type:'image/svg+xml;charset=utf-8'})
+  const url=URL.createObjectURL(blob)
+  const a=document.createElement('a')
+  a.href=url
+  a.download='mapa-ciala.svg'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(url),30000)
+ }
+ function mapComparison(host,days){
+  host.replaceChildren()
+  const dates=Object.keys(days).sort()
+  if(!dates.length){add('p',host,'Brak zapisanych oznaczeń i pomiarów bólu z lokalizacją.');return}
+  function picker(label,values){
+   const select=add('select',add('label',host,label+' '))
+   for(const value of values)add('option',select,value).value=value
+   select.onchange=draw
+   return select
+  }
+  const first=picker('A',dates),second=picker('B',dates)
+  first.value=dates[Math.max(0,dates.length-2)]
+  second.value=dates[dates.length-1]
+  const all='Wszystkie oznaczenia'
+  const type=picker('Rodzaj',[all,...new Set(Object.values(days).flat().map(p=>p.type))])
+  const result=add('div',host)
+  function draw(){
+   result.replaceChildren()
+   const selected=[first.value,second.value]
+   if(first.value===second.value)selected.pop()
+   const points=selected.map(date=>days[date].filter(p=>type.value===all||p.type===type.value))
+   add('p',result,selected.length===1?'Niebieski – oznaczenia z dnia '+first.value:
+    'Niebieski – tylko A, pomarańczowy – tylko B, fioletowy – obie daty. Kolor oznacza obecność wpisu, nie nasilenie ani ustąpienie objawu.')
+   const figures=add('div',result)
+   figures.className='patient-body-map'
+   const save=add('button',result,'Zapisz raport graficzny SVG')
+   save.type='button'
+   save.onclick=()=>downloadComparison(result,figures,selected,type.value)
+   const plotted=new Set(),routes=new Set()
+   if(points.some(list=>list.some(point=>point.target))){
+    add('p',result,'Strzałka pokazuje zgłoszony kierunek między okolicami. Linia ciągła oznacza A, przerywana B. Nie przedstawia przebiegu nerwu.')
+   }
+   for(const [index,view] of views2d.entries()){
+    const title=(index?'Tył':'Przód')+' · '+selected.join(' / ')
+    const figure=svg('svg',figures,{viewBox:'0 0 200 470',role:'img','aria-label':title,width:180,height:423})
+    svg('title',figure,{}).textContent=title
+    const centers=new Map()
+    for(const area of view){
+     const path=outline(figure,area)
+     if(typeof path.getBBox==='function'){
+      const box=path.getBBox()
+      const x=box.x+box.width/2
+      if(box.width&&box.height)centers.set(area.name+'|'+(area.left?'left':'right'),[area.mirrored?200-x:x,box.y+box.height/2])
+     }
+     let mask=0
+     points.forEach((list,i)=>{
+      for(const point of list){
+       if(point.region!==area.name||![area.left?'left':'right','bilateral'].includes(point.side))continue
+       plotted.add(point);mask|=1<<i
+      }
+     })
+     path.style.fill=['#e3e7ec','#1473b8','#d96b13','#8244ad'][mask]
+     path.style.stroke='#475569'
+     if(mask)svg('title',path,{}).textContent=area.label+' · '+['','A','B','A i B'][mask]
+    }
+    points.forEach((list,i)=>{
+     for(const point of list){
+      if(!point.target)continue
+      const from=centers.get(point.region+'|'+point.side)
+      const to=centers.get(point.target.region+'|'+point.target.side)
+      if(!from||!to)continue
+      const dx=to[0]-from[0],dy=to[1]-from[1]
+      if(Math.hypot(dx,dy)<8)continue
+      const group=svg('g',figure,{'pointer-events':'none'})
+      svg('title',group,{}).textContent=(i?'B':'A')+' · nr '+point.sequence+' · '+point.region+' → '+point.target.region
+      const line={x1:from[0],y1:from[1],x2:to[0],y2:to[1]}
+      svg('line',group,{...line,stroke:'white','stroke-width':4})
+      svg('line',group,{...line,stroke:'#142839','stroke-width':2,'stroke-dasharray':i?'4 3':'none'})
+      svg('circle',group,{cx:from[0],cy:from[1],r:3,fill:'white',stroke:'#142839'})
+      svg('polygon',group,{points:'0,0 -9,-4 -9,4',transform:'translate('+to.join(' ')+') rotate('+Math.atan2(dy,dx)*180/Math.PI+')',fill:'#142839',stroke:'white','stroke-width':0.7})
+      routes.add(point)
+     }
+    })
+   }
+   if(points.length===2){
+    const pairs=new Map()
+    points.forEach((list,index)=>{
+     for(const point of list){
+      if(!Number.isInteger(point.series)||point.value==null)continue
+      if(!pairs.has(point.series))pairs.set(point.series,[[],[]])
+      pairs.get(point.series)[index].push(point)
+     }
+    })
+    if(pairs.size){
+     add('h4',result,'Zmiana wyniku B względem A')
+     add('p',result,'Porównanie wymaga zgodności skali, jednostki, okolicy, strony i metody oraz jednego pomiaru na dzień. Brak wyniku nie oznacza zera.')
+     for(const [a,b] of pairs.values()){
+      const point=a[0]||b[0]
+      const label=point.type+' · '+point.region+' · '+(sideLabels[point.side]||point.side)
+      if(a.length!==1||b.length!==1){
+       add('p',result,label+' · liczba pomiarów A / B: '+a.length+' / '+b.length+' · bez obliczenia')
+       continue
+      }
+      const delta=Math.round((Number(b[0].value)-Number(a[0].value))*1e6)/1e6
+      if(!Number.isFinite(delta))continue
+      add('p',result,label+' · nr '+a[0].sequence+' → nr '+b[0].sequence+' · '+delta.toLocaleString('pl-PL',{maximumFractionDigits:6,signDisplay:'exceptZero'})+' '+point.unit)
+     }
+    }
+   }
+   for(const [i,list] of points.entries()){
+    add('h4',result,(i?'B':'A')+' · '+selected[i])
+    if(!list.length)add('p',result,'Brak wpisów wybranego rodzaju.')
+    const ul=add('ul',result)
+    for(const p of list){
+     const value=p.value==null?'':' '+p.value+' '+p.unit
+     const quality=p.quality?' · '+p.quality:''
+     const target=p.target?' → '+p.target.region+' · '+sideLabels[p.target.side]+(routes.has(p)?'':' (kierunek tylko w opisie)'):''
+     const item=add('li',ul,'Nr '+p.sequence+' · '+p.type+value+' · '+p.region+' · '+(sideLabels[p.side]||p.side)+(plotted.has(p)?'':' · poza schematem')+quality+target)
+     const links=add('div',item)
+     const direction=side=>['left','right','bilateral'].indexOf(side)
+     atlasLink(links,p.region,direction(p.side),p.target?'Początek w atlasie 3D':'Okolica w atlasie 3D')
+     if(p.target)atlasLink(links,p.target.region,direction(p.target.side),' · Cel w atlasie 3D')
+    }
+   }
+  }
+  draw()
+ }
  globalThis.PatientBodyPreview={
+  compare:mapComparison,
   marker(parent,d){
-   if(['Uraz','Blizna','Obszar terapii'].includes(d.markerType))preview(parent,d.markerRegion,d.markerSide,d.markerType)
+   if(['Uraz','Blizna','Obrzęk','Punkt spustowy','Obszar terapii'].includes(d.markerType))preview(parent,d.markerRegion,d.markerSide,d.markerType)
   },
   history(parent,g){
    if(g.kind || !g.points?.length)return
@@ -180,9 +349,14 @@
   select.onchange=()=>choose(select.value)
   apply.onclick=()=>{
    if(!pending)return
+   const restoreFocus=document.activeElement===apply
+   const focusChoice=()=>{
+    if(restoreFocus && select.isConnected && (document.activeElement===apply || document.activeElement===document.body))select.focus()
+   }
    if(region.value!==pending.region || side.value!==pending.side){
     show(Number(views[1].getAttribute('aria-pressed')==='true'))
     message.textContent='Pola zmieniły się. Zachowano bieżący wpis. Wybierz okolicę ponownie.'
+    focusChoice()
     return
    }
    const {item}=pending
@@ -194,6 +368,7 @@
    region.dispatchEvent(new Event('input',{bubbles:true}))
    side.dispatchEvent(new Event('change',{bubbles:true}))
    message.textContent='Wpisano do formularza: '+item.label
+   focusChoice()
   }
   show(0)
  }

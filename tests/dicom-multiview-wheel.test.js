@@ -66,3 +66,12 @@ test('wheel events already handled by an enclosing control do not scroll a serie
   assert.equal(h.send(0,2001),true);
   assert.deepEqual(h.navigations,[[0,'next']]);
 });
+test('Alt wheel does not navigate the active comparison panel or consume its next wheel step', () => {
+  const h=harness();
+  h.activate(1);
+  assert.equal(h.send(1,3000,{altKey:true}),false);
+  assert.equal(h.panels[1].lastWheel,-Infinity);
+  assert.deepEqual(h.navigations,[]);
+  assert.equal(h.send(1,3001,{deltaY:-3}),true);
+  assert.deepEqual(h.navigations,[[1,'previous']]);
+});

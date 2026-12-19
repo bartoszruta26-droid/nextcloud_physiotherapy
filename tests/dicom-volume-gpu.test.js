@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const {pack}=require('../apps/nextcloud_dicomplus/js/volume-gpu.js');
+const volume={spec:{nx:2,ny:2,nz:1,dx:1,dy:2,dz:3},values:Float64Array.from([-100,0,50,200])};
+const p=pack(volume,0,100);
+assert.deepEqual([...p.data],[0,0,128,255]);
+assert.deepEqual(p.size,[2,2,1]);
+assert.deepEqual(p.extent,[.5,1,.75]);
+assert.throws(()=>pack(volume,100,0));
+assert.throws(()=>pack({...volume,values:Float64Array.from([0,1,2,NaN])},0,100));
+assert.throws(()=>pack({...volume,spec:{...volume.spec,dx:0}},0,100));
+assert.throws(()=>pack({...volume,values:new Float64Array(1)},0,100));
+console.log('Volume texture packing tests passed');

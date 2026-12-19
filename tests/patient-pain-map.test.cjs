@@ -5,18 +5,18 @@ const fs = require('node:fs')
 const read = file => fs.readFileSync(__dirname+'/../apps/'+file,'utf8')
 const origin = 'https://cloud.example'
 function setup() {
-    const fields = {side:{value:''}}, buttons = [], child = {}
+    const fields = {side:{value:'',addEventListener(){},setCustomValidity(){}}}, buttons = [], child = {}
     let receive
     const box = {
         querySelector(selector) {
             const key = selector.split('"')[1]
-            return fields[key] ||= {value:'',focus(){},addEventListener(){}}
+            return fields[key] ||= {value:'',focus(){},addEventListener(){},setCustomValidity(){}}
         },
-        appendChild(el){buttons.push(el)}
+        appendChild(el){if(el.tag!=='fieldset')buttons.push(el)}
     }
     const context = {
         URL, location:{origin},
-        document:{querySelector:()=>({href:origin+'/atlas'}), createElement:()=>({setAttribute(){},appendChild(){},focus(){}})},
+        document:{getElementById:()=>null,querySelector:()=>({href:origin+'/atlas'}), createElement:tag=>({tag,value:'',dataset:{},addEventListener(){},setCustomValidity(){},setAttribute(){},appendChild(){},focus(){}})},
         window:{addEventListener:(_,fn)=>receive=fn,open(url){
             assert.equal(url,origin+'/atlas#choose-for-measurement')
             return child
