@@ -61,6 +61,17 @@
             faces: Uint32Array.from(reduced)
         }
     }
+    function surfacePoint(vertices, faces, {face,m,n}) {
+        if (!Number.isInteger(face) || face<0 || face>=faces.length/3 ||
+            !(m>=0 && n>=0 && m+n<=1.00000001)) return null
+        const i=face*3
+        const point=[0,1,2].map(axis=>vertices[3*faces[i]+axis]*(1-m-n)+
+            vertices[3*faces[i+1]+axis]*m+vertices[3*faces[i+2]+axis]*n)
+        return point.every(Number.isFinite) ? point : null
+    }
+    function distance3(a,b) {
+        return Math.hypot(...a.map((v,i)=>v-b[i]))
+    }
     function renderer(canvas, vertices, faces, scene = null, tint = [255,218,170]) {
         const count = vertices.length / 3
         if (!count || !faces.length || faces.length % 3 || faces.some(i => !Number.isInteger(i) || i < 0 || i >= count)) throw Error()
@@ -472,7 +483,7 @@
             refresh(true)
         }
     }
-    if (typeof window !== "undefined") window.AtlasMesh = {decode, renderer, clusterMesh, surfaceVersion:1, multiAnchor:true}
+    if (typeof window !== "undefined") window.AtlasMesh = {decode, renderer, clusterMesh, surfacePoint, distance3, surfaceVersion:1, multiAnchor:true}
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init)
     else init()
 })()
