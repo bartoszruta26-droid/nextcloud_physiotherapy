@@ -63,6 +63,19 @@
    const [a,b]=[before,after].map(d=>count && !d[count]?null:d[key]);
    for(const v of [a,b,Number.isFinite(a)&&Number.isFinite(b)?b-a:null])add(row,'td',format(v));
   }
+  const frequency=add(parent,'table','');
+  add(frequency,'caption','Dni z sesją / wystąpienia dnia w okresie');
+  const head=add(frequency,'tr','');
+  for(const label of ['Dzień','Poprzedni okres','Wybrany okres'])add(head,'th',label).scope='col';
+  for(const [index,name] of ['Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota','Niedziela'].entries()){
+   const row=add(frequency,'tr','');
+   add(row,'th',name).scope='row';
+   for(const period of [before,after]){
+    const days=Object.entries(period.days).filter(([date])=>new Date(date+'T00:00:00Z').getUTCDay()===(index+1)%7);
+    const active=days.filter(([,d])=>d.completed+d.interrupted>0).length;
+    add(row,'td',active+' / '+days.length);
+   }
+  }
   add(parent,'p','Zmiana = wybrany okres minus poprzedni. Bieżący okres może jeszcze trwać. Kreska oznacza brak danych.');
  }
  function previousStart(date,period){
