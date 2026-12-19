@@ -18,4 +18,9 @@ return ['routes'=>[
  ['name'=>'patient#medicalIndex','url'=>'/api/v1/patients/{id}/medical','verb'=>'GET'],
  ['name'=>'patient#measurementHistory','url'=>'/api/v1/patients/{id}/measurements','verb'=>'GET'],
  ['name'=>'patient#medicalAppend','url'=>'/api/v1/patients/{id}/medical','verb'=>'POST'],
+ ['name'=>'laboratory#index','url'=>'/api/v1/patients/{id}/laboratory','verb'=>'GET'],
+ ['name'=>'laboratory#append','url'=>'/api/v1/patients/{id}/laboratory','verb'=>'POST'],
+ ['name'=>'laboratory#fhir','url'=>'/api/v1/patients/{id}/laboratory/fhir','verb'=>'GET'],
+ ['name'=>'laboratory#import','url'=>'/api/v1/patients/{id}/laboratory/import','verb'=>'POST'],
+ ['name'=>'laboratory#importFhir','url'=>'/api/v1/patients/{id}/laboratory/fhir/import','verb'=>'POST'],
 ]];
