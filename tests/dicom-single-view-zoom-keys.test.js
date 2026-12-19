@@ -11,12 +11,12 @@ const start = src.indexOf(" viewport.addEventListener('keydown'");
 const end = src.indexOf(" viewport.addEventListener('pointerdown'", start);
 assert.ok(start >= 0 && end > start);
 
-function mock() {
+function mock(image = {}) {
     let handler;
     const actions = [];
     const viewport = {addEventListener(type, cb) { assert.equal(type, 'keydown'); handler = cb; }};
-    vm.runInNewContext('const image={}; const scale=1;\n' + src.slice(start, end), {
-        viewport, PhysioDicomStack: stack,
+    vm.runInNewContext('const scale=1;\n' + src.slice(start, end), {
+        viewport, image, PhysioDicomStack: stack,
         cine: {stop() { actions.push('stop'); }},
         setScale(value) { actions.push(value); },
         go(action) { actions.push(action); },
@@ -47,4 +47,11 @@ test('modified or already handled zoom commands are not intercepted', () => {
     assert.deepEqual(h.actions, []);
     assert.equal(h.fire('ArrowRight'), true);
     assert.deepEqual(h.actions, ['next']);
+});
+
+test('empty focused viewport does not intercept zoom or touch playback', () => {
+    const h = mock(null);
+    assert.equal(h.fire('+', {shiftKey: true}), false);
+    assert.equal(h.fire('-'), false);
+    assert.deepEqual(h.actions, []);
 });

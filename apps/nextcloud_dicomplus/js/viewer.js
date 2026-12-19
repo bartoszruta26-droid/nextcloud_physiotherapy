@@ -130,8 +130,8 @@
   if(e.target!==viewport||e.defaultPrevented)return;
   const command=PhysioDicomStack.keyboardCommand(e.key,e);
   if(command!==null){e.preventDefault();go(command);}
-  else if(!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.isComposing&&(e.key==='+'||e.key==='-')){
-   e.preventDefault();cine.stop();if(image)setScale(scale*(e.key==='+'?1.2:1/1.2));
+  else if(image&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.isComposing&&(e.key==='+'||e.key==='-')){
+   e.preventDefault();cine.stop();setScale(scale*(e.key==='+'?1.2:1/1.2));
   }
  });
  viewport.addEventListener('pointerdown',e=>{
