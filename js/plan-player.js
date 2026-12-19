@@ -4,14 +4,16 @@
  const root=document.getElementById('physio-plan-player');if(!root)return;
  const get=id=>document.getElementById('physio-player-'+id),status=get('status'),title=get('title'),detail=get('detail'),clock=get('clock'),voice=get('voice');
  let player=null,timer=null,lastStatus='',lastStep=null,opener=null,lastState=null,voiceTicket=0,voiceAvailable=false,utteranceActive=false;
+ let speechPageSuspended=false;
  const voiceStatus=get('voice-status'),progress=get('progress'),remaining=get('remaining'),upcoming=get('upcoming');
  const repeat=get('repeat-voice');
  const instructionButton=get('read-instruction'),stopVoiceButton=get('stop-voice'),rate=get('voice-rate');
  function instructionText(){return PhysioPlanPlayer.spokenInstruction?.(player?.current())??'';}
  function refreshSpeechControls(){
   const enabled=!!player&&!root.hidden&&voice.checked&&voiceAvailable;
-  if(repeat)repeat.disabled=!enabled||document.hidden||!player?.current();
-  if(instructionButton)instructionButton.disabled=!enabled||!instructionText();
+  const canSpeak=enabled&&!document.hidden&&!speechPageSuspended;
+  if(repeat)repeat.disabled=!canSpeak||!player?.current();
+  if(instructionButton)instructionButton.disabled=!canSpeak||!instructionText();
   if(stopVoiceButton)stopVoiceButton.disabled=!voice.checked||!player||root.hidden;
   if(rate)rate.disabled=!enabled;
  }
@@ -35,7 +37,7 @@
   refreshSpeechControls();
  }
  function speak(mode='title'){
-  if(!voice.checked||!player||root.hidden||document.hidden)return;
+  if(!voice.checked||!player||root.hidden||document.hidden||speechPageSuspended)return;
   const step=player.current();if(!step)return;
   // Only the name is automatic. Explicit instruction reading omits notes.
   const text=mode==='instruction'?instructionText():step.title;
@@ -156,8 +158,13 @@
  instructionButton?.addEventListener('click',()=>speak('instruction'));
  stopVoiceButton?.addEventListener('click',()=>{if(player&&!root.hidden&&voice.checked)cancelVoice();});
  voice.addEventListener('change',()=>{if(!voice.checked)cancelVoice();updateVoiceStatus();});
- window.speechSynthesis?.addEventListener?.('voiceschanged',()=>{if(!root.hidden)updateVoiceStatus();});
- function pauseOnHide(){if(repeat)repeat.disabled=true;if(player?.state==='running'){player.pause();stop();render();}cancelVoice();}
- document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseOnHide();else updateVoiceStatus();});window.addEventListener('pagehide',pauseOnHide);
- window.addEventListener('pageshow',event=>{if(event?.persisted&&!document.hidden&&!root.hidden)updateVoiceStatus();});
+ window.speechSynthesis?.addEventListener?.('voiceschanged',()=>{if(!root.hidden&&!speechPageSuspended&&!document.hidden)updateVoiceStatus();});
+ function pauseOnHide(){
+  speechPageSuspended=true;
+  if(player?.state==='running'){player.pause();stop();render();}
+  cancelVoice();refreshSpeechControls();
+ }
+ function restoreSpeechAfterHide(){speechPageSuspended=false;if(!root.hidden)updateVoiceStatus();}
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseOnHide();else restoreSpeechAfterHide();});window.addEventListener('pagehide',pauseOnHide);
+ window.addEventListener('pageshow',event=>{if(event?.persisted&&!document.hidden)restoreSpeechAfterHide();});
 })();

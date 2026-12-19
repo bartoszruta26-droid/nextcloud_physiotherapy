@@ -31,11 +31,11 @@ for (const [hideEvent, restoreEvent] of [
     const get = id => node('physio-player-' + id);
     const document = events({hidden: false, getElementById: node});
     const window = events({
-      speechSynthesis: {
+      speechSynthesis: events({
         getVoices: () => [{localService: true, lang: 'pl-PL'}],
         speak(utterance) { spoken.push(utterance); },
         cancel() { cancelled++; },
-      },
+      }),
       SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } },
     });
     vm.runInNewContext(source, {
@@ -53,10 +53,16 @@ for (const [hideEvent, restoreEvent] of [
     assert.match(get('status').textContent, /Krok bez czasu/);
     const count = spoken.length, beforeHide = cancelled;
 
-    document.hidden = true;
+    document.hidden = hideEvent === 'visibilitychange';
     (hideEvent === 'pagehide' ? window : document).emit(hideEvent);
     assert.equal(cancelled, beforeHide + 1);
     assert.equal(get('repeat-voice').disabled, true);
+    assert.equal(get('read-instruction').disabled, true);
+    window.speechSynthesis.emit('voiceschanged');
+    assert.equal(get('repeat-voice').disabled, true);
+    assert.equal(get('read-instruction').disabled, true);
+    get('repeat-voice').emit('click');
+    get('read-instruction').emit('click');
     active.onend();
     assert.equal(get('voice-status').textContent, 'Odczyt zatrzymany.');
     assert.equal(spoken.length, count);
@@ -68,6 +74,7 @@ for (const [hideEvent, restoreEvent] of [
       window.emit('pageshow', {persisted: true});
     } else document.emit('visibilitychange');
     assert.equal(get('repeat-voice').disabled, false);
+    assert.equal(get('read-instruction').disabled, false);
     assert.match(get('status').textContent, /Krok bez czasu/);
     assert.equal(spoken.length, count);
     get('read-instruction').emit('click');
