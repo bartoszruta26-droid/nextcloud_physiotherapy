@@ -114,4 +114,45 @@
         return data
     }
 
+
+    let generation = 0, hits = 0, storageError = false, toggle, output
+    function enabled() { return toggle?.checked && !toggle.disabled }
+    function report() {
+        if (!output) return
+        output.textContent = storageError ? 'Problem z zapisem modeli. Dostępne jest pobieranie z serwera.'
+            : enabled() ? 'Odczyty z urządzenia · '+hits : 'Pamięć wyłączona.'
+    }
+    function initialize() {
+        const panel = document.getElementById('atlas-model-storage')
+        if (!panel) return
+        toggle = panel.querySelector('input')
+        output = panel.querySelector('output')
+        const erase = panel.querySelector('[data-erase]')
+        toggle.checked = false
+        toggle.disabled = !('indexedDB' in window && window.crypto?.subtle)
+        erase.disabled = !('indexedDB' in window)
+        toggle.onchange = () => { generation++; storageError = false; report() }
+        erase.onclick = async () => {
+            generation++
+            toggle.checked = false
+            erase.disabled = true
+            output.textContent = 'Usuwanie…'
+            try {
+                await transaction('readwrite', (geometry, usage) => {
+                    geometry.clear()
+                    usage.clear()
+                })
+                hits = 0
+                storageError = false
+                output.textContent = 'Usunięto zapisane modele.'
+            } catch { output.textContent = 'Nie udało się usunąć modeli.' }
+            finally { erase.disabled = false }
+        }
+        report()
+        if (toggle.disabled) output.textContent = 'Pamięć modeli niedostępna w tej przeglądarce.'
+        window.atlasModelCache = {load}
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize, {once:true})
+    else initialize()
+
 })()
