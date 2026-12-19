@@ -24,8 +24,16 @@ final class PatientPlanLinkStore {
   if(!in_array($data['kind'],$kinds,true))throw new \DomainException('Unavailable');
   return ['id'=>$id,'kind'=>$data['kind'],'date'=>$data['eventDate']];
  }
- public function start(string $uid,string $patient,string $source,int $revision,string $title,string $visitId,string $resultId):string {
+ public function start(string $uid,string $patient,string $source,int $revision,string $title,string $visitId,string $resultId,array $resultIds=[]):string {
   $this->check($uid,$patient,$source);
+  if(!array_is_list($resultIds)||count($resultIds)>12)throw new \InvalidArgumentException();
+  if($resultId!=='')array_unshift($resultIds,$resultId);
+  $seen=[];
+  foreach($resultIds as $value){
+   if(!is_string($value)||!PlanShareData::validId($value)||isset($seen[$value]))throw new \InvalidArgumentException();
+   $seen[$value]=true;
+  }
+  if(count($seen)>12)throw new \InvalidArgumentException();
   $title=PlanData::text($title,160);
   if($title==='')throw new \InvalidArgumentException('Title required');
   $this->db->beginTransaction();
@@ -47,7 +55,7 @@ final class PatientPlanLinkStore {
    $id=$this->plans->create($uid,$data);
    $data['references']=[];
    if($visitId!=='')$data['references'][]=$this->entry($uid,$patient,$visitId,['visit']);
-   if($resultId!=='')$data['references'][]=$this->entry($uid,$patient,$resultId,['assessment','examination','measurement','functional_scale','result']);
+   foreach($resultIds as $result)$data['references'][]=$this->entry($uid,$patient,$result,['neurology','assessment','examination','measurement','functional_scale','result']);
    $this->plans->recordVersion($uid,$patient,$id,1,$data);
    $this->db->commit();
    return $id;
