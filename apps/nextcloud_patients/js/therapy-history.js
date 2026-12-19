@@ -8,18 +8,54 @@
   request?.abort();patient=id;offset=0;hasMore=false;body.replaceChildren();status.textContent='';next.disabled=prev.disabled=true;panel.open=false;
  }
  function add(parent,tag,value){const n=document.createElement(tag);n.textContent=value;parent.append(n);return n;}
- async function load(page){
+ function renderPeriod(data){
+  const entries=Object.entries(data.days);
+  if(![7,28,29,30,31].includes(entries.length))throw Error();
+  const number=v=>v==null?'brak danych':v.toLocaleString('pl-PL',{maximumFractionDigits:2});
+  add(body,'h4',entries[0][0]+' – '+entries[entries.length-1][0]+' ('+data.zone+')');
+  add(body,'p','Dni z sesją: '+data.activeDays+' · sesje ukończone: '+data.completed+' · przerwane: '+data.interrupted);
+  add(body,'p','Ćwiczenia ukończone w zapisanych sesjach: '+data.exercisesCompleted+' / '+data.exercisesPlanned+
+   ' · zgłoszone powtórzenia: '+number(data.repetitions)+' ('+data.repetitionEntries+' wpisów)');
+  add(body,'p','Średnia trudność: '+number(data.meanDifficulty)+' ('+data.difficultyEntries+' ocen) · średnia zmiana bólu po minus przed: '+number(data.meanPainChange)+' ('+data.pairedPainCount+' par)');
+  const table=add(body,'table','');
+  add(table,'caption','Sesje dzienne. Brak zapisu nie przesądza o pominięciu treningu.');
+  const header=add(table,'tr','');
+  for(const label of ['Dzień','Ukończone','Przerwane','Łącznie'])add(header,'th',label).scope='col';
+  const max=Math.max(1,...entries.map(([,d])=>d.completed+d.interrupted));
+  for(const [date,d] of entries){
+   const row=add(table,'tr','');
+   add(row,'th',date).scope='row';add(row,'td',d.completed);add(row,'td',d.interrupted);
+   const count=d.completed+d.interrupted;
+   const bar=add(add(row,'td',''),'meter',String(count));
+   bar.max=max;bar.value=count;bar.setAttribute('aria-label',date+' · liczba sesji');
+  }
+  status.textContent=data.sessions?'Raport gotowy.':'Brak sesji w tym okresie.';
+ }
+ const calendar=panel.querySelector('[data-period-date]');
+ if(calendar&&panel.querySelector('[data-week]')&&panel.querySelector('[data-month]')){
+  const today=new Date();
+  calendar.value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
+  panel.querySelector('[data-week]').onclick=()=>load(0,'week');
+  panel.querySelector('[data-month]').onclick=()=>load(0,'month');
+ }
+ async function load(page,period=null){
   if(!/^[a-f0-9]{32}$/.test(patient||''))return;
   request?.abort();const token=request=new AbortController();
   next.disabled=prev.disabled=true;status.textContent='Wczytywanie…';
   try{
    const url=new URL(panel.dataset.url.replace('PATIENTID',patient),location.href);
    if(url.origin!==location.origin)throw Error();
-   url.searchParams.set('offset',String(page));
+   if(period){
+    url.pathname+='/period';
+    url.searchParams.set('period',period);
+    url.searchParams.set('date',calendar.value);
+    url.searchParams.set('zone',Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC');
+   }else url.searchParams.set('offset',String(page));
    const response=await fetch(url,{credentials:'same-origin',cache:'no-store',redirect:'error',headers:{Accept:'application/json',requesttoken:OC.requestToken},signal:token.signal});
    if(!response.ok)throw Error();
    const data=await response.json();
    if(token.signal.aborted)return;
+   if(period){renderPeriod(data);return;}
    if(!Array.isArray(data.items)||data.items.length>50)throw Error();
    const pageContent=document.createDocumentFragment();
    for(const row of data.items){

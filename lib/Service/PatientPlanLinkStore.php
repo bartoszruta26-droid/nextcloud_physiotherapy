@@ -103,6 +103,8 @@ final class PatientPlanLinkStore {
    ->andWhere($q->expr()->gt('g.expires_at',$q->createNamedParameter(time())));
   $r=$q->executeQuery();try{$row=$r->fetch(\PDO::FETCH_ASSOC);}finally{$r->closeCursor();}
   if(!$row)throw new \DomainException('Link unavailable');
+  $origin=$this->plans->chartPatient($uid,$row['plan_id']);
+  if($origin!==null&&$origin!==$patient)throw new \DomainException('Link unavailable');
   $q=$this->db->getQueryBuilder();
   $q->insert('physio_patient_plan_links')->values(array_map(fn($v)=>$q->createNamedParameter($v),['grant_id'=>$grant,'patient_id'=>$patient,'owner'=>$uid,'recipient'=>$row['recipient'],'plan_id'=>$row['plan_id'],'created_at'=>time()]))->executeStatement();
  }
@@ -118,15 +120,32 @@ final class PatientPlanLinkStore {
   $r=$q->executeQuery();$rows=[];try{while($row=$r->fetch(\PDO::FETCH_ASSOC))$rows[]=$row;}finally{$r->closeCursor();}
   return ['items'=>array_slice($rows,0,50),'hasMore'=>count($rows)>50];
  }
- public function sessions(string $uid,string $patient,int $offset=0):array {
+ private function sessionQuery(string $uid,string $patient):\OCP\DB\QueryBuilder\IQueryBuilder {
   $this->check($uid,$patient);
-  if($offset<0||$offset>100000)throw new \InvalidArgumentException('Invalid offset');
   $q=$this->db->getQueryBuilder();
-  $q->select('s.id','s.payload','s.created_at','s.revision','l.plan_id')->from('physio_patient_plan_links','l')
+  $q->from('physio_patient_plan_links','l')
    ->innerJoin('l','physio_patients','c',$q->expr()->andX($q->expr()->eq('c.id','l.patient_id'),$q->expr()->eq('c.owner','l.owner')))
    ->innerJoin('l','physio_sessions','s',$q->expr()->andX($q->expr()->eq('s.plan_id','l.grant_id'),$q->expr()->eq('s.owner','l.recipient'),$q->expr()->gte('s.created_at','l.created_at')))
    ->where($q->expr()->eq('l.patient_id',$q->createNamedParameter($patient)))
-   ->andWhere($q->expr()->eq('c.owner',$q->createNamedParameter($uid)))
+   ->andWhere($q->expr()->eq('c.owner',$q->createNamedParameter($uid)));
+  return $q;
+ }
+ public function report(string $uid,string $patient,string $period,string $date,string $zone):array {
+  $range=new PatientPeriodReport($period,$date,$zone);
+  $q=$this->sessionQuery($uid,$patient);
+  $q->select('s.payload','s.created_at')
+   ->andWhere($q->expr()->gte('s.created_at',$q->createNamedParameter($range->from())))
+   ->andWhere($q->expr()->lt('s.created_at',$q->createNamedParameter($range->until())));
+  $r=$q->executeQuery();
+  try{
+   $rows=(static function()use($r){while($row=$r->fetch(\PDO::FETCH_ASSOC))yield $row;})();
+   return $range->summarize($rows);
+  }finally{$r->closeCursor();}
+ }
+ public function sessions(string $uid,string $patient,int $offset=0):array {
+  if($offset<0||$offset>100000)throw new \InvalidArgumentException('Invalid offset');
+  $q=$this->sessionQuery($uid,$patient);
+  $q->select('s.id','s.payload','s.created_at','s.revision','l.plan_id')
    ->orderBy('s.created_at','DESC')->addOrderBy('s.id','DESC')->setFirstResult($offset)->setMaxResults(51);
   $r=$q->executeQuery();$rows=[];
   try{while($row=$r->fetch(\PDO::FETCH_ASSOC))$rows[]=['id'=>$row['id'],'planId'=>$row['plan_id'],'createdAt'=>(int)$row['created_at'],'revision'=>(int)$row['revision'],'session'=>json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR)];}finally{$r->closeCursor();}
