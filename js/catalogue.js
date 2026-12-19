@@ -30,11 +30,11 @@
  }
  function render(){
   const focused=document.activeElement;
-  const pagerHadFocus=focused===prev||focused===next;
   list.replaceChildren();
   const matching=PhysioCatalogueFilter.filterRows(rows,{search:search.value,category:filter.value,region:region.value,area,difficulty:difficulty.value,scope:scope.value,noEquipment:equipment.checked,sort:sort.value});
   const page=PhysioCatalogueFilter.page(matching,pageIndex);pageIndex=page.current;count.textContent='Wyniki: '+page.total+' / '+rows.length+' · strona '+(page.current+1)+' z '+page.pages;prev.disabled=page.current===0;next.disabled=page.current+1>=page.pages;
-  if(pagerHadFocus&&prev.disabled&&next.disabled)search.focus();
+  if(focused===prev&&prev.disabled)(next.disabled?search:next).focus();
+  if(focused===next&&next.disabled)(prev.disabled?search:prev).focus();
   if(!matching.length) add(list,'p','Nie znaleziono ćwiczeń.');
   for(const row of page.rows){
    const item=add(list,'article','');item.className='physio-item';
@@ -70,7 +70,7 @@
  function changePage(delta,button,alternative){
   const wasFocused=document.activeElement===button;
   pageIndex+=delta;render();
-  if(wasFocused&&button.disabled&&!alternative.disabled)alternative.focus();
+  if(wasFocused&&button.disabled&&!alternative.disabled&&document.activeElement!==alternative)alternative.focus();
  }
  prev.addEventListener('click',()=>changePage(-1,prev,next));
  next.addEventListener('click',()=>changePage(1,next,prev));
