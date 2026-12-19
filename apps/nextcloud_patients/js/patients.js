@@ -245,6 +245,9 @@
     if(data.complete===false){output.textContent='Historia przekracza limit 1000 wpisów. Nie wyświetlono niepełnej mapy.';return;}
     if(!data.complete||!data.days||!globalThis.PatientBodyPreview?.compare)throw Error();
     globalThis.PatientBodyPreview.compare(output,data.days);
+    const surfaceHistory=el(output,'div');
+    try{globalThis.PatientSurface?.timeline(surfaceHistory,data.days);}
+    catch{surfaceHistory.textContent='Porównanie 3D niedostępne.';}
    }catch{if(ticket===bodyTicket&&medicalPatient===current)output.textContent='Nie można pobrać historii map.';}
   };
  }
