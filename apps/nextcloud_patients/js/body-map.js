@@ -117,7 +117,7 @@
  }
  globalThis.PatientBodyPreview={
   marker(parent,d){
-   if(['Uraz','Blizna','Obszar terapii'].includes(d.markerType))preview(parent,d.markerRegion,d.markerSide,d.markerType)
+   if(['Uraz','Blizna','Obrzęk','Punkt spustowy','Obszar terapii'].includes(d.markerType))preview(parent,d.markerRegion,d.markerSide,d.markerType)
   },
   history(parent,g){
    if(g.kind || !g.points?.length)return

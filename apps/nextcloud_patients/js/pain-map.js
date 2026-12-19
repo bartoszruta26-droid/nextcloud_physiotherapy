@@ -38,7 +38,7 @@
             panel.appendChild(wrapper)
             return input
         }
-        const type = control('markerType','Rodzaj',['Uraz','Blizna','Obszar terapii'])
+        const type = control('markerType','Rodzaj',['Uraz','Blizna','Obrzęk','Punkt spustowy','Obszar terapii'])
         const region = control('markerRegion','Okolica lub struktura')
         region.maxLength = 160
         const side = control('markerSide','Strona',['Lewa','Prawa','Obustronnie','Linia pośrodkowa','Nie dotyczy'])

@@ -31,7 +31,7 @@ final class MedicalEntryData {
   if($kind==='diagnosis'&&(isset($out['code'])!==isset($out['codeSystem'])))throw new InvalidArgumentException('Code and code system must be provided together');
   if($kind==='examination' && array_intersect(['markerType','markerRegion','markerSide','markerNote'],array_keys($out))){
    if(!isset($out['markerRegion']) ||
-      !in_array($out['markerType']??null,['Uraz','Blizna','Obszar terapii'],true) ||
+      !in_array($out['markerType']??null,['Uraz','Blizna','Obrzęk','Punkt spustowy','Obszar terapii'],true) ||
       !in_array($out['markerSide']??null,['Lewa','Prawa','Obustronnie','Linia pośrodkowa','Nie dotyczy'],true)){
     throw new InvalidArgumentException('Incomplete body marker');
    }
