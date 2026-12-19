@@ -6,7 +6,7 @@
   if(group.kind || !['left','right'].includes(group.side) || !group.bodyRegion?.trim())return [];
   const opposite=group.side==='left'?'right':'left';
   const other=groups.find(g=>!g.kind && g.side===opposite &&
-   ['metric','unit','method','bodyRegion'].every(key=>g[key]===group[key]));
+   ['metric','unit','method','bodyRegion','version','context'].every(key=>g[key]===group[key]));
   if(!other)return [];
   const days=new Map();
   for(const series of [group,other]){
@@ -22,7 +22,7 @@
   if(!days.length)return;
   const panel=el(parent,'fieldset');
   el(panel,'legend','Porównanie lewej i prawej strony');
-  el(panel,'p',[group.metric,group.bodyRegion,group.method,group.unit].join(' · '));
+  el(panel,'p',[group.metric,group.bodyRegion,group.method,group.unit,group.version,group.context].filter(Boolean).join(' · '));
   el(panel,'p','Sprawdź, czy oba pomiary pochodzą z tego samego badania. Wspólna data nie potwierdza wspólnej wizyty.');
   const date=el(el(panel,'label','Data badania '),'select');
   days.forEach((day,i)=>{el(date,'option',day.date).value=String(i)});
