@@ -30,7 +30,14 @@ final class SessionResult {
   $count=$input['plannedCount']??null;
   if(!is_int($count)||$count<1||$count>100)throw new \InvalidArgumentException();
   // Validate indices against the original session length even if the plan has changed.
-  $session=TherapySessionData::validate($input,['items'=>array_fill(0,$count,[])],(int)$row['revision']);
+  $items=[];
+  if(!is_array($input['items']??null))throw new \InvalidArgumentException();
+  foreach($input['items'] as $item){
+   $index=$item['index']??null;
+   if(!is_int($index)||$index<0||$index>=$count||!is_string($item['exerciseId']??null))throw new \InvalidArgumentException();
+   $items[$index]=['exerciseId'=>$item['exerciseId']];
+  }
+  $session=TherapySessionData::validate($input,['items'=>array_replace(array_fill(0,$count,[]),$items)],(int)$row['revision']);
   $done=count(array_filter($session['items'],static fn($i)=>$i['completed']));
   $status=$session['status']==='completed'?'ukończona':'przerwana';
   $entry=MedicalEntryData::validate([
