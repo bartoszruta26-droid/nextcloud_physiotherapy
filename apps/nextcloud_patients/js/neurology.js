@@ -46,6 +46,47 @@
  function normalize(value){
   return value.toLocaleLowerCase('pl').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ł','l')
  }
+ function picker(group,structure){
+  if(!document.getElementById('patient-mesh')?.dataset.directory)return
+  const panel=add(group,'details')
+  add(panel,'summary','Wybierz model z atlasu')
+  const query=field(panel,'Nazwa, grupa, FMA lub FJ',120)
+  const status=add(panel,'p')
+  status.setAttribute('role','status')
+  const results=add(panel,'div')
+  let models=[],offset=0
+  const prev=action(panel,'Poprzednie modele',()=>{offset-=10;render()})
+  const next=action(panel,'Następne modele',()=>{offset+=10;render()})
+  function render(){
+   const terms=normalize(query.value).split(/\s+/).filter(Boolean)
+   const matches=models.filter(item=>terms.every(term=>item.index.includes(term)))
+   results.replaceChildren()
+   prev.disabled=offset===0
+   next.disabled=offset+10>=matches.length
+   status.textContent=matches.length?'Modele '+(offset+1)+'–'+Math.min(offset+10,matches.length)+' z '+matches.length:'Brak pasujących modeli.'
+   for(const item of matches.slice(offset,offset+10)){
+    const row=add(results,'div')
+    action(row,item.label,()=>{
+     structure.value=item.id
+     structure.dispatchEvent(new Event('input',{bubbles:true}))
+     panel.open=false
+     structure.focus()
+    })
+    anatomy(row,item.id)
+   }
+  }
+  query.oninput=()=>{offset=0;if(models.length)render()}
+  query.onkeydown=event=>{if(event.key==='Enter')event.preventDefault()}
+  panel.ontoggle=async()=>{
+   if(!panel.open||models.length)return
+   prev.disabled=next.disabled=true
+   status.textContent='Pobieranie katalogu…'
+   try{
+    models=await directory()
+    if(panel.isConnected)render()
+   }catch{status.textContent='Katalog niedostępny. Otwórz ponownie lub wpisz kod ręcznie.'}
+  }
+ }
  const forms=new WeakMap()
  function mount(box){
   const list=add(box,'div')
@@ -63,6 +104,7 @@
    const region=field(group,'Okolica lub badana struktura',160,true)
    const method=field(group,'Metoda lub nazwa próby',160,true)
    const structure=field(group,'Identyfikator struktury FJ z atlasu (opcjonalnie)',16)
+   picker(group,structure)
    structure.pattern='FJ[0-9]{4}M?'
    add(group,'p','Wpisz wyniki po jednej lub obu stronach albo jeden wynik bez podziału na strony. Puste pole oznacza brak zapisu.')
    const left=field(group,'Lewa strona pacjenta',240)
