@@ -280,7 +280,7 @@
         })
         function clear() {
             request?.abort()
-            clearTimeout(settle)
+            globalThis.clearTimeout?.(settle)
             last = owner = null
             draw = null
             cancelAnimationFrame(frame)
@@ -375,9 +375,9 @@
             }
         }
         function refresh(moving = false) {
-            clearTimeout(settle)
+            globalThis.clearTimeout?.(settle)
             cancelAnimationFrame(frame)
-            const quick = usePreview && moving === true
+            const quick = usePreview && moving === true && typeof setTimeout === 'function'
             frame = requestAnimationFrame(() => draw?.(yaw, pitch, zoom.value/100, null, quick))
             if (quick) settle = setTimeout(() => refresh(), 160)
         }
