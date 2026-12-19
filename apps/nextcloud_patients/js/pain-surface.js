@@ -297,5 +297,46 @@
         update()
     }
 
-    globalThis.PatientSurface={editor,history}
+    function timeline(parent,days){
+        const groups=groupsFor(days)
+        if(!groups.length) return
+        const box=add(parent,'fieldset')
+        add(box,'legend','Porównanie punktów bólu 3D')
+        if(!window.AtlasMesh?.multiAnchor||!document.getElementById('patient-mesh')?.dataset.url){
+            add(box,'p','Porównanie wymaga aktualnego modułu Anatomy Atlas.')
+            return
+        }
+        const sides={left:'lewa',right:'prawa',midline:'linia pośrodkowa',bilateral:'obustronnie'}
+        const select=add(add(box,'label','Seria pomiarów'),'select')
+        groups.forEach(rows=>{
+            const p=rows[0]
+            add(select,'option',[p.region,sides[p.side],p.type,'seria '+p.series,'wpisów '+rows.length].join(' · '))
+        })
+        const open=add(box,'button','Nałóż punkty z dwóch wpisów')
+        const area=add(box,'div')
+        let request
+        select.onchange=()=>{
+            request?.abort()
+            area.replaceChildren()
+            open.disabled=false
+        }
+        open.onclick=async()=>{
+            const rows=groups[select.selectedIndex]
+            const title=select.selectedOptions[0].textContent
+            const current=request=new AbortController()
+            open.disabled=true
+            area.textContent='Wczytywanie modelu…'
+            try{
+                const data=await model(rows[0].id,current.signal)
+                if(current.signal.aborted||!area.isConnected) return
+                area.replaceChildren()
+                comparison(area,data,rows,title)
+            }catch{
+                if(current.signal.aborted||!area.isConnected) return
+                area.textContent='Nie można wyświetlić modelu. Historia 2D pozostaje dostępna.'
+                open.disabled=false
+            }
+        }
+    }
+    globalThis.PatientSurface={editor,history,timeline}
 })()
