@@ -229,17 +229,37 @@
         canvas.style.cssText='display:block;max-width:100%;height:auto'
         const draw=window.AtlasMesh.renderer(canvas,...data.geometry)
         let pair
+        const controls=add(parent,'fieldset')
+        const sliders=[['Obrót',-180,180],['Nachylenie',-90,90],['Zoom (%)',50,300]].map(([label,min,max])=>{
+            const slider=add(add(controls,'label',label),'input')
+            slider.type='range'
+            slider.min=min
+            slider.max=max
+            slider.oninput=refresh
+            return slider
+        })
+        function restore(index){
+            sliders.forEach((s,i)=>{s.value=pair[index].angles[i]})
+            refresh()
+        }
+        add(controls,'button','Widok A').onclick=()=>restore(0)
+        add(controls,'button','Widok B').onclick=()=>restore(1)
+        function refresh(){
+            const visibility=paintPair(canvas,draw,pair,sliders.map(s=>Number(s.value)))
+            const [a,b]=picks.map(p=>valid[p.selectedIndex])
+            const delta=Math.round((Number(String(b.value).replace(',','.'))-Number(String(a.value).replace(',','.')))*1e6)/1e6
+            status.textContent=visibility+' · B − A = '+delta.toLocaleString('pl-PL',{maximumFractionDigits:6})+' '+a.unit
+            canvas.setAttribute('aria-label',title+' · '+status.textContent)
+        }
         function update(){
             const [a,b]=picks.map(p=>p.selectedIndex)
-            canvas.hidden=a>=b
+            controls.hidden=canvas.hidden=a>=b
             if(canvas.hidden){
                 status.textContent='Wybierz wpis A poprzedzający B według daty i numeru.'
                 return
             }
             pair=[valid[a].location,valid[b].location]
-            const visibility=paintPair(canvas,draw,pair,pair[1].angles)
-            status.textContent=visibility
-            canvas.setAttribute('aria-label',title+' · '+visibility)
+            restore(1)
         }
         update()
     }
