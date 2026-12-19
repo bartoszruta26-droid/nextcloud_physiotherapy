@@ -161,7 +161,10 @@ window.atlasGPU = function(canvas) {
             gl.uniform1f(loc.seed,multiple ? i+1 : 0)
             gl.drawElements(gl.TRIANGLES,mesh[1].length,mesh[1].BYTES_PER_ELEMENT===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,0)
         }
-        parts.forEach((p,i)=>{ if (p!==single) render(p,i) })
+        const ids=scale>0 ? candidates(parts,outside) : null
+        if(ids){
+            for(const i of ids)if(parts[i]!==single)render(parts[i],i)
+        }else parts.forEach((p,i)=>{ if (p!==single) render(p,i) })
         if (single) {
             // Resolve the nearest surface before blending to avoid double tinting back faces.
             gl.colorMask(false,false,false,false)
