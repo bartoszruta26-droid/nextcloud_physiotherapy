@@ -115,7 +115,65 @@
    select.onchange()
   }
  }
+ const sideLabels={left:'lewa',right:'prawa',bilateral:'obustronnie',midline:'linia pośrodkowa',not_applicable:'nie dotyczy'}
+ function mapComparison(host,days){
+  host.replaceChildren()
+  const dates=Object.keys(days).sort()
+  if(!dates.length){add('p',host,'Brak zapisanych oznaczeń i pomiarów bólu z lokalizacją.');return}
+  function picker(label,values){
+   const select=add('select',add('label',host,label+' '))
+   for(const value of values)add('option',select,value).value=value
+   select.onchange=draw
+   return select
+  }
+  const first=picker('A',dates),second=picker('B',dates)
+  first.value=dates[Math.max(0,dates.length-2)]
+  second.value=dates[dates.length-1]
+  const all='Wszystkie oznaczenia'
+  const type=picker('Rodzaj',[all,...new Set(Object.values(days).flat().map(p=>p.type))])
+  const result=add('div',host)
+  function draw(){
+   result.replaceChildren()
+   const selected=[first.value,second.value]
+   if(first.value===second.value)selected.pop()
+   const points=selected.map(date=>days[date].filter(p=>type.value===all||p.type===type.value))
+   add('p',result,selected.length===1?'Niebieski – oznaczenia z dnia '+first.value:
+    'Niebieski – tylko A, pomarańczowy – tylko B, fioletowy – obie daty. Kolor oznacza obecność wpisu, nie nasilenie ani ustąpienie objawu.')
+   const figures=add('div',result)
+   figures.className='patient-body-map'
+   const plotted=new Set()
+   for(const [index,view] of views2d.entries()){
+    const title=(index?'Tył':'Przód')+' · '+selected.join(' / ')
+    const figure=svg('svg',figures,{viewBox:'0 0 200 470',role:'img','aria-label':title,width:180,height:423})
+    svg('title',figure,{}).textContent=title
+    for(const area of view){
+     const path=outline(figure,area)
+     let mask=0
+     points.forEach((list,i)=>{
+      for(const point of list){
+       if(point.region!==area.name||![area.left?'left':'right','bilateral'].includes(point.side))continue
+       plotted.add(point);mask|=1<<i
+      }
+     })
+     path.style.fill=['#e3e7ec','#1473b8','#d96b13','#8244ad'][mask]
+     path.style.stroke='#475569'
+     if(mask)svg('title',path,{}).textContent=area.label+' · '+['','A','B','A i B'][mask]
+    }
+   }
+   for(const [i,list] of points.entries()){
+    add('h4',result,(i?'B':'A')+' · '+selected[i])
+    if(!list.length)add('p',result,'Brak wpisów wybranego rodzaju.')
+    const ul=add('ul',result)
+    for(const p of list){
+     const value=p.value==null?'':' '+p.value+' '+p.unit
+     add('li',ul,'Nr '+p.sequence+' · '+p.type+value+' · '+p.region+' · '+(sideLabels[p.side]||p.side)+(plotted.has(p)?'':' · poza schematem'))
+    }
+   }
+  }
+  draw()
+ }
  globalThis.PatientBodyPreview={
+  compare:mapComparison,
   marker(parent,d){
    if(['Uraz','Blizna','Obrzęk','Punkt spustowy','Obszar terapii'].includes(d.markerType))preview(parent,d.markerRegion,d.markerSide,d.markerType)
   },
