@@ -178,9 +178,27 @@ test_http() {
   physio_api POST "patients/$first/programs" 201 "$chart_request"
   chart_plan=$(result_id)
   [[ "$chart_plan" != "$plan_id" ]]
+  physio_api GET plans 200 '{}'
+  php -r '
+    $plans=array_column(json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR),null,"id");
+    $url=$plans[$argv[2]]["chartUrl"]??"";
+    if(!str_ends_with($url,"#chart-program-".$argv[2])||str_contains($url,$argv[3])||isset($plans[$argv[4]]["chartUrl"]))exit(1);
+  ' "$tmp/result" "$chart_plan" "$first" "$plan_id"
+  patient_api GET 200 "/program/$chart_plan"
+  php -r '
+    $r=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR);
+    if($r["id"]!==$argv[2]||$r["givenName"]!=="Gamma"||count($r)!==5)exit(1);
+  ' "$tmp/result" "$first"
+  patient_api GET 404 "/program/$plan_id"
+  jar="$tmp/colleague.cookies"
+  open_records
+  patient_api GET 404 "/program/$chart_plan"
+  jar="$tmp/clinician.cookies"
+  open_records
   physio_api PUT "plans/$chart_plan" 200 "{\"revision\":1,\"plan\":$plan}"
   physio_api PUT "plans/$chart_plan" 409 "{\"revision\":1,\"plan\":$plan}"
   physio_api DELETE "plans/$chart_plan" 200 '{}'
+  patient_api GET 404 "/program/$chart_plan"
   physio_api GET "patients/$first/programs" 200 '{}'
   php -r '
     $rows=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR)["items"];
@@ -190,6 +208,39 @@ test_http() {
   ' "$tmp/result" "$chart_plan"
   physio_api GET "patients/$created/programs" 200 '{}'
   php -r 'if(json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR)["items"]!==[]) exit(1);' "$tmp/result"
+  # Transfer a new synthetic program without sharing either patient record.
+  physio_api POST "patients/$first/programs" 201 "$chart_request"
+  moving=$(result_id)
+  offer_path="patients/$first/programs/handoff"
+  accept_path="patients/$created/programs/handoff"
+  printf -v offer '{"action":"offer","peer":"colleague","program":"%s","revision":1}' "$moving"
+  physio_api POST "$offer_path" 409 "${offer/colleague/imaging}"
+  physio_api POST "$offer_path" 201 "$offer"
+  read_code() {
+    php -r '$v=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR)["code"];
+      if(!preg_match("/^[a-f0-9]{32}$/D",$v))exit(1); echo $v;' "$tmp/result"
+  }
+  revoked=$(read_code)
+  physio_api POST "$offer_path" 200 "{\"action\":\"cancel\",\"program\":\"$moving\"}"
+  physio_api POST "$offer_path" 201 "$offer"
+  valid=$(read_code)
+  jar="$tmp/colleague.cookies"
+  open_records
+  printf -v accept '{"action":"accept","peer":"clinician","code":"%s"}' "$valid"
+  physio_api POST "$accept_path" 409 "${accept/$valid/$revoked}"
+  physio_api POST "$offer_path" 409 "$accept"
+  physio_api POST "$accept_path" 201 "$accept"
+  transferred=$(result_id)
+  physio_api POST "$accept_path" 409 "$accept"
+  patient_api GET 200 "/program/$transferred"
+  [[ $(result_id) == "$created" ]]
+  physio_api DELETE "plans/$transferred" 200 '{}'
+  jar="$tmp/clinician.cookies"
+  open_records
+  patient_api GET 404 "/program/$moving"
+  physio_api GET "patients/$first/programs" 200 '{}'
+  php -r '$rows=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR)["items"];
+    if(!in_array($argv[2],array_column($rows,"plan_id"),true))exit(1);' "$tmp/result" "$moving"
   printf -v preview_request '{"planId":"%s","revision":2}' "$plan_id"
   physio_api POST public-plan-preview 200 "$preview_request"
   review_hash=$(php -r '

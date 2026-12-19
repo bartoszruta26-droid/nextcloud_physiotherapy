@@ -14,6 +14,15 @@ final class PatientController extends Controller{
  public function __construct(IRequest $request,private Access $access,private PatientStore $store,private \OCP\App\IAppManager $apps,private \OCP\IDBConnection $db){parent::__construct('nextcloud_patients',$request);}
  private function reply(array $data,int $status=200):JSONResponse{$r=new JSONResponse($data,$status);$r->addHeader('Cache-Control','no-store');return $r;}
  #[NoAdminRequired]
+ public function byProgram(string $id):JSONResponse{
+  $uid=$this->access->uid();
+  if($uid===null)return $this->reply([],403);
+  if(!preg_match('/^[a-f0-9]{32}$/D',$id)||!$this->apps->isEnabledForUser('nextcloud_physiotherapy'))return $this->reply([],404);
+  if(!method_exists(\OCA\NextcloudPhysiotherapy\Service\PlanStore::class,'chartPrograms'))return $this->reply([],404);
+  $record=$this->store->byProgram($uid,$id);
+  return $record===null?$this->reply([],404):$this->reply($record);
+ }
+ #[NoAdminRequired]
  public function index(int $offset=0):JSONResponse{
   if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
   if($offset<0||$offset>100000)return $this->reply(['error'=>'Invalid offset'],400);

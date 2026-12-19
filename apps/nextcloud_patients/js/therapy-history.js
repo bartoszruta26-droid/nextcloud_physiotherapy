@@ -93,6 +93,28 @@
   url.hash='plan-source-'+id+':'+revision;
   add(box,'a','Otwórz bieżący konspekt').href=url.href;
  }
+ function actionButton(parent,label,fn){
+  const button=add(parent,'button',label);
+  button.type='button';button.onclick=fn;
+ }
+ function offer(row){
+  const peer=prompt('Podaj dokładny login terapeuty odbierającego program.')?.trim();
+  if(!peer||!confirm('Przekazać '+peer+' program „'+row.plan.title+'” w wersji '+row.revision+' wraz z opisem i notatkami? Po odbiorze utracisz edycję. Historia pozostanie w kartotece. Najpierw odwołaj aktywne udostępnienia.'))return;
+  run(async request=>{
+   const result=await request(endpoint()+'/handoff',{action:'offer',peer,program:row.plan_id,revision:Number(row.revision)});
+   message.textContent='Kod ważny 15 minut. Przekaż go poufnie po potwierdzeniu tożsamości pacjenta i terapeuty. '+result.code;
+  });
+ }
+ if(chart.dataset.manage==='yes')actionButton(chart,'Odbierz program terapeuty',()=>{
+  const peer=prompt('Podaj login terapeuty przekazującego program.')?.trim();
+  if(!peer)return;
+  const code=prompt('Wprowadź jednorazowy kod przekazania.')?.trim();
+  if(!code||!confirm('Czy potwierdzono z terapeutą '+peer+', że program dotyczy pacjenta z otwartej kartoteki? Odbiór przeniesie program do tej kartoteki.'))return;
+  run(async request=>{
+   const result=await request(endpoint()+'/handoff',{action:'accept',peer,code});
+   message.textContent='Odebrano program. ';link(message,result.id,1);
+  });
+ });
  function show(target){
   return run(async read=>{
    const data=await read(endpoint()+'?offset='+target);
@@ -102,6 +124,13 @@
     add(box,'summary',row.plan.title+' · wersja '+row.revision+' · '+new Date(row.created_at*1000).toLocaleString('pl-PL'));
     for(const ref of row.plan.references||[])add(box,'p',(ref.kind==='visit'?'Wizyta':'Badanie')+' · '+ref.date+' · '+ref.id.slice(0,8));
     add(box,'p',row.plan.description);renderItems(box,row.plan.items);link(box,row.plan_id,row.revision);
+    if(chart.dataset.manage==='yes'){
+     actionButton(box,'Przekaż aktualną wersję terapeucie',()=>offer(row));
+     actionButton(box,'Unieważnij kody tego programu',()=>run(async request=>{
+      await request(endpoint()+'/handoff',{action:'cancel',program:row.plan_id});
+      message.textContent='Unieważniono oczekujące kody programu.';
+     }));
+    }
    }
    page=target;back.disabled=!page;forward.disabled=!data.hasMore;
    message.textContent=data.items.length?'':'Brak programów utworzonych z kartoteki.';
