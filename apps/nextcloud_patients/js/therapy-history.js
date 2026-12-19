@@ -56,13 +56,19 @@
  const refs=new Map();
  const selection=add(chart,'div','');
  function attach(entry,label){
-  const key=entry.kind==='visit'?'visitId':'resultId';
+  if(busy||!patient)return;
+  const key=entry.kind==='visit'?'visitId':entry.id;
+  chart.open=true;
+  if(refs.has(key)&&refs.get(key).id===entry.id){message.textContent='Wpis jest już wybrany.';return;}
+  if(key==='visitId'&&refs.has(key)&&!confirm('Zastąpić wcześniej wybraną wizytę?'))return;
+  if(key!=='visitId'&&refs.size-Number(refs.has('visitId'))>=12){message.textContent='Możesz wybrać do 12 wyników.';return;}
+  message.textContent='';
   refs.set(key,{id:entry.id,label:label+' · '+entry.eventDate+' · '+entry.id.slice(0,8)});
   selection.replaceChildren();
   for(const [field,ref] of refs){
    const line=add(selection,'p',ref.label+' ');
    const remove=add(line,'button','Odłącz');remove.type='button';
-   remove.onclick=()=>{refs.delete(field);line.remove();};
+   remove.onclick=()=>{if(busy)return;refs.delete(field);line.remove();};
   }
   chart.open=true;chart.scrollIntoView({block:'nearest'});
  }
@@ -206,7 +212,8 @@
  start.onclick=()=>run(async read=>{
   const plan=templates[select.selectedIndex];
   if(!plan||!title.value.trim()){message.textContent='Wybierz konspekt i podaj nazwę.';return;}
-  const result=await read(endpoint(),{source:plan.id,revision:plan.revision,title:title.value.trim(),...Object.fromEntries(Array.from(refs,([key,ref])=>[key,ref.id]))});
+  const result=await read(endpoint(),{source:plan.id,revision:plan.revision,title:title.value.trim(),visitId:refs.get('visitId')?.id||'',
+   resultIds:Array.from(refs.keys()).filter(key=>key!=='visitId')});
   refs.clear();selection.replaceChildren();editor.hidden=true;title.value='';message.textContent='Utworzono program. ';
   link(message,result.id,1);
  });
