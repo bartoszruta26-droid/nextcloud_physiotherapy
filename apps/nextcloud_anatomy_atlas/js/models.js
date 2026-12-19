@@ -48,7 +48,8 @@
         const pixels = scene?.pixels ?? ctx.createImageData(size, size)
         const depth = scene?.depth ?? new Float32Array(size * size)
         const projected = new Float32Array(points.length)
-        return (yaw, pitch, zoom) => {
+        return (yaw, pitch, zoom, probe = null) => {
+            let hit = null
             const c = Math.cos(yaw), s = Math.sin(yaw), u = Math.cos(pitch), v = Math.sin(pitch)
             const scale = size * 0.84 * zoom
             for (let i = 0; i < points.length; i += 3) {
@@ -85,6 +86,7 @@
                     const at = j*size+k
                     if (distance <= depth[at]) continue
                     depth[at] = distance
+                    if (probe && at === probe.pixel) hit = {face:i/3, m, n}
                     pixels.data[4*at] = light*tint[0]
                     pixels.data[4*at+1] = light*tint[1]
                     pixels.data[4*at+2] = light*tint[2]
@@ -92,6 +94,7 @@
                 }
             }
             if (!scene) ctx.putImageData(pixels, 0, 0)
+            if (probe) return hit
         }
     }
 
@@ -369,7 +372,7 @@
             refresh()
         }
     }
-    if (typeof window !== "undefined") window.AtlasMesh = {decode, renderer}
+    if (typeof window !== "undefined") window.AtlasMesh = {decode, renderer, surfaceVersion:1}
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init)
     else init()
 })()
