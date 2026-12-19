@@ -212,6 +212,35 @@ check($plans->update($uid,$pid,$plan,1),'update plan');
 check(!$plans->update($uid,$pid,array_replace($plan,['title'=>'Stale fixture']),1),'reject stale plan update');
 $saved=$plans->find($uid,$pid);
 check($saved!==null&&$saved['revision']===2&&$saved['data']===$plan,'persist plan revision');
+$stage='chart program revision history';
+$chartPlan=$plans->create($uid,$plan);
+$references=['visit'=>['id'=>$result['id'],'kind'=>'visit','date'=>'2020-01-01']];
+$plans->recordVersion($uid,$id,$chartPlan,1,array_merge($plan,['references'=>$references]));
+check($plans->chartPatient($uid,$chartPlan)===$id,'chart program patient link');
+check($plans->chartPatient($other,$chartPlan)===null,'foreign chart link hidden');
+check(isset($plans->chartPrograms($uid)[$chartPlan])&&!isset($plans->chartPrograms($other)[$chartPlan]),'chart program ownership isolated');
+$changed=array_replace($plan,['title'=>'Chart revision two']);
+check($plans->update($uid,$chartPlan,$changed,1),'chart revision update');
+check(!$plans->update($uid,$chartPlan,$plan,1),'stale chart revision rejected');
+check(!$plans->update($other,$chartPlan,$plan,2),'foreign chart revision rejected');
+$readChartHistory=static function()use($db,$uid,$chartPlan):array{
+ $q=$db->getQueryBuilder();
+ $q->select('patient_id','revision','payload')->from('physio_chart_plans')
+  ->where($q->expr()->eq('owner',$q->createNamedParameter($uid)))
+  ->andWhere($q->expr()->eq('plan_id',$q->createNamedParameter($chartPlan)))
+  ->orderBy('revision','ASC');
+ $r=$q->executeQuery();$rows=[];
+ try{while($row=$r->fetch(\PDO::FETCH_ASSOC))$rows[]=$row;}finally{$r->closeCursor();}
+ return $rows;
+};
+$chartHistory=$readChartHistory();
+check(array_map('intval',array_column($chartHistory,'revision'))===[1,2],'exact chart revisions without rejected writes');
+check(array_column($chartHistory,'patient_id')===[$id,$id],'chart revisions retain patient');
+check(json_decode($chartHistory[0]['payload'],true,512,JSON_THROW_ON_ERROR)===array_merge($plan,['references'=>$references]),'original chart snapshot immutable');
+check(json_decode($chartHistory[1]['payload'],true,512,JSON_THROW_ON_ERROR)===array_merge($changed,['references'=>$references]),'new chart snapshot retains clinical references');
+check($plans->delete($uid,$chartPlan),'delete active chart program');
+check(!isset($plans->chartPrograms($uid)[$chartPlan]),'deleted chart program absent from active list');
+check($readChartHistory()===$chartHistory,'chart history retained after deletion');
 $stage='owner publication preview';
 $previewService=new \OCA\NextcloudPhysiotherapy\Service\PublicPlanPreview($plans);
 $review=$previewService->prepare($uid,$pid,2);
