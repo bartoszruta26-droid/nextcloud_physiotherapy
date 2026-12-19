@@ -171,7 +171,7 @@
     mark.textContent=times.length%2?'Zaznacz oderwanie':'Zaznacz kontakt';
     feedback.textContent='Zdarzenia: '+times.length;
    }
-   return {reset(){times.length=0;render();},summary:()=>summarize(times)};
+   return {reset(){times.length=0;render();},summary:()=>summarize(times),events:()=>times.length};
   });
   function clear(){
    rate.value="1";gait.hidden=true;tracks.forEach(track=>track.reset());
@@ -194,12 +194,68 @@
    item.src=url=URL.createObjectURL(file);
   };
   button(box,'Usuń materiał',()=>{clear();input.value='';});
-  return {clear,read:()=>sample,tracks};
+  function report(){
+   const lines=[];
+   if(sample){
+    const source=time==null?'Zdjęcie':'Klatka '+time.toFixed(3)+' s';
+    lines.push(source+' · AB '+fmt(sample.length)+' '+sample.unit+
+     ' · nachylenie AB '+fmt(sample.slope)+'°'+(sample.angle==null?'':' · kąt ABC '+fmt(sample.angle)+'°'));
+    if(scale)lines.push('Kalibracja ręczna · '+scale.toPrecision(5)+' mm/px');
+   }
+   tracks.forEach((track,i)=>{
+    const data=track.summary();
+    if(!data)return;
+    const side=i?'Prawa':'Lewa';
+    lines.push(side+' stopa · pełne cykle '+data.count+
+     ' · średni cykl '+fmt(data.duration)+' s · podpór '+fmt(data.support)+
+     ' s ('+fmt(data.share)+'%) · przenoszenie '+fmt(data.swing)+' s'+
+     (track.events()%2===0?' · pominięto niedokończony cykl':''));
+   });
+   return lines;
+  }
+  return {clear,read:()=>sample,tracks,report};
  }
  const host=add(root,'div');
  const result=add(root,'output');
  const differences=add(root,'div');
+ function buildReport(){
+  const parts=[];
+  for(const [i,panel] of [left,right].entries()){
+   const lines=panel.report();
+   if(lines.length)parts.push('Ujęcie '+(i+1),...lines);
+  }
+  if(!parts.length)return '';
+  if(result.textContent)parts.push(result.textContent);
+  for(const line of differences.children)parts.push(line.textContent);
+  return ['Analiza ruchu 2D · oznaczenia ręczne',...parts,
+   'Pomiary z obrazu i czasu odtwarzacza. Bez walidacji klinicznej.'].join('\n');
+ }
+ const preview=add(root,'div');
+ const message=add(root,'p');
+ message.setAttribute('role','status');
+ let snapshot='',send=null;
+ const transfer=button(root,'Dodaj sprawdzony raport do szkicu',()=>{
+  if(!send||!snapshot||snapshot!==buildReport()){
+   invalidate();message.textContent='Przygotuj aktualny raport.';return;
+  }
+  message.textContent=send(snapshot);
+ });
+ transfer.hidden=true;transfer.disabled=true;
+ function invalidate(){
+  transfer.disabled=true;
+  snapshot='';
+  preview.replaceChildren();
+  message.textContent='';
+ }
+ button(root,'Przygotuj raport do sprawdzenia',()=>{
+  invalidate();
+  snapshot=buildReport();
+  if(!snapshot){message.textContent='Wykonaj pomiar lub oznacz pełny cykl chodu.';return;}
+  transfer.disabled=false;
+  for(const line of snapshot.split('\n'))add(preview,'p',line);
+ });
  function compare(){
+  invalidate();
   result.textContent='';
   differences.replaceChildren();
   for(const [index,panel] of [left,right].entries()){
@@ -220,7 +276,10 @@
   result.textContent=lines.join(' · ');
  }
  let left=pane(host,'Pierwsze ujęcie',compare),right=pane(host,'Drugie ujęcie',compare);
- globalThis.PatientMotionReview={reset(){
+ globalThis.PatientMotionReview={
+ connect(handler){send=handler;transfer.hidden=false;invalidate();},
+ reset(){
+  send=null;transfer.hidden=true;invalidate();
   left.clear();right.clear();host.replaceChildren();root.open=false;
   left=pane(host,'Pierwsze ujęcie',compare);right=pane(host,'Drugie ujęcie',compare);
  }};
