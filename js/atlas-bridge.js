@@ -388,8 +388,10 @@
    select.replaceChildren(...rows.map((x,i)=>new Option(x.title,String(i))));
    copy.hidden=select.hidden=!rows.length;
    status.textContent=rows.length?'Własne ćwiczenia: '+rows.length:'Brak własnych ćwiczeń w atlasie.';
+   return true;
   } catch {
    status.textContent='Nie udało się odczytać atlasu ćwiczeń.';
+   return false;
   } finally { load.disabled=false; }
  };
  copy.onclick=()=>{
@@ -411,7 +413,8 @@
   (missing?category:form.elements.title).focus();
  };
  const requested=/^#atlas-copy-([a-f0-9]{32})$/.exec(location.hash);
- if (requested) load.onclick().then(()=>{
+ if (requested) load.onclick().then(loaded=>{
+  if(!loaded)return;
   const index=rows.findIndex(x=>x.id===requested[1]);
   if(index<0){
    copy.hidden=true;
