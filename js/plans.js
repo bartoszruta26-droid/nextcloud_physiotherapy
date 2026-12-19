@@ -345,7 +345,7 @@
     el(preview,'p', ['sets','repetitions','durationSeconds','restSeconds'].map(k=>Number.isSafeInteger(item[k])?String(item[k]):'—').join(' / '));
    }
    imported=doc;save.disabled=importBusy;
-  }catch(e){if(ticket===importTicket){preview.replaceChildren();el(preview,'p',e.message);}}
+  }catch(e){if(ticket===importTicket){file.value='';preview.replaceChildren();el(preview,'p',e.message);}}
  });
  save.addEventListener('click',async()=>{
   if(!imported||importBusy||!confirm('Utworzyć nowy prywatny konspekt z tych danych? Zweryfikuj instrukcje i upewnij się, że nie zawierają danych pacjenta.'))return;
