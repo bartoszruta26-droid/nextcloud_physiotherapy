@@ -32,7 +32,12 @@
    names.push([r.preferredName,r.familyName],[r.familyName,r.preferredName]);
   }
   if(!names.some(parts=>searchKey(typeof parts==='string'?parts:parts.filter(v=>typeof v==='string').join(' '),fold).includes(term)))continue;visible++;const a=el(list,'article');el(a,'h3',name||'Kartoteka bez nazwy');el(a,'p',r.archived?'Archiwalny':'Aktywny');button(a,'Dokumentacja',()=>openMedical(r));if(list.dataset?.restricted==='yes')continue;if(!r.archived){button(a,'Edytuj',()=>{for(const k of [...fields,'id','revision'])form.elements[k].value=r[k]??'';form.elements.givenName.focus();});button(a,'Archiwizuj',async()=>{if(confirm('Archiwizować rekord?')){await req('/'+encodeURIComponent(r.id)+'/archive','POST',{revision:r.revision});if(form.elements.id.value===r.id&&String(form.elements.revision.value)===String(r.revision)&&fields.every(k=>form.elements[k].value===String(r[k]??'')))form.reset();if(medicalPatient?.id===r.id)closeMedical();try{await load();}catch(e){status.textContent='Zarchiwizowano kartotekę, ale nie odświeżono listy.';}}});}else{button(a,'Przywróć',async()=>{if(confirm('Przywrócić kartotekę do aktywnych?')){await req('/'+encodeURIComponent(r.id)+'/restore','POST',{revision:r.revision});if(medicalPatient?.id===r.id)closeMedical();try{await load();}catch(e){status.textContent='Przywrócono kartotekę, ale nie odświeżono listy.';}}});}}
-  if(!visible&&pageLoaded)el(list,'p',rows.length?'Na tej stronie nie ma kartotek pasujących do filtrów.':'Na tej stronie nie ma kartotek.');
+  if(pageLoaded){
+   if(!visible)el(list,'p',rows.length?'Na tej stronie nie ma kartotek pasujących do filtrów.':'Na tej stronie nie ma kartotek.');
+   const resultCount=typeof document==='undefined'?null:document.getElementById?.('patient-page-match-count');
+   const message='Widoczne na tej stronie: '+visible+' z '+rows.length+'.';
+   if(resultCount&&resultCount.textContent!==message)resultCount.textContent=message;
+  }
  }
  async function load(){return loadPage(offset);}
  let confirmedPage=false;
