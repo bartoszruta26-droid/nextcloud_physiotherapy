@@ -171,7 +171,7 @@
     mark.textContent=times.length%2?'Zaznacz oderwanie':'Zaznacz kontakt';
     feedback.textContent='Zdarzenia: '+times.length;
    }
-   return {reset(){times.length=0;render();},summary:()=>summarize(times)};
+   return {reset(){times.length=0;render();},summary:()=>summarize(times),events:()=>times.length};
   });
   function clear(){
    rate.value="1";gait.hidden=true;tracks.forEach(track=>track.reset());
@@ -202,6 +202,15 @@
      ' · nachylenie AB '+fmt(sample.slope)+'°'+(sample.angle==null?'':' · kąt ABC '+fmt(sample.angle)+'°'));
     if(scale)lines.push('Kalibracja ręczna · '+scale.toPrecision(5)+' mm/px');
    }
+   tracks.forEach((track,i)=>{
+    const data=track.summary();
+    if(!data)return;
+    const side=i?'Prawa':'Lewa';
+    lines.push(side+' stopa · pełne cykle '+data.count+
+     ' · średni cykl '+fmt(data.duration)+' s · podpór '+fmt(data.support)+
+     ' s ('+fmt(data.share)+'%) · przenoszenie '+fmt(data.swing)+' s'+
+     (track.events()%2===0?' · pominięto niedokończony cykl':''));
+   });
    return lines;
   }
   return {clear,read:()=>sample,tracks,report};
