@@ -25,6 +25,13 @@
   }
   return rows;
  }
+ function summarize(times){
+  const rows=cycles(times);
+  if(!rows.length)return null;
+  const mean=key=>rows.reduce((sum,row)=>sum+row[key],0)/rows.length;
+  return {count:rows.length,duration:mean('duration'),support:mean('support'),
+   swing:mean('swing'),share:mean('share')};
+ }
  const root=document.getElementById('motion-review');
  if(!root)return;
  function add(parent,tag,text=''){
