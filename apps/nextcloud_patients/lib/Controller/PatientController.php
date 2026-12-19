@@ -68,6 +68,9 @@ final class PatientController extends Controller{
   if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
   if(!preg_match('/^[a-f0-9]{32}$/D',$id)||$offset<0||$offset>100000)return $this->reply(['error'=>'Invalid parameters'],400);
   $rows=$this->store->entries($uid,$id,$offset);
+  if($rows===null && (new \OCA\NextcloudPatients\Service\TeamAccess($this->db,$this->access))->allows($id,'medical',Access::READ)){
+   $rows=$this->store->sharedEntries($uid,$id,$offset);
+  }
   return $rows===null?$this->reply(['error'=>'Not found'],404):$this->reply($rows);
  }
  /** @NoAdminRequired */

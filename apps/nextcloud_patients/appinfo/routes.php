@@ -26,4 +26,8 @@ return ['routes'=>[
  ['name'=>'laboratory#fhir','url'=>'/api/v1/patients/{id}/laboratory/fhir','verb'=>'GET'],
  ['name'=>'laboratory#import','url'=>'/api/v1/patients/{id}/laboratory/import','verb'=>'POST'],
  ['name'=>'laboratory#importFhir','url'=>'/api/v1/patients/{id}/laboratory/fhir/import','verb'=>'POST'],
+ ['name'=>'team#index','url'=>'/api/v1/patients/{id}/team','verb'=>'GET'],
+ ['name'=>'team#grant','url'=>'/api/v1/patients/{id}/team','verb'=>'PUT'],
+ ['name'=>'team#revoke','url'=>'/api/v1/patients/{id}/team','verb'=>'DELETE'],
+ ['name'=>'team#transfer','url'=>'/api/v1/patients/{id}/transfer','verb'=>'POST'],
 ]];
