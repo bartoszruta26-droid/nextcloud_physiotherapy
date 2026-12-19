@@ -83,8 +83,20 @@
         const count=vertices.length/3
         if (!Number.isInteger(count) || !faces.length || faces.length%3 ||
             faces.length>600000 || count>1000000) return null
+        const parent=new Int32Array(count).fill(-1)
+        let components=0
+        function find(i) {
+            if (parent[i]===-1) {parent[i]=i;components++}
+            while (parent[i]!==i) {
+                parent[i]=parent[parent[i]]
+                i=parent[i]
+            }
+            return i
+        }
         const edges=new Map()
         function edge(a,b) {
+            const left=find(a), right=find(b)
+            if (left!==right) {parent[left]=right;components--}
             const key=Math.min(a,b)*count+Math.max(a,b)
             const sign=a<b?1:-1
             const old=edges.get(key)
@@ -108,8 +120,8 @@
         if (!Number.isFinite(area)) return null
         let unmatched=0
         for (const value of edges.values()) if (value!==0) unmatched++
-        const volume=flat||unmatched||!Number.isFinite(signed)||!signed ? null : Math.abs(signed)/6
-        return {area,flat,unmatched,volume}
+        const volume=components!==1||flat||unmatched||!Number.isFinite(signed)||!signed ? null : Math.abs(signed)/6
+        return {area,flat,unmatched,components,volume}
     }
     function renderer(canvas, vertices, faces, scene = null, tint = [255,218,170], savedPreview = undefined) {
         const count = vertices.length / 3
