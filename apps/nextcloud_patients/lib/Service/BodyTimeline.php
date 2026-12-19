@@ -22,6 +22,10 @@ final class BodyTimeline {
     elseif($metric==='VAS 100 MM'&&$d['unit']==='mm')$type='VAS';
     else continue;
     $point=['type'=>$type,'region'=>$d['bodyRegion'],'side'=>$d['side'],'value'=>$d['value'],'unit'=>$d['unit']];
+    if(isset($d['painQuality']))$point['quality']=$d['painQuality'];
+    if(isset($d['radiationRegion'],$d['radiationSide'])){
+     $point['target']=['region'=>$d['radiationRegion'],'side'=>$d['radiationSide']];
+    }
    }else continue;
    $events[$entry['id']]=[$entry['eventDate'],$point+['sequence'=>$entry['sequence']]];
   }
