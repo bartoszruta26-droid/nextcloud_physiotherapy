@@ -156,6 +156,7 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
     let moving=false
     const lodStatus=get('[data-lod-status]')
     function paint() {
+        if(typeof document!=='undefined' && document.hidden)return
         if(lodStatus){
             let full=0, shown=0
             for(const p of parts){
@@ -176,6 +177,7 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
                 const stats=gpu.usage?.()
                 get('[data-engine]').textContent=stats
                     ? 'WebGL 2 · bufory geometrii '+(stats.used/1048576).toFixed(1)+' / '+stats.budget/1048576+' MiB · usunięcia '+stats.evictions
+                        +(stats.candidatesInView!=null?' · po filtrze BVH '+stats.candidatesInView+'/'+parts.length:'')
                     : 'WebGL 2'
                 return
             } catch { gpu.clear(); gpu=null }
@@ -192,6 +194,18 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
     const redraw = () => {
         cancelAnimationFrame(frame)
         frame = requestAnimationFrame(paint)
+    }
+    // Retain CPU geometry so returning to the tab needs no new downloads.
+    if(typeof document!=='undefined' && document.addEventListener){
+        document.addEventListener('visibilitychange',()=>{
+            if(document.hidden){
+                clearTimeout(settleTimer)
+                moving=false
+                start=null
+                cancelAnimationFrame(frame)
+                gpu?.clear()
+            }else if(parts.length)redraw()
+        })
     }
     let settleTimer
     function settle(){
