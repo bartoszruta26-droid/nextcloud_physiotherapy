@@ -31,7 +31,8 @@ function fixture(onApplied=()=>{}){
  const apply=panel.children.find(n=>n.tag==='button');
  const status=panel.children.find(n=>n.getAttribute('role')==='status');
  const chooseFirst=()=>{select.value=select.children[1].value;select.onchange();};
- return {document,region,side,select,apply,status,chooseFirst,applied:()=>applied};
+ const views=panel.children.find(n=>n.tag==='div').children;
+ return {document,region,side,select,apply,status,views,chooseFirst,applied:()=>applied};
 }
 
 for(const field of ['region','side']){
@@ -112,3 +113,27 @@ test('removing the map during apply does not attempt to focus it',()=>{
  h.apply.onclick();
  assert.equal(h.document.activeElement,h.document.body);
 });
+
+for(const [from,to] of [[0,1],[1,0]]){
+ test('switching side '+from+' → '+to+' invalidates an unapplied map choice',()=>{
+  const h=fixture();
+  h.region.value='Odrębna okolica testowa';
+  h.side.value='Niezależna strona testowa';
+  h.views[from].onclick();
+  h.chooseFirst();
+  assert.equal(h.apply.disabled,false);
+  h.views[to].focus();
+  h.views[to].onclick();
+  assert.equal(h.views[to].getAttribute('aria-pressed'),'true');
+  assert.equal(h.views[from].getAttribute('aria-pressed'),'false');
+  assert.equal(h.document.activeElement,h.views[to]);
+  assert.equal(h.select.value,'');
+  assert.equal(h.apply.disabled,true);
+  h.apply.onclick();
+  assert.equal(h.region.value,'Odrębna okolica testowa');
+  assert.equal(h.side.value,'Niezależna strona testowa');
+  assert.deepEqual(h.region.events,[]);
+  assert.deepEqual(h.side.events,[]);
+  assert.equal(h.applied(),0);
+ });
+}
