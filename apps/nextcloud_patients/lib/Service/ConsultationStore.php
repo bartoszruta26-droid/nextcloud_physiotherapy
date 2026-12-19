@@ -10,7 +10,7 @@ use OCP\Share\IManager;
 
 final class ConsultationStore {
  public function __construct(private IDBConnection $db,private IUserManager $users,
-  private IGroupManager $groups,private IAppManager $apps,private IManager $sharing){}
+  private IGroupManager $groups,private IAppManager $apps,private IManager $sharing,private PatientStore $patients){}
 
  private function eligible(string $owner,string $recipient,int $days):bool {
   if($owner===$recipient||$recipient===''||strlen($recipient)>64||!$this->sharing->shareApiEnabled())return false;
@@ -39,7 +39,7 @@ final class ConsultationStore {
   $q=$this->db->getQueryBuilder();
   $q->insert($table)->values(array_map(fn($v)=>$q->createNamedParameter($v),$values))->executeStatement();
  }
- public function grant(string $owner,string $patient,string $entry,string $recipient,int $revision,int $days):?array {
+ public function grant(string $owner,string $patient,string $entry,string $recipient,int $revision,int $days,bool $allowReply=false):?array {
   if($days<1||$days>30||$revision<1||!preg_match('/^[a-f0-9]{32}$/D',$entry)||
    !$this->eligible($owner,$recipient,$days))return null;
   $q=$this->db->getQueryBuilder();
@@ -54,7 +54,7 @@ final class ConsultationStore {
   $id=bin2hex(random_bytes(16));$now=time();$expires=$now+86400*$days;
   $this->insert('physio_consults',['id'=>$id,'owner'=>$owner,'recipient'=>$recipient,'patient_id'=>$patient,
    'entry_id'=>$entry,'revision'=>$revision,'kind'=>$data['kind'],'event_date'=>$data['eventDate'],
-   'created_at'=>$now,'expires_at'=>$expires,'revoked_at'=>0]);
+   'created_at'=>$now,'expires_at'=>$expires,'revoked_at'=>0,'allow_reply'=>(int)$allowReply]);
   return ['id'=>$id,'expiresAt'=>$expires];
  }
  private function available(string $uid){
@@ -91,6 +91,33 @@ final class ConsultationStore {
   $this->insert('physio_consult_reads',['id'=>bin2hex(random_bytes(16)),'consult_id'=>$id,'read_at'=>time()]);
   return array_intersect_key($entry,array_flip(['kind','eventDate','body','details']));
  }
+ private function invitation(string $uid,string $id):?array {
+  $q=$this->available($uid);
+  $q->select('g.owner','g.recipient','g.patient_id','g.revision','g.entry_id','g.created_at','g.expires_at')
+   ->andWhere($q->expr()->eq('g.id',$q->createNamedParameter($id)))
+   ->andWhere($q->expr()->eq('g.allow_reply',$q->createNamedParameter(1)))
+   ->andWhere($q->expr()->eq('g.answered_at',$q->createNamedParameter(0)));
+  $row=$this->rows($q)[0]??null;
+  return $row&&$this->permitted($row,$uid)?$row:null;
+ }
+ public function canAnswer(string $uid,string $id):bool {
+  return $this->invitation($uid,$id)!==null;
+ }
+ public function answer(string $uid,string $id,string $body):bool {
+  $row=$this->invitation($uid,$id);
+  if(!$row)return false;
+  $data=['kind'=>'consultation','eventDate'=>gmdate('Y-m-d'),'body'=>$body,'details'=>[],
+   'corrects'=>null,'consultant'=>$uid,'sourceEntry'=>$row['entry_id'],'consultationId'=>$id];
+  return $this->patients->appendEntry($row['owner'],$row['patient_id'],(int)$row['revision'],$data,
+   function()use($id,$uid):bool{
+    $q=$this->db->getQueryBuilder();
+    $now=time();
+    $q->update('physio_consults')->set('answered_at',$q->createNamedParameter($now));
+    foreach(['id'=>$id,'recipient'=>$uid,'allow_reply'=>1,'answered_at'=>0,'revoked_at'=>0] as $key=>$value)
+     $q->andWhere($q->expr()->eq($key,$q->createNamedParameter($value)));
+    return $q->andWhere($q->expr()->gt('expires_at',$q->createNamedParameter($now)))->executeStatement()===1;
+   })!==null;
+ }
  public function revoke(string $owner,string $id):bool {
   $q=$this->db->getQueryBuilder();
   return $q->update('physio_consults')->set('revoked_at',$q->createNamedParameter(time()))
@@ -100,7 +127,7 @@ final class ConsultationStore {
  }
  public function history(string $uid,string $patient,int $offset):array {
   $q=$this->db->getQueryBuilder();
-  $q->select('g.id','g.recipient','g.kind','g.event_date','g.created_at','g.expires_at','g.revoked_at','g.revision','p.archived')
+  $q->select('g.id','g.recipient','g.kind','g.event_date','g.created_at','g.expires_at','g.revoked_at','g.revision','g.allow_reply','g.answered_at','p.archived')
    ->addSelect($q->createFunction('p.revision AS current_revision'))
    ->from('physio_consults','g')->innerJoin('g','physio_patients','p',$q->expr()->andX(
     $q->expr()->eq('p.id','g.patient_id'),$q->expr()->eq('p.owner','g.owner')))

@@ -21,10 +21,21 @@ final class ConsultationController extends Controller {
  private function valid(string $id):bool{return preg_match('/^[a-f0-9]{32}$/D',$id)===1;}
  /** @NoAdminRequired */
  #[NoAdminRequired]
- public function grant(string $id,string $entry,string $recipient,int $revision,int $days):JSONResponse {
+ public function grant(string $id,string $entry,string $recipient,int $revision,int $days,int $allowReply=0):JSONResponse {
   $uid=$this->access->uid(Access::MANAGE);
   if(!$uid)return $this->reply([],403);
-  return $this->reply($this->valid($id)?$this->store->grant($uid,$id,$entry,$recipient,$revision,$days):null,201);
+  return $this->reply($this->valid($id)?$this->store->grant($uid,$id,$entry,$recipient,$revision,$days,$allowReply===1):null,201);
+ }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
+ public function answer(string $id,string $body):JSONResponse {
+  $uid=$this->access->uid(Access::APPEND);
+  if(!$uid)return $this->reply([],403);
+  $body=trim($body);
+  if(!$this->valid($id)||!mb_check_encoding($body,'UTF-8')||mb_strlen($body)>4000||
+   !preg_match('/[^\\s\\p{Z}]/u',$body)||str_contains($body,"\0"))return $this->reply([],400);
+  if(!$this->store->answer($uid,$id,$body))return $this->reply([],409);
+  return $this->reply(['ok'=>true],201);
  }
  /** @NoAdminRequired */
  #[NoAdminRequired]
@@ -39,7 +50,9 @@ final class ConsultationController extends Controller {
  public function read(string $id):JSONResponse {
   $uid=$this->access->uid();
   if(!$uid)return $this->reply([],403);
-  return $this->reply($this->valid($id)?$this->store->read($uid,$id):null);
+  $entry=$this->valid($id)?$this->store->read($uid,$id):null;
+  if($entry!==null&&$this->access->uid(Access::APPEND)&&$this->store->canAnswer($uid,$id))$entry['canAnswer']=true;
+  return $this->reply($entry);
  }
  /** @NoAdminRequired */
  #[NoAdminRequired]

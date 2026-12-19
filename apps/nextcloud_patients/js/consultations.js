@@ -10,7 +10,7 @@
   const node=document.createElement(tag);node.textContent=text;parent.append(node);return node;
  }
  function button(parent,text,action){
-  const b=add(parent,'button',text);b.type='button';b.onclick=action;
+  const b=add(parent,'button',text);b.type='button';b.onclick=action;return b;
  }
  function clear(){
   serial++;clearTimeout(expiry);content.replaceChildren();
@@ -37,6 +37,25 @@
    for(const [key,value] of Object.entries(entry.details||{})){
     add(content,'p',key+' — '+(typeof value==='object'?JSON.stringify(value):value));
    }
+   if(entry.canAnswer){
+    const label=add(content,'label','Jednorazowa opinia do dokumentacji (maks. 4000 znaków) ');
+    const input=add(label,'textarea','');input.maxLength=4000;input.autocomplete='off';
+    const result=add(content,'output','');
+    const send=button(content,'Podpisz i zapisz opinię',async()=>{
+     const body=input.value.trim();
+     if(!body){result.textContent='Wpisz treść opinii.';return;}
+     if(!confirm('Zapisać opinię w kartotece jako trwały wpis z identyfikatorem Twojego konta? Zapis zakończy dostęp do tej wersji.'))return;
+     send.disabled=true;input.readOnly=true;
+     try{
+      await request('/consultations/'+row.id+'/answer','POST',{body});
+      if(ticket!==serial)return;
+      clear();content.textContent='Opinia zapisana. Odśwież listę konsultacji.';
+     }catch{
+      result.textContent='Nie potwierdzono zapisu. Sprawdź z właścicielem kartoteki, czy opinia dotarła.';
+      send.disabled=false;input.readOnly=false;
+     }
+    });
+   }
    button(content,'Zamknij wpis',clear);
    expiry=setTimeout(clear,Math.min(remaining,300000));
   }catch{if(ticket===serial)content.textContent='Wpis niedostępny. Odśwież listę.';}
@@ -56,12 +75,12 @@
      add(line,'span',row.owner+' · do '+date(row.expiresAt)+' ');
      button(line,'Otwórz wpis',()=>view(row));continue;
     }
-    const state=Number(row.revoked_at)?'cofnięto '+date(row.revoked_at):
+    const state=Number(row.answered_at)?'odpowiedź '+date(row.answered_at):Number(row.revoked_at)?'cofnięto '+date(row.revoked_at):
      Number(row.archived)||Number(row.revision)!==Number(row.current_revision)?'wersja nieaktualna':
      Number(row.expires_at)*1000<=Date.now()?'wygasło':'do '+date(row.expires_at);
     add(line,'span',row.recipient+' · '+row.kind+' z '+row.event_date+' · nadano '+date(row.created_at)+' · '+state+
      ' · odczyty: '+row.total+(row.latest?' · ostatni '+date(row.latest):'')+' ');
-    if(!Number(row.revoked_at)&&Number(row.expires_at)*1000>Date.now())button(line,'Cofnij dostęp',async()=>{
+    if(!Number(row.answered_at)&&!Number(row.revoked_at)&&Number(row.expires_at)*1000>Date.now())button(line,'Cofnij dostęp',async()=>{
      const patient=current;
      try{await request('/consultations/'+row.id,'DELETE');if(patient===current)await list(panel,offset);}
      catch{if(patient===current)line.textContent='Nie potwierdzono cofnięcia. Odśwież listę.';}
@@ -71,15 +90,15 @@
    if(data.hasMore)button(box,'Następne',()=>list(panel,offset+25));
   }catch{if(ticket===serial)box.textContent='Nie udało się pobrać konsultacji.';}
  }
- async function share(entry,label){
+ async function share(entry,label,allowReply=0){
   const patient=current;
   if(!patient||patient.archived||!history)return;
   const recipient=prompt('Dokładny login terapeuty w Nextcloud')?.trim();
   if(!recipient)return;
   const days=Number(prompt('Liczba dni dostępu (1–30)','1'));
   if(!Number.isInteger(days)||days<1||days>30)throw Error('Wybierz od 1 do 30 dni.');
-  if(!confirm('Udostępnić użytkownikowi '+recipient+' wpis „'+label+'” z '+entry.eventDate+' na '+days+' dni? Odbiorca zobaczy pełną treść i szczegóły wpisu, w tym zawarte w nich dane osobowe. Zmiana wersji kartoteki zakończy dostęp.'))return;
-  await request('/'+patient.id+'/consultations','POST',{entry:entry.id,recipient,days,revision:patient.revision});
+  if(!confirm('Udostępnić użytkownikowi '+recipient+' wpis „'+label+'” z '+entry.eventDate+' na '+days+' dni? '+(allowReply?'Może dopisać jedną opinię. ':'Tylko odczyt. ')+'Odbiorca zobaczy pełną treść i szczegóły wpisu, w tym zawarte w nich dane osobowe. Zmiana wersji kartoteki zakończy dostęp.'))return;
+  await request('/'+patient.id+'/consultations','POST',{entry:entry.id,recipient,days,allowReply,revision:patient.revision});
   if(current===patient){history.open=true;await list(history);}
  }
  for(const panel of [inbox,history])if(panel)panel.querySelector('button').onclick=()=>list(panel);
