@@ -14,7 +14,7 @@ assert.ok(start >= 0 && end > start);
 function fixture() {
   const calls = [];
   const panels = Array.from({length: 2}, (_, number) => ({
-    number, displayed: true, settings: {zoom: 1}
+    number, displayed: true, group: {items: [{}, {}]}, settings: {zoom: 1}
   }));
   const dispatchers = panels.map((p, i) => {
     let onKey;
@@ -56,4 +56,19 @@ test('shifted plus can zoom the active displayed panel, but browser shortcuts an
   f.panels[1].displayed = false;
   assert.equal(f.keys[1]('-'), false);
   assert.deepEqual(f.calls, [['fit', 1], ['controls']]);
+});
+
+test('an active comparison panel with no frames leaves navigation keys unhandled', () => {
+  const f = fixture();
+  for (const group of [null, {items: []}]) {
+    f.panels[1].group = group;
+    f.panels[1].displayed = false;
+    for (const key of ['ArrowRight', 'PageDown', 'Home', 'End']) {
+      assert.equal(f.keys[1](key), false, key);
+    }
+  }
+  assert.deepEqual(f.calls, []);
+  f.panels[1].group = {items: [{}, {}]};
+  assert.equal(f.keys[1]('End'), true);
+  assert.deepEqual(f.calls, [['navigate', 1, 'last']]);
 });
