@@ -175,6 +175,34 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         cancelAnimationFrame(frame)
         frame = requestAnimationFrame(paint)
     }
+    let settleTimer
+    function settle(){
+        clearTimeout(settleTimer)
+        if(!moving)return
+        moving=false
+        cancelAnimationFrame(frame)
+        paint()
+    }
+    function motion(){
+        moving=Boolean(motionControl?.checked)
+        clearTimeout(settleTimer)
+        if(moving)settleTimer=setTimeout(settle,160)
+        redraw()
+    }
+    function queuePreviews(){
+        if(!motionControl?.checked || failed || typeof Worker==='undefined')return
+        for(const part of parts){
+            if(queued.has(part) || part.mesh[1].length<12000)continue
+            queued.add(part)
+            pending.push(part)
+        }
+        prepare()
+    }
+    if(motionControl)motionControl.onchange=()=>{
+        settle()
+        queuePreviews()
+        redraw()
+    }
     function fit() {
         const {scene} = painter
         scene.min = [Infinity,Infinity,Infinity]
@@ -344,6 +372,8 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         get('[data-groups]').append(label)
     }
     function clear() {
+        clearTimeout(settleTimer)
+        moving=false
         stopPreviews()
         controller?.abort()
         get('[data-stop]').disabled=true
@@ -386,6 +416,7 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
                 part.choice=new Option(part.option.text,part.id)
                 picker.add(part.choice)
             }
+            queuePreviews()
             staged.length=0
             picker.selectedIndex=queue.length>12 && selected>=0 ? selected : parts.length-1
             describe()
@@ -545,7 +576,7 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         describe()
         redraw()
     }
-    get('[data-scale]').oninput=redraw
+    get('[data-scale]').oninput=motion
     get('[data-home]').onclick=()=>{yaw=pitch=0; get('[data-scale]').value=100; redraw()}
     canvas.onpointerdown=e=>{
         canvas.setPointerCapture(e.pointerId)
@@ -558,9 +589,10 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         start.moved=true
         yaw=start.yaw+dx/85
         pitch=start.pitch+dy/85
-        redraw()
+        motion()
     }
-    canvas.onpointercancel=()=>{start=null}
+    canvas.onpointercancel=()=>{start=null;settle()}
+    canvas.onlostpointercapture=()=>{start=null;settle()}
     // The fragment selects only local catalogue IDs. Opening a link never starts a bulk download.
     if (typeof location !== 'undefined' && /^#(muscles|structures|joints)=/.test(location.hash)) {
         const joints=location.hash.startsWith('#joints=')
@@ -580,7 +612,8 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         box.scrollIntoView?.()
     }
     canvas.onpointerup=e=>{
-        if (!start || start.moved) return
+        settle()
+        if (!start || start.moved) {start=null;return}
         start=null
         const rect=canvas.getBoundingClientRect()
         const x=Math.floor((e.clientX-rect.left)*canvas.width/rect.width)
