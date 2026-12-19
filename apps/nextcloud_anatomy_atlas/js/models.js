@@ -83,6 +83,13 @@
         const count=vertices.length/3
         if (!Number.isInteger(count) || !faces.length || faces.length%3 ||
             faces.length>600000 || count>1000000) return null
+        const edges=new Map()
+        function edge(a,b) {
+            const key=Math.min(a,b)*count+Math.max(a,b)
+            const sign=a<b?1:-1
+            const old=edges.get(key)
+            edges.set(key,old===undefined?sign:old===-sign?0:2)
+        }
         let area=0, flat=0
         for (let i=0;i<faces.length;i+=3) {
             const a=faces[i], b=faces[i+1], c=faces[i+2]
@@ -94,9 +101,12 @@
             const size=Math.hypot(nx,ny,nz)/2
             if (!size) flat++
             area+=size
+            edge(a,b); edge(b,c); edge(c,a)
         }
         if (!Number.isFinite(area)) return null
-        return {area,flat}
+        let unmatched=0
+        for (const value of edges.values()) if (value!==0) unmatched++
+        return {area,flat,unmatched}
     }
     function renderer(canvas, vertices, faces, scene = null, tint = [255,218,170], savedPreview = undefined) {
         const count = vertices.length / 3
