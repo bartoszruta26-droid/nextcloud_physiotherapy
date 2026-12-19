@@ -75,3 +75,22 @@ test('Alt wheel does not navigate the active comparison panel or consume its nex
   assert.equal(h.send(1,3001,{deltaY:-3}),true);
   assert.deepEqual(h.navigations,[[1,'previous']]);
 });
+
+test('wheel leaves the active drag in place without consuming the next frame step', () => {
+  const h=harness();
+  h.panels[0].drag={id:7};
+  assert.equal(h.send(0,4000),false);
+  assert.equal(h.panels[0].lastWheel,-Infinity);
+  assert.deepEqual(h.navigations,[]);
+  h.panels[0].drag=null;
+  assert.equal(h.send(0,4001),true);
+  assert.deepEqual(h.navigations,[[0,'next']]);
+});
+
+test('a drag in another panel does not consume wheel input in the active panel', () => {
+  const h=harness();
+  h.panels[0].drag={id:7};
+  h.activate(1);
+  assert.equal(h.send(1,5000,{deltaY:-3}),true);
+  assert.deepEqual(h.navigations,[[1,'previous']]);
+});
