@@ -28,6 +28,7 @@ final class BodyTimeline {
      $series[$key]??=count($series)+1;
      $point['series']=$series[$key];
     }
+    if(isset($point['series'],$d['surfacePoint']))$point['surfacePoint']=$d['surfacePoint'];
     if(isset($d['painQuality']))$point['quality']=$d['painQuality'];
     if(isset($d['radiationRegion'],$d['radiationSide'])){
      $point['target']=['region'=>$d['radiationRegion'],'side'=>$d['radiationSide']];
