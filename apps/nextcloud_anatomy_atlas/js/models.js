@@ -78,7 +78,25 @@
         const pixels = scene?.pixels ?? ctx.createImageData(size, size)
         const depth = scene?.depth ?? new Float32Array(size * size)
         const projected = new Float32Array(points.length)
-        return (yaw, pitch, zoom, probe = null) => {
+        const original = {points, faces}
+        let preview
+        function preparePreview() {
+            if (preview !== undefined) return preview
+            preview = null
+            if (scene || faces.length < 18000 || count > 400000 || faces.length > 2400000) return null
+            const device = globalThis.navigator
+            const limited = device?.deviceMemory <= 4 || device?.hardwareConcurrency <= 4
+            preview = clusterMesh(points, faces, limited ? 40 : 72)
+            return preview
+        }
+        function draw(yaw, pitch, zoom, probe = null, moving = false) {
+            const mesh = moving && !probe && zoom <= 2 ? preparePreview() : null
+            return raster(mesh || original, yaw, pitch, zoom, probe)
+        }
+        draw.previewTriangles = () => preparePreview()?.faces.length / 3 || 0
+        return draw
+
+        function raster({points, faces}, yaw, pitch, zoom, probe) {
             let hit = null
             const c = Math.cos(yaw), s = Math.sin(yaw), u = Math.cos(pitch), v = Math.sin(pitch)
             const scale = size * 0.84 * zoom
