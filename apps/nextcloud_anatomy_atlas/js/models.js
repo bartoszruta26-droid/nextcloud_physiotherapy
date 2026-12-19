@@ -255,7 +255,8 @@
         const exercises = get('a[data-exercises]')
         const muscle = root.dataset.muscle
         let scope = muscle ? options.filter(o => o.dataset.muscle === muscle) : options
-        let request, draw, yaw, pitch, frame, last
+        let request, draw, yaw, pitch, frame, last, settle, owner
+        let usePreview = true
         // Keep only part-local buffers. GLB views otherwise retain the entire pack.
         const geometry = new Map()
         const memory = globalThis.navigator?.deviceMemory
@@ -279,6 +280,8 @@
         })
         function clear() {
             request?.abort()
+            clearTimeout(settle)
+            last = owner = null
             draw = null
             cancelAnimationFrame(frame)
             canvas.hidden = get('[data-controls]').hidden = true
@@ -356,9 +359,12 @@
             search.oninput()
             if (!scope.length) output.textContent = 'Brak modelu 3D tego mięśnia. Opis znajdziesz poniżej.'
         } else clear()
-        function refresh() {
+        function refresh(moving = false) {
+            clearTimeout(settle)
             cancelAnimationFrame(frame)
-            frame = requestAnimationFrame(() => draw?.(yaw, pitch, zoom.value/100))
+            const quick = usePreview && moving === true
+            frame = requestAnimationFrame(() => draw?.(yaw, pitch, zoom.value/100, null, quick))
+            if (quick) settle = setTimeout(() => refresh(), 160)
         }
         function reset() {
             yaw = pitch = 0
@@ -403,7 +409,8 @@
             }
         }
         get('[data-reset]').onclick = reset
-        zoom.oninput = refresh
+        zoom.oninput = () => refresh(true)
+        zoom.onchange = () => refresh()
         const requested = typeof location !== 'undefined' && /^#structure-(FJ[0-9]{4}M?)$/.exec(location.hash)
         if (requested) {
             const id = requested[1]
@@ -419,14 +426,21 @@
             }
         }
         canvas.onpointerdown = e => {
+            if (owner != null) return
             canvas.setPointerCapture(e.pointerId)
+            owner = e.pointerId
             last = [e.clientX, e.clientY]
         }
         canvas.onpointermove = e => {
-            if (!canvas.hasPointerCapture(e.pointerId) || !last) return
+            if (owner !== e.pointerId || !canvas.hasPointerCapture(e.pointerId) || !last) return
             yaw += (e.clientX-last[0])/80
             pitch += (e.clientY-last[1])/80
             last = [e.clientX,e.clientY]
+            refresh(true)
+        }
+        canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = e => {
+            if (owner !== e.pointerId) return
+            owner = last = null
             refresh()
         }
         canvas.onkeydown = e => {
@@ -434,7 +448,7 @@
             e.preventDefault()
             yaw += 0.15*((e.key === 'ArrowRight') - (e.key === 'ArrowLeft'))
             pitch += 0.15*((e.key === 'ArrowDown') - (e.key === 'ArrowUp'))
-            refresh()
+            refresh(true)
         }
     }
     if (typeof window !== "undefined") window.AtlasMesh = {decode, renderer, clusterMesh, surfaceVersion:1, multiAnchor:true}
