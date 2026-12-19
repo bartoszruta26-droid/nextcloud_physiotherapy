@@ -1,7 +1,7 @@
 'use strict'
 
 // Offscreen WebGL keeps the visible canvas available to the translucent CPU painter.
-window.atlasGPU = function(canvas) {
+window.atlasGPU = function(canvas, budgetMiB=128) {
     const surface = document.createElement('canvas')
     surface.width = canvas.width
     surface.height = canvas.height
@@ -85,6 +85,30 @@ window.atlasGPU = function(canvas) {
         return result.sort((a,b)=>a-b)
     }
     const buffers = new Map()
+    const budget=(budgetMiB===48?48:128)*1024*1024
+    let used=0, evictions=0
+    function size(mesh){return mesh[0].byteLength+mesh[1].byteLength}
+    function acquire(mesh){
+        const cached=buffers.get(mesh)
+        if(cached){
+            buffers.delete(mesh)
+            buffers.set(mesh,cached)
+            return cached
+        }
+        const bytes=size(mesh)
+        if(bytes>budget)throw Error('Mesh exceeds WebGL budget')
+        while(used+bytes>budget){
+            const oldest=buffers.keys().next().value
+            for(const buffer of buffers.get(oldest))gl.deleteBuffer(buffer)
+            used-=size(oldest)
+            buffers.delete(oldest)
+            evictions++
+        }
+        const pair=uploadMesh(mesh)
+        buffers.set(mesh,pair)
+        used+=bytes
+        return pair
+    }
     const colors = new WeakMap()
     const pickColor = new Float32Array(3)
     const ctx = canvas.getContext('2d')
@@ -118,6 +142,7 @@ window.atlasGPU = function(canvas) {
     function clear() {
         for (const pair of buffers.values()) for (const buffer of pair) gl.deleteBuffer(buffer)
         buffers.clear()
+        used=evictions=0
         source=tree=null
         indexed=0
     }
@@ -157,8 +182,7 @@ window.atlasGPU = function(canvas) {
             if (p.hidden || p.group.hidden || p.alpha===0 || (pick && through && p.alpha<1)) return
             if (p.bounds && scale>0 && outside(p.bounds)) return
             const mesh=(!pick && moving && p.preview) || p.mesh
-            if (!buffers.has(mesh)) buffers.set(mesh,uploadMesh(mesh))
-            const [vertices,faces]=buffers.get(mesh)
+            const [vertices,faces]=acquire(mesh)
             gl.bindBuffer(gl.ARRAY_BUFFER,vertices)
             gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0)
             gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,faces)
@@ -209,5 +233,5 @@ window.atlasGPU = function(canvas) {
         gl.readPixels(x,canvas.height-1-y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
         return pixel[0]+256*pixel[1]-1
     }
-    return {draw,hit,clear}
+    return {draw,hit,clear,usage:()=>({used,budget,evictions})}
 }
