@@ -29,7 +29,12 @@
 .patient-body-map svg {display:block; width:min(100%,240px); margin:auto}
 .patient-body-map path {fill:var(--color-background-dark,#ddd);stroke:var(--color-main-text,#333);stroke-width:1;cursor:pointer}
 .patient-body-map path:hover,.patient-body-map path.selected {fill:var(--color-primary-element,#087aba);stroke-width:2}
-.patient-body-map button[aria-pressed=true] {outline:2px solid currentColor}
+/* The displayed side and keyboard focus are independent. */
+.patient-body-map button[aria-pressed="true"] {text-decoration:underline;text-underline-offset:.15em}
+#patient-app .patient-body-map button[aria-pressed]:focus-visible {outline:2px dashed currentColor;outline-offset:3px}
+@media (forced-colors: active) {
+ #patient-app .patient-body-map button[aria-pressed]:focus-visible {outline-color:Highlight}
+}
 .patient-body-map select {max-width:100%}
 .patient-map-preview svg {pointer-events:none}
 .patient-map-preview path.selected {stroke-width:3;stroke:var(--color-main-text,#333)}

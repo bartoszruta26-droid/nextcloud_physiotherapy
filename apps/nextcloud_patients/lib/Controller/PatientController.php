@@ -14,6 +14,15 @@ final class PatientController extends Controller{
  public function __construct(IRequest $request,private Access $access,private PatientStore $store,private \OCP\App\IAppManager $apps,private \OCP\IDBConnection $db){parent::__construct('nextcloud_patients',$request);}
  private function reply(array $data,int $status=200):JSONResponse{$r=new JSONResponse($data,$status);$r->addHeader('Cache-Control','no-store');return $r;}
  #[NoAdminRequired]
+ public function byProgram(string $id):JSONResponse{
+  $uid=$this->access->uid();
+  if($uid===null)return $this->reply([],403);
+  if(!preg_match('/^[a-f0-9]{32}$/D',$id)||!$this->apps->isEnabledForUser('nextcloud_physiotherapy'))return $this->reply([],404);
+  if(!method_exists(\OCA\NextcloudPhysiotherapy\Service\PlanStore::class,'chartPrograms'))return $this->reply([],404);
+  $record=$this->store->byProgram($uid,$id);
+  return $record===null?$this->reply([],404):$this->reply($record);
+ }
+ #[NoAdminRequired]
  public function index(int $offset=0):JSONResponse{
   if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
   if($offset<0||$offset>100000)return $this->reply(['error'=>'Invalid offset'],400);
@@ -66,10 +75,26 @@ final class PatientController extends Controller{
  }
  /** @NoAdminRequired */
  #[NoAdminRequired]
- public function measurementHistory(string $id):JSONResponse {
+ public function sourceEntry(string $id,string $entryId):JSONResponse {
+  if(($uid=$this->access->uid())===null)return $this->reply([],403);
+  foreach([$id,$entryId] as $key)if(!preg_match('/^[a-f0-9]{32}$/D',$key))return $this->reply([],400);
+  $data=$this->store->sourceEntry($uid,$id,$entryId);
+  return $data===null?$this->reply([],404):$this->reply($data);
+ }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
+ public function neurologicalHistory(string $id):JSONResponse {
+  if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
+  if(!preg_match('/^[a-f0-9]{32}$/D',$id))return $this->reply([],400);
+  $data=$this->store->neurologicalHistory($uid,$id);
+  return $data===null?$this->reply([],404):$this->reply($data);
+ }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
+ public function measurementHistory(string $id,int $bodyMap=0):JSONResponse {
   if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
   if(!preg_match('/^[a-f0-9]{32}$/D',$id))return $this->reply(['error'=>'Invalid ID'],400);
-  $data=$this->store->measurementHistory($uid,$id);
+  $data=$this->store->measurementHistory($uid,$id,$bodyMap===1);
   return $data===null?$this->reply(['error'=>'Not found'],404):$this->reply($data);
  }
  /** @NoAdminRequired */
@@ -91,5 +116,20 @@ final class PatientController extends Controller{
    }
    $r=$this->store->appendEntry($uid,$id,$revision,$data);}catch(InvalidArgumentException $e){return $this->reply(['error'=>'Invalid entry'],400);}
   return $r===null?$this->reply(['error'=>'Record unavailable or revision conflict'],409):$this->reply($r,201);
+ }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
+ public function recordSession(string $id,string $sessionId,int $revision):JSONResponse {
+  if(($uid=$this->access->uid(Access::APPEND))===null)return $this->reply([],403);
+  if(!$this->apps->isEnabledForUser('nextcloud_physiotherapy')||
+   !class_exists(\OCA\NextcloudPhysiotherapy\Service\TherapySessionData::class))return $this->reply([],503);
+  foreach([$id,$sessionId] as $key)if(!preg_match('/^[a-f0-9]{32}$/D',$key))return $this->reply([],400);
+  if($revision<1||$revision>=2147483647)return $this->reply([],400);
+  try{
+   $saved=$this->store->appendEntry($uid,$id,$revision,[],null,$sessionId);
+   return $saved===null?$this->reply([],409):$this->reply($saved,201);
+  }catch(\DomainException|InvalidArgumentException|\JsonException $e){
+   return $this->reply([],409);
+  }
  }
 }

@@ -8,13 +8,14 @@ function layerPainter(canvas) {
     const scene = {pixels:ctx.createImageData(size,size), depth:new Float32Array(length)}
     const hits = new Int16Array(length)
     const stacks = new Array(length)
-    function paint(parts, yaw, pitch, scale) {
+    function paint(parts, yaw, pitch, scale, moving=false) {
         stacks.fill(null)
         hits.fill(-1)
         frame.data.fill(0)
         parts.forEach((part,index) => {
             if (part.hidden || part.group.hidden || part.alpha === 0) return
-            part.draw(yaw,pitch,scale)
+            const draw=moving && part.previewDraw || part.draw
+            draw(yaw,pitch,scale)
             for (let i=0; i<length; i++) {
                 const z = scene.depth[i]
                 if (z === -Infinity) continue
@@ -100,27 +101,139 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         pairedMeshes.set(id,mesh)
         return mesh
     }
+    const motionControl=get('[data-motion-lod]')
+    const constrained=(globalThis.navigator?.deviceMemory||8)<=4 || (globalThis.navigator?.hardwareConcurrency||8)<=4
+    const previewBudget=(constrained?12:32)*1024*1024
+    const pending=[], queued=new WeakSet()
+    let worker=null, previewBytes=0, failed=false
+    function stopPreviews(){
+        worker?.terminate()
+        worker=null
+        pending.length=0
+        previewBytes=0
+    }
+    function prepare(){
+        if(worker || failed || !pending.length || !motionControl?.checked)return
+        const url=motionControl.dataset.worker
+        if(!url || typeof Worker==='undefined')return
+        try{
+            const active=worker=new Worker(url)
+            const next=()=>{
+                if(active!==worker)return
+                if(!pending.length || !motionControl.checked || previewBudget-previewBytes<4096){
+                    active.terminate()
+                    worker=null
+                    return
+                }
+                const part=pending.shift()
+                active.onmessage=({data})=>{
+                    if(active!==worker)return
+                    if(data){
+                        previewBytes+=data[0].byteLength+data[1].byteLength
+                        part.preview=data
+                    }
+                    next()
+                }
+                active.postMessage({mesh:part.mesh,cells:constrained?32:56,limit:previewBudget-previewBytes})
+            }
+            active.onerror=()=>{
+                if(worker!==active)return
+                failed=true
+                stopPreviews()
+            }
+            next()
+        }catch{
+            failed=true
+            stopPreviews()
+        }
+    }
     const parts = [], painter = layerPainter(canvas)
     let yaw=0, pitch=0, frame, start, controller
     let gpu
-    try { gpu=window.atlasGPU?.(canvas) } catch { gpu=null }
+    try { gpu=window.atlasGPU?.(canvas,constrained?48:128) } catch { gpu=null }
     const args=()=>[parts,painter.scene,yaw,pitch,get('[data-scale]').value/100]
     const accelerated=()=>gpu && parts.length
+    let moving=false
+    const lodStatus=get('[data-lod-status]')
     function paint() {
+        if(typeof document!=='undefined' && document.hidden)return
+        if(lodStatus){
+            let full=0, shown=0
+            for(const p of parts){
+                if(p.hidden || p.group.hidden || p.alpha===0)continue
+                full+=p.mesh[1].length/3
+                shown+=((moving && p.preview)||p.mesh)[1].length/3
+            }
+            lodStatus.textContent=!full?'':shown<full
+                ? 'Podgląd ruchu · '+shown+' z '+full+' trójkątów'
+                : 'Pełna geometria · '+full+' trójkątów'
+            if(full && motionControl?.checked && (failed || typeof Worker==='undefined' || !motionControl.dataset.worker)){
+                lodStatus.textContent+=' · Generowanie podglądów niedostępne'
+            }
+        }
         if (accelerated()) {
             try {
-                gpu.draw(...args())
-                get('[data-engine]').textContent='WebGL 2'
+                gpu.draw(...args(),false,false,undefined,undefined,moving)
+                const stats=gpu.usage?.()
+                get('[data-engine]').textContent=stats
+                    ? 'WebGL 2 · bufory geometrii '+(stats.used/1048576).toFixed(1)+' / '+stats.budget/1048576+' MiB · usunięcia '+stats.evictions
+                        +(stats.candidatesInView!=null?' · po filtrze BVH '+stats.candidatesInView+'/'+parts.length:'')
+                    : 'WebGL 2'
                 return
             } catch { gpu.clear(); gpu=null }
         }
         get('[data-engine]').textContent=parts.length?'CPU':''
-        for (const p of parts) if (!p.draw && !p.hidden && !p.group.hidden && p.alpha>0) p.draw=renderer(canvas,...p.mesh,painter.scene)
-        painter.paint(parts,yaw,pitch,get('[data-scale]').value/100)
+        for(const p of parts){
+            if(p.hidden || p.group.hidden || p.alpha===0)continue
+            if(moving && p.preview){
+                if(!p.previewDraw)p.previewDraw=renderer(canvas,...p.preview,painter.scene)
+            }else if(!p.draw)p.draw=renderer(canvas,...p.mesh,painter.scene)
+        }
+        painter.paint(parts,yaw,pitch,get('[data-scale]').value/100,moving)
     }
     const redraw = () => {
         cancelAnimationFrame(frame)
         frame = requestAnimationFrame(paint)
+    }
+    // Retain CPU geometry so returning to the tab needs no new downloads.
+    if(typeof document!=='undefined' && document.addEventListener){
+        document.addEventListener('visibilitychange',()=>{
+            if(document.hidden){
+                clearTimeout(settleTimer)
+                moving=false
+                start=null
+                cancelAnimationFrame(frame)
+                gpu?.clear()
+            }else if(parts.length)redraw()
+        })
+    }
+    let settleTimer
+    function settle(){
+        clearTimeout(settleTimer)
+        if(!moving)return
+        moving=false
+        cancelAnimationFrame(frame)
+        paint()
+    }
+    function motion(){
+        moving=Boolean(motionControl?.checked)
+        clearTimeout(settleTimer)
+        if(moving)settleTimer=setTimeout(settle,160)
+        redraw()
+    }
+    function queuePreviews(){
+        if(!motionControl?.checked || failed || typeof Worker==='undefined')return
+        for(const part of parts){
+            if(queued.has(part) || part.mesh[1].length<12000)continue
+            queued.add(part)
+            pending.push(part)
+        }
+        prepare()
+    }
+    if(motionControl)motionControl.onchange=()=>{
+        settle()
+        queuePreviews()
+        redraw()
     }
     function fit() {
         const {scene} = painter
@@ -140,6 +253,7 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
                 scene.min[i]=Math.min(scene.min[i],part.bounds.min[i])
                 scene.max[i]=Math.max(scene.max[i],part.bounds.max[i])
             }
+            part.previewDraw=null
             part.draw=null
         }
         redraw()
@@ -290,6 +404,9 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         get('[data-groups]').append(label)
     }
     function clear() {
+        clearTimeout(settleTimer)
+        moving=false
+        stopPreviews()
         controller?.abort()
         get('[data-stop]').disabled=true
         get('[data-stop]').onclick=null
@@ -331,6 +448,7 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
                 part.choice=new Option(part.option.text,part.id)
                 picker.add(part.choice)
             }
+            queuePreviews()
             staged.length=0
             picker.selectedIndex=queue.length>12 && selected>=0 ? selected : parts.length-1
             describe()
@@ -345,7 +463,9 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         }
         const pending = new Map()
         async function fetchPart(id) {
-            const response=await fetch(root.dataset.url.replace('MODELID',id),{signal:current.signal})
+            const url=root.dataset.url.replace('MODELID',id)
+            if(globalThis.atlasModelCache)return globalThis.atlasModelCache.load(url,options.get(id),current.signal)
+            const response=await fetch(url,{signal:current.signal})
             if (!response.ok) throw Error()
             return response.arrayBuffer()
         }
@@ -490,7 +610,7 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         describe()
         redraw()
     }
-    get('[data-scale]').oninput=redraw
+    get('[data-scale]').oninput=motion
     get('[data-home]').onclick=()=>{yaw=pitch=0; get('[data-scale]').value=100; redraw()}
     canvas.onpointerdown=e=>{
         canvas.setPointerCapture(e.pointerId)
@@ -503,9 +623,10 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         start.moved=true
         yaw=start.yaw+dx/85
         pitch=start.pitch+dy/85
-        redraw()
+        motion()
     }
-    canvas.onpointercancel=()=>{start=null}
+    canvas.onpointercancel=()=>{start=null;settle()}
+    canvas.onlostpointercapture=()=>{start=null;settle()}
     // The fragment selects only local catalogue IDs. Opening a link never starts a bulk download.
     if (typeof location !== 'undefined' && /^#(muscles|structures|joints)=/.test(location.hash)) {
         const joints=location.hash.startsWith('#joints=')
@@ -525,7 +646,8 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         box.scrollIntoView?.()
     }
     canvas.onpointerup=e=>{
-        if (!start || start.moved) return
+        settle()
+        if (!start || start.moved) {start=null;return}
         start=null
         const rect=canvas.getBoundingClientRect()
         const x=Math.floor((e.clientX-rect.left)*canvas.width/rect.width)

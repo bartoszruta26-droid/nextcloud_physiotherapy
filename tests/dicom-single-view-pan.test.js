@@ -10,17 +10,20 @@ const first = source.indexOf(" viewport.addEventListener('pointerdown'");
 const last = source.indexOf(" viewport.addEventListener('wheel'", first);
 assert.ok(first >= 0 && last > first);
 
-function fixture() {
+function fixture({refuseFirst=false}={}) {
   const handlers = new Map();
   const captures = [];
   let stops = 0;
   const viewport = {
     scrollLeft: 120, scrollTop: 80,
     addEventListener(name, handler) { handlers.set(name,handler); },
-    setPointerCapture(id) { captures.push(id); },
+    setPointerCapture(id) {
+      captures.push(id);
+      if(refuseFirst&&captures.length===1)throw new DOMException('Pointer no longer active','NotFoundError');
+    },
   };
   vm.runInNewContext("let drag=null; const image={};\n" + source.slice(first,last), {
-    viewport, cine:{ stop() { stops++; } },
+    viewport, DOMException, cine:{ stop() { stops++; } },
   });
   const emit = (name,pointerId,clientX,clientY,button=0) =>
     handlers.get(name)({pointerId,clientX,clientY,button});
@@ -47,3 +50,14 @@ for (const termination of ['pointerup','pointercancel','lostpointercapture']) {
     assert.deepEqual(p.captures,[7,9]);
   });
 }
+
+test('an expired pointer cannot stop playback or trap the next drag', () => {
+  const p = fixture({refuseFirst:true});
+  assert.doesNotThrow(() => p.emit('pointerdown',7,30,20));
+  p.emit('pointermove',7,20,10);
+  assert.deepEqual(p.snapshot(),[120,80,0]);
+  p.emit('pointerdown',9,50,20);
+  p.emit('pointermove',9,70,18);
+  assert.deepEqual(p.snapshot(),[100,82,1]);
+  assert.deepEqual(p.captures,[7,9]);
+});

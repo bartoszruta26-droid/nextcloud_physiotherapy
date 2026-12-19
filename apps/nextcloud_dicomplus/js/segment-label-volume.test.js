@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');
+const {create}=require('./segment-label-volume.js');
+const v=create({nx:2,ny:2,nz:2,spacing:[1,2,3]});
+v.define(1,'A','#ff0000');v.define(2,'B','#00ff00');
+const a=Uint8Array.of(1,1,0,0,0,0,0,0),b=Uint8Array.of(0,1,1,0,0,0,0,0);
+assert.equal(v.apply(1,a).changed,2);
+assert.equal(v.apply(2,b).changed,1);
+assert.deepEqual([...v.isolate(1)],[1,1,0,0,0,0,0,0]);
+assert.equal(v.statistics()[0].volumeMm3,12);
+assert.throws(()=>v.apply(2,b,{expectedRevision:0}),/stale/);
+assert.equal(v.apply(2,b,{overwrite:true}).changed,1);
+assert.equal(v.statistics()[0].voxels,1);
+const old=v.snapshot();old.labels[0]=0;assert.equal(v.isolate(1)[0],1);
+assert.equal(v.apply(2,b,{mode:'subtract'}).changed,2);
+assert.throws(()=>v.apply(1,Uint8Array.of(1,2,0,0,0,0,0,0)),/binary/);
+console.log('Label volume tests passed');

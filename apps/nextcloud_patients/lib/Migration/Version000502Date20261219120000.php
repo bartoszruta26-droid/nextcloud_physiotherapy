@@ -5,7 +5,7 @@ use Closure;
 use OCP\DB\ISchemaWrapper;
 use OCP\Migration\IOutput;
 use OCP\Migration\SimpleMigrationStep;
-final class Version000300Date20261218150000 extends SimpleMigrationStep {
+final class Version000502Date20261219120000 extends SimpleMigrationStep {
  public function changeSchema(IOutput $output,Closure $schemaClosure,array $options):?ISchemaWrapper {
   $s=$schemaClosure();
   if(!$s->hasTable('physio_patient_grants')){

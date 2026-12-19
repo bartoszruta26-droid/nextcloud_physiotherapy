@@ -11,7 +11,16 @@ use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\IRequest;
 use OCP\IUserSession;
 final class PlanController extends Controller {
- public function __construct(IRequest $request,private IUserSession $session,private PlanStore $plans,private ExerciseStore $exercises,private \OCA\NextcloudPhysiotherapy\Service\PlanAtlas $atlas){parent::__construct('nextcloud_physiotherapy',$request);}
+ public function __construct(IRequest $request,private IUserSession $session,private PlanStore $plans,private ExerciseStore $exercises,private \OCA\NextcloudPhysiotherapy\Service\PlanAtlas $atlas,private \OCP\IGroupManager $groups,private \OCP\App\IAppManager $apps,private \OCP\IURLGenerator $urls){parent::__construct('nextcloud_physiotherapy',$request);}
+ private function canChange(string $id):bool {
+  $uid=$this->uid();
+  if($this->plans->chartPatient($uid,$id)===null)return true;
+  if(!$this->apps->isEnabledForUser('nextcloud_patients')||!$this->groups->isInGroup($uid,'physio-clinicians'))return false;
+  foreach(['physio-patients-readonly','physio-patients-documentation','physio-readonly','physio-documentation'] as $group){
+   if($this->groups->isInGroup($uid,$group))return false;
+  }
+  return true;
+ }
  private function uid(): string{return $this->session->getUser()->getUID();}
  /**
   * @NoAdminRequired
@@ -53,7 +62,22 @@ final class PlanController extends Controller {
   return PlanData::validate($plan,$owned,$saved);
  }
  #[NoAdminRequired]
- public function index(): JSONResponse{return new JSONResponse($this->plans->list($this->uid()));}
+ public function index(): JSONResponse{
+  $uid=$this->uid();
+  $plans=$this->plans->list($uid);
+  if($this->groups->isInGroup($uid,'physio-clinicians')&&$this->apps->isEnabledForUser('nextcloud_patients')){
+   try{
+    $page=$this->urls->linkToRoute('nextcloud_patients.page.index');
+    $linked=$this->plans->chartPrograms($uid);
+    foreach($plans as $i=>$plan){
+     if(isset($linked[$plan['id']]))$plans[$i]['chartUrl']=$page.'#chart-program-'.$plan['id'];
+    }
+   }catch(\Symfony\Component\Routing\Exception\RouteNotFoundException $e){
+    // Patients may be unavailable during an independent upgrade.
+   }
+  }
+  return PublicPlanResponse::json($plans);
+ }
  #[NoAdminRequired]
  public function create(array $plan): JSONResponse {
   try{$data=$this->data($plan);}catch(InvalidArgumentException $e){return new JSONResponse(['error'=>$e->getMessage()],400);}
@@ -61,6 +85,7 @@ final class PlanController extends Controller {
  }
  #[NoAdminRequired]
  public function update(string $id,array $plan,int $revision=0): JSONResponse {
+  if(!$this->canChange($id))return new JSONResponse([],403);
   $saved=$this->plans->find($this->uid(),$id);if($saved===null)return $this->missing();
   if($revision<1||$revision>=2147483647||$revision!==$saved['revision'])return new JSONResponse(['error'=>'Revision conflict'],409);
   try{$data=$this->data($plan,$saved['data']['items']);}catch(InvalidArgumentException $e){return new JSONResponse(['error'=>$e->getMessage()],400);}
@@ -98,5 +123,5 @@ final class PlanController extends Controller {
   return new JSONResponse(['id'=>$this->plans->create($this->uid(),$saved['data'])],201);
  }
  #[NoAdminRequired]
- public function delete(string $id): JSONResponse{return $this->plans->delete($this->uid(),$id)?new JSONResponse(['ok'=>true]):$this->missing();}
+ public function delete(string $id): JSONResponse{if(!$this->canChange($id))return new JSONResponse([],403);return $this->plans->delete($this->uid(),$id)?new JSONResponse(['ok'=>true]):$this->missing();}
 }

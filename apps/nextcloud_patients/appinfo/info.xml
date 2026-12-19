@@ -2,7 +2,7 @@
 <info>
  <id>nextcloud_patients</id><name>Patients</name><summary>Private patient registry and medical entries</summary>
  <description>Prototype of a restricted patient registry and append-only medical notes; not validated for clinical use.</description>
- <version>0.5.0</version><licence>mit</licence><author>bartoszruta26-droid</author><namespace>NextcloudPatients</namespace><category>organization</category>
+ <version>0.5.2</version><licence>mit</licence><author>bartoszruta26-droid</author><namespace>NextcloudPatients</namespace><category>organization</category>
  <repository type="git">https://github.com/bartoszruta26-droid/nextcloud_physiotherapy</repository>
  <dependencies><php min-version="8.1"/><nextcloud min-version="27" max-version="35"/></dependencies>
  <navigations><navigation><name>Patients</name><route>nextcloud_patients.page.index</route><icon>app.svg</icon><order>46</order></navigation></navigations>

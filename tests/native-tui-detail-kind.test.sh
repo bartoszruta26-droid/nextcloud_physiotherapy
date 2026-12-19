@@ -73,7 +73,7 @@ for kind in exercises plans; do
 done
 
 printf '7\r\nplans\r\nfixture-shared\r\n0\r\n' | "$tmp/tui" > "$tmp/menu" 2> "$tmp/menu.calls"
-printf 'QUERY plans\nQUERY plans\n' | cmp - "$tmp/menu.calls"
+printf 'QUERY plans\n' | cmp - "$tmp/menu.calls"
 grep -Fq 'fixture-shared | Fikcyjny konspekt' "$tmp/menu"
 grep -Fq 'ID rekordu (bez cudzysłowów): Fikcyjny konspekt' "$tmp/menu"
 if grep -Fq 'Fikcyjne ćwiczenie' "$tmp/menu"; then exit 1; fi
@@ -97,7 +97,7 @@ echo 'An invalid kind and empty collection return cleanly to the interactive men
 # choice can open a different kind with the same fixture ID.
 printf '7\nplans\nfixture-missing\n7\nexercises\nfixture-shared\n0\n' |
     "$tmp/tui" > "$tmp/retry-menu" 2> "$tmp/retry-calls"
-printf 'QUERY plans\nQUERY plans\nNie znaleziono rekordu\nQUERY exercises\nQUERY exercises\n' |
+printf 'QUERY plans\nNie znaleziono rekordu\nQUERY exercises\n' |
     cmp - "$tmp/retry-calls"
 grep -Fq 'fixture-shared | Fikcyjny konspekt' "$tmp/retry-menu"
 grep -Fq 'ID rekordu (bez cudzysłowów): Fikcyjne ćwiczenie' "$tmp/retry-menu"

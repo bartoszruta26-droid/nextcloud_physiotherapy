@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');
+const {oblique}=require('../apps/nextcloud_dicomplus/js/volume-grid.js');
+const spec={nx:3,ny:3,nz:3,dx:2,dy:3,dz:4,x:[1,0,0],y:[0,1,0],n:[0,0,1],origin:[10,20,30],frame:'test',modality:'CT'};
+const values=Float64Array.from({length:27},(_,i)=>i%3+10*(Math.floor(i/3)%3)+100*Math.floor(i/9));
+const volume={spec,values,inverted:false,center:100,width:200};
+const plane={position:[11,21.5,32],u:[1,0,0],v:[0,1,0],rows:1,cols:1,spacing:[1,1]};
+assert.equal(oblique(volume,plane).image.values[0],55.5);
+assert.equal(oblique(volume,plane).mask[0],1);
+const a=Math.SQRT1_2;
+const tilted=oblique(volume,{...plane,u:[a,0,a],cols:2});
+assert.ok(Math.abs(tilted.image.values[1]-(55.5+a/2+100*a/4))<1e-9);
+assert.equal(oblique(volume,{...plane,position:[14,26,38]}).image.values[0],222);
+assert.equal(oblique(volume,{...plane,position:[0,0,0]}).mask[0],0);
+assert.throws(()=>oblique(volume,{...plane,v:[1,0,0]}));
+assert.throws(()=>oblique(volume,{...plane,rows:100000,cols:100000}));
+console.log('Oblique MPR synthetic tests passed');

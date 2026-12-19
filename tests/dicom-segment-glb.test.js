@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict');
+const {surface}=require('../apps/nextcloud_dicomplus/js/segment-mesh.js');
+const {encode}=require('../apps/nextcloud_dicomplus/js/segment-glb.js');
+const s={nx:1,ny:1,nz:1,dx:2,dy:4,dz:6,x:[1,0,0],y:[0,1,0],n:[0,0,1],origin:[0,0,0]};
+const b=encode(surface(s,Uint8Array.of(1))),v=new DataView(b);
+assert.equal(v.getUint32(0,true),0x46546c67);
+assert.equal(v.getUint32(4,true),2);
+assert.equal(v.getUint32(8,true),b.byteLength);
+const len=v.getUint32(12,true),doc=JSON.parse(new TextDecoder().decode(new Uint8Array(b,20,len)));
+assert.equal(doc.accessors[0].count,36);
+assert.deepEqual(doc.accessors[0].max,[1,3,2].map(x=>Math.fround(x/1000)));
+assert.equal(v.getUint32(24+len,true),0x004e4942);
+assert.equal(v.getUint32(20+len,true),doc.buffers[0].byteLength);
+assert.throws(()=>encode(surface(s,Uint8Array.of(0))));

@@ -1,0 +1,46 @@
+/* SPDX-License-Identifier: MIT */
+(() => {
+ 'use strict';
+ function attach(parent, grant, api) {
+  const el=(p,t,v)=>{const n=document.createElement(t);if(v!==undefined)n.textContent=v;p.append(n);return n;};
+  const details=el(parent,'details');el(details,'summary','Monitorowanie terapii');
+  const form=el(details,'form');
+  const field=(label,type,value)=>{const l=el(form,'label',label+' ');const n=el(l,'input');n.type=type;n.value=value;n.required=true;return n;};
+  const today=new Date().toISOString().slice(0,10);
+  const from=field('Od','date',new Date(Date.now()-29*86400000).toISOString().slice(0,10));
+  const until=field('Do','date',today);
+  const period=el(el(form,'label','Grupowanie '),'select');
+  for(const [v,t] of [['week','Tygodniowo'],['month','Miesięcznie']]){const o=el(period,'option',t);o.value=v;}
+  const submit=el(form,'button','Pobierz raport');submit.type='submit';
+  const status=el(details,'p');status.setAttribute('role','status');
+  const output=el(details,'div');let serial=0,controller=null;
+  const percent=v=>v==null?'Brak danych':Math.round(v*100)+'%';
+  const pain=v=>v==null?'Brak danych':Number(v).toFixed(1);
+  function render(report){
+   const s=report.statistics;output.replaceChildren();
+   const dl=el(output,'dl');
+   for(const [k,v] of [['Sesje',s.sessions],['Ukończone',s.completed],['Przerwane',s.interrupted],['Wykonane ćwiczenia',s.exercisesCompleted+' / '+s.exercisesPlanned],['Realizacja ćwiczeń',percent(s.exerciseCompletionRate)],['Średnia zmiana bólu (po minus przed)',pain(s.meanPainChange)],['Pomiary bólu w parach',s.pairedPainCount]]){el(dl,'dt',k);el(dl,'dd',String(v));}
+   el(output,'p','Okresy UTC. Brak sesji nie oznacza braku realizacji zaleceń. Wyniki zgłaszane przez odbiorcę.');
+   const table=el(output,'table');el(table,'caption','Realizacja w kolejnych okresach');
+   const head=el(el(table,'thead'),'tr');for(const t of ['Okres','Sesje','Ukończone','Realizacja','Zmiana bólu']){const h=el(head,'th',t);h.scope='col';}
+   const body=el(table,'tbody');
+   for(const row of report.periods){const a=row.statistics,tr=el(body,'tr');el(tr,'td',row.period);el(tr,'td',String(a.sessions));el(tr,'td',String(a.completed));const cell=el(tr,'td',percent(a.exerciseCompletionRate));if(a.exerciseCompletionRate!=null){const bar=el(cell,'progress');bar.max=1;bar.value=a.exerciseCompletionRate;bar.setAttribute('aria-label','Realizacja '+row.period);}el(tr,'td',pain(a.meanPainChange));}
+   if(!report.periods.length)el(output,'p','Brak zarejestrowanych sesji w tym okresie.');
+  }
+  form.addEventListener('submit',async e=>{
+   e.preventDefault();const ticket=++serial;controller?.abort();controller=new AbortController();output.replaceChildren();
+   const a=Date.parse(from.value+'T00:00:00Z')/1000,b=Date.parse(until.value+'T00:00:00Z')/1000+86400;
+   if(!Number.isFinite(a)||!Number.isFinite(b)||b<=a||b-a>366*86400){status.textContent='Wybierz prawidłowy okres do 366 dni.';return;}
+   status.textContent='Pobieranie…';submit.disabled=true;
+   try{const q=new URLSearchParams({from:String(a),until:String(b),period:period.value});
+    const response=await fetch(api+'/'+encodeURIComponent(grant.id)+'/sessions/report?'+q,{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json',requesttoken:OC.requestToken},signal:controller.signal});
+    if(!response.ok)throw Error('HTTP '+response.status);
+    const report=await response.json();if(ticket!==serial||!details.open||!details.isConnected)return;
+    render(report);status.textContent='Raport pobrany.';
+   }catch(e){if(ticket===serial&&e.name!=='AbortError')status.textContent='Raport niedostępny.';}
+   finally{if(ticket===serial)submit.disabled=false;}
+  });
+  details.addEventListener('toggle',()=>{if(!details.open){serial++;controller?.abort();output.replaceChildren();status.textContent='';submit.disabled=false;}});
+ }
+ window.PhysioTherapyReport={attach};
+})();

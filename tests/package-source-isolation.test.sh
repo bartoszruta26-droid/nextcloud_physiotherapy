@@ -10,7 +10,7 @@ export TMPDIR="$tmp/staging"
 mkdir -p "$repo/scripts" "$TMPDIR"
 cp -- "$root/scripts/"{package-nextcloud,verify-nextcloud-package}.sh "$repo/scripts/"
 printf '%s\n' 'fictional license' > "$repo/LICENSE"
-apps=(nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus)
+apps=(nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus nextcloud_anatomy_atlas nextcloud_exercise_atlas)
 for app in "${apps[@]}"; do
   base="$repo"
   if [[ "$app" != nextcloud_physiotherapy ]]; then base="$repo/apps/$app"; fi
@@ -48,5 +48,5 @@ done
 archive="$out/nextcloud_dicomplus.tar.gz"
 [[ "$(tar -xOzf "$archive" nextcloud_dicomplus/js/vendor/dicomParser.min.js)" == 'new staged asset' ]]
 [[ "$(tar -xOzf "$archive" nextcloud_dicomplus/js/vendor/dicom-parser.LICENSE)" == 'new staged license' ]]
-[[ "$(find "$out" -maxdepth 1 -type f -name '*.tar.gz' | wc -l)" -eq 3 ]]
+[[ "$(find "$out" -maxdepth 1 -type f -name '*.tar.gz' | wc -l)" -eq "${#apps[@]}" ]]
 echo 'Staged assets reach the candidate; source files and scratch directory stay unchanged.'
