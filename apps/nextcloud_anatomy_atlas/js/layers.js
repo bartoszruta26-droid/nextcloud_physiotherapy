@@ -446,7 +446,9 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         }
         const pending = new Map()
         async function fetchPart(id) {
-            const response=await fetch(root.dataset.url.replace('MODELID',id),{signal:current.signal})
+            const url=root.dataset.url.replace('MODELID',id)
+            if(globalThis.atlasModelCache)return globalThis.atlasModelCache.load(url,options.get(id),current.signal)
+            const response=await fetch(url,{signal:current.signal})
             if (!response.ok) throw Error()
             return response.arrayBuffer()
         }
