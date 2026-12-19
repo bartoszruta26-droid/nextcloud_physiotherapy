@@ -55,9 +55,10 @@
   ['Okolica pośladkowa',['hip','sacroiliac']],['Kolano',['knee']],
   ['Staw skokowy',['ankle','subtalar']]
  ])
- function atlasLink(host,name,direction){
+ function atlasLink(host,name,direction,caption='Otwórz widok kostny okolicy w atlasie 3D'){
+  const structure=/^(FJ[0-9]{4}M?) · /.exec(name)?.[1]
   const joints=jointViews.get(name.split(' · ')[0])
-  if(!joints)return
+  if(!structure&&(!joints||direction<0))return
   const base=document.querySelector?.('#care-links a[data-app="anatomy"]')
   if(!base)return
   let url
@@ -65,8 +66,8 @@
   if(url.origin!==location.origin || url.username || url.password)return
   const sides=direction===2?['left','right']:[direction===0?'left':'right']
   url.search=''
-  url.hash='joints='+sides.flatMap(side=>joints.map(key=>key+'-'+side)).join(',')
-  const link=add('a',host,'Otwórz widok kostny okolicy w atlasie 3D')
+  url.hash=structure?'structure-'+structure:'joints='+sides.flatMap(side=>joints.map(key=>key+'-'+side)).join(',')
+  const link=add('a',host,caption)
   link.href=url.href
   link.target='_blank'
   link.rel='noopener noreferrer'
@@ -143,7 +144,7 @@
   for(const node of result.querySelectorAll('p,h4,li')){
    const heading=node.tagName==='H4'
    if(heading)y+=12
-   const chars=Array.from(node.textContent.replace(/[\x00-\x1f]+/g,' '))
+   const chars=Array.from((node.firstChild?.textContent||node.textContent).replace(/[\x00-\x1f]+/g,' '))
    while(chars.length){
     let n=Math.min(chars.length,78)
     if(chars.length>n){
@@ -247,7 +248,11 @@
      const value=p.value==null?'':' '+p.value+' '+p.unit
      const quality=p.quality?' · '+p.quality:''
      const target=p.target?' → '+p.target.region+' · '+sideLabels[p.target.side]+(routes.has(p)?'':' (kierunek tylko w opisie)'):''
-     add('li',ul,'Nr '+p.sequence+' · '+p.type+value+' · '+p.region+' · '+(sideLabels[p.side]||p.side)+(plotted.has(p)?'':' · poza schematem')+quality+target)
+     const item=add('li',ul,'Nr '+p.sequence+' · '+p.type+value+' · '+p.region+' · '+(sideLabels[p.side]||p.side)+(plotted.has(p)?'':' · poza schematem')+quality+target)
+     const links=add('div',item)
+     const direction=side=>['left','right','bilateral'].indexOf(side)
+     atlasLink(links,p.region,direction(p.side),p.target?'Początek w atlasie 3D':'Okolica w atlasie 3D')
+     if(p.target)atlasLink(links,p.target.region,direction(p.target.side),' · Cel w atlasie 3D')
     }
    }
   }
