@@ -1,4 +1,4 @@
-<?php script('nextcloud_patients','consultations');script('nextcloud_patients','care-links');script('nextcloud_patients','body-map');script('nextcloud_patients','pain-map');script('nextcloud_patients','measurement-sides');script('nextcloud_patients','patients');style('nextcloud_patients','patients'); ?>
+<?php script('nextcloud_patients','consultations');script('nextcloud_patients','care-links');script('nextcloud_patients','body-map');script('nextcloud_patients','pain-surface');script('nextcloud_patients','pain-map');script('nextcloud_patients','measurement-sides');script('nextcloud_patients','patients');style('nextcloud_patients','patients'); ?>
 <main id="patient-app" data-role="<?php p($_['role']); ?>" data-api="<?php p($_['api']); ?>">
 <h1>Kartoteka pacjentów</h1>
 <details id="consult-inbox"><summary>Konsultacje udostępnione mi</summary>
@@ -116,5 +116,11 @@
 <output aria-live="polite"></output><div data-results></div>
 </details>
 <?php script('nextcloud_patients','therapy-history'); endif; ?>
+<details id="patient-body-history">
+<summary>Porównanie map ciała z dwóch dni</summary>
+<p>Mapa orientacyjna. Strona lewa i prawa odnoszą się do pacjenta. Pomiary NRS i VAS zachowują własne jednostki. Kilka wpisów z jednego dnia jest widocznych razem.</p>
+<button type="button" data-map-load>Pobierz historię map</button>
+<div data-map-output></div>
+</details>
 <details><summary>Historia pomiarów i skal funkcjonalnych</summary><p>Porównywane są wyłącznie pomiary o identycznej nazwie, metodzie, jednostce, obszarze i stronie oraz skale o identycznej nazwie, wersji, metodzie, zakresie i kontekście. Sprostowane pomiary są pomijane, bez automatycznego zastępowania ich treścią sprostowania. Wykres nie stanowi oceny klinicznej.</p><button id="medical-history-load" type="button">Pobierz historię</button><p id="medical-history-status" role="status"></p><label>Grupa <select id="medical-history-group" disabled></select></label><div id="medical-history-body"></div></details><details><summary>Historia operacji na kartotece</summary><p>Widok ograniczony do własnych operacji na tym rekordzie; nie jest kompletnym audytem systemu.</p><button id="medical-audit-load" type="button">Pobierz audyt</button><button id="medical-audit-prev" type="button" disabled>Poprzednia</button><button id="medical-audit-next" type="button" disabled>Następna</button><p id="medical-audit-status" role="status"></p><div id="medical-audit-list"></div></details></section>
 </main>

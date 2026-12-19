@@ -48,7 +48,8 @@
         const pixels = scene?.pixels ?? ctx.createImageData(size, size)
         const depth = scene?.depth ?? new Float32Array(size * size)
         const projected = new Float32Array(points.length)
-        return (yaw, pitch, zoom) => {
+        return (yaw, pitch, zoom, probe = null) => {
+            let hit = null
             const c = Math.cos(yaw), s = Math.sin(yaw), u = Math.cos(pitch), v = Math.sin(pitch)
             const scale = size * 0.84 * zoom
             for (let i = 0; i < points.length; i += 3) {
@@ -85,6 +86,7 @@
                     const at = j*size+k
                     if (distance <= depth[at]) continue
                     depth[at] = distance
+                    if (probe && at === probe.pixel) hit = {face:i/3, m, n}
                     pixels.data[4*at] = light*tint[0]
                     pixels.data[4*at+1] = light*tint[1]
                     pixels.data[4*at+2] = light*tint[2]
@@ -92,6 +94,19 @@
                 }
             }
             if (!scene) ctx.putImageData(pixels, 0, 0)
+            function project({face,m,n}) {
+                if (!Number.isInteger(face) || face < 0 || face >= faces.length/3 ||
+                    !(m >= 0 && n >= 0 && m+n <= 1.00000001)) return null
+                const a=3*faces[3*face], b=3*faces[3*face+1], d=3*faces[3*face+2]
+                const coord = i => p[a+i]*(1-m-n)+p[b+i]*m+p[d+i]*n
+                const x=Math.round(coord(0)), y=Math.round(coord(1))
+                const inside=x>=0 && y>=0 && x<size && y<size
+                const front=inside ? depth[y*size+x] : -Infinity
+                return {x,y,visible:Number.isFinite(front) && coord(2)>=front-1}
+            }
+            if (probe?.anchors) return probe.anchors.map(project)
+            if (probe?.anchor) return project(probe.anchor)
+            if (probe) return hit
         }
     }
 
@@ -374,7 +389,7 @@
             refresh()
         }
     }
-    if (typeof window !== "undefined") window.AtlasMesh = {decode, renderer}
+    if (typeof window !== "undefined") window.AtlasMesh = {decode, renderer, surfaceVersion:1, multiAnchor:true}
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init)
     else init()
 })()
