@@ -53,6 +53,25 @@ final class PatientPlanLinkStore {
    return $id;
   }catch(\Throwable $e){$this->db->rollBack();throw $e;}
  }
+ public function activePrograms(string $uid,string $patient,int $offset=0):array {
+  $this->check($uid,$patient);
+  if($offset<0||$offset>100000)throw new \InvalidArgumentException('Invalid offset');
+  $q=$this->db->getQueryBuilder();
+  $q->select('p.id','p.payload','p.revision','p.updated_at')->from('physio_chart_plans','h')
+   ->innerJoin('h','physio_plans','p',$q->expr()->andX($q->expr()->eq('p.owner','h.owner'),$q->expr()->eq('p.id','h.plan_id')))
+   ->innerJoin('h','physio_patients','c',$q->expr()->andX($q->expr()->eq('c.owner','h.owner'),$q->expr()->eq('c.id','h.patient_id')))
+   ->where($q->expr()->eq('h.owner',$q->createNamedParameter($uid)))
+   ->andWhere($q->expr()->eq('h.patient_id',$q->createNamedParameter($patient)))
+   ->andWhere($q->expr()->eq('h.revision',$q->createNamedParameter(1)))
+   ->andWhere($q->expr()->eq('c.archived',$q->createNamedParameter(0)))
+   ->orderBy('p.updated_at','DESC')->addOrderBy('p.id','ASC')->setFirstResult($offset)->setMaxResults(51);
+  $r=$q->executeQuery();$rows=[];
+  try{while($row=$r->fetch(\PDO::FETCH_ASSOC)){
+   $data=json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR);
+   $rows[]=['id'=>$row['id'],'title'=>$data['title'],'revision'=>(int)$row['revision'],'updatedAt'=>(int)$row['updated_at'],'exerciseCount'=>count($data['items'])];
+  }}finally{$r->closeCursor();}
+  return ['items'=>array_slice($rows,0,50),'hasMore'=>count($rows)>50];
+ }
  public function history(string $uid,string $patient,int $offset):array {
   $this->check($uid,$patient);
   if($offset<0||$offset>100000)throw new \InvalidArgumentException();
