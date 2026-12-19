@@ -63,6 +63,18 @@
   };
   button(box,'Cofnij punkt',()=>{points.pop();draw();});
   button(box,'Usuń punkty',()=>{points=[];draw();});
+  const reference=add(add(box,'label','Długość wzorca AB w mm '),'input');
+  reference.type='number';reference.min='0';reference.step='any';
+  const info=add(box,'p');
+  button(box,'Kalibruj i usuń punkty wzorca',()=>{
+   const ref=metrics(points,null),mm=reference.valueAsNumber;
+   if(!ref||points.length!==2||!(mm>0)||!Number.isFinite(mm/ref.length)){
+    info.textContent='Wskaż tylko końce wzorca i wpisz dodatnią długość.';return;
+   }
+   scale=mm/ref.length;points=[];draw();
+   info.textContent='Kalibracja według wzorca '+fmt(mm)+' mm.';
+  });
+  button(box,'Wróć do pikseli',()=>{scale=null;info.textContent='';draw();});
   function capture(){
    if(!media||media.seeking||media.readyState<2)return;
    const w=media.videoWidth||media.naturalWidth,h=media.videoHeight||media.naturalHeight;
@@ -74,13 +86,13 @@
    frame.getContext('2d').drawImage(media,0,0,frame.width,frame.height);
    time=media.currentTime??null;
    canvas.width=frame.width;canvas.height=frame.height;canvas.hidden=false;
-   points=[];scale=null;sample=null;change();
+   points=[];scale=null;sample=null;info.textContent='';change();
    canvas.getContext('2d').drawImage(frame,0,0);
    draw();
   }
   button(box,'Zatrzymaj i pobierz klatkę',capture);
   function clear(){
-   frame=null;canvas.width=canvas.height=0;canvas.hidden=true;
+   info.textContent='';reference.value='';frame=null;canvas.width=canvas.height=0;canvas.hidden=true;
    media?.pause?.();media=null;player.replaceChildren();
    if(url)URL.revokeObjectURL(url);
    url=null;scale=null;points=[];sample=null;status.textContent='';change();
