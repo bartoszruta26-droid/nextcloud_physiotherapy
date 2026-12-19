@@ -102,7 +102,7 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         return mesh
     }
     const motionControl=get('[data-motion-lod]')
-    const constrained=(navigator.deviceMemory||8)<=4 || (navigator.hardwareConcurrency||8)<=4
+    const constrained=(globalThis.navigator?.deviceMemory||8)<=4 || (globalThis.navigator?.hardwareConcurrency||8)<=4
     const previewBudget=(constrained?12:32)*1024*1024
     const pending=[], queued=new WeakSet()
     let worker=null, previewBytes=0, failed=false

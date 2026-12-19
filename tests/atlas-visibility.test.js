@@ -17,7 +17,7 @@ async function setup(connect=()=>{},models={}){
   document:{querySelector:()=>box,createElement:node},Option:class{},AbortController,
   requestAnimationFrame:fn=>fn(),cancelAnimationFrame(){},
   fetch:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(0)})}
- vm.runInNewContext(fs.readFileSync(require.resolve('../apps/nextcloud_anatomy_atlas/js/layers.js'),'utf8'),env)
+ vm.runInNewContext(fs.readFileSync(require.resolve('../apps/nextcloud_anatomy_atlas/js/layers.js'),'utf8'),{...env,setTimeout,clearTimeout})
  env.window.AtlasLayers(root,()=>[[0,0,0,1,1,1],[0,1,0]],null,connect)
  const control=name=>box['[data-'+name+']']
  const click=name=>control(name).onclick()
