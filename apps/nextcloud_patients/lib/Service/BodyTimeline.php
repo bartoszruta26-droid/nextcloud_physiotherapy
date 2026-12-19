@@ -6,7 +6,7 @@ final class BodyTimeline {
  private const SIDES=['Lewa'=>'left','Prawa'=>'right','Obustronnie'=>'bilateral','Linia pośrodkowa'=>'midline','Nie dotyczy'=>'not_applicable'];
 
  public static function summarize(iterable $entries):array {
-  $events=[];$corrected=[];$n=0;
+  $events=[];$corrected=[];$n=0;$series=[];
   foreach($entries as $entry){
    if(++$n>MeasurementHistory::LIMIT)return ['complete'=>false,'days'=>[]];
    if($entry['kind']==='correction'){
@@ -22,6 +22,12 @@ final class BodyTimeline {
     elseif($metric==='VAS 100 MM'&&$d['unit']==='mm')$type='VAS';
     else continue;
     $point=['type'=>$type,'region'=>$d['bodyRegion'],'side'=>$d['side'],'value'=>$d['value'],'unit'=>$d['unit']];
+    // Identifiers apply only to this response. Never send free-text methods to the comparison panel.
+    if(isset($d['method'])&&trim($d['method'])!==''){
+     $key=json_encode([$type,$d['unit'],$d['bodyRegion'],$d['side'],$d['method']],JSON_THROW_ON_ERROR);
+     $series[$key]??=count($series)+1;
+     $point['series']=$series[$key];
+    }
     if(isset($d['painQuality']))$point['quality']=$d['painQuality'];
     if(isset($d['radiationRegion'],$d['radiationSide'])){
      $point['target']=['region'=>$d['radiationRegion'],'side'=>$d['radiationSide']];
