@@ -43,7 +43,35 @@
   for(const day of ordered){
    if(day.left.length===1 && day.right.length===1)selected.set(day,[day.left[0],day.right[0]]);
   }
+  const origin=el(el(history,'label','Dzień odniesienia '),'select');
+  ordered.forEach((day,i)=>{el(origin,'option',day.date).value=String(i);});
+  origin.value='0';
+  const plot=el(history,'div');
+  origin.onchange=redraw;
+  function plotChanges(){
+   plot.replaceChildren();
+   const base=selected.get(ordered[origin.value]);
+   if(!base){el(plot,'p','Wybierz oba wpisy dla dnia odniesienia.');return;}
+   const data=ordered.map(day=>selected.get(day)?.map((p,i)=>
+    (Math.round(Number(p.value)*1e6)-Math.round(Number(base[i].value)*1e6))/1e6));
+   const range=data.reduce((max,p)=>p?Math.max(max,Math.abs(p[0]),Math.abs(p[1])):max,0);
+   el(plot,'p','Zmiana względem '+ordered[origin.value].date+' ('+group.unit+'). Środek skali oznacza zero.');
+   data.forEach((pair,i)=>{
+    if(!pair)return;
+    const line=el(plot,'div');
+    el(line,'strong',ordered[i].date+' ');
+    pair.forEach((value,j)=>{
+     const name=j?'Prawa':'Lewa';
+     el(line,'span',' '+name+' '+format(value)+' ');
+     if(!range)return;
+     const bar=el(line,'meter');
+     bar.min=-range;bar.max=range;bar.value=value;
+     bar.setAttribute('aria-label',ordered[i].date+' '+name);
+    });
+   });
+  }
   function redraw(){
+   plotChanges();
    rows.replaceChildren();
    for(const day of ordered){
     const row=el(rows,'tr');
