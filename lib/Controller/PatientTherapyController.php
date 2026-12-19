@@ -43,6 +43,14 @@ final class PatientTherapyController extends Controller {
  }
  /** @NoAdminRequired */
  #[NoAdminRequired]
+ public function activePrograms(string $id,int $offset=0):JSONResponse {
+  $uid=$this->uid();if($uid===null)return PublicPlanResponse::json([],403);
+  try{return PublicPlanResponse::json($this->links->activePrograms($uid,$id,$offset));}
+  catch(\InvalidArgumentException $e){return PublicPlanResponse::json([],400);}
+  catch(\DomainException $e){return PublicPlanResponse::json([],404);}
+ }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
  public function history(string $id,int $offset=0):JSONResponse {
   $uid=$this->uid();if($uid===null)return PublicPlanResponse::json([],403);
   try{return PublicPlanResponse::json($this->links->history($uid,$id,$offset));}
