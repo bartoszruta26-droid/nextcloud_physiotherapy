@@ -33,12 +33,23 @@
  }
  const calendar=panel.querySelector('[data-period-date]');
  if(calendar&&panel.querySelector('[data-week]')&&panel.querySelector('[data-month]')){
+  for(const [period,label] of [['week','Porównaj z poprzednim tygodniem'],['month','Porównaj z poprzednim miesiącem']]){
+   const button=add(panel,'button',label);
+   button.type='button';
+   button.onclick=()=>load(0,period,true);
+  }
   const today=new Date();
   calendar.value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
   panel.querySelector('[data-week]').onclick=()=>load(0,'week');
   panel.querySelector('[data-month]').onclick=()=>load(0,'month');
  }
- async function load(page,period=null){
+ function previousStart(date,period){
+  const first=new Date(date+'T00:00:00Z');
+  if(period==='week')first.setUTCDate(first.getUTCDate()-7);
+  else first.setUTCMonth(first.getUTCMonth()-1,1);
+  return first.toISOString().slice(0,10);
+ }
+ async function load(page,period=null,compare=false){
   if(!/^[a-f0-9]{32}$/.test(patient||''))return;
   request?.abort();const token=request=new AbortController();
   body.replaceChildren();next.disabled=prev.disabled=true;status.textContent='Wczytywanie…';
@@ -51,13 +62,25 @@
     url.searchParams.set('date',calendar.value);
     url.searchParams.set('zone',Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC');
    }else url.searchParams.set('offset',String(page));
+   async function read(url){
    const response=await fetch(url,{credentials:'same-origin',cache:'no-store',redirect:'error',headers:{Accept:'application/json',requesttoken:OC.requestToken},signal:token.signal});
    if(!response.ok)throw Error();
-   const data=await response.json();
+   return response.json();
+   }
+   const data=await read(url);
+   if(token.signal.aborted)return;
+   let earlier=null;
+   if(compare && period){
+    const first=Object.keys(data.days).sort()[0];
+    url.searchParams.set('date',previousStart(first,period));
+    earlier=await read(url);
+    if(earlier.zone!==data.zone || Object.keys(earlier.days).sort().at(-1)>=first)throw Error();
+   }
    if(token.signal.aborted)return;
    if(period){
     const fragment=document.createDocumentFragment();
     renderPeriod(data,fragment);
+    if(earlier)renderPeriod(earlier,fragment);
     body.replaceChildren(fragment);
     return;
    }
