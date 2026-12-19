@@ -118,6 +118,17 @@
   gait.hidden=true;
   add(gait,'summary','Ręczna analiza chodu');
   add(gait,'p','Zaznacz kolejno kontakt stopy z podłożem, oderwanie i następny kontakt tej samej stopy. Ostatni kontakt rozpoczyna kolejny cykl.');
+  const rate=add(add(gait,'label','Tempo odtwarzania '),'select');
+  for(const speed of [1,0.5,0.25])add(rate,'option',fmt(speed)+'×').value=String(speed);
+  rate.onchange=()=>{if(media)media.playbackRate=Number(rate.value);};
+  for(const step of [-0.1,0.1]){
+   button(gait,step<0?'Wstecz 0,1 s':'Dalej 0,1 s',()=>{
+    if(!media||!Number.isFinite(media.duration))return;
+    media.pause();
+    media.currentTime=Math.max(0,Math.min(media.duration,media.currentTime+step));
+   });
+  }
+  add(gait,'p','Znaczniki dotyczą czasu odtwarzacza. Dokładność zależy od nagrania i przeglądarki. Zmiana pliku usuwa oznaczenia.');
   const tracks=['Lewa','Prawa'].map(side=>{
    const times=[];
    const section=add(gait,'fieldset');
@@ -163,7 +174,7 @@
    return {reset(){times.length=0;render();},summary:()=>summarize(times)};
   });
   function clear(){
-   gait.hidden=true;tracks.forEach(track=>track.reset());
+   rate.value="1";gait.hidden=true;tracks.forEach(track=>track.reset());
    info.textContent='';reference.value='';frame=null;canvas.width=canvas.height=0;canvas.hidden=true;
    media?.pause?.();media=null;player.replaceChildren();
    if(url)URL.revokeObjectURL(url);
