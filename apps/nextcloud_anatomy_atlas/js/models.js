@@ -72,6 +72,13 @@
     function distance3(a,b) {
         return Math.hypot(...a.map((v,i)=>v-b[i]))
     }
+    function triangleMetrics(a,b,c) {
+        const u=a.map((v,i)=>v-b[i]), v=c.map((x,i)=>x-b[i])
+        if (!Math.hypot(...u) || !Math.hypot(...v)) return null
+        const cross=Math.hypot(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])
+        const dot=u.reduce((sum,x,i)=>sum+x*v[i],0)
+        return {degrees:Math.atan2(cross,dot)*180/Math.PI,area:cross/2}
+    }
     function renderer(canvas, vertices, faces, scene = null, tint = [255,218,170]) {
         const count = vertices.length / 3
         if (!count || !faces.length || faces.length % 3 || faces.some(i => !Number.isInteger(i) || i < 0 || i >= count)) throw Error()
@@ -483,7 +490,7 @@
             refresh(true)
         }
     }
-    if (typeof window !== "undefined") window.AtlasMesh = {decode, renderer, clusterMesh, surfacePoint, distance3, surfaceVersion:1, multiAnchor:true}
+    if (typeof window !== "undefined") window.AtlasMesh = {decode, renderer, clusterMesh, surfacePoint, distance3, triangleMetrics, surfaceVersion:1, multiAnchor:true}
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init)
     else init()
 })()
