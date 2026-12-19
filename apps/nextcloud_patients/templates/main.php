@@ -1,4 +1,4 @@
-<?php script('nextcloud_patients','care-links');script('nextcloud_patients','body-map');script('nextcloud_patients','pain-map');script('nextcloud_patients','measurement-sides');script('nextcloud_patients','patients');style('nextcloud_patients','patients'); ?>
+<?php script('nextcloud_patients','care-links');script('nextcloud_patients','body-map');script('nextcloud_patients','pain-surface');script('nextcloud_patients','pain-map');script('nextcloud_patients','measurement-sides');script('nextcloud_patients','patients');style('nextcloud_patients','patients'); ?>
 <main id="patient-app" data-role="<?php p($_['role']); ?>" data-api="<?php p($_['api']); ?>">
 <h1>Kartoteka pacjentów</h1><p>Prototyp — używaj wyłącznie danych testowych do czasu walidacji.</p>
 <?php if ($_["role"]==="read"): ?><p>Tryb tylko do odczytu. Nie możesz zmieniać kartotek ani dopisywać dokumentacji.</p><?php elseif ($_["role"]==="append"): ?><p>Możesz dopisywać dokumentację bez zmiany danych pacjenta.</p><?php endif; ?>

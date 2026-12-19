@@ -116,6 +116,7 @@
             option.textContent=name
             direction.appendChild(option)
         }
+        const surface=document.getElementById('patient-mesh')?.dataset.url ? globalThis.PatientSurface?.editor(pain) : null
         function validatePain(){
             const active=!!(quality.value.trim()||target.value.trim()||direction.value)
             const endpoint=!!(target.value.trim()||direction.value)
@@ -124,6 +125,7 @@
             quality.setCustomValidity(active&&!supported?'Wybierz NRS (pkt) lub VAS 100 mm (mm) albo wyczyść pola bólu.':'')
             region.setCustomValidity(active&&!region.value.trim()?'Podaj początkową okolicę bólu.':'')
             const side=field('side').value
+            surface?.(region.value.trim(),side,supported)
             field('side').setCustomValidity(active&&(!side||side==='not_applicable')?'Wybierz stronę początkową.':'')
             target.required=direction.required=endpoint
             target.setCustomValidity(endpoint&&(!target.value.trim()||(target.value.trim()===region.value.trim()&&direction.value===side))?'Wskaż inną okolicę lub stronę docelową.':'')
@@ -166,7 +168,7 @@
             movement.appendChild(option)
         }
         // Keep the movement in method so history groups each movement separately.
-        globalThis.PatientBodyMap?.(box,region,field("side"),false,()=>{reset();status.textContent=""})
+        globalThis.PatientBodyMap?.(box,region,field("side"),false,()=>{reset();validatePain();status.textContent=""})
         box.appendChild(pain)
         globalThis.PatientBodyMap?.(pain,target,direction,false,validatePain)
         const clear=document.createElement('button')
