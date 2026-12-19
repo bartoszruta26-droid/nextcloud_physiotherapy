@@ -87,7 +87,7 @@
  async function load(page,period=null,compare=false){
   if(!/^[a-f0-9]{32}$/.test(patient||''))return;
   request?.abort();const token=request=new AbortController();
-  body.replaceChildren();next.disabled=prev.disabled=true;status.textContent='Wczytywanie…';
+  next.disabled=prev.disabled=true;status.textContent='Wczytywanie…';
   try{
    const url=new URL(panel.dataset.url.replace('PATIENTID',patient),location.href);
    if(url.origin!==location.origin)throw Error();
