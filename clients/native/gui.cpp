@@ -61,6 +61,10 @@ static void draft_add(GtkWidget*,gpointer p){
     gchar* raw=gtk_combo_box_text_get_active_text(GTK_COMBO_BOX_TEXT(d->choice));
     std::unique_ptr<gchar,decltype(&g_free)> label(raw,g_free);
     d->items.emplace_back(id,raw?raw:"");render_draft(d);
+    // Select the appended occurrence by position, even for repeated exercises.
+    const auto index=static_cast<int>(d->items.size()-1);
+    auto list=GTK_LIST_BOX(d->list);
+    gtk_list_box_select_row(list,gtk_list_box_get_row_at_index(list,index));
 }
 static int draft_index(Draft* d){
     auto row=gtk_list_box_get_selected_row(GTK_LIST_BOX(d->list));return row?gtk_list_box_row_get_index(row):-1;
