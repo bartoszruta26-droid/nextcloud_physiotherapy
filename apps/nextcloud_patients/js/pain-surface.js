@@ -251,6 +251,39 @@
             status.textContent=visibility+' · B − A = '+delta.toLocaleString('pl-PL',{maximumFractionDigits:6})+' '+a.unit
             canvas.setAttribute('aria-label',title+' · '+status.textContent)
         }
+        const download=add(controls,'button','Zapisz porównanie PNG na urządzeniu')
+        const notice=add(controls,'p','Plik zawiera daty i wyniki medyczne. Zapisuj tylko w chronionym miejscu.')
+        download.onclick=()=>{
+            if(canvas.hidden) return
+            const report=document.createElement('canvas')
+            report.width=900
+            report.height=680
+            const ctx=report.getContext('2d')
+            ctx.fillStyle='white'
+            ctx.fillRect(0,0,900,680)
+            ctx.fillStyle='#16324b'
+            ctx.font='bold 22px sans-serif'
+            ctx.fillText('Porównanie lokalizacji bólu',24,36)
+            ctx.font='18px sans-serif'
+            ctx.fillText(title,24,70,850)
+            picks.forEach((select,i)=>{
+                ctx.fillStyle=i?'#be123c':'#07459d'
+                ctx.fillText((i?'B · punkt · ':'A · pierścień · ')+caption(valid[select.selectedIndex]),24,105+i*30,850)
+            })
+            ctx.drawImage(canvas,240,150)
+            ctx.fillStyle='#16324b'
+            ctx.fillText(status.textContent,24,610,850)
+            ctx.fillText('Model atlasowy · położenie orientacyjne · bez pomiaru odległości',24,646)
+            report.toBlob(blob=>{
+                if(!download.isConnected) return
+                if(!blob){notice.textContent='Nie utworzono obrazu.';return}
+                const link=document.createElement('a')
+                link.href=URL.createObjectURL(blob)
+                link.download='porownanie-3d.png'
+                link.click()
+                setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+            },'image/png')
+        }
         function update(){
             const [a,b]=picks.map(p=>p.selectedIndex)
             controls.hidden=canvas.hidden=a>=b
