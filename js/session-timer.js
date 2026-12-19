@@ -13,5 +13,7 @@
  root.querySelector('[data-pause]').addEventListener('click',()=>{if(interval===null)return;tick();paused=remainingMs>0;stop();});
  root.querySelector('[data-reset]').addEventListener('click',()=>{stop();remainingMs=0;paused=false;show();});
  document.addEventListener?.('visibilitychange',()=>{if(interval!==null)tick();});
+ // A restored page can be shown before its next scheduled tick.
+ globalThis.addEventListener?.('pageshow',event=>{if(event.persisted&&interval!==null)tick();});
  show();
 })();

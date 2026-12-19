@@ -1,7 +1,7 @@
 'use strict'
 
 // Offscreen WebGL keeps the visible canvas available to the translucent CPU painter.
-window.atlasGPU = function(canvas) {
+window.atlasGPU = function(canvas, budgetMiB=128) {
     const surface = document.createElement('canvas')
     surface.width = canvas.width
     surface.height = canvas.height
@@ -48,7 +48,67 @@ window.atlasGPU = function(canvas) {
     gl.linkProgram(program)
     if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error('Atlas link')
     const loc = Object.fromEntries(['rotation','center','extent','zoom','color','picking','opacity','seed'].map(k=>[k,gl.getUniformLocation(program,k)]))
+    // Leaves refer to the original array so selection IDs survive spatial sorting.
+    function buildTree(parts, ids) {
+        const min=[Infinity,Infinity,Infinity], max=[-Infinity,-Infinity,-Infinity]
+        for (const id of ids) {
+            const box=parts[id].bounds
+            for(let axis=0;axis<3;axis++){
+                min[axis]=Math.min(min[axis],box.min[axis])
+                max[axis]=Math.max(max[axis],box.max[axis])
+            }
+        }
+        if(ids.length<=6)return {min,max,ids}
+        const spans=max.map((v,i)=>v-min[i])
+        const axis=spans.indexOf(Math.max(...spans))
+        const center=({bounds})=>bounds.min[axis]+bounds.max[axis]
+        ids.sort((a,b)=>center(parts[a])-center(parts[b]) || a-b)
+        const mid=ids.length>>1
+        return {min,max,left:buildTree(parts,ids.slice(0,mid)),right:buildTree(parts,ids.slice(mid))}
+    }
+    let tree=null, source=null, indexed=0
+    function candidates(parts,outside) {
+        if(parts.length<24)return null
+        if(source!==parts || indexed!==parts.length){
+            if(parts.some(p=>!p.bounds))return null
+            tree=buildTree(parts,parts.map((_,i)=>i))
+            source=parts
+            indexed=parts.length
+        }
+        const result=[]
+        function visit(node){
+            if(outside(node))return
+            if(node.ids)result.push(...node.ids)
+            else { visit(node.left); visit(node.right) }
+        }
+        visit(tree)
+        return result.sort((a,b)=>a-b)
+    }
     const buffers = new Map()
+    const budget=(budgetMiB===48?48:128)*1024*1024
+    let used=0, evictions=0, candidatesInView=null
+    function size(mesh){return mesh[0].byteLength+mesh[1].byteLength}
+    function acquire(mesh){
+        const cached=buffers.get(mesh)
+        if(cached){
+            buffers.delete(mesh)
+            buffers.set(mesh,cached)
+            return cached
+        }
+        const bytes=size(mesh)
+        if(bytes>budget)throw Error('Mesh exceeds WebGL budget')
+        while(used+bytes>budget){
+            const oldest=buffers.keys().next().value
+            for(const buffer of buffers.get(oldest))gl.deleteBuffer(buffer)
+            used-=size(oldest)
+            buffers.delete(oldest)
+            evictions++
+        }
+        const pair=uploadMesh(mesh)
+        buffers.set(mesh,pair)
+        used+=bytes
+        return pair
+    }
     const colors = new WeakMap()
     const pickColor = new Float32Array(3)
     const ctx = canvas.getContext('2d')
@@ -59,15 +119,35 @@ window.atlasGPU = function(canvas) {
     gl.enableVertexAttribArray(0)
     function upload(target,data) {
         const buffer=gl.createBuffer()
-        gl.bindBuffer(target,buffer)
-        gl.bufferData(target,data,gl.STATIC_DRAW)
+        if(!buffer)throw Error('WebGL allocation')
+        try {
+            gl.bindBuffer(target,buffer)
+            gl.bufferData(target,data,gl.STATIC_DRAW)
+            if(gl.getError()!==gl.NO_ERROR)throw Error('WebGL upload')
+        } catch(error) {
+            gl.deleteBuffer(buffer)
+            throw error
+        }
         return buffer
+    }
+    function uploadMesh(mesh){
+        const vertices=upload(gl.ARRAY_BUFFER,mesh[0])
+        try {
+            return [vertices,upload(gl.ELEMENT_ARRAY_BUFFER,mesh[1])]
+        } catch(error) {
+            gl.deleteBuffer(vertices)
+            throw error
+        }
     }
     function clear() {
         for (const pair of buffers.values()) for (const buffer of pair) gl.deleteBuffer(buffer)
         buffers.clear()
+        used=evictions=0
+        candidatesInView=null
+        source=tree=null
+        indexed=0
     }
-    function draw(parts,scene,yaw,pitch,zoom,pick=false,through=false,x,y) {
+    function draw(parts,scene,yaw,pitch,zoom,pick=false,through=false,x,y,moving=false) {
         if (gl.isContextLost()) throw Error('WebGL unavailable')
         gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
         const cy=Math.cos(yaw), sy=Math.sin(yaw), cp=Math.cos(pitch), sp=Math.sin(pitch)
@@ -102,11 +182,8 @@ window.atlasGPU = function(canvas) {
         function render(p,i) {
             if (p.hidden || p.group.hidden || p.alpha===0 || (pick && through && p.alpha<1)) return
             if (p.bounds && scale>0 && outside(p.bounds)) return
-            if (!buffers.has(p.mesh)) buffers.set(p.mesh,[
-                upload(gl.ARRAY_BUFFER,p.mesh[0]),
-                upload(gl.ELEMENT_ARRAY_BUFFER,p.mesh[1])
-            ])
-            const [vertices,faces]=buffers.get(p.mesh)
+            const mesh=(!pick && moving && p.preview) || p.mesh
+            const [vertices,faces]=acquire(mesh)
             gl.bindBuffer(gl.ARRAY_BUFFER,vertices)
             gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0)
             gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,faces)
@@ -120,9 +197,13 @@ window.atlasGPU = function(canvas) {
             }
             gl.uniform1f(loc.opacity,pick?1:p.alpha)
             gl.uniform1f(loc.seed,multiple ? i+1 : 0)
-            gl.drawElements(gl.TRIANGLES,p.mesh[1].length,p.mesh[1].BYTES_PER_ELEMENT===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,0)
+            gl.drawElements(gl.TRIANGLES,mesh[1].length,mesh[1].BYTES_PER_ELEMENT===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,0)
         }
-        parts.forEach((p,i)=>{ if (p!==single) render(p,i) })
+        const ids=scale>0 ? candidates(parts,outside) : null
+        if(!pick)candidatesInView=ids ? ids.length : null
+        if(ids){
+            for(const i of ids)if(parts[i]!==single)render(parts[i],i)
+        }else parts.forEach((p,i)=>{ if (p!==single) render(p,i) })
         if (single) {
             // Resolve the nearest surface before blending to avoid double tinting back faces.
             gl.colorMask(false,false,false,false)
@@ -154,5 +235,5 @@ window.atlasGPU = function(canvas) {
         gl.readPixels(x,canvas.height-1-y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
         return pixel[0]+256*pixel[1]-1
     }
-    return {draw,hit,clear}
+    return {draw,hit,clear,usage:()=>({used,budget,evictions,candidatesInView})}
 }

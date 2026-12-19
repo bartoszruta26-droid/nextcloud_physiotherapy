@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const {threshold,statistics}=require('../apps/nextcloud_dicomplus/js/segmentation-core.js');
+const volume={spec:{nx:3,ny:2,nz:2,dx:2,dy:3,dz:4},values:Float64Array.from([10,11,0,0,0,12,10,0,0,0,0,12])};
+const all=threshold(volume,10,12);
+assert.equal(statistics(volume,all).count,5);
+const connected=threshold(volume,10,12,[0,0,0]);
+assert.deepEqual(Array.from(connected),[1,1,0,0,0,0,1,0,0,0,0,0]);
+assert.equal(statistics(volume,connected).volumeMm3,72);
+assert.equal(statistics(volume,threshold(volume,10,12,[2,0,0])).mean,null);
+assert.throws(()=>threshold(volume,12,10));
+assert.throws(()=>threshold(volume,10,12,[3,0,0]));
+assert.throws(()=>statistics(volume,new Uint8Array(1)));

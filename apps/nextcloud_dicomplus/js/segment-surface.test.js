@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict');
+const {extract,stl}=require('./segment-surface.js');
+const spec={nx:2,ny:1,nz:1,dx:2,dy:3,dz:4,origin:[10,20,30],x:[1,0,0],y:[0,1,0],n:[0,0,1]};
+const one=extract(Uint8Array.of(1,0),spec);
+assert.equal(one.triangles,12);
+assert.equal(Math.min(...one.positions.filter((v,i)=>i%3===0)),9);
+assert.equal(Math.max(...one.positions.filter((v,i)=>i%3===0)),11);
+const two=extract(Uint8Array.of(1,1),spec);
+assert.equal(two.triangles,20);
+const binary=stl(two);
+assert.equal(binary.byteLength,1084);
+assert.equal(new DataView(binary).getUint32(80,true),20);
+assert.equal(extract(Uint8Array.of(0,0),spec).triangles,0);
+assert.throws(()=>extract(Uint8Array.of(1,1),spec,12),/budget/);
+assert.throws(()=>extract(Uint8Array.of(2,0),spec),/mask/);
+assert.throws(()=>extract(Uint8Array.of(1,0),{...spec,n:[0,0,-1]}),/geometry/);
+console.log('Surface tests passed');

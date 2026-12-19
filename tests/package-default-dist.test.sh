@@ -10,7 +10,8 @@ mkdir -p "$repo/scripts" "$caller/dist"
 cp "$root/scripts/"{package-nextcloud,verify-nextcloud-package}.sh "$repo/scripts/"
 printf 'fixture license\n' > "$repo/LICENSE"
 printf 'do not alter\n' > "$caller/dist/marker.txt"
-apps=(nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus)
+apps=(nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus
+      nextcloud_anatomy_atlas nextcloud_exercise_atlas)
 for app in "${apps[@]}"; do
   base="$repo"
   if [[ "$app" != nextcloud_physiotherapy ]]; then base="$repo/apps/$app"; fi
@@ -39,4 +40,4 @@ for app in "${apps[@]}"; do
 done
 [[ "$(cat "$caller/dist/marker.txt")" == 'do not alter' ]]
 [[ -z "$(find "$caller" -type f -name '*.tar.gz' -print -quit)" ]]
-printf 'Three default candidates in source dist; caller dist unchanged.\n'
+printf 'Five default candidates in source dist; caller dist unchanged.\n'

@@ -9,7 +9,8 @@ export TMPDIR="$tmp/staging"
 export BARRIER="$tmp/barrier"
 mkdir -p "$repo/scripts" "$TMPDIR" "$BARRIER"
 cp -- "$root/scripts/package-nextcloud.sh" "$root/scripts/verify-nextcloud-package.sh" "$repo/scripts/"
-apps=(nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus)
+apps=(nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus
+      nextcloud_anatomy_atlas nextcloud_exercise_atlas)
 for app in "${apps[@]}"; do
   base="$repo"
   if [[ "$app" != nextcloud_physiotherapy ]]; then base="$repo/apps/$app"; fi
@@ -56,4 +57,4 @@ for run in one two; do
 done
 [[ -z "$(find "$TMPDIR" -mindepth 1 -print -quit)" ]]
 [[ ! -e "$repo/dist" && ! -e "$repo/apps/nextcloud_dicomplus/js/vendor" ]]
-echo 'Two overlapping test builds produced separate verified outputs.'
+echo 'Two overlapping test builds produced five verified packages per output.'

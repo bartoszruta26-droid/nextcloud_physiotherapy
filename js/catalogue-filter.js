@@ -17,8 +17,10 @@
   if(!Object.hasOwn(areas,area))return false;
   if(typeof region!=='string')return false;
   const whole=normalize(region);
-  const tokens=String(region??'').split(/[,;\/\n\r|]+/).map(normalize).filter(Boolean);
-  return areas[area].includes(whole)||tokens.some(t=>areas[area].includes(t));
+  const names=areas[area];
+  if(names.includes(whole))return true;
+  if(!/[,;\/\n\r|]/.test(region))return false;
+  return region.split(/[,;\/\n\r|]+/).some(token=>names.includes(normalize(token)));
  }
  function timestamp(value){if(typeof value!=='number'&&typeof value!=='string')return 0;const n=Number(value);return Number.isFinite(n)&&n>=0?n:0;}
  function filterRows(rows,options={}){

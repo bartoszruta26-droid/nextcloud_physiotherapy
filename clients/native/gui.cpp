@@ -68,6 +68,10 @@ static int draft_index(Draft* d){
 static void draft_remove(GtkWidget*,gpointer p){
     auto d=static_cast<Draft*>(p);int i=draft_index(d);if(i<0||static_cast<size_t>(i)>=d->items.size())return;
     d->items.erase(d->items.begin()+i);render_draft(d);
+    if(!d->items.empty()){
+        const auto next=std::min(static_cast<size_t>(i),d->items.size()-1);
+        gtk_list_box_select_row(GTK_LIST_BOX(d->list),gtk_list_box_get_row_at_index(GTK_LIST_BOX(d->list),static_cast<int>(next)));
+    }
 }
 static void draft_move(GtkWidget* button,gpointer p){
     auto d=static_cast<Draft*>(p);int i=draft_index(d);

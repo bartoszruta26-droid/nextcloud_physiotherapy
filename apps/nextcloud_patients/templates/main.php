@@ -1,6 +1,8 @@
-<?php script('nextcloud_patients','care-links');script('nextcloud_patients','body-map');script('nextcloud_patients','pain-surface');script('nextcloud_patients','pain-map');script('nextcloud_patients','measurement-sides');script('nextcloud_patients','patients');style('nextcloud_patients','patients'); ?>
+<?php script('nextcloud_patients','consultations');script('nextcloud_patients','care-links');script('nextcloud_patients','body-map');script('nextcloud_patients','pain-surface');script('nextcloud_patients','pain-map');script('nextcloud_patients','measurement-sides');script('nextcloud_patients','patients');style('nextcloud_patients','patients'); ?>
 <main id="patient-app" data-role="<?php p($_['role']); ?>" data-api="<?php p($_['api']); ?>">
-<h1>Kartoteka pacjentów</h1><p>Prototyp — używaj wyłącznie danych testowych do czasu walidacji.</p>
+<h1>Kartoteka pacjentów</h1>
+<details id="consult-inbox"><summary>Konsultacje udostępnione mi</summary>
+<button type="button">Pobierz konsultacje</button><div data-list></div><div data-content></div></details><p>Prototyp — używaj wyłącznie danych testowych do czasu walidacji.</p>
 <?php if ($_["role"]==="read"): ?><p>Tryb tylko do odczytu. Nie możesz zmieniać kartotek ani dopisywać dokumentacji.</p><?php elseif ($_["role"]==="append"): ?><p>Możesz dopisywać dokumentację bez zmiany danych pacjenta.</p><?php endif; ?>
 <p id="patient-status" role="status"></p>
 <form id="patient-form" <?php if ($_["role"]!=="manage") p("hidden"); ?> autocomplete="off" aria-describedby="patient-form-required">
@@ -41,6 +43,10 @@
 <section id="medical-panel" aria-labelledby="medical-section-label" hidden>
 <h2><span id="medical-section-label">Dokumentacja medyczna</span> — <span id="medical-title"></span></h2>
 <p>Prototyp wpisów chronologicznych. Nie używać rzeczywistych danych przed audytem i walidacją.</p>
+<?php if ($_['role']==='manage'): ?>
+<details id="consult-history"><summary>Dostęp konsultacyjny i historia odczytów</summary>
+<button type="button">Odśwież uprawnienia</button><div data-list></div></details>
+<?php endif; ?>
 <button id="medical-close" type="button">Zamknij</button><p id="medical-status" role="status"></p>
 <form id="medical-form" autocomplete="off" aria-describedby="medical-form-required">
 <p id="medical-form-required">Pola wymagane: data zdarzenia i treść.</p>
@@ -98,6 +104,12 @@
 <?php endif; ?>
 <details id="therapy-history" data-url="<?php p($_['links']['therapySessions']); ?>">
 <summary>Historia rehabilitacji domowej</summary>
+<fieldset>
+<legend>Raport z powiązanych programów według daty zapisu sesji</legend>
+<label>Dzień w wybranym okresie <input type="date" data-period-date min="2000-01-01" max="2099-12-31"></label>
+<button type="button" data-week>Raport tygodniowy</button>
+<button type="button" data-month>Raport miesięczny</button>
+</fieldset>
 <button type="button" data-load>Pobierz sesje</button>
 <button type="button" data-prev disabled>Poprzednie</button>
 <button type="button" data-next disabled>Następne</button>

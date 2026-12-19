@@ -12,12 +12,14 @@ function events(properties = {}) {
   return {
     ...properties,
     addEventListener(name, handler) { handlers.set(name, handler); },
-    emit(name) { handlers.get(name)?.(); },
+    emit(name, event) { handlers.get(name)?.(event); },
   };
 }
 
-for (const hideEvent of ['visibilitychange', 'pagehide']) {
-  test(hideEvent + ' stops ongoing manual speech and never restarts it on return', () => {
+for (const [hideEvent, restoreEvent] of [
+  ['visibilitychange', 'visibilitychange'], ['pagehide', 'visibilitychange'], ['pagehide', 'pageshow'],
+]) {
+  test(hideEvent + ' stops speech; ' + restoreEvent + ' restores controls without restarting speech', () => {
     const nodes = new Map(), spoken = [];
     let cancelled = 0;
     function node(id) {
@@ -60,7 +62,11 @@ for (const hideEvent of ['visibilitychange', 'pagehide']) {
     assert.equal(spoken.length, count);
 
     document.hidden = false;
-    document.emit('visibilitychange');
+    if (restoreEvent === 'pageshow') {
+      window.emit('pageshow', {persisted: false});
+      assert.equal(get('repeat-voice').disabled, true, 'initial pageshow is not a cache restore');
+      window.emit('pageshow', {persisted: true});
+    } else document.emit('visibilitychange');
     assert.equal(get('repeat-voice').disabled, false);
     assert.match(get('status').textContent, /Krok bez czasu/);
     assert.equal(spoken.length, count);

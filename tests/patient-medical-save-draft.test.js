@@ -13,7 +13,7 @@ function fixture(){
  const elements=Object.fromEntries(Object.entries({kind:'visit',eventDate:'2000-01-01',body:'Synthetic',corrects:''}).map(([k,value])=>[k,{value}]));
  const submit={disabled:false},ms={},patient={id:'fixture',revision:1},details={};
  const mf={elements,querySelector:()=>submit,addEventListener(_,fn){handler=fn;}};
- vm.runInNewContext('let medicalPatient=patient;\n'+source.slice(start,end),{patient,mf,ms,readDetails:()=>({...details}),req:()=>new Promise((a,b)=>{resolve=a;reject=b;}),clearHistory(){},clearAudit(){},resetEntry(){resets++;},loadMedical:async()=>{},load:async()=>{loads++;}});
+ vm.runInNewContext('let medicalPatient=patient;\n'+source.slice(start,end),{patient,mf,ms,readDetails:()=>({...details}),req:()=>new Promise((a,b)=>{resolve=a;reject=b;}),clearBodyHistory(){},clearHistory(){},clearAudit(){},resetEntry(){resets++;},loadMedical:async()=>{},load:async()=>{loads++;}});
  return {elements,details,submit,ms,patient,fire:()=>handler({preventDefault(){}}),resolve:(response={revision:2})=>resolve(response),reject:()=>reject(Error('synthetic failure')),resets:()=>resets,loads:()=>loads};
 }
 for(const [field,value] of [['body','New draft'],['kind','history'],['eventDate','2000-01-02']]){
