@@ -100,6 +100,52 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         pairedMeshes.set(id,mesh)
         return mesh
     }
+    const motionControl=get('[data-motion-lod]')
+    const constrained=(navigator.deviceMemory||8)<=4 || (navigator.hardwareConcurrency||8)<=4
+    const previewBudget=(constrained?12:32)*1024*1024
+    const pending=[], queued=new WeakSet()
+    let worker=null, previewBytes=0, failed=false
+    function stopPreviews(){
+        worker?.terminate()
+        worker=null
+        pending.length=0
+        previewBytes=0
+    }
+    function prepare(){
+        if(worker || failed || !pending.length || !motionControl?.checked)return
+        const url=motionControl.dataset.worker
+        if(!url || typeof Worker==='undefined')return
+        try{
+            const active=worker=new Worker(url)
+            const next=()=>{
+                if(active!==worker)return
+                if(!pending.length || !motionControl.checked || previewBudget-previewBytes<4096){
+                    active.terminate()
+                    worker=null
+                    return
+                }
+                const part=pending.shift()
+                active.onmessage=({data})=>{
+                    if(active!==worker)return
+                    if(data){
+                        previewBytes+=data[0].byteLength+data[1].byteLength
+                        part.preview=data
+                    }
+                    next()
+                }
+                active.postMessage({mesh:part.mesh,cells:constrained?32:56,limit:previewBudget-previewBytes})
+            }
+            active.onerror=()=>{
+                if(worker!==active)return
+                failed=true
+                stopPreviews()
+            }
+            next()
+        }catch{
+            failed=true
+            stopPreviews()
+        }
+    }
     const parts = [], painter = layerPainter(canvas)
     let yaw=0, pitch=0, frame, start, controller
     let gpu
@@ -290,6 +336,7 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         get('[data-groups]').append(label)
     }
     function clear() {
+        stopPreviews()
         controller?.abort()
         get('[data-stop]').disabled=true
         get('[data-stop]').onclick=null
