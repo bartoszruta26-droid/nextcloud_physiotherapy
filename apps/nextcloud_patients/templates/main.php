@@ -1,4 +1,4 @@
-<?php script('nextcloud_patients','consultations');script('nextcloud_patients','care-links');script('nextcloud_patients','body-map');script('nextcloud_patients','pain-surface');script('nextcloud_patients','pain-map');script('nextcloud_patients','measurement-sides');script('nextcloud_patients','neurology');script('nextcloud_patients','patients');style('nextcloud_patients','patients'); ?>
+<?php script('nextcloud_patients','motion-review');script('nextcloud_patients','consultations');script('nextcloud_patients','care-links');script('nextcloud_patients','body-map');script('nextcloud_patients','pain-surface');script('nextcloud_patients','pain-map');script('nextcloud_patients','measurement-sides');script('nextcloud_patients','neurology');script('nextcloud_patients','patients');style('nextcloud_patients','patients'); ?>
 <main id="patient-app" data-role="<?php p($_['role']); ?>" data-api="<?php p($_['api']); ?>">
 <h1>Kartoteka pacjentów</h1>
 <details id="consult-inbox"><summary>Konsultacje udostępnione mi</summary>
@@ -48,6 +48,10 @@
 <button type="button">Odśwież uprawnienia</button><div data-list></div></details>
 <?php endif; ?>
 <button id="medical-close" type="button">Zamknij</button><p id="medical-status" role="status"></p>
+<details id="motion-review"><summary>Analiza postawy i ruchu na dwóch obrazach</summary>
+<p>Materiały i wyniki pozostają w tej karcie do zamknięcia kartoteki. Wybierz zdjęcie lub zatrzymaj film i pobierz klatkę. Nowa klatka usuwa pomiar i kalibrację.</p>
+<p>Wskaż końce wzorca w płaszczyźnie pomiaru i podaj jego długość. Następnie zaznacz A, B i C w tej samej kolejności na obu obrazach. B jest wierzchołkiem kąta. Nachylenie liczone od poziomu w prawo, dodatnie ku górze. Pomiar 2D bez walidacji klinicznej.</p>
+</details>
 <form id="medical-form" autocomplete="off" aria-describedby="medical-form-required">
 <p id="medical-form-required">Pola wymagane: data zdarzenia i treść.</p>
 <label>Rodzaj <select name="kind"><option value="visit">Wizyta</option><option value="assessment">Ocena</option><option value="treatment">Postępowanie</option><option value="history">Wywiad</option><option value="neurology">Badanie neurologiczne</option><option value="examination">Badanie przedmiotowe</option><option value="diagnosis">Rozpoznanie (wpis specjalisty)</option><option value="recommendation">Zalecenia</option><option value="result">Wynik badania</option><option value="measurement">Pomiar</option><option value="functional_scale">Skala funkcjonalna (wynik ręczny)</option><option value="correction">Sprostowanie</option></select></label>
