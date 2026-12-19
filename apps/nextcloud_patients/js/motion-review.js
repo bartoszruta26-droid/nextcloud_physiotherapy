@@ -108,7 +108,32 @@
    draw();
   }
   button(box,'Zatrzymaj i pobierz klatkę',capture);
+  const gait=add(box,'details');
+  gait.hidden=true;
+  add(gait,'summary','Ręczna analiza chodu');
+  add(gait,'p','Zaznacz kolejno kontakt stopy z podłożem, oderwanie i następny kontakt tej samej stopy. Ostatni kontakt rozpoczyna kolejny cykl.');
+  const tracks=['Lewa','Prawa'].map(side=>{
+   const times=[];
+   const section=add(gait,'fieldset');
+   add(section,'legend',side+' stopa');
+   const feedback=add(section,'output');
+   const mark=button(section,'Zaznacz kontakt',()=>{
+    if(!media||media.seeking||media.readyState<2){feedback.textContent='Poczekaj na klatkę filmu.';return;}
+    media.pause();
+    const t=media.currentTime;
+    if(!Number.isFinite(t)||t<0||(times.length&&t<=times[times.length-1])){
+     feedback.textContent='Wybierz późniejszą chwilę filmu.';return;
+    }
+    times.push(t);render();change();
+   });
+   function render(){
+    mark.textContent=times.length%2?'Zaznacz oderwanie':'Zaznacz kontakt';
+    feedback.textContent='Zdarzenia: '+times.length;
+   }
+   return {reset(){times.length=0;render();},summary:()=>summarize(times)};
+  });
   function clear(){
+   gait.hidden=true;tracks.forEach(track=>track.reset());
    info.textContent='';reference.value='';frame=null;canvas.width=canvas.height=0;canvas.hidden=true;
    media?.pause?.();media=null;player.replaceChildren();
    if(url)URL.revokeObjectURL(url);
@@ -122,13 +147,13 @@
    const video=file.type.startsWith('video/');
    const item=media=add(player,video?'video':'img');
    item.style.maxWidth='100%';
-   if(video){item.controls=true;item.playsInline=true;}
+   if(video){gait.hidden=false;item.controls=true;item.playsInline=true;}
    if(!video)item.onload=()=>{if(item===media)capture();};
    item.onerror=()=>{if(media===item){clear();status.textContent='Błąd odczytu.';}};
    item.src=url=URL.createObjectURL(file);
   };
   button(box,'Usuń materiał',()=>{clear();input.value='';});
-  return {clear,read:()=>sample};
+  return {clear,read:()=>sample,tracks};
  }
  const host=add(root,'div');
  const result=add(root,'output');
