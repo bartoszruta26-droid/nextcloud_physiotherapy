@@ -55,7 +55,12 @@ int main(int argc,char** argv){
                 }
                 if(cmd=="4"){std::string title,cat;std::cout<<"Nazwa: ";if(!read_input_line(title))break;std::cout<<"Kategoria (gymnastics/fitness/rehabilitation): ";if(!read_input_line(cat))break;lib.add(title,cat);std::cout<<"Dodano ćwiczenie.\n";continue;}
                 if(cmd=="5"){
-                    for(const auto& row:lib.query())std::cout<<row["id"].get<std::string>()<<" | "<<row["title"].get<std::string>()<<'\n';
+                    const auto exercises=lib.query();
+                    if(exercises.empty()){
+                        std::cout<<"Brak ćwiczeń. Dodaj ćwiczenie, zanim utworzysz konspekt.\n";
+                        continue;
+                    }
+                    for(const auto& row:exercises)std::cout<<row["id"].get<std::string>()<<" | "<<row["title"].get<std::string>()<<'\n';
                     std::string title,line;std::cout<<"Nazwa konspektu: ";if(!read_input_line(title))break;
                     std::cout<<"Identyfikatory ćwiczeń w kolejności (oddziel spacjami): ";if(!read_input_line(line))break;
                     std::istringstream input(line);std::vector<std::string> ids;std::string eid;while(input>>eid)ids.push_back(eid);

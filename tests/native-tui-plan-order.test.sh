@@ -12,9 +12,10 @@ cat > "$tmp/library.hpp" <<'CPP'
 #include <vector>
 namespace physio {
 struct Json {
-    bool empty() const { return true; }
+    bool has_record = false;
+    bool empty() const { return !has_record; }
     const Json* begin() const { return this; }
-    const Json* end() const { return this; }
+    const Json* end() const { return this + (has_record ? 1 : 0); }
     const Json& at(const char*) const { return *this; }
     const Json& operator[](const char*) const { return *this; }
     bool operator==(const std::string&) const { return false; }
@@ -23,7 +24,7 @@ struct Json {
     std::string dump(int = 0) const { return "{}"; }
 };
 struct Library {
-    Json query(const std::string& = "exercises", const std::string& = "") { return {}; }
+    Json query(const std::string& = "exercises", const std::string& = "") { return {true}; }
     Json add(const std::string&, const std::string&) { return {}; }
     Json rename(const std::string&, const std::string&, const std::string&) { return {}; }
     bool remove(const std::string&, const std::string&) { return false; }
