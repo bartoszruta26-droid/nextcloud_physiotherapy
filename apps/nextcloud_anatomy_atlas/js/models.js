@@ -90,7 +90,8 @@
             const old=edges.get(key)
             edges.set(key,old===undefined?sign:old===-sign?0:2)
         }
-        let area=0, flat=0
+        const origin=faces[0]*3
+        let area=0, flat=0, signed=0
         for (let i=0;i<faces.length;i+=3) {
             const a=faces[i], b=faces[i+1], c=faces[i+2]
             if (![a,b,c].every(v=>Number.isInteger(v)&&v>=0&&v<count)) return null
@@ -100,13 +101,15 @@
             const nx=v*r-w*q, ny=w*p-u*r, nz=u*q-v*p
             const size=Math.hypot(nx,ny,nz)/2
             if (!size) flat++
+            signed+=(x-vertices[origin])*nx+(y-vertices[origin+1])*ny+(z-vertices[origin+2])*nz
             area+=size
             edge(a,b); edge(b,c); edge(c,a)
         }
         if (!Number.isFinite(area)) return null
         let unmatched=0
         for (const value of edges.values()) if (value!==0) unmatched++
-        return {area,flat,unmatched}
+        const volume=flat||unmatched||!Number.isFinite(signed)||!signed ? null : Math.abs(signed)/6
+        return {area,flat,unmatched,volume}
     }
     function renderer(canvas, vertices, faces, scene = null, tint = [255,218,170], savedPreview = undefined) {
         const count = vertices.length / 3
