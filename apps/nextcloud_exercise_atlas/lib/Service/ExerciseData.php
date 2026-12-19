@@ -52,6 +52,21 @@ final class ExerciseData {
   return array_keys($known);
  }
 
+ public static function anatomyCoverage(array $rows): array {
+  $counts=array_fill_keys(array_keys(self::STRUCTURES),0);
+  $primary=[]; $secondary=[]; $unlinked=0; $noPrimary=0;
+  foreach ($rows as $row) {
+   $keys=self::structureSelection($row['structures']??[]);
+   if (!$keys) ++$unlinked;
+   foreach ($keys as $key) ++$counts[$key];
+   if (empty($row['primaryMuscles'])) ++$noPrimary;
+   foreach (array_unique($row['primaryMuscles']??[]) as $id) $primary[$id]=($primary[$id]??0)+1;
+   foreach (array_unique($row['secondaryMuscles']??[]) as $id) $secondary[$id]=($secondary[$id]??0)+1;
+  }
+  return ['total'=>count($rows),'counts'=>$counts,'unlinked'=>$unlinked,
+   'noPrimary'=>$noPrimary,'primary'=>$primary,'secondary'=>$secondary];
+ }
+
  public static function filterStructures(array $rows,array $ids,string $mode): array {
   $selected=self::structureSelection($ids);
   if (!$selected) return $rows;
