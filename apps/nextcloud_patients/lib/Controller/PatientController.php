@@ -72,6 +72,22 @@ final class PatientController extends Controller{
  }
  /** @NoAdminRequired */
  #[NoAdminRequired]
+ public function sourceEntry(string $id,string $entryId):JSONResponse {
+  if(($uid=$this->access->uid())===null)return $this->reply([],403);
+  foreach([$id,$entryId] as $key)if(!preg_match('/^[a-f0-9]{32}$/D',$key))return $this->reply([],400);
+  $data=$this->store->sourceEntry($uid,$id,$entryId);
+  return $data===null?$this->reply([],404):$this->reply($data);
+ }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
+ public function neurologicalHistory(string $id):JSONResponse {
+  if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
+  if(!preg_match('/^[a-f0-9]{32}$/D',$id))return $this->reply([],400);
+  $data=$this->store->neurologicalHistory($uid,$id);
+  return $data===null?$this->reply([],404):$this->reply($data);
+ }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
  public function measurementHistory(string $id,int $bodyMap=0):JSONResponse {
   if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
   if(!preg_match('/^[a-f0-9]{32}$/D',$id))return $this->reply(['error'=>'Invalid ID'],400);
@@ -97,5 +113,20 @@ final class PatientController extends Controller{
    }
    $r=$this->store->appendEntry($uid,$id,$revision,$data);}catch(InvalidArgumentException $e){return $this->reply(['error'=>'Invalid entry'],400);}
   return $r===null?$this->reply(['error'=>'Record unavailable or revision conflict'],409):$this->reply($r,201);
+ }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
+ public function recordSession(string $id,string $sessionId,int $revision):JSONResponse {
+  if(($uid=$this->access->uid(Access::APPEND))===null)return $this->reply([],403);
+  if(!$this->apps->isEnabledForUser('nextcloud_physiotherapy')||
+   !class_exists(\OCA\NextcloudPhysiotherapy\Service\TherapySessionData::class))return $this->reply([],503);
+  foreach([$id,$sessionId] as $key)if(!preg_match('/^[a-f0-9]{32}$/D',$key))return $this->reply([],400);
+  if($revision<1||$revision>=2147483647)return $this->reply([],400);
+  try{
+   $saved=$this->store->appendEntry($uid,$id,$revision,[],null,$sessionId);
+   return $saved===null?$this->reply([],409):$this->reply($saved,201);
+  }catch(\DomainException|InvalidArgumentException|\JsonException $e){
+   return $this->reply([],409);
+  }
  }
 }

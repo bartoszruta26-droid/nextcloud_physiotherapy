@@ -9,7 +9,7 @@ final class MedicalEntryData {
   'Tinetti'=>['version'=>'POMA 0–28','max'=>28,'step'=>1],
   'NIHSS'=>['version'=>'NIHSS 0–42','max'=>42,'step'=>1],
  ];
- public const KINDS=['visit','assessment','treatment','history','examination','diagnosis','recommendation','result','measurement','functional_scale','correction'];
+ public const KINDS=['visit','assessment','treatment','history','examination','neurology','diagnosis','recommendation','result','measurement','functional_scale','correction'];
  public const DETAIL_FIELDS=[
   'history'=>['chiefComplaint'=>1000,'onset'=>1000,'medicalHistory'=>2000,'medications'=>2000,'allergies'=>1000,'functionalLimitations'=>2000],
   'examination'=>['observation'=>2000,'palpation'=>2000,'rangeOfMotion'=>2000,'strength'=>2000,'functionalTests'=>2000,'markerType'=>30,'markerRegion'=>160,'markerSide'=>30,'markerNote'=>500],
@@ -23,6 +23,7 @@ final class MedicalEntryData {
  private static function trimText(string $value):string {return preg_replace('/^[\p{Z}\t\r\n]+|[\p{Z}\t\r\n]+$/u','',$value);}
  private static function details(string $kind,mixed $raw):array {
   if(!is_array($raw))throw new InvalidArgumentException('Invalid details');
+  if($kind==='neurology')return NeurologicalExam::validate($raw);
   $allowed=self::DETAIL_FIELDS[$kind]??[];$out=[];
   foreach($raw as $key=>$value){
    if(!is_string($key)||!isset($allowed[$key])||!is_string($value)||!mb_check_encoding($value,'UTF-8')||mb_strlen($value,'UTF-8')>$allowed[$key]||preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/',$value))throw new InvalidArgumentException('Invalid detail');

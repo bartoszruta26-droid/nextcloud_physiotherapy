@@ -13,6 +13,11 @@ use OCA\NextcloudAnatomyAtlas\Service\AnatomyCatalogue;
 use OCA\NextcloudAnatomyAtlas\Service\MuscleDiagram;
 final class PageController extends Controller {
  public function __construct(IRequest $request, private IURLGenerator $urls, private OptionalApps $optionalApps) { parent::__construct('nextcloud_anatomy_atlas',$request); }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
+ public function directory(): \OCP\AppFramework\Http\JSONResponse {
+  return new \OCP\AppFramework\Http\JSONResponse(['models'=>ModelLibrary::directory()]);
+ }
  /**
   * @NoAdminRequired
   * @NoCSRFRequired

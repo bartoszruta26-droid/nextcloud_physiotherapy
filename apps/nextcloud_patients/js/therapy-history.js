@@ -67,7 +67,27 @@
     add(card,'p','Ból przed: '+(s.painBefore??'—')+' · po: '+(s.painAfter??'—'));
     if(s.comment)add(card,'p',s.comment);
     const list=add(card,'ul','');
-    for(const i of s.items)add(list,'li','Ćwiczenie '+(i.index+1)+' · '+(i.completed?'ukończone':'nieukończone')+' · powtórzenia: '+(i.repetitions??'—')+' · trudność: '+(i.difficulty??'—'));
+    for(const i of s.items)add(list,'li','Ćwiczenie '+(i.index+1)+' · '+(i.completed?'ukończone':'nieukończone')+' · powtórzenia: '+(i.repetitions??'—')+' · czas (s): '+(i.durationSeconds??'—')+' · trudność: '+(i.difficulty??'—'));
+    const record=globalThis.PatientSessionRecord,patientId=patient;
+    if(record?.allowed(patientId)){
+     const save=add(card,'button','Zapisz wynik w dokumentacji');
+     save.type='button';
+     const feedback=add(card,'p','');
+     feedback.setAttribute('role','status');
+     save.onclick=async()=>{
+      if(token.signal.aborted||patient!==patientId||!record.allowed(patientId))return;
+      if(!confirm('Dodać do otwartej kartoteki trwały wpis z relacją pacjenta, w tym komentarzem i wynikami ćwiczeń?'))return;
+      save.disabled=true;
+      feedback.textContent='Zapisywanie…';
+      try{
+       feedback.textContent=await record.save(patientId,row.id);
+       save.textContent='Zapisano w dokumentacji';
+      }catch{
+       feedback.textContent='Nie potwierdzono zapisu. Sprawdź, czy wynik już istnieje, i odśwież kartotekę przed ponowieniem.';
+       save.disabled=false;
+      }
+     };
+    }
    }
    body.replaceChildren(pageContent);
    offset=page;hasMore=Boolean(data.hasMore);
@@ -95,13 +115,19 @@
  const refs=new Map();
  const selection=add(chart,'div','');
  function attach(entry,label){
-  const key=entry.kind==='visit'?'visitId':'resultId';
+  if(busy||!patient)return;
+  const key=entry.kind==='visit'?'visitId':entry.id;
+  chart.open=true;
+  if(refs.has(key)&&refs.get(key).id===entry.id){message.textContent='Wpis jest już wybrany.';return;}
+  if(key==='visitId'&&refs.has(key)&&!confirm('Zastąpić wcześniej wybraną wizytę?'))return;
+  if(key!=='visitId'&&refs.size-Number(refs.has('visitId'))>=12){message.textContent='Możesz wybrać do 12 wyników.';return;}
+  message.textContent='';
   refs.set(key,{id:entry.id,label:label+' · '+entry.eventDate+' · '+entry.id.slice(0,8)});
   selection.replaceChildren();
   for(const [field,ref] of refs){
    const line=add(selection,'p',ref.label+' ');
    const remove=add(line,'button','Odłącz');remove.type='button';
-   remove.onclick=()=>{refs.delete(field);line.remove();};
+   remove.onclick=()=>{if(busy)return;refs.delete(field);line.remove();};
   }
   chart.open=true;chart.scrollIntoView({block:'nearest'});
  }
@@ -211,7 +237,33 @@
    for(const row of data.items){
     const box=add(historyBox,'details','');
     add(box,'summary',row.plan.title+' · wersja '+row.revision+' · '+new Date(row.created_at*1000).toLocaleString('pl-PL'));
-    for(const ref of row.plan.references||[])add(box,'p',(ref.kind==='visit'?'Wizyta':'Badanie')+' · '+ref.date+' · '+ref.id.slice(0,8));
+    const opened=new Map()
+    const combined=add(box,'div','')
+    function refreshModels(){
+     combined.replaceChildren()
+     if(opened.size<2)return
+     add(combined,'p','Modele z rozwiniętych badań neurologicznych bez sprostowań')
+     globalThis.PatientNeurology.scene(combined,[...opened.values()].flat())
+    }
+    for(const ref of row.plan.references||[]){
+     const labels={visit:'Wizyta',assessment:'Ocena',examination:'Badanie przedmiotowe',result:'Wynik badania',measurement:'Pomiar',functional_scale:'Skala funkcjonalna',neurology:'Badanie neurologiczne'};
+     const details=add(box,'details','');
+     add(details,'summary',(labels[ref.kind]||'Wpis')+' · '+ref.date+' · '+ref.id.slice(0,8));
+     const patientId=patient;
+     details.ontoggle=async()=>{
+      opened.delete(details)
+      refreshModels()
+      details.querySelector('section')?.remove();
+      if(!details.open||patientId!==patient||!details.isConnected)return;
+      const view=add(details,'section','');
+      view.setAttribute('aria-live','polite');
+      const ids=await globalThis.PatientProgramSource(view,patientId,ref)
+      if(view.isConnected&&details.open&&patientId===patient&&ids?.length){
+       opened.set(details,ids)
+       refreshModels()
+      }
+     };
+    }
     add(box,'p',row.plan.description);renderItems(box,row.plan.items);link(box,row.plan_id,row.revision);
     const older=versions.get(row.plan_id+':'+(Number(row.revision)-1));
     if(older){
@@ -245,7 +297,8 @@
  start.onclick=()=>run(async read=>{
   const plan=templates[select.selectedIndex];
   if(!plan||!title.value.trim()){message.textContent='Wybierz konspekt i podaj nazwę.';return;}
-  const result=await read(endpoint(),{source:plan.id,revision:plan.revision,title:title.value.trim(),...Object.fromEntries(Array.from(refs,([key,ref])=>[key,ref.id]))});
+  const result=await read(endpoint(),{source:plan.id,revision:plan.revision,title:title.value.trim(),visitId:refs.get('visitId')?.id||'',
+   resultIds:Array.from(refs.keys()).filter(key=>key!=='visitId')});
   refs.clear();selection.replaceChildren();editor.hidden=true;title.value='';message.textContent='Utworzono program. ';
   link(message,result.id,1);
  });

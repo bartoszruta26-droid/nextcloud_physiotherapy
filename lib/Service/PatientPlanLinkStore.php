@@ -24,8 +24,31 @@ final class PatientPlanLinkStore {
   if(!in_array($data['kind'],$kinds,true))throw new \DomainException('Unavailable');
   return ['id'=>$id,'kind'=>$data['kind'],'date'=>$data['eventDate']];
  }
- public function start(string $uid,string $patient,string $source,int $revision,string $title,string $visitId,string $resultId):string {
+ private function rejectCorrected(string $uid,string $patient,array $references):void {
+  if(!$references)return;
+  $targets=array_fill_keys(array_column($references,'id'),true);
+  $q=$this->db->getQueryBuilder();
+  $q->select('payload')->from('physio_medical_entries')
+   ->where($q->expr()->eq('patient_id',$q->createNamedParameter($patient)))
+   ->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)));
+  $r=$q->executeQuery();
+  try{
+   while($row=$r->fetch(\PDO::FETCH_ASSOC)){
+    $entry=json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR);
+    if($entry['kind']==='correction'&&isset($targets[$entry['corrects']]))throw new \DomainException('Unavailable');
+   }
+  }finally{$r->closeCursor();}
+ }
+ public function start(string $uid,string $patient,string $source,int $revision,string $title,string $visitId,string $resultId,array $resultIds=[]):string {
   $this->check($uid,$patient,$source);
+  if(!array_is_list($resultIds)||count($resultIds)>12)throw new \InvalidArgumentException();
+  if($resultId!=='')array_unshift($resultIds,$resultId);
+  $seen=[];
+  foreach($resultIds as $value){
+   if(!is_string($value)||!PlanShareData::validId($value)||isset($seen[$value]))throw new \InvalidArgumentException();
+   $seen[$value]=true;
+  }
+  if(count($seen)>12)throw new \InvalidArgumentException();
   $title=PlanData::text($title,160);
   if($title==='')throw new \InvalidArgumentException('Title required');
   $this->db->beginTransaction();
@@ -47,7 +70,8 @@ final class PatientPlanLinkStore {
    $id=$this->plans->create($uid,$data);
    $data['references']=[];
    if($visitId!=='')$data['references'][]=$this->entry($uid,$patient,$visitId,['visit']);
-   if($resultId!=='')$data['references'][]=$this->entry($uid,$patient,$resultId,['assessment','examination','measurement','functional_scale','result']);
+   foreach($resultIds as $result)$data['references'][]=$this->entry($uid,$patient,$result,['neurology','assessment','examination','measurement','functional_scale','result']);
+   $this->rejectCorrected($uid,$patient,$data['references']);
    $this->plans->recordVersion($uid,$patient,$id,1,$data);
    $this->db->commit();
    return $id;

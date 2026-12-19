@@ -17,7 +17,7 @@ test('detail collection drops blank optional fields without discarding the strin
   {dataset: {detail: 'method'}, value: 'próba\n drugi wiersz'},
  ];
  const detailBox = {querySelectorAll(selector) { assert.equal(selector, '[data-detail]'); return fields; }};
- const collect = vm.runInNewContext(source.slice(start, end) + '\nreadDetails;', {detailBox});
+ const collect = vm.runInNewContext(source.slice(start, end) + '\nreadDetails;', {detailBox,mf:{elements:{kind:{value:'measurement'}}}});
  assert.deepEqual({...collect()}, {value: '0', unit: 'j.', method: 'próba\n drugi wiersz'});
  assert.equal(fields[2].value, ' \t\u00A0 ');
  fields[0].value = '';

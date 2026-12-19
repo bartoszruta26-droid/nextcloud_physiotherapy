@@ -35,9 +35,9 @@ final class PatientTherapyController extends Controller {
  }
  /** @NoAdminRequired */
  #[NoAdminRequired]
- public function start(string $id,string $source,int $revision,string $title,string $visitId="",string $resultId=""):JSONResponse {
+ public function start(string $id,string $source,int $revision,string $title,string $visitId="",string $resultId="",array $resultIds=[]):JSONResponse {
   $uid=$this->uid(true);if($uid===null)return PublicPlanResponse::json([],403);
-  try{return PublicPlanResponse::json(['id'=>$this->links->start($uid,$id,$source,$revision,$title,$visitId,$resultId)],201);}
+  try{return PublicPlanResponse::json(['id'=>$this->links->start($uid,$id,$source,$revision,$title,$visitId,$resultId,$resultIds)],201);}
   catch(\InvalidArgumentException $e){return PublicPlanResponse::json([],400);}
   catch(\DomainException $e){return PublicPlanResponse::json([],404);}
  }

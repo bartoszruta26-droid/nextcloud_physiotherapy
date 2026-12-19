@@ -30,6 +30,6 @@ vm.runInNewContext(fs.readFileSync(__dirname+'/../apps/nextcloud_patients/js/the
   return {ok:true,json:async()=>({id:'d'.repeat(32)})};
  };
  await nodes['[data-start]'].onclick();
- assert.deepEqual(sent,['/chart/'+'c'.repeat(32),'POST',{source,revision:4,title:'Program',visitId:pid}]);
+ assert.deepEqual(sent,['/chart/'+'c'.repeat(32),'POST',{source,resultIds:[],revision:4,title:'Program',visitId:pid}]);
  assert.equal(nodes['[data-editor]'].hidden,true);
 })().catch(error=>{console.error(error);process.exitCode=1});
