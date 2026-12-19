@@ -128,6 +128,7 @@
    });
    button(section,'Cofnij zdarzenie',()=>{times.pop();render();change();});
    const list=add(section,'ol');
+   const report=add(section,'div');
    function render(){
     list.replaceChildren();
     times.forEach((t,i)=>{
@@ -135,6 +136,21 @@
       if(media){media.pause();media.currentTime=t;}
      });
     });
+    report.replaceChildren();
+    const rows=cycles(times);
+    if(rows.length){
+     const table=add(report,'table');
+     add(table,'caption','Pełne cykle · '+side+' stopa');
+     const header=add(table,'tr');
+     for(const label of ['Cykl','Czas (s)','Podpór (s)','Przenoszenie (s)','Podpór (%)'])add(header,'th',label).scope='col';
+     function row(label,data){
+      const tr=add(table,'tr');
+      add(tr,'th',label).scope='row';
+      for(const key of ['duration','support','swing','share'])add(tr,'td',fmt(data[key]));
+     }
+     rows.forEach((data,i)=>row(String(i+1),data));
+     row('Średnia',summarize(times));
+    }
     mark.textContent=times.length%2?'Zaznacz oderwanie':'Zaznacz kontakt';
     feedback.textContent='Zdarzenia: '+times.length;
    }
