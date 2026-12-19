@@ -1,4 +1,5 @@
 <?php
+script('nextcloud_anatomy_atlas', 'model-cache');
 script('nextcloud_anatomy_atlas', 'gpu');
 script('nextcloud_anatomy_atlas', 'systems');
 script('nextcloud_anatomy_atlas', 'layers');
@@ -73,6 +74,13 @@ $planModels = [
     'stylohyoid-right' => 'FJ2764',
 ];
 ?>
+<details id="atlas-model-storage">
+ <summary>Pamięć modeli 3D na urządzeniu</summary>
+ <p>Opcjonalny zapis plików atlasu z sumą kontrolną. Limit 64 MiB obejmuje dane modeli. Pliki pozostają w tej przeglądarce po wylogowaniu i są wspólne dla kont tej witryny.</p>
+ <label><input type="checkbox" autocomplete="off"> Korzystaj z pamięci modeli podczas tej wizyty</label>
+ <button type="button" data-erase>Usuń zapisane modele</button>
+ <output></output>
+</details>
 <section data-plan-models="<?php p(json_encode($planModels)); ?>" data-physio="<?php p($_['optionalApps']['nextcloud_physiotherapy'] ?? ''); ?>" id="bp-view" data-muscle="<?php p($activeMuscle ?: ''); ?>" data-url="<?php p($_['modelUrl']); ?>">
  <h3>BodyParts3D · Atlas 3D</h3>
  <p>Wpisz kod FMA, aby znaleźć powiązane modele, albo kod FJ, aby wybrać konkretny plik. Ten sam kod FMA może obejmować różne części struktury. Liczba trójkątów opisuje złożoność siatki, a nie dokładność anatomiczną.</p>
