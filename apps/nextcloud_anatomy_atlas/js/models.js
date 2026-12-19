@@ -296,7 +296,28 @@
             geometry.clear()
             used = 0
         })
+        const marks=[]
+        let measure, reading, locate
+        function describe() {
+            if (!reading) return
+            const fmt=x=>x.toLocaleString('pl-PL',{maximumFractionDigits:3})
+            const points=marks.map(mark=>mark.point)
+            const lines=points.map((p,i)=>'ABC'[i]+' ('+p.map(fmt).join('; ')+')')
+            if (points.length>=2) lines.push('AB = '+fmt(distance3(points[0],points[1]))+' j.')
+            if (points.length===3) {
+                const result=triangleMetrics(...points)
+                lines.push('BC = '+fmt(distance3(points[1],points[2]))+' j.',
+                    'AC = '+fmt(distance3(points[0],points[2]))+' j.')
+                if (result) lines.push('Kąt ABC = '+fmt(result.degrees)+'°','Pole trójkąta = '+fmt(result.area)+' j.²')
+            }
+            if (points.length<3) lines.push('Wskaż punkt '+'ABC'[points.length])
+            reading.textContent=lines.join(' · ')
+        }
         function clear() {
+            marks.length=0
+            locate=null
+            if (measure) measure.checked=false
+            describe()
             request?.abort()
             globalThis.clearTimeout?.(settle)
             last = owner = null
@@ -392,6 +413,24 @@
                 refresh()
             }
         }
+        if (controls?.append && canvas.getBoundingClientRect) {
+            const label=document.createElement('label')
+            measure=document.createElement('input')
+            measure.type='checkbox'
+            label.append(measure,' Pomiar 3D w jednostkach modelu (bez kalibracji klinicznej)')
+            reading=document.createElement('output')
+            reading.setAttribute('aria-live','polite')
+            controls.append(label)
+            for (const [title,action] of [['Cofnij punkt',()=>marks.pop()],['Wyczyść pomiar',()=>{marks.length=0}]]){
+                const btn=document.createElement('button')
+                btn.type='button'
+                btn.textContent=title
+                btn.onclick=()=>{action();describe();refresh()}
+                controls.append(btn)
+            }
+            controls.append(reading)
+            measure.onchange=()=>{describe();refresh()}
+        }
         function refresh(moving = false) {
             globalThis.clearTimeout?.(settle)
             cancelAnimationFrame(frame)
@@ -432,6 +471,7 @@
                     ;[vertices, faces] = decode(data, id)
                 }
                 draw = renderer(canvas, vertices, faces)
+                locate=anchor=>surfacePoint(vertices,faces,anchor)
                 if (previewLabel) {
                     const triangles = draw.previewTriangles()
                     previewLabel.parentElement.hidden = !triangles
@@ -466,6 +506,20 @@
         }
         canvas.onpointerdown = e => {
             if (owner != null) return
+            if (measure?.checked && draw && locate) {
+                if (marks.length>=3) return
+                const rect=canvas.getBoundingClientRect()
+                const x=Math.floor((e.clientX-rect.left)*canvas.width/rect.width)
+                const y=Math.floor((e.clientY-rect.top)*canvas.height/rect.height)
+                if (!(x>=0 && y>=0 && x<canvas.width && y<canvas.height)) return
+                const anchor=draw(yaw,pitch,zoom.value/100,{pixel:y*canvas.width+x})
+                const point=anchor && locate(anchor)
+                if (!point) reading.textContent='Wskaż widoczną powierzchnię modelu.'
+                else if (marks.some(mark=>distance3(mark.point,point)<1e-9)) reading.textContent='Wybierz inny punkt.'
+                else {marks.push({anchor,point});describe()}
+                refresh()
+                return
+            }
             canvas.setPointerCapture(e.pointerId)
             owner = e.pointerId
             last = [e.clientX, e.clientY]
