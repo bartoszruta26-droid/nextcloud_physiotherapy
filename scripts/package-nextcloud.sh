@@ -78,6 +78,10 @@ mkdir -p "$stage/packages"
 for app in nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus nextcloud_anatomy_atlas nextcloud_exercise_atlas; do
  tar -C "$stage" -czf "$stage/packages/$app.tar.gz" "$app"
  bash "$root/scripts/verify-nextcloud-package.sh" "$stage/packages/$app.tar.gz" "$app"
+ info=$(tar -xOzf "$stage/packages/$app.tar.gz" "$app/appinfo/info.xml")
+ printf '%s: ' "$app"
+ awk -F '<' '{for(i=2;i<=NF;i++) if ($i ~ /^(version>|nextcloud )/) {split($i,fields,">"); printf "%s ", fields[1]=="version" ? fields[2] : fields[1]}}' <<< "$info"
+ printf '\n'
 done
 for app in nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus nextcloud_anatomy_atlas nextcloud_exercise_atlas; do
  mv -T -- "$stage/packages/$app.tar.gz" "$out/$app.tar.gz"
