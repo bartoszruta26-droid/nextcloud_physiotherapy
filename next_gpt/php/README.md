@@ -102,7 +102,13 @@ Najnowsza zatwierdzona rewizja zastępuje starszą dla tej samej ścieżki i par
 Katalog sprawdza do 20 wpisów na stronę przez WebDAV. Nawet przy pustym entries
 przekazuj next jako after aż do null. unavailable zlicza pominięte pozycje,
 w tym błędy sieci. Po zmianie ETag przygotuj nową propozycję.
-Zmiana hasła zmienia klucz indeksu. Zatwierdzenie dotyczy tylko atlasMedia,
+Klucz indeksu zależy od adresu, zakresu i konta z folderem lub tokenu udziału.
+Zmiana samego hasła zachowuje katalog. Przed aktualizacją zatrzymaj stare procesy
+i wykonaj kopię katalogu danych. Panel i manage-profiles.php przenoszą stary
+indeks przed zmianą hasła. Przy ręcznej wymianie settings.enc najpierw uruchom
+searchMedia dla każdego zakresu z dotychczasową konfiguracją. Bez starego hasła
+nie można automatycznie przypisać wcześniejszego indeksu do konta.
+Konflikt kluczy przerywa migrację bez nadpisywania danych. Zatwierdzenie dotyczy tylko atlasMedia,
 nie ogranicza dostępu przez Files ani pozostałe operacje bramki.
 
 ### Sprawdzanie kompletności materiałów
@@ -228,3 +234,117 @@ Przydziel uprawnienia klientom osobno. Eksport OpenAPI przyjmuje bazowy adres
 HTTPS bramki bez index.php. Panel nie wyświetla kluczy GPT. Miniatury i ponawianie
 historycznych transferów z panelu Python pozostają poza tym zakresem.
 Test lokalny `php test_admin_http.php` wymaga wolnego portu 8091, proc_open i curl.
+
+### Edycja prywatnego dokumentu przez HTTP lub MCP
+
+Dla profilu w NEXT_GPT_CLIENTS nadaj łącznie read, write i edit. Wspólny token
+nie obsługuje updateText. Najpierw wykonaj readText i zachowaj etag wraz z
+cudzysłowami. Jeśli brakuje silnego ETag, edycja pozostaje niedostępna.
+Po uzyskaniu potwierdzenia wyślij do updateText pola path, etag, baseSha256 (sha256 z readText), text i confirm
+równe true. Pole text zastępuje cały dokument, również gdy jest pustym ciągiem.
+Obsługiwane są TXT, MD, JSON, CSV, SRT i VTT do 65 536 bajtów UTF-8.
+
+Sprawdź treść odpowiedzi także przy HTTP 200. Przy version_conflict pobierz plik
+ponownie i porównaj zmiany przed kolejnym potwierdzeniem. Gdy updated jest true
+i verification ma wartość unconfirmed, zapis został przyjęty, ale zawartość wymaga
+sprawdzenia. Nie ponawiaj zapisu automatycznie. Po zmianie ETag zgłoś nowy szkic
+do zatwierdzenia w katalogu atlasów.
+
+Bramka sprawdza skrót przed PUT i wysyła If-Match. Nie jest to blokada pliku.
+Jeżeli serwer powtórzy ETag, zmiana między ostatnim GET i PUT może pozostać
+niewykryta. Unikaj równoczesnej edycji tego samego pliku przez wielu klientów.
+
+### Odzyskiwanie publikacji z panelu
+
+Wybierz profil, kolejkę tekstów lub multimediów i „Odzyskaj transfery”.
+Lista zawiera zadania uncertain. Po awarii najpierw uruchom ponownie proces
+obsługi kolejki. Dla tekstu proces rozpoznaje przerwane zadanie po wygaśnięciu
+godzinnej dzierżawy. Sprawdź, czy poprzedni proces rzeczywiście zakończył pracę.
+
+„Sprawdź i rozlicz zgodną kopię” porównuje liczbę bajtów i SHA-256 z Files.
+Zgodna kopia kończy zadanie bez zapisu i pozwala usunąć zgodny plik tymczasowy.
+Przy braku pliku zaznacz potwierdzenie i wybierz „Sprawdź i ponów”. Tylko HTTP
+404 przy kolejnym sprawdzeniu pozwala przywrócić zadanie do kolejki. Proces
+wysyła plik od początku. Konflikt, brak dostępu lub uszkodzenie lokalnej kopii
+blokują ponowienie. Udziały publiczne wymagają ręcznej kontroli.
+
+Użyj nowego ID profilu po zmianie serwera, konta, folderu lub tokenu udziału.
+Odzyskiwanie obejmuje kolejki PHP, bez historycznych transferów z Pythona
+i bez jednorazowych wysyłek poza kolejką.
+
+## Wymiana klucza poświadczeń PHP
+
+1. Zatrzymaj bramkę, panel i procesy kolejki. Nie uruchamiaj równolegle importu ani edycji profili. Zrób kopię katalogu danych i zachowaj dotychczasowy klucz osobno.
+2. Jako użytkownik usługi ustaw NEXT_GPT_DATA_DIR i dotychczasowy NEXT_GPT_PHP_MASTER_KEY. Przekaż niezależny nowy klucz przez NEXT_GPT_PHP_NEW_MASTER_KEY wyłącznie do CLI. Oba klucze to po 32 losowe bajty w standardowym Base64.
+3. Uruchom `php rotate-key.php check`. Sprawdź, czy suma obu liczników odpowiada liczbie oczekiwanych plików profiles.enc i settings.enc. Kontrola może utworzyć profiles.lock. Brak obu plików lub błąd uwierzytelnienia zatrzymuje operację.
+4. Uruchom `php rotate-key.php apply`, następnie ponownie `php rotate-key.php check`. Wymagany wynik to pending równe zero. Każdy plik jest zastępowany atomowo osobno. Po przerwaniu pozostaw usługę wyłączoną i powtórz apply z tą samą parą kluczy. Aby wycofać zmianę, odwróć role kluczy i powtórz kontrolę oraz zapis.
+5. Ustaw docelowy klucz jako NEXT_GPT_PHP_MASTER_KEY we wszystkich procesach. Usuń zmienną pomocniczą. Sprawdź `php manage-profiles.php list` dla instalacji z profilami, uruchom usługę i sprawdź odczyt testowy. Zachowaj stary klucz oddzielnie do czasu wygaśnięcia kopii zapasowych.
+
+Operacja nie zmienia haseł aplikacyjnych, tokenów klientów, klucza panelu ani plików Fernet. Nie szyfruje baz SQLite i plików kolejki.
+
+## Ograniczenia klienta REST i MCP
+
+Przykładowa wartość wpisu pod skrótem SHA-256 tokenu w NEXT_GPT_CLIENTS
+```json
+{"profile":"atlas","rights":["read","write"],"scopes":["private"],"expiresAt":1800000000}
+```
+Ustaw własny termin expiresAt jako całkowitą liczbę sekund Unix. Od tego momentu nowe żądania są odrzucane. Brak terminu oznacza dostęp bezterminowy. Cofnięcie dostępu nie anuluje wcześniej przyjętych prac.
+
+Lista scopes dopuszcza private (folder NC_FOLDER profilu) i public (udział profilu). Dla zgodności wcześniejsze wpisy bez scopes zachowują oba zakresy. Pusta lista jest błędem. Klient wyłącznie publiczny musi jawnie wskazać public, ponieważ domyślny zakres to private. Każdy element enqueueBatch wymaga własnego dozwolonego zakresu. Jeden niedozwolony element blokuje cały pakiet.
+
+Historia i statusy kolejek obejmują cały profil, więc są niedostępne dla klientów z jednym zakresem. Katalog atlasów, szkice i edycja dokumentów wymagają zakresu prywatnego. Dla różnych katalogów i użytkowników stosuj oddzielne profile oraz konta z odpowiednimi prawami w Nextcloud. Aby ograniczyć dostęp w obrębie profilu, dodaj folders.
+
+### Podkatalogi klienta
+
+Przykładowy wpis w NEXT_GPT_CLIENTS dla klienta z dostępem do opisów i odczytem źródeł
+
+```json
+{
+  "profile": "atlas",
+  "rights": ["read", "write"],
+  "scopes": ["private"],
+  "folders": {
+    "private": {
+      "read": ["Anatomia/Opisy", "Źródła"],
+      "write": ["Anatomia/Opisy"]
+    }
+  }
+}
+```
+
+Ścieżki podawaj względem NC_FOLDER lub korzenia udziału public, bez początkowego i końcowego ukośnika. Dozwolone są całe poddrzewa. Wielkość liter ma znaczenie. Pominięcie folders zachowuje dotychczasowe prawa. Przy włączonym folders brak reguły oznacza odmowę. Reguła nie nadaje uprawnień wykraczających poza rights i scopes.
+
+Podaj path także przy przeglądaniu. Dla samego korzenia reguły odczytu dostępne są browse i metadata. Kopiowanie wymaga odczytu źródła i zapisu celu. Przenoszenie dodatkowo wymaga zapisu źródła. Edycja wymaga odczytu i zapisu oraz edit. Publikacja sprawdza wynik AtlasCatalog::plan dla każdego pliku przed przyjęciem zadania. Usługa może utworzyć brakujące katalogi nadrzędne na drodze do dozwolonego pliku i odczytać go do weryfikacji zapisu.
+
+Historia, statusy, wyszukiwanie w indeksie, indeksowanie, szkice i zbiorcze zapytania katalogowe są wyłączone przy folders. Reguły dotyczą ścieżek, więc zmiana zawartości dozwolonego folderu zmienia dostępne dane. Oddziel dokumentację medyczną przez niezależne konta i profile.
+
+### Spójne pobieranie wielu stron atlasMedia
+
+Przez REST lub MCP zacznij od `{"exercise":"ex1","setVersion":"latest"}`.
+Zachowaj zwrócony setVersion. Na kolejnych stronach wysyłaj ten sam filtr,
+ten sam skrót i after równy poprzedniemu next. Jeśli restart jest true,
+odrzuć wszystkie zebrane strony i pobierz zestaw od początku. Ogranicz liczbę
+ponowień. Przy next równym null i restart równym false zakończ odczyt.
+Jeżeli którakolwiek strona zgłosiła unavailable, traktuj wynik jako niepełny.
+Po odmowie dostępu nie pokazuj starego wpisu z pamięci podręcznej.
+
+Skrót SHA-256 identyfikuje stan zatwierdzonego indeksu dla wybranego profilu
+docelowego i filtrów. Obejmuje rewizje, przypisania, ETag, autorów, licencje
+i rozpoznane ścieżki. Nie archiwizuje plików. Zmiany w WebDAV poza indeksem
+mogą wpływać na dostępność bez zmiany skrótu. Bramka weryfikuje pliki
+na każdej stronie. Tryb wersjonowany odczytuje wszystkie pasujące rekordy
+indeksu strumieniowo na każdą stronę. Pominięcie setVersion zachowuje
+dotychczasową paginację bez gwarancji spójności między stronami.
+
+### Aktualizacja klientów atlasów
+
+Najpierw zaktualizuj bramkę z obsługą setVersion, następnie oba atlasy.
+Po zmianie skryptów odśwież pamięć podręczną przeglądarki. Nowy interfejs
+wymaga wersjonowanych odpowiedzi. Starsza bramka zwróci niepełny kontrakt
+i atlas przerwie pobieranie. Starsi klienci mogą nadal pominąć setVersion.
+
+Przy pobieraniu kolejnej strony zmiana zestawu usuwa wyświetlone odnośniki
+i powoduje jedną próbę odczytu od początku. Po ostatniej stronie przycisk
+„Odśwież materiały” uruchamia nowy odczyt. Brak cyklicznej synchronizacji
+w tle. Test interfejsów uruchom z katalogu głównego repozytorium poleceniem
+`node next_gpt/php/test_atlas_consumers.cjs`.

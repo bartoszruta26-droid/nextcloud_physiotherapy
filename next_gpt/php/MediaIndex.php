@@ -35,6 +35,36 @@ final class MediaIndex
         $db->exec('CREATE INDEX IF NOT EXISTS atlas_links ON atlas_media(destination,exercise,structure,path)');
         $db->exec('CREATE INDEX IF NOT EXISTS media_name ON media_index(destination,scope,name)');
     }
+    /** Upgrade only the namespace proven by the currently loaded credentials. */
+    public function destination(array $config, string $scope): string
+    {
+        $target = WebDavDestination::resolve($config,$scope);
+        $principal = $scope === 'private' ? $config['NC_LOGIN'] : $config['NC_SHARE_TOKEN'];
+        $stable = hash('sha256', "atlas-v2\0".$scope."\0".$target['url']."\0".$principal);
+        $legacy = hash('sha256',$target['url']."\0".$target['headers']['Authorization']);
+        $check = $this->db->prepare('SELECT EXISTS(SELECT 1 FROM atlas_media WHERE destination=?)
+            OR EXISTS(SELECT 1 FROM atlas_locations WHERE destination=?)
+            OR EXISTS(SELECT 1 FROM media_index WHERE destination=?)');
+        $check->execute([$legacy,$legacy,$legacy]);
+        $needed = $check->fetchColumn();
+        $check->closeCursor();
+        if (!$needed) return $stable;
+
+        $this->db->beginTransaction();
+        try {
+            // Fail on collisions rather than overwrite newer locations or search results.
+            foreach (['atlas_media','atlas_locations','media_index'] as $table) {
+                $q = $this->db->prepare("UPDATE $table SET destination=? WHERE destination=?");
+                $q->execute([$stable,$legacy]);
+            }
+            $this->db->commit();
+        } catch (\Throwable $error) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $error;
+        }
+        return $stable;
+    }
+
     private function locate(string $destination, string $id, string $path): void
     {
         $q = $this->db->prepare('INSERT INTO atlas_locations VALUES (?,?,?)
@@ -127,7 +157,37 @@ final class MediaIndex
         return ['revision'=>(int)$this->db->lastInsertId(),'etag'=>$etag,'status'=>'draft'];
     }
 
+    public function pending(string $destination, int $after=0): array
+    {
+        $q = $this->db->prepare('SELECT revision,path,exercise,structure,author,license,etag,fileId
+            FROM atlas_media WHERE destination=? AND approved IS NULL AND revision>?
+            ORDER BY revision LIMIT 50');
+        $q->execute([$destination,$after]);
+        return $q->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
+    public function approveRevision(string $destination,int $revision,callable $stat): void
+    {
+        $q = $this->db->prepare('SELECT path,etag,fileId FROM atlas_media
+            WHERE destination=? AND revision=? AND approved IS NULL');
+        $q->execute([$destination,$revision]);
+        $row = $q->fetch(\PDO::FETCH_ASSOC);
+        $q->closeCursor();
+        if (!$row || !self::sameFile($row,$stat('private',$row['path']))) {
+            throw new \RuntimeException('Draft unavailable or changed');
+        }
+        $q = $this->db->prepare('UPDATE atlas_media SET approved=?
+            WHERE destination=? AND revision=? AND approved IS NULL AND etag=? AND path=? AND fileId IS ?');
+        $q->execute([time(),$destination,$revision,$row['etag'],$row['path'],$row['fileId']]);
+        if ($q->rowCount()!==1) throw new \RuntimeException('Concurrent review');
+    }
+
     private function approved(string $destination, string $exercise, string $structure, int $after, int $limit): array
+    {
+        return iterator_to_array($this->approvedRows($destination,$exercise,$structure,$after,$limit), false);
+    }
+
+    private function approvedRows(string $destination, string $exercise, string $structure, int $after, int $limit): \Generator
     {
         self::identifier($exercise);
         self::identifier($structure);
@@ -150,16 +210,15 @@ final class MediaIndex
         }
         $q = $this->db->prepare($sql.' ORDER BY revision LIMIT '.$limit);
         $q->execute($args);
-        $rows = $q->fetchAll(\PDO::FETCH_ASSOC);
-        foreach ($rows as &$row) {
+        while ($row = $q->fetch(\PDO::FETCH_ASSOC)) {
             $candidate = $row['candidate'];
             unset($row['candidate']);
             if ($candidate !== null && dirname($candidate) === dirname($row['path'])
                 && strtolower(pathinfo($candidate,PATHINFO_EXTENSION)) === strtolower(pathinfo($row['path'],PATHINFO_EXTENSION))) {
                 $row['path'] = $candidate;
             }
+            yield $row;
         }
-        return $rows;
     }
 
     public function coverage(string $destination, string $exercise, string $structure, callable $stat): array
@@ -201,9 +260,29 @@ final class MediaIndex
         return ['schema'=>1,'states'=>$states,'checked'=>count($cache),'truncated'=>$truncated];
     }
 
-    public function catalog(string $destination, string $exercise, string $structure, callable $stat, int $after=0): array
+    public function catalog(string $destination, string $exercise, string $structure, callable $stat, int $after=0, string $setVersion=''): array
     {
-        $rows = $this->approved($destination,$exercise,$structure,$after,21);
+        $meta = [];
+        if ($setVersion === '') {
+            $rows = $this->approved($destination,$exercise,$structure,$after,21);
+        } else {
+            if ($after < 0 || ($setVersion === 'latest' ? $after !== 0 : !preg_match('/^[a-f0-9]{64}$/D',$setVersion))) {
+                throw new \InvalidArgumentException('Invalid set cursor');
+            }
+            // One SQLite statement binds the page and digest to the same snapshot.
+            $hash = hash_init('sha256');
+            hash_update($hash, json_encode(['atlas-v1',$destination,$exercise,$structure],JSON_THROW_ON_ERROR));
+            $rows = [];
+            foreach ($this->approvedRows($destination,$exercise,$structure,0,-1) as $row) {
+                hash_update($hash, "\n".json_encode($row,JSON_THROW_ON_ERROR));
+                if ($row['revision'] > $after && count($rows) < 21) $rows[] = $row;
+            }
+            $version = hash_final($hash);
+            if ($setVersion !== 'latest' && !hash_equals($version,$setVersion)) {
+                return ['schema'=>1,'entries'=>[],'unavailable'=>0,'next'=>null,'restart'=>true,'setVersion'=>$version];
+            }
+            $meta = ['restart'=>false,'setVersion'=>$version];
+        }
         $next = count($rows)>20 ? $rows[19]['revision'] : null;
         $entries = [];
         $unavailable = 0;
@@ -219,6 +298,6 @@ final class MediaIndex
             }
             ++$unavailable;
         }
-        return ['schema'=>1,'entries'=>$entries,'unavailable'=>$unavailable,'next'=>$next];
+        return $meta + ['schema'=>1,'entries'=>$entries,'unavailable'=>$unavailable,'next'=>$next];
     }
 }

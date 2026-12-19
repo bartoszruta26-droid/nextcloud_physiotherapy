@@ -7,33 +7,67 @@
         const panel = button.parentElement
         const status = panel.querySelector('[role=status]')
         status.textContent = 'Pobieranie materiałów…'
+        const list = panel.querySelector('ul')
+        const id = button.value
+        const reset = () => {
+            list.replaceChildren()
+            button.dataset.after = '0'
+            button.dataset.version = 'latest'
+            button.dataset.partial = '0'
+            button.dataset.mediaId = id
+            button.textContent = 'Odśwież materiały'
+        }
+        if (!Number(button.dataset.after) || button.dataset.mediaId !== id) reset()
         try {
-            const response = await fetch(OC.generateUrl('/apps/nextcloud_anatomy_atlas/api/v1/media'), {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', requesttoken: OC.requestToken },
-                body: JSON.stringify({ id: button.value, after: Number(button.dataset.after || 0) }),
-            })
-            if (!response.ok) {
-                status.textContent = response.status === 503 ? 'Biblioteka nie jest skonfigurowana.' :
-                    response.status === 403 ? 'Brak dostępu do biblioteki.' : 'Biblioteka chwilowo niedostępna.'
+            for (let attempt = 0; attempt < 2; attempt++) {
+                const after = Number(button.dataset.after)
+                const setVersion = button.dataset.version
+                const response = await fetch(OC.generateUrl('/apps/nextcloud_anatomy_atlas/api/v1/media'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', requesttoken: OC.requestToken },
+                    body: JSON.stringify({ id, after, setVersion }),
+                })
+                if (!response.ok) {
+                    reset()
+                    status.textContent = response.status === 503 ? 'Biblioteka nie jest skonfigurowana.' :
+                        response.status === 403 ? 'Brak dostępu do biblioteki.' : 'Biblioteka chwilowo niedostępna.'
+                    return
+                }
+                const page = await response.json()
+                if (button.value !== id) {
+                    reset()
+                    status.textContent = 'Zmieniono wybór. Odśwież materiały.'
+                    return
+                }
+                if (page.restart === true || (after && page.setVersion !== setVersion)) {
+                    reset()
+                    status.textContent = attempt ? 'Katalog nadal się zmienia. Spróbuj ponownie.' : 'Aktualizowanie katalogu…'
+                    continue
+                }
+                if (page.restart !== false || !/^[a-f0-9]{64}$/.test(page.setVersion)
+                    || (page.next !== null && (!Number.isSafeInteger(page.next) || page.next <= after))) {
+                    throw new Error('Invalid catalog page')
+                }
+                for (const item of page.items) {
+                    if (!/^[1-9][0-9]*$/.test(item.fileId)) continue
+                    const link = document.createElement('a')
+                    link.href = OC.generateUrl('/f/' + item.fileId)
+                    link.textContent = item.name
+                    const row = document.createElement('li')
+                    row.append(link, ' — ' + item.author + ' · ' + item.license)
+                    list.append(row)
+                }
+                button.dataset.version = page.setVersion
+                button.dataset.after = String(page.next || 0)
+                if (page.partial) button.dataset.partial = '1'
+                button.textContent = page.next === null ? 'Odśwież materiały' : 'Pokaż kolejne materiały'
+                status.textContent = button.dataset.partial === '1' ? 'Część materiałów jest niedostępna.' :
+                    panel.querySelector('li') ? '' : page.next === null ?
+                        'Brak dostępnych zatwierdzonych materiałów.' : 'Sprawdź kolejną stronę.'
                 return
             }
-            const page = await response.json()
-            for (const item of page.items) {
-                if (!/^[1-9][0-9]*$/.test(item.fileId)) continue
-                const link = document.createElement('a')
-                link.href = OC.generateUrl('/f/' + item.fileId)
-                link.textContent = item.name
-                const row = document.createElement('li')
-                row.append(link, ' — ' + item.author + ' · ' + item.license)
-                panel.querySelector('ul').append(row)
-            }
-            button.dataset.after = String(page.next || 0)
-            button.hidden = page.next === null
-            button.textContent = 'Pokaż kolejne materiały'
-            status.textContent = panel.querySelector('li') ? '' :
-                button.hidden ? 'Brak dostępnych zatwierdzonych materiałów.' : 'Sprawdź kolejną stronę.'
         } catch {
+            reset()
             status.textContent = 'Nie udało się pobrać materiałów.'
         } finally {
             button.disabled = false

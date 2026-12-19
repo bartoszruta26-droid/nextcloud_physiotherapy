@@ -51,7 +51,6 @@ final class WebDavDestination
             'url' => $server . $root . '/' . ($name === '' ? '' : self::path($name)),
             'headers' => [
                 'Authorization' => 'Basic ' . base64_encode($user . ':' . $password),
-                'X-Requested-With' => 'XMLHttpRequest',
             ],
         ];
     }

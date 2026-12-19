@@ -25,6 +25,9 @@ final class MediaGateway {
     public function inspect(string $scope,string $path,?string $expected=null): array {
         return $this->dav->inspect($scope,$path,$expected);
     }
+    public function updateText(string $path,string $text,string $etag,string $baseSha256): array {
+        return $this->dav->updateText($path,$text,$etag,$baseSha256);
+    }
     public function transferResource(string $scope,string $path,string $destination,bool $move): array {
         $status=$move ? $this->dav->move($scope,$path,$destination)
                       : $this->dav->copy($scope,$path,$destination);
@@ -63,20 +66,26 @@ final class MediaGateway {
         } finally { fclose($stream); }
     }
     private function destination(string $scope): string {
-        $target=WebDavDestination::resolve($this->config,$scope);
-        return hash('sha256',$target['url']."\0".$target['headers']['Authorization']);
+        return ($this->index ?? throw new \RuntimeException('Index unavailable'))->destination($this->config,$scope);
     }
     public function draftMedia(string $path,string $exercise,string $structure,string $author,string $license): array {
         return ($this->index ?? throw new \RuntimeException('Index unavailable'))->draft(
             $this->destination('private'),$path,$exercise,$structure,$author,$license,$this->dav->stat(...));
     }
+    public function reviewDrafts(int $after): array {
+        return ($this->index ?? throw new \RuntimeException('Index unavailable'))->pending($this->destination('private'),$after);
+    }
+    public function approveDraft(int $revision): void {
+        ($this->index ?? throw new \RuntimeException('Index unavailable'))->approveRevision(
+            $this->destination('private'),$revision,$this->dav->stat(...));
+    }
     public function mediaCoverage(string $exercise,string $structure): array {
         return ($this->index ?? throw new \RuntimeException('Index unavailable'))->coverage(
             $this->destination('private'),$exercise,$structure,$this->dav->stat(...));
     }
-    public function atlasMedia(string $exercise,string $structure,int $after): array {
+    public function atlasMedia(string $exercise,string $structure,int $after,string $setVersion=''): array {
         return ($this->index ?? throw new \RuntimeException('Index unavailable'))->catalog(
-            $this->destination('private'),$exercise,$structure,$this->dav->stat(...),$after);
+            $this->destination('private'),$exercise,$structure,$this->dav->stat(...),$after,$setVersion);
     }
     public function indexMedia(string $scope,string $root): array {
         return ($this->index ?? throw new \RuntimeException('Index unavailable'))->scan($this->destination($scope),$scope,$root,$this->dav->listEntries(...),2000);

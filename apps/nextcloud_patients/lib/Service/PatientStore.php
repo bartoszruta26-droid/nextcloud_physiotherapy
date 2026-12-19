@@ -100,6 +100,9 @@ final class PatientStore {
    $rows[]=array_merge($data,['id'=>$x['id'],'createdAt'=>(int)$x['created_at'],'sequence'=>(int)$x['seq'],'createdBy'=>$data['consultant']??$x['owner']]);}}finally{$r->closeCursor();}
   $this->audit($uid,'medical_read',$id);return $rows;
  }
+ public function programHistory(string $uid,string $id):?array {
+  return $this->clinicalHistory($uid,$id,ProgramHistory::class);
+ }
  public function sourceEntry(string $uid,string $id,string $entryId):?array {
   $q=$this->db->getQueryBuilder();
   $q->select('e.payload','e.seq')->from('physio_medical_entries','e')
@@ -143,7 +146,7 @@ final class PatientStore {
   $r=$q->executeQuery();try{$allowed=$r->fetch(\PDO::FETCH_ASSOC)!==false;}finally{$r->closeCursor();}
   if(!$allowed)return null;
   $q=$this->db->getQueryBuilder();
-  $q->select('e.id','e.payload','e.seq')->from('physio_medical_entries','e')->innerJoin('e','physio_patients','p',$q->expr()->eq('e.patient_id','p.id'))->where($q->expr()->eq('e.patient_id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('p.owner',$q->createNamedParameter($uid)))->orderBy('e.seq','DESC')->setMaxResults(MeasurementHistory::LIMIT+1);
+  $q->select('e.id','e.payload','e.seq')->from('physio_medical_entries','e')->innerJoin('e','physio_patients','p',$q->expr()->eq('e.patient_id','p.id'))->where($q->expr()->eq('e.patient_id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('p.owner',$q->createNamedParameter($uid)))->orderBy('e.seq','DESC')->setMaxResults(($summary===ProgramHistory::class?ProgramHistory::LIMIT:MeasurementHistory::LIMIT)+1);
   $r=$q->executeQuery();
   try{
    $entries=(function()use($r){while($x=$r->fetch(\PDO::FETCH_ASSOC))yield array_merge(json_decode($x['payload'],true,512,JSON_THROW_ON_ERROR),['id'=>$x['id'],'sequence'=>(int)$x['seq']]);})();

@@ -350,7 +350,7 @@
   }catch{if(current===medicalPatient&&ticket===neuroTicket)output.textContent='Nie można pobrać historii badań neurologicznych.';}
  };
  let historyTicket=0,historyGroups=[];
- function clearHistory(){clearNeuro();historyTicket++;historyGroups=[];historySelect.replaceChildren();historySelect.disabled=true;historyBody.replaceChildren();historyStatus.textContent='';}
+ function clearHistory(){clearProgramHistory();clearNeuro();historyTicket++;historyGroups=[];historySelect.replaceChildren();historySelect.disabled=true;historyBody.replaceChildren();historyStatus.textContent='';}
  function compareMeasurements(parent,group){
   const points=group.points;
   if(points.length<2)return;
@@ -515,5 +515,41 @@
   await openMedical(record);
   if(medicalPatient?.id===record.id)medical.scrollIntoView({block:'start'});
  }
+ const programPanel=document.getElementById('patient-programs');
+ const programList=document.getElementById('patient-programs-list');
+ let programRequest=0;
+ function clearProgramHistory(){
+  programRequest++;
+  if(programPanel)programPanel.open=false;
+  programList?.replaceChildren();
+ }
+ if(programPanel&&programList)document.getElementById('patient-programs-load').onclick=async()=>{
+  const current=medicalPatient,ticket=++programRequest;
+  if(!current)return;
+  programList.textContent='Wczytywanie…';
+  try{
+   const data=await req('/'+encodeURIComponent(current.id)+'/programs');
+   if(current!==medicalPatient||ticket!==programRequest)return;
+   programList.replaceChildren();
+   if(data.truncated)el(programList,'p','Pokazano historię z ostatnich 500 wpisów.');
+   if(!data.programs.length)el(programList,'p','Brak powiązanych zaleceń w tym zakresie.');
+   const labels={activity:'Aktywność',homeExercises:'Ćwiczenia',precautions:'Środki ostrożności',followUp:'Kontrola'};
+   for(const rows of data.programs){
+    const group=el(programList,'details');
+    el(group,'summary',(rows[0].title||'Konspekt')+' · '+rows[0].ref.split(':')[0].slice(0,8));
+    for(const row of rows){
+     el(group,'h5',row.date+' · nr '+row.sequence+' · wersja '+row.ref.split(':')[1]);
+     if(row.combined)el(group,'p','Zalecenie łączone');
+     if(row.corrected)el(group,'strong','Sprostowano. Sprawdź sprostowanie w kartotece.');
+     if(row.changed)el(group,'p','Zmiany względem wpisu nr '+row.comparedTo+' — '+(row.changed.map(k=>labels[k]).join(', ')||'bez zmian'));
+     for(const [key,label] of Object.entries(labels)){
+      if(row.details[key])el(group,'p',label+' · '+row.details[key]).className='medical-body';
+     }
+    }
+   }
+  }catch{
+   if(ticket===programRequest&&current===medicalPatient)programList.textContent='Nie udało się pobrać historii zaleceń.';
+  }
+ };
  initialChart().catch(e=>status.textContent=e.message);
 })();

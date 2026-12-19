@@ -22,11 +22,12 @@ final class MediaController extends Controller
     }
 
     #[NoAdminRequired]
-    public function index(string $id, int $after = 0): JSONResponse
+    public function index(string $id, int $after = 0, string $setVersion = ''): JSONResponse
     {
         $user = $this->session->getUser();
         if (!$user) return new JSONResponse([], 401);
-        if (!preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}$/D', $id) || $after < 0) {
+        if (!preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}$/D', $id) || $after < 0
+            || ($setVersion !== '' && ($setVersion === 'latest' ? $after !== 0 : !preg_match('/^[a-f0-9]{64}$/D', $setVersion)))) {
             return new JSONResponse([], 400);
         }
         $cfg = $this->config->getSystemValue('next_gpt_atlas', []);
@@ -44,7 +45,8 @@ final class MediaController extends Controller
             if (!$base instanceof Folder || !$base->isReadable()) return new JSONResponse([], 403);
             $response = $this->clients->newClient()->post($url, [
                 'headers'=>['Authorization'=>'Bearer '.$token,'Content-Type'=>'application/json'],
-                'body'=>json_encode(['structure'=>$id,'after'=>$after], JSON_THROW_ON_ERROR),
+                'body'=>json_encode(['structure'=>$id,'after'=>$after]
+                    + ($setVersion === '' ? [] : ['setVersion'=>$setVersion]), JSON_THROW_ON_ERROR),
                 'allow_redirects'=>false, 'timeout'=>20, 'connect_timeout'=>4,
             ]);
             if ($response->getStatusCode() !== 200) throw new \RuntimeException();
@@ -53,6 +55,20 @@ final class MediaController extends Controller
             if (($page['schema'] ?? null) !== 1 || !is_array($page['entries'] ?? null)
                 || count($page['entries']) > 20 || ($next !== null && (!is_int($next) || $next <= $after))) {
                 throw new \RuntimeException();
+            }
+            $meta = [];
+            if ($setVersion !== '') {
+                $version = $page['setVersion'] ?? null;
+                if (!is_string($version) || !preg_match('/^[a-f0-9]{64}$/D', $version)
+                    || !is_bool($page['restart'] ?? null) || !array_key_exists('next',$page)
+                    || !is_int($page['unavailable'] ?? null) || $page['unavailable'] < 0) {
+                    throw new \RuntimeException();
+                }
+                if ($page['restart'] || ($setVersion !== 'latest' && $version !== $setVersion)) {
+                    return new JSONResponse(['items'=>[], 'next'=>null, 'restart'=>true],
+                        200, ['Cache-Control'=>'private, no-store']);
+                }
+                $meta = ['restart'=>false, 'setVersion'=>$version];
             }
             $items = [];
             foreach ($page['entries'] as $entry) {
@@ -72,7 +88,8 @@ final class MediaController extends Controller
                     continue;
                 }
             }
-            return new JSONResponse(['items'=>$items,'next'=>$next],200,['Cache-Control'=>'private, no-store']);
+            if ($meta) $meta['partial'] = $page['unavailable'] > 0 || count($items) !== count($page['entries']);
+            return new JSONResponse($meta + ['items'=>$items,'next'=>$next],200,['Cache-Control'=>'private, no-store']);
         } catch (\Throwable $e) {
             return new JSONResponse([],502);
         }

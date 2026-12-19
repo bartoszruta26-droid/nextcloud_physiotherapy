@@ -21,7 +21,7 @@ final class ActionRouter {
         if(!$this->authorize($authorization)) throw new \RuntimeException('Unauthorized',401);
         $scope=self::field($input,'scope','private');
         $path=self::field($input,'path');
-        if (in_array($action,['draftMedia','atlasMedia','mediaCoverage'],true) && $scope!=='private') {
+        if (in_array($action,['draftMedia','atlasMedia','mediaCoverage','updateText'],true) && $scope!=='private') {
             throw new \InvalidArgumentException('Private atlas only');
         }
         return match($action) {
@@ -31,10 +31,13 @@ final class ActionRouter {
                 self::field($input,'author'),self::field($input,'license')),
             'mediaCoverage'=>$this->gateway->mediaCoverage(self::field($input,'exercise'),self::field($input,'structure')),
             'atlasMedia'=>$this->gateway->atlasMedia(self::field($input,'exercise'),self::field($input,'structure'),
-                is_int($input['after']??0) ? ($input['after']??0) : throw new \InvalidArgumentException('Invalid cursor')),
+                is_int($input['after']??0) ? ($input['after']??0) : throw new \InvalidArgumentException('Invalid cursor'), self::field($input,'setVersion')),
             'indexMedia'=>$this->gateway->indexMedia($scope,$path),
             'searchMedia'=>['entries'=>$this->gateway->searchMedia($scope,self::field($input,'term'))],
             'binaryStatus'=>['job'=>($this->binary ?? throw new \RuntimeException('Binary queue unavailable'))->status(self::field($input,'id'))],
+            'updateText'=>is_string($input['text']??null) && ($input['confirm']??false)===true
+                ? $this->gateway->updateText($path,$input['text'],self::field($input,'etag'),self::field($input,'baseSha256'))
+                : throw new \InvalidArgumentException('Confirmation and text required'),
             'readText'=>$this->gateway->inspect($scope,$path),
             'verifyFile'=>$this->gateway->inspect($scope,$path,self::field($input,'sha256')),
             'copyResource'=>$this->gateway->transferResource($scope,$path,self::field($input,'destination'),false),

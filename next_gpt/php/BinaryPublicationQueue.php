@@ -43,7 +43,7 @@ final class BinaryPublicationQueue {
                 $job=$this->db->query("SELECT * FROM binary_job WHERE state='queued' ORDER BY created,id LIMIT 1")->fetch(\PDO::FETCH_ASSOC);
                 if(!$job) break;
                 $q=$this->db->prepare("UPDATE binary_job SET state='running',lease=? WHERE id=? AND state='queued'");
-                $q->execute([time(),$job['id']]);if($q->rowCount()!==1) continue;
+                $q->execute([random_int(1,PHP_INT_MAX),$job['id']]);if($q->rowCount()!==1) continue;
                 $path=$this->spool.'/'.$job['id'];$in=null;
                 try {
                     if(is_link($path)||!is_file($path)||filesize($path)!==(int)$job['bytes']||hash_file('sha256',$path)!==$job['digest']) throw new \RuntimeException('Invalid staged media');
@@ -52,8 +52,8 @@ final class BinaryPublicationQueue {
                     $state='complete';$result=json_encode($result,JSON_THROW_ON_ERROR);
                 } catch(\Throwable $e) {$state='uncertain';$result=null;}
                 finally {if(is_resource($in)) fclose($in);}
-                $q=$this->db->prepare('UPDATE binary_job SET state=?,result=?,lease=NULL WHERE id=?');
-                $q->execute([$state,$result,$job['id']]);
+                $q=$this->db->prepare('UPDATE binary_job SET state=?,result=?,lease=? WHERE id=?');
+                $q->execute([$state,$result,$state==='uncertain'?random_int(1,PHP_INT_MAX):null,$job['id']]);
                 if($state==='complete') unlink($path);
                 ++$count;
             }

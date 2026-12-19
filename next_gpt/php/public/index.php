@@ -38,6 +38,9 @@ try {
     $attachment = in_array($action,['upload','enqueueBinary'],true)
         && strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0])) === 'application/json';
     if(!$attachment && in_array($action,['upload','enqueueBinary'],true)) {
+        if (!$access->permits($action, $_POST)) {
+            http_response_code(403); echo '{"error":"forbidden"}'; exit;
+        }
         $file=$_FILES['file']??null;
         if(!is_array($file)||$file['error']!==UPLOAD_ERR_OK||!is_uploaded_file($file['tmp_name'])) throw new InvalidArgumentException('Invalid upload');
         $stream=fopen($file['tmp_name'],'rb');
@@ -48,6 +51,9 @@ try {
         if($raw===false||strlen($raw)>2097152) throw new InvalidArgumentException('Invalid body');
         $input=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
         if(!is_array($input)||!is_string($action)) throw new InvalidArgumentException('Invalid request');
+        if (!$access->permits($action, $input)) {
+            http_response_code(403); echo '{"error":"forbidden"}'; exit;
+        }
         if ($attachment) {
             require_once dirname(__DIR__).'/ActionAttachment.php';
             $result=NextGpt\ActionAttachment::receive($input,

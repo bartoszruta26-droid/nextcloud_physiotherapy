@@ -31,3 +31,16 @@ jobs:
           for test in next_gpt/php/test_*.php; do
             php "$test"
           done
+  native-nc27:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: curl, dom, sqlite3, pdo_sqlite, gd, intl, mbstring, xml, zip, sodium
+          coverage: none
+      - run: bash next_gpt/php/integration/nc27.sh

@@ -39,7 +39,7 @@ try {
     $router=new ActionRouter($gateway,$token,new PublicationQueue(new PDO('sqlite:'.$dir.'/publication.sqlite')));
     }
     $schema=json_decode(file_get_contents(dirname(__DIR__).'/openapi.json'),true,32,JSON_THROW_ON_ERROR);
-    $server=new McpServer($router,$auth,$access->filter($schema));
+    $server=new McpServer($router,$auth,$access->filter($schema),$access);
     $response=$server->handle($request);
     if ($response===null) {http_response_code(202);exit;}
     echo json_encode($response,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);

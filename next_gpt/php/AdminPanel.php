@@ -49,6 +49,7 @@ final class AdminPanel
             $field = $scope === 'private' ? 'NC_PASSWORD' : 'NC_SHARE_PASSWORD';
             WebDavDestination::resolve($config,$scope);
             if (($input['password'] ?? '') === '') throw new \InvalidArgumentException();
+            $this->factory->open($id)['index']->destination($config,$scope);
             $config[$field] = $input['password'];
             $labels = array_column($this->profiles->list(),'label','id');
             $this->profiles->put($id,$labels[$id],$config);

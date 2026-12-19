@@ -19,6 +19,10 @@ $result = '';
 try {
     $dir = getenv('NEXT_GPT_DATA_DIR');
     if (!$dir || !is_dir($dir) || is_link($dir) || (fileperms($dir)&0077)) throw new RuntimeException();
+    if (in_array($_POST['op']??'', ['create','rotate'], true)) {
+        $lock = fopen($dir.'/profiles.lock','c');
+        if (!$lock || !flock($lock,LOCK_EX)) throw new RuntimeException();
+    }
     $registry = new ServerRegistry(new CredentialStore($dir.'/profiles.enc',MasterKeyProvider::fromEnvironment()));
     $root = $dir.'/workspaces';
     if (!is_dir($root) && !mkdir($root,0700) && !is_dir($root)) throw new RuntimeException();
@@ -40,7 +44,76 @@ try {
             echo json_encode($schema,JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE);
             exit;
         }
-        $result = AdminPanel::table($panel->execute($_POST));
+        $op = $_POST['op'] ?? '';
+        if (in_array($op,['recovery','inspectJob','retryJob'],true)) {
+            $id=$_POST['id']??'';
+            $workspace=(new WorkspaceFactory($registry,$root))->open($id);
+            $service=$workspace['recovery'];
+            $kind=$_POST['kind']??'text';
+            $offset=filter_var($_POST['offset']??'0',FILTER_VALIDATE_INT);
+            if ($offset===false || $offset<0 || $offset>10000000) throw new InvalidArgumentException();
+            $result='<h2>Przerwane publikacje · '.htmlspecialchars($id).'</h2>';
+            if ($op!=='recovery') {
+                $retry=$op==='retryJob';
+                if ($retry && ($_POST['confirmed']??'')!=='yes') throw new InvalidArgumentException();
+                $status=$service->reconcile($kind,$_POST['job']??'',$workspace['gateway']->inspect(...),$retry);
+                $result.='<p>'.match ($status) {
+                    'complete'=>'Kopia zgodna. Zakończono bez ponownego wysyłania.',
+                    'queued'=>'Przywrócono zadanie do kolejki.',
+                    'missing'=>'Brak kopii. Można zlecić ponowienie.',
+                    'conflict'=>'Inna zawartość w Nextcloud. Zapis zablokowany.',
+                    'damaged'=>'Brak poprawnej kopii lokalnej.',
+                    'manual'=>'Udział publiczny wymaga ręcznej kontroli.',
+                    default=>'Nie można potwierdzić stanu pliku. Zapis zablokowany.'
+                }.'</p>';
+            }
+            $rows=$service->pending($kind,$offset);
+            $form='<form method="post"><input type="hidden" name="csrf" value="'.$csrf.'">'
+                .'<input type="hidden" name="id" value="'.htmlspecialchars($id).'">'
+                .'<input type="hidden" name="kind" value="'.htmlspecialchars($kind).'">';
+            if (!$rows) $result.='<p>Brak kolejnych zadań.</p>';
+            foreach ($rows as $row) {
+                $result.=AdminPanel::table([$row]);
+                if ($row['scope']!=='private') {
+                    $result.='<p>Sprawdź udział publiczny ręcznie.</p>';
+                    continue;
+                }
+                $result.=$form.'<input type="hidden" name="job" value="'.htmlspecialchars($row['id']).'">'
+                    .'<input type="hidden" name="offset" value="'.$offset.'">'
+                    .'<button name="op" value="inspectJob">Sprawdź i rozlicz zgodną kopię</button>'
+                    .'<label><input type="checkbox" name="confirmed" value="yes"> Potwierdzam ponowienie przy braku pliku</label>'
+                    .'<button name="op" value="retryJob">Sprawdź i ponów</button></form>';
+            }
+            if (count($rows)===20) $result.=$form.'<input type="hidden" name="offset" value="'.($offset+20).'">'
+                .'<button name="op" value="recovery">Następne zadania</button></form>';
+        } elseif ($op === 'review' || $op === 'approve') {
+            $id = $_POST['id'] ?? '';
+            $gateway = (new WorkspaceFactory($registry,$root))->open($id)['gateway'];
+            $after = filter_var($_POST['after'] ?? '0',FILTER_VALIDATE_INT);
+            if ($after===false || $after<0) throw new InvalidArgumentException();
+            if ($op === 'approve') {
+                $revision = filter_var($_POST['revision'] ?? '',FILTER_VALIDATE_INT);
+                if (!$revision || $revision<1 || ($_POST['confirmed']??'')!=='yes') throw new InvalidArgumentException();
+                $gateway->approveDraft($revision);
+                $result = '<p>Zatwierdzono wersję '.$revision.'.</p>';
+            }
+            $rows = $gateway->reviewDrafts($after);
+            $result .= '<h2>Materiały do zatwierdzenia · '.htmlspecialchars($id).'</h2>';
+            $form = '<form method="post"><input type="hidden" name="csrf" value="'.$csrf.'">'
+                .'<input type="hidden" name="id" value="'.htmlspecialchars($id).'">';
+            if (!$rows) $result .= '<p>Brak kolejnych szkiców.</p>';
+            foreach ($rows as $row) {
+                $result .= AdminPanel::table([$row]).$form
+                    .'<input type="hidden" name="after" value="'.$after.'">'
+                    .'<input type="hidden" name="revision" value="'.(int)$row['revision'].'">'
+                    .'<label><input required type="checkbox" name="confirmed" value="yes"> Sprawdzono plik w Nextcloud, powiązania i licencję</label>'
+                    .'<button name="op" value="approve">Zatwierdź w katalogu atlasów</button></form>';
+            }
+            if (count($rows)===50) $result .= $form.'<input type="hidden" name="after" value="'.(int)end($rows)['revision'].'">'
+                .'<button name="op" value="review">Następne materiały</button></form>';
+        } else {
+            $result = AdminPanel::table($panel->execute($_POST));
+        }
     }
     $profiles = $registry->list();
 } catch (Throwable $e) {
@@ -73,6 +146,9 @@ td,th{padding:.5rem;text-align:left;border-bottom:1px solid #adc6d6}</style>
 <button name="op" value="browse">Pokaż pliki</button>
 <button name="op" value="probe">Sprawdź połączenie</button>
 <button name="op" value="history">Historia profilu</button>
+<label>Przerwane publikacje <select name="kind"><option value="text">Teksty</option><option value="binary">Multimedia</option></select></label>
+<button name="op" value="recovery">Odzyskaj transfery</button>
+<button name="op" value="review">Sprawdź szkice prywatne</button>
 </form>
 <form method="post" autocomplete="off">
 <input type="hidden" name="csrf" value="<?= $csrf ?>">

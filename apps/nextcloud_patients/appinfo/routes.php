@@ -18,6 +18,7 @@ return ['routes'=>[
  ['name'=>'patient#medicalIndex','url'=>'/api/v1/patients/{id}/medical','verb'=>'GET'],
  ['name'=>'patient#sourceEntry','url'=>'/api/v1/patients/{id}/sources/{entryId}','verb'=>'GET'],
  ['name'=>'patient#neurologicalHistory','url'=>'/api/v1/patients/{id}/neurology','verb'=>'GET'],
+ ['name'=>'patient#programHistory','url'=>'/api/v1/patients/{id}/programs','verb'=>'GET'],
  ['name'=>'patient#measurementHistory','url'=>'/api/v1/patients/{id}/measurements','verb'=>'GET'],
  ['name'=>'patient#recordSession','url'=>'/api/v1/patients/{id}/medical/session','verb'=>'POST'],
  ['name'=>'patient#medicalAppend','url'=>'/api/v1/patients/{id}/medical','verb'=>'POST'],
