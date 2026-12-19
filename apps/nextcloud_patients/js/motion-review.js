@@ -194,6 +194,11 @@
   for(const [index,panel] of [left,right].entries()){
    difference(differences,'Ujęcie '+(index+1)+' · prawa minus lewa',panel.tracks[0].summary(),panel.tracks[1].summary());
   }
+  ['Lewa','Prawa'].forEach((side,i)=>{
+   difference(differences,side+' stopa · drugie ujęcie minus pierwsze',
+    left.tracks[i].summary(),right.tracks[i].summary());
+  });
+  if(differences.childElementCount)add(differences,'p','Porównanie średnich z oznaczonych cykli. Sprawdź zgodność warunków nagrań. Bez interpretacji klinicznej.');
   const a=left.read(),b=right.read();
   if(!a||!b)return;
   const lines=['Drugie ujęcie minus pierwsze'];
