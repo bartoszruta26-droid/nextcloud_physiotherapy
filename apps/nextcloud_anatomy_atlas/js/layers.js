@@ -150,7 +150,7 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
     const parts = [], painter = layerPainter(canvas)
     let yaw=0, pitch=0, frame, start, controller
     let gpu
-    try { gpu=window.atlasGPU?.(canvas) } catch { gpu=null }
+    try { gpu=window.atlasGPU?.(canvas,constrained?48:128) } catch { gpu=null }
     const args=()=>[parts,painter.scene,yaw,pitch,get('[data-scale]').value/100]
     const accelerated=()=>gpu && parts.length
     let moving=false
@@ -173,7 +173,10 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
         if (accelerated()) {
             try {
                 gpu.draw(...args(),false,false,undefined,undefined,moving)
-                get('[data-engine]').textContent='WebGL 2'
+                const stats=gpu.usage?.()
+                get('[data-engine]').textContent=stats
+                    ? 'WebGL 2 · bufory geometrii '+(stats.used/1048576).toFixed(1)+' / '+stats.budget/1048576+' MiB · usunięcia '+stats.evictions
+                    : 'WebGL 2'
                 return
             } catch { gpu.clear(); gpu=null }
         }
