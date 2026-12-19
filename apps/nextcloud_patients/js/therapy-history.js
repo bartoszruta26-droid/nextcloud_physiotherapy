@@ -30,7 +30,27 @@
     add(card,'p','Ból przed: '+(s.painBefore??'—')+' · po: '+(s.painAfter??'—'));
     if(s.comment)add(card,'p',s.comment);
     const list=add(card,'ul','');
-    for(const i of s.items)add(list,'li','Ćwiczenie '+(i.index+1)+' · '+(i.completed?'ukończone':'nieukończone')+' · powtórzenia: '+(i.repetitions??'—')+' · trudność: '+(i.difficulty??'—'));
+    for(const i of s.items)add(list,'li','Ćwiczenie '+(i.index+1)+' · '+(i.completed?'ukończone':'nieukończone')+' · powtórzenia: '+(i.repetitions??'—')+' · czas (s): '+(i.durationSeconds??'—')+' · trudność: '+(i.difficulty??'—'));
+    const record=globalThis.PatientSessionRecord,patientId=patient;
+    if(record?.allowed(patientId)){
+     const save=add(card,'button','Zapisz wynik w dokumentacji');
+     save.type='button';
+     const feedback=add(card,'p','');
+     feedback.setAttribute('role','status');
+     save.onclick=async()=>{
+      if(token.signal.aborted||patient!==patientId||!record.allowed(patientId))return;
+      if(!confirm('Dodać do otwartej kartoteki trwały wpis z relacją pacjenta, w tym komentarzem i wynikami ćwiczeń?'))return;
+      save.disabled=true;
+      feedback.textContent='Zapisywanie…';
+      try{
+       feedback.textContent=await record.save(patientId,row.id);
+       save.textContent='Zapisano w dokumentacji';
+      }catch{
+       feedback.textContent='Nie potwierdzono zapisu. Sprawdź, czy wynik już istnieje, i odśwież kartotekę przed ponowieniem.';
+       save.disabled=false;
+      }
+     };
+    }
    }
    offset=page;prev.disabled=offset===0;next.disabled=!data.hasMore;status.textContent=data.items.length?'':'Brak sesji na tej stronie.';
   }catch{if(!token.signal.aborted){body.replaceChildren();status.textContent='Nie można pobrać historii rehabilitacji.';prev.disabled=offset===0;}}
