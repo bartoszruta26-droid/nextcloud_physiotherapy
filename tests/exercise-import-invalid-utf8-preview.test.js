@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const importer = require('../js/exercise-import.js');
 const ui = fs.readFileSync(path.join(__dirname, '../js/import-ui.js'), 'utf8');
 
-function fixture() {
+function fixture(readCatalogue = async () => []) {
   const nodes = new Map();
   let writes = 0;
   function element() {
@@ -28,7 +28,7 @@ function fixture() {
     confirm: () => true,
     fetch: async (_url, options) => {
       if (options.method !== 'GET') writes++;
-      return {ok: true, json: async () => []};
+      return {ok: true, json: readCatalogue};
     },
   });
   return {get: name => get('physio-import-' + name), writes: () => writes};
@@ -61,3 +61,43 @@ test('an invalid UTF-8 selection clears the prior staged row and never stages re
   assert.doesNotMatch(f.get('status').textContent, /UTF-8/);
   assert.equal(f.get('save').disabled, true);
 });
+
+function deferred() {
+  let resolve, reject;
+  const promise = new Promise((ok, fail) => { resolve = ok; reject = fail; });
+  return {promise, resolve, reject};
+}
+
+function selectFile(ui, name, read) {
+  ui.get('file').files = [{name, size: 80, arrayBuffer: read}];
+  return ui.get('file').change();
+}
+
+for (const stage of ['late file', 'failed file', 'failed catalogue']) {
+  test(stage + ' cannot replace or clear the newer exercise preview', async () => {
+    const pending = deferred();
+    let reads = 0;
+    const f = fixture(() => ++reads === 1 && stage === 'failed catalogue' ? pending.promise : []);
+    const buffer = value => new TextEncoder().encode(value).buffer;
+    const first = selectFile(f, 'old.csv', () => stage === 'failed catalogue'
+      ? Promise.resolve(buffer('title,category\nOld fixture,fitness\n')) : pending.promise);
+    // Let the older GET reach json() before the second preview starts.
+    await Promise.resolve();
+    await selectFile(f, 'new.json', async () => buffer('[{"name":"New fixture"}]'));
+    const newRow = f.get('preview').children[0];
+    const checkbox = newRow.children[0];
+    checkbox.checked = true;
+    checkbox.change();
+    const status = f.get('status').textContent;
+    assert.equal(newRow.children[1], ' New fixture – ');
+    assert.equal(f.get('save').disabled, false);
+    if (stage === 'late file') pending.resolve(buffer('title,category\nOld fixture,fitness\n'));
+    else pending.reject(new Error('Old preview failed'));
+    await first;
+    assert.equal(f.get('preview').children[0], newRow);
+    assert.equal(f.get('status').textContent, status);
+    assert.equal(checkbox.checked, true);
+    assert.equal(f.get('save').disabled, false);
+    assert.equal(f.writes(), 0);
+  });
+}
