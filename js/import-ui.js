@@ -34,7 +34,7 @@
     updateSelection(rows.filter(r=>r.selected&&!r.done).length,matching.length,pages);
    });
    visible.push([row,check]);
-   label.append(check,document.createTextNode(' '+row.exercise.title+' – '+row.exercise.bodyRegion+(row.done?' (zapisano)':'')));list.append(label);
+   label.append(check,document.createTextNode(' '+row.exercise.title+' – '+row.exercise.bodyRegion+(row.alreadyPresent?' (już w katalogu)':row.done?' (zapisano)':'')));list.append(label);
   }
   updateSelection(selected,matching.length,pages);
   prev.disabled=busy||page===0;next.disabled=busy||page+1>=pages;selectPage.disabled=busy||!visible.some(([row])=>!row.done);search.disabled=busy;
@@ -90,7 +90,7 @@
   busy=true;file.disabled=true;render();let done=0,skipped=0;
   try{
    const existing=await req(),seen=new Set(existing.map(PhysioImport.key));
-   for(const row of chosen){const key=PhysioImport.key(row.exercise);if(seen.has(key)){row.selected=false;row.done=true;skipped++;continue;}await req('POST',row.exercise);seen.add(key);row.selected=false;row.done=true;done++;}
+   for(const row of chosen){const key=PhysioImport.key(row.exercise);if(seen.has(key)){row.selected=false;row.done=true;row.alreadyPresent=true;skipped++;continue;}await req('POST',row.exercise);seen.add(key);row.selected=false;row.done=true;done++;}
    status.textContent='Zapisano '+done+'; pominięto '+skipped+'. Odśwież katalog.';
   }catch(e){status.textContent='Potwierdzone zapisy: '+done+'; pominięte: '+skipped+'; przerwano. Przed ponowieniem sprawdź katalog. '+e.message;}
   finally{
