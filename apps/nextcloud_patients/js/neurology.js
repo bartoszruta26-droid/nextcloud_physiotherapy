@@ -78,5 +78,39 @@
   }
   return {observations}
  }
- globalThis.PatientNeurology={mount,collect}
+ function anatomy(parent,id){
+  if(!/^FJ[0-9]{4}M?$/.test(id))return
+  const base=document.querySelector('#care-links a[data-app="anatomy"]')
+  if(!base){add(parent,'span',' · '+id);return}
+  const url=new URL(base.href,location.href)
+  if(url.origin!==location.origin||url.username||url.password)return
+  url.search='';url.hash='structure-'+id
+  const link=add(parent,'a',' · Atlas 3D – '+id)
+  link.href=url.href;link.target='_blank';link.rel='noopener noreferrer'
+ }
+ function title(item){
+  return [categories[item.category],item.region,item.method].join(' · ')
+ }
+ function table(parent,heading,rows,central){
+  const grid=add(parent,'table')
+  add(grid,'caption',heading)
+  const head=add(add(grid,'thead'),'tr')
+  const columns=central?['Wynik']:['Lewa','Prawa']
+  for(const name of ['Data i numer wpisu',...columns])add(head,'th',name).scope='col'
+  const body=add(grid,'tbody')
+  for(const row of rows){
+   const tr=add(body,'tr')
+   add(tr,'th',row.date+' · '+row.sequence).scope='row'
+   for(const value of central?[row.central]:[row.left,row.right])add(tr,'td',value||'Brak zapisu')
+  }
+ }
+ function render(parent,entry){
+  for(const item of entry.details.observations){
+   const section=add(parent,'section')
+   const header=add(section,'h4',title(item))
+   anatomy(header,item.structure)
+   table(section,'Wyniki badania',[{...item,date:entry.eventDate,sequence:entry.sequence}],Boolean(item.central))
+  }
+ }
+ globalThis.PatientNeurology={mount,collect,render}
 })()
