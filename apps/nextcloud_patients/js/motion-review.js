@@ -42,6 +42,12 @@
   const b=add(parent,'button',title);b.type='button';b.onclick=action;return b;
  }
  const fmt=x=>x.toLocaleString('pl-PL',{maximumFractionDigits:2});
+ function difference(parent,title,a,b){
+  if(!a||!b)return;
+  add(parent,'h5',title+' · liczba cykli '+b.count+' i '+a.count);
+  const fields=[['duration','Cykl','s'],['support','Podpór','s'],['swing','Przenoszenie','s'],['share','Udział podporu','p.p.']];
+  add(parent,'p',fields.map(([key,label,unit])=>label+' '+fmt(b[key]-a[key])+' '+unit).join(' · '));
+ }
  function pane(parent,name,change){
   const box=add(parent,'fieldset');
   add(box,'legend',name);
@@ -181,8 +187,13 @@
  }
  const host=add(root,'div');
  const result=add(root,'output');
+ const differences=add(root,'div');
  function compare(){
   result.textContent='';
+  differences.replaceChildren();
+  for(const [index,panel] of [left,right].entries()){
+   difference(differences,'Ujęcie '+(index+1)+' · prawa minus lewa',panel.tracks[0].summary(),panel.tracks[1].summary());
+  }
   const a=left.read(),b=right.read();
   if(!a||!b)return;
   const lines=['Drugie ujęcie minus pierwsze'];
