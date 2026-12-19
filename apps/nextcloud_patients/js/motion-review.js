@@ -184,13 +184,13 @@
    clear();
    const file=input.files[0];
    if(!file)return;
-   if(!input.accept.split(',').includes(file.type)){status.textContent='Nieobsługiwany format.';return;}
+   if(!input.accept.split(',').includes(file.type)){input.value='';status.textContent='Nieobsługiwany format.';return;}
    const video=file.type.startsWith('video/');
    const item=media=add(player,video?'video':'img');
    item.style.maxWidth='100%';
    if(video){gait.hidden=false;item.controls=true;item.playsInline=true;}
    if(!video)item.onload=()=>{if(item===media)capture();};
-   item.onerror=()=>{if(media===item){clear();status.textContent='Błąd odczytu.';}};
+   item.onerror=()=>{if(media===item){clear();input.value='';status.textContent='Błąd odczytu.';}};
    item.src=url=URL.createObjectURL(file);
   };
   button(box,'Usuń materiał',()=>{clear();input.value='';});
