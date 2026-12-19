@@ -283,13 +283,49 @@
    if(before[field]!==after[field])add(report,'p',(field==='title'?'Nazwa':'Opis')+': '+(before[field]||'—')+' → '+(after[field]||'—'));
   }
   const fields={title:'Ćwiczenie',sets:'Serie',repetitions:'Powtórzenia',durationSeconds:'Czas (s)',restSeconds:'Przerwa (s)',notes:'Notatki'};
-  let changes=0;
-  for(let i=0;i<Math.max(before.items.length,after.items.length);i++){
-   const a=before.items[i],b=after.items[i];
-   if(!a||!b){add(report,'p',(a?'Usunięto pozycję ':'Dodano pozycję ')+(i+1)+': '+(a||b).title);changes++;continue;}
-   for(const [key,label] of Object.entries(fields)){
-    if((a[key]??'')!==(b[key]??'')){add(report,'p','Pozycja '+(i+1)+' · '+label+': '+(a[key]??'—')+' → '+(b[key]??'—'));changes++;}
+  const rowId=entry=>typeof entry?.exerciseId==='string'&&/^[a-f0-9]{32}$/.test(entry.exerciseId)?entry.exerciseId:null;
+  function indexItems(items){
+   const byId=new Map(),unidentified=[];
+   for(const [index,entry] of items.entries()){
+    const id=rowId(entry),row={entry,position:index+1};
+    if(id===null){unidentified.push(row);continue;}
+    if(!byId.has(id))byId.set(id,[]);
+    byId.get(id).push(row);
    }
+   return {byId,unidentified};
+  }
+  const previous=indexItems(before.items),current=indexItems(after.items);
+  const oldOrder=[],newOrder=[];
+  const describeRows=rows=>rows.map(({entry,position})=>position+'. '+(entry?.title||'—')).join(', ')||'—';
+  let changes=0;
+  function uncertain(left,right,reason){
+   add(report,'p','Nie można jednoznacznie porównać pozycji ('+reason+'). Przed: '+describeRows(left)+'; po: '+describeRows(right)+'.');
+   changes++;
+  }
+  if(previous.unidentified.length||current.unidentified.length)uncertain(previous.unidentified,current.unidentified,'brak poprawnego identyfikatora');
+  for(const [id,left] of previous.byId){
+   const right=current.byId.get(id)||[];
+   if(left.length>1||right.length>1){uncertain(left,right,'powtórzone ćwiczenie');continue;}
+   const [{entry:a,position:from}]=left;
+   if(!right.length){add(report,'p','Usunięto pozycję '+from+': '+a.title);changes++;continue;}
+   const [{entry:b,position:to}]=right;
+   oldOrder.push(id);
+   for(const [key,label] of Object.entries(fields)){
+    if((a[key]??'')!==(b[key]??'')){
+     const position=from===to?String(to):from+' → '+to;
+     add(report,'p','Pozycja '+position+' · '+label+': '+(a[key]??'—')+' → '+(b[key]??'—'));changes++;
+    }
+   }
+  }
+  for(const [id,right] of current.byId){
+   const left=previous.byId.get(id);
+   if(left){if(left.length===1&&right.length===1)newOrder.push(id);continue;}
+   if(right.length>1){uncertain([],right,'powtórzone ćwiczenie');continue;}
+   const [{entry,position}]=right;
+   add(report,'p','Dodano pozycję '+position+': '+entry.title);changes++;
+  }
+  if(oldOrder.some((id,i)=>id!==newOrder[i])){
+   add(report,'p','Zmieniono kolejność wspólnych, jednoznacznie dopasowanych pozycji.');changes++;
   }
   if(!changes)add(report,'p','Brak zmian porównywanych parametrów ćwiczeń.');
  }
