@@ -233,8 +233,16 @@
  const preview=add(root,'div');
  const message=add(root,'p');
  message.setAttribute('role','status');
- let snapshot='';
+ let snapshot='',send=null;
+ const transfer=button(root,'Dodaj sprawdzony raport do szkicu',()=>{
+  if(!send||!snapshot||snapshot!==buildReport()){
+   invalidate();message.textContent='Przygotuj aktualny raport.';return;
+  }
+  message.textContent=send(snapshot);
+ });
+ transfer.hidden=true;transfer.disabled=true;
  function invalidate(){
+  transfer.disabled=true;
   snapshot='';
   preview.replaceChildren();
   message.textContent='';
@@ -243,6 +251,7 @@
   invalidate();
   snapshot=buildReport();
   if(!snapshot){message.textContent='Wykonaj pomiar lub oznacz pełny cykl chodu.';return;}
+  transfer.disabled=false;
   for(const line of snapshot.split('\n'))add(preview,'p',line);
  });
  function compare(){
@@ -267,7 +276,10 @@
   result.textContent=lines.join(' · ');
  }
  let left=pane(host,'Pierwsze ujęcie',compare),right=pane(host,'Drugie ujęcie',compare);
- globalThis.PatientMotionReview={reset(){
+ globalThis.PatientMotionReview={
+ connect(handler){send=handler;transfer.hidden=false;invalidate();},
+ reset(){
+  send=null;transfer.hidden=true;invalidate();
   left.clear();right.clear();host.replaceChildren();root.open=false;
   left=pane(host,'Pierwsze ujęcie',compare);right=pane(host,'Drugie ujęcie',compare);
  }};
