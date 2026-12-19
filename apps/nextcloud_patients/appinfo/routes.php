@@ -1,6 +1,11 @@
 <?php
 declare(strict_types=1);
 return ['routes'=>[
+ ['name'=>'consultation#grant','url'=>'/api/v1/patients/{id}/consultations','verb'=>'POST'],
+ ['name'=>'consultation#history','url'=>'/api/v1/patients/{id}/consultations','verb'=>'GET'],
+ ['name'=>'consultation#incoming','url'=>'/api/v1/patients/consultations/incoming','verb'=>'GET'],
+ ['name'=>'consultation#read','url'=>'/api/v1/patients/consultations/{id}','verb'=>'GET'],
+ ['name'=>'consultation#revoke','url'=>'/api/v1/patients/consultations/{id}','verb'=>'DELETE'],
  ['name'=>'page#index','url'=>'/','verb'=>'GET'],
  ['name'=>'patient#byProgram','url'=>'/api/v1/patients/program/{id}','verb'=>'GET'],
  ['name'=>'patient#index','url'=>'/api/v1/patients','verb'=>'GET'],

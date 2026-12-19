@@ -279,6 +279,33 @@ test_http() {
   php -r '$rows=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR);
     if (count($rows)!==1 || $rows[0]["sourcePlans"]!==[$argv[2].":2"]) exit(1);' "$tmp/result" "$plan_id"
   cp "$tmp/result" "$tmp/recommendation.json"
+  entry_id=$(php -r 'echo json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR)[0]["id"];' "$tmp/result")
+  printf -v consult '{"entry":"%s","recipient":"colleague","days":1,"revision":3}' "$entry_id"
+  patient_api POST 404 "/$first/consultations" --data "${consult/colleague/imaging}"
+  patient_api POST 404 "/$first/consultations" --data "${consult/\"days\":1/\"days\":31}"
+  patient_api POST 404 "/$first/consultations" --data "${consult/\"revision\":3/\"revision\":2}"
+  patient_api POST 201 "/$first/consultations" --data "$consult"
+  consult_id=$(result_id)
+  patient_api GET 404 "/consultations/$consult_id"
+  jar="$tmp/colleague.cookies"
+  open_records
+  patient_api GET 200 /consultations/incoming
+  php -r '$data=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR);
+    if(count($data["items"])!==1||$data["items"][0]["id"]!==$argv[2]||count($data["items"][0])!==3)exit(1);' "$tmp/result" "$consult_id"
+  patient_api GET 200 "/consultations/$consult_id"
+  php -r '$data=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR);
+    if($data["kind"]!=="recommendation"||$data["body"]!=="Synthetic"||isset($data["sourcePlans"])||count($data)!==4)exit(1);' "$tmp/result"
+  patient_api DELETE 404 "/consultations/$consult_id"
+  patient_api GET 404 "/$first/medical"
+  jar="$tmp/clinician.cookies"
+  open_records
+  patient_api GET 200 "/$first/consultations"
+  php -r '$data=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR);
+    if((int)$data["items"][0]["total"]!==1||!$data["items"][0]["latest"])exit(1);' "$tmp/result"
+  patient_api DELETE 200 "/consultations/$consult_id"
+  jar="$tmp/colleague.cookies"
+  open_records
+  patient_api GET 404 "/consultations/$consult_id"
   jar="$tmp/colleague.cookies"
   open_records
   patient_api GET 404 "/$first/medical"
