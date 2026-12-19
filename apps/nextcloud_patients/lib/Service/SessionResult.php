@@ -24,4 +24,23 @@ final class SessionResult {
   if(!$row)throw new \DomainException('Session unavailable');
   return $row;
  }
+
+ public static function snapshot(array $row):array {
+  $input=json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR);
+  $count=$input['plannedCount']??null;
+  if(!is_int($count)||$count<1||$count>100)throw new \InvalidArgumentException();
+  // Validate indices against the original session length even if the plan has changed.
+  $session=TherapySessionData::validate($input,['items'=>array_fill(0,$count,[])],(int)$row['revision']);
+  $done=count(array_filter($session['items'],static fn($i)=>$i['completed']));
+  $status=$session['status']==='completed'?'ukończona':'przerwana';
+  $entry=MedicalEntryData::validate([
+   'kind'=>'result','eventDate'=>gmdate('Y-m-d',(int)$row['created_at']),
+   'body'=>'Relacja pacjenta z sesji terapii. Data zgłoszenia w UTC.',
+   'details'=>['testName'=>'Sesja terapii domowej','resultSummary'=>
+    'Sesja '.$status.'. Ukończone ćwiczenia '.$done.'/'.$count.'. Ból przed i po: '.
+    ($session['painBefore']??'—').' / '.($session['painAfter']??'—').'.'],
+  ]);
+  $entry['therapySession']=['id'=>$row['id'],'planId'=>$row['plan_id'],'reportedAt'=>(int)$row['created_at']]+$session;
+  return $entry;
+ }
 }
