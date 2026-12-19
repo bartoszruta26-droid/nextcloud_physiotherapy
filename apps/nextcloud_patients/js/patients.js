@@ -147,7 +147,19 @@
   return 'Dodano do szkicu. Sprawdź datę i treść przed zapisaniem wpisu.';
  }
  function resetEntry(){mf.reset();mf.elements.corrects.value='';mf.elements.kind.value='visit';renderDetailInputs();const d=new Date();mf.elements.eventDate.value=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
- async function openMedical(r){closeMedical();medicalPatient={...r};globalThis.PatientConsultations?.reset(medicalPatient);globalThis.PatientTherapyHistory?.reset(r.id);medical.hidden=false;mt.textContent=[r.givenName,r.familyName].filter(v=>typeof v==='string').join(' ');mf.hidden=mf.dataset?.role==='read'?true:r.archived;resetEntry();await loadMedical();}
+ async function openMedical(r){closeMedical();medicalPatient={...r};globalThis.PatientConsultations?.reset(medicalPatient);globalThis.PatientTherapyHistory?.reset(r.id);medical.hidden=false;mt.textContent=[r.givenName,r.familyName].filter(v=>typeof v==='string').join(' ');mf.hidden=mf.dataset?.role==='read'?true:r.archived;
+  const owner=medicalPatient;
+  if(!mf.hidden && ml.dataset?.readOnly!=='yes'){
+   globalThis.PatientMotionReview?.connect?.(report=>{
+    if(medicalPatient!==owner||medical.hidden||mf.hidden||owner.archived||
+     ml.dataset?.readOnly==='yes'||mf.dataset?.role==='read'||mf.querySelector('button[type=submit]').disabled)
+     return 'Kartoteka niedostępna do edycji.';
+    if(!['visit','result'].includes(mf.elements.kind.value)||mf.elements.corrects.value)
+     return 'Wybierz wizytę lub wynik badania w formularzu nowego wpisu.';
+    return appendMotionReport(mf.elements.body,report);
+   });
+  }
+  resetEntry();await loadMedical();}
  async function loadMedical(requestedOffset=medicalOffset){
   if(!medicalPatient)return;
   const id=medicalPatient.id,ticket=++medicalTicket;
