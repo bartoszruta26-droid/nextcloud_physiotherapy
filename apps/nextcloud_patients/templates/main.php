@@ -49,7 +49,7 @@
 <?php endif; ?>
 <button id="medical-close" type="button">Zamknij</button><p id="medical-status" role="status"></p>
 <details id="motion-review"><summary>Analiza postawy i ruchu na dwóch obrazach</summary>
-<p>Materiały i wyniki pozostają w tej karcie do zamknięcia kartoteki. Wybierz zdjęcie lub zatrzymaj film i pobierz klatkę. Nowa klatka usuwa pomiar i kalibrację.</p>
+<p>Zdjęcia i filmy pozostają w przeglądarce. Możesz dodać sprawdzony raport tekstowy do szkicu wizyty lub wyniku badania. Dopiero zapis wpisu utrwala tekst w kartotece. Po zmianie pomiarów wcześniejszy tekst w szkicu pozostaje bez zmian. Wybierz zdjęcie lub zatrzymaj film i pobierz klatkę. Nowa klatka usuwa pomiar i kalibrację.</p>
 <p>Wskaż końce wzorca w płaszczyźnie pomiaru i podaj jego długość. Następnie zaznacz A, B i C w tej samej kolejności na obu obrazach. B jest wierzchołkiem kąta. Nachylenie liczone od poziomu w prawo, dodatnie ku górze. Pomiar 2D bez walidacji klinicznej.</p>
 </details>
 <form id="medical-form" autocomplete="off" aria-describedby="medical-form-required">
