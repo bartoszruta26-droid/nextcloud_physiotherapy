@@ -43,6 +43,28 @@
   panel.querySelector('[data-week]').onclick=()=>load(0,'week');
   panel.querySelector('[data-month]').onclick=()=>load(0,'month');
  }
+ function comparePeriods(parent,before,after){
+  const table=add(parent,'table','');
+  add(table,'caption','Porównanie okresów · '+after.zone);
+  const header=add(table,'tr','');
+  for(const label of ['Miara',Object.keys(before.days).sort()[0],Object.keys(after.days).sort()[0],'Zmiana'])
+   add(header,'th',label).scope='col';
+  const format=n=>Number.isFinite(n)?n.toLocaleString('pl-PL',{maximumFractionDigits:2}):'—';
+  const fields=[
+   ['Dni z sesją','activeDays'],['Sesje','sessions'],['Ukończone','completed'],['Przerwane','interrupted'],
+   ['Wykonane ćwiczenia','exercisesCompleted'],['Zaplanowane w sesjach','exercisesPlanned'],
+   ['Powtórzenia','repetitions','repetitionEntries'],['Wpisy powtórzeń','repetitionEntries'],
+   ['Średnia trudność','meanDifficulty','difficultyEntries'],['Oceny trudności','difficultyEntries'],
+   ['Średnia zmiana bólu','meanPainChange','pairedPainCount'],['Pary ocen bólu','pairedPainCount']
+  ];
+  for(const [name,key,count] of fields){
+   const row=add(table,'tr','');
+   add(row,'th',name).scope='row';
+   const [a,b]=[before,after].map(d=>count && !d[count]?null:d[key]);
+   for(const v of [a,b,Number.isFinite(a)&&Number.isFinite(b)?b-a:null])add(row,'td',format(v));
+  }
+  add(parent,'p','Zmiana = wybrany okres minus poprzedni. Bieżący okres może jeszcze trwać. Kreska oznacza brak danych.');
+ }
  function previousStart(date,period){
   const first=new Date(date+'T00:00:00Z');
   if(period==='week')first.setUTCDate(first.getUTCDate()-7);
@@ -79,8 +101,9 @@
    if(token.signal.aborted)return;
    if(period){
     const fragment=document.createDocumentFragment();
+    if(earlier)comparePeriods(fragment,earlier,data);
     renderPeriod(data,fragment);
-    if(earlier)renderPeriod(earlier,fragment);
+    if(earlier){renderPeriod(earlier,fragment);status.textContent='Porównanie gotowe.';}
     body.replaceChildren(fragment);
     return;
    }
