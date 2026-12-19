@@ -27,3 +27,27 @@ test('replacing playback keeps an external return target, not a control that wil
  second.focus();show('Trzeci plan');close.click();
  assert.equal(document.activeElement,second);
 });
+
+for (const state of ['hidden', 'moved by a focus handler']) {
+ test('closing playback handles an opener whose focus is '+state,()=>{
+  const nodes=new Map();
+  const document={activeElement:null,addEventListener(){},getElementById(id){
+   if(!nodes.has(id))nodes.set(id,{id,isConnected:true,checked:false,
+    addEventListener(type,fn){this[type]=fn;},focus(){document.activeElement=this;},
+    contains(node){return node?.id.startsWith('physio-player-');}});
+   return nodes.get(id);
+  }};
+  const get=id=>document.getElementById(id);
+  const window={addEventListener(){}};
+  const source=fs.readFileSync(path.join(__dirname,'../js/plan-player.js'),'utf8');
+  vm.runInNewContext(source,{document,window,PhysioPlanPlayer,performance:{now:()=>0},clearInterval(){}});
+  const opener=get('fixture-opener'),alternative=get('fixture-alternative'),heading=get('physio-plans-title');
+  opener.focus();
+  window.PhysioPlayerUI.open({items:[{title:'Fikcyjny konspekt',durationSeconds:0}]});
+  const close=get('physio-player-close');
+  close.focus();
+  opener.focus=()=>{if(state!=='hidden')alternative.focus();};
+  close.click();
+  assert.equal(document.activeElement,state==='hidden'?heading:alternative);
+ });
+}
