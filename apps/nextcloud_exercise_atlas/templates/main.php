@@ -124,6 +124,11 @@ if ($region !== null && ($peer || $physio)):
 <div><label><input type="checkbox" name="extraStructures[]" value="<?php p($key); ?>"<?php if (in_array($key,$extra,true)): ?> checked<?php endif; ?>> <?php p($caption); ?></label></div>
 <?php endforeach; ?>
 </details>
+<label>Braki powiązań
+<select name="gap"><option value="">Bez ograniczeń</option>
+<option value="structure"<?php if ($gap==='structure'): ?> selected<?php endif; ?>>Bez rozpoznanej struktury</option>
+<option value="primary"<?php if ($gap==='primary'): ?> selected<?php endif; ?>>Bez mięśnia głównego</option>
+</select></label>
 <label for="atlas-difficulty"><?php p($l->t('Difficulty')); ?></label>
 <select id="atlas-difficulty" name="difficulty"><option value=""><?php p($l->t('All difficulties')); ?></option>
 <?php foreach (['beginner','intermediate','advanced'] as $level): ?><option value="<?php p($level); ?>" <?php if ($level === ($_['difficulty']??'')): ?>selected<?php endif; ?>><?php p($l->t($level)); ?></option><?php endforeach; ?>
@@ -139,6 +144,17 @@ if ($region !== null && ($peer || $physio)):
 <button type="submit"><?php p($l->t('Filter')); ?></button>
 <input type="hidden" name="limit" value="<?php p((string)$_['page']['limit']); ?>">
 </form>
+<?php if (isset($_['coverage'])): $coverage=$_['coverage']; ?>
+<details><summary>Powiązania anatomiczne we wszystkich wynikach (<?php p((string)$coverage['total']); ?>)</summary>
+<p>Bez rozpoznanej struktury — <?php p((string)$coverage['unlinked']); ?>.
+Bez mięśnia głównego — <?php p((string)$coverage['noPrimary']); ?>. Jedno ćwiczenie może wystąpić w kilku wierszach.</p>
+<table><caption>Struktury katalogowe</caption><thead><tr><th>Struktura</th><th>Ćwiczenia</th></tr></thead><tbody>
+<?php foreach ($coverage['counts'] as $sid=>$amount): ?>
+<tr><th scope="row"><?php p($structures[$sid][0]); ?></th><td><?php p((string)$amount); ?></td></tr>
+<?php endforeach; ?>
+</tbody></table>
+</details>
+<?php endif; ?>
 <?php if ($atlas && isset($structures[$structure])): ?><p><a href="<?php p(explode("#",$atlas,2)[0]."#structures=".$structures[$structure][1]); ?>">Pokaż w 3D – <?php p($structures[$structure][0]); ?></a></p><?php endif; ?>
 <?php if ($atlas && count($chosen)>1): ?>
 <p><a href="<?php p(explode('#',$atlas,2)[0].'#muscles='.implode(',',$chosen)); ?>">Pokaż zaznaczone mięśnie razem w atlasie 3D</a></p>
