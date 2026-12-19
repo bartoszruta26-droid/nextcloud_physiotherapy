@@ -80,6 +80,7 @@
     }
    }
    el(parent,'h5','Wpis źródłowy nr '+entry.sequence+' · '+entry.eventDate);
+   showSession(parent,entry);
    el(parent,'p',entry.body).className='medical-body';
    if(entry.kind==='neurology')globalThis.PatientNeurology.render(parent,entry);
    const fields=Object.hasOwn(detailFields,entry.kind)?detailFields[entry.kind]:{};
@@ -90,6 +91,27 @@
    if(!entry.corrections.length&&entry.kind==='neurology')return entry.details.observations.map(item=>item.structure).filter(Boolean)
   }catch{if(current===medicalPatient)parent.textContent='Nie można odczytać źródła. Zamknij i otwórz ponownie.';}
  };
+ function showSession(parent,entry){
+  const session=entry.therapySession;
+  if(!session||!Array.isArray(session.items))return;
+  const panel=el(parent,'details');
+  el(panel,'summary','Relacja pacjenta · wersja programu '+session.revision);
+  el(panel,'p','Zgłoszono '+new Date(session.reportedAt*1000).toLocaleString('pl-PL')+' (czas lokalny)');
+  if(session.comment)el(panel,'p','Komentarz pacjenta · '+session.comment).className='medical-body';
+  const table=el(panel,'table');
+  el(table,'caption','Wykonanie ćwiczeń według pacjenta');
+  const head=el(el(table,'thead'),'tr');
+  for(const label of ['Pozycja','Ćwiczenie','Stan','Powtórzenia','Czas (s)','Trudność'])el(head,'th',label).scope='col';
+  const rows=el(table,'tbody');
+  const items=new Map(session.items.map(item=>[item.index,item]));
+  for(let n=0;n<session.plannedCount;n++){
+   const item=items.get(n),tr=el(rows,'tr');
+   el(tr,'th',String(n+1)).scope='row';
+   el(tr,'td',item?.exerciseId??'—');
+   el(tr,'td',!item?'Brak zgłoszenia':item.completed?'Ukończone':'Nieukończone');
+   for(const key of ['repetitions','durationSeconds','difficulty'])el(tr,'td',item?.[key]??'—');
+  }
+ }
  let recording=null;
  globalThis.PatientSessionRecord={
   allowed(id){
@@ -164,6 +186,7 @@
    }
    el(a,'p','Zapis: '+new Date(entry.createdAt*1000).toLocaleString()+' · nr '+entry.sequence);
    if(entry.createdBy)el(a,'p','Konto autora: '+entry.createdBy);
+   showSession(a,entry);
    el(a,'p',entry.body).className='medical-body';for(const [key,[label]] of Object.entries(Object.hasOwn(detailFields,entry.kind)?detailFields[entry.kind]:{})){if(typeof entry.details?.[key]==='string'&&entry.details[key]){el(a,'strong',label);el(a,'p',entry.details[key]).className='medical-body';}}if(entry.corrects)el(a,'p','Sprostowanie wpisu: '+entry.corrects);el(a,'small','ID: '+entry.id);
    if(entry.kind==='functional_scale'&&entry.details?.bergItems)el(a,'p','Berg · '+entry.details.bergItems.split(',').map((v,i)=>'Zadanie '+(i+1)+' – '+v).join(' · '));
    if(entry.kind==='functional_scale'&&entry.details?.barthelItems)el(a,'p','Barthel · '+entry.details.barthelItems.split(',').map((v,i)=>(globalThis.barthelLabels?.[i]||('Pozycja '+(i+1)))+' – '+v).join(' · '));
