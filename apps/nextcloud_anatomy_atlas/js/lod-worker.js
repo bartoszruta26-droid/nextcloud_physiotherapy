@@ -37,3 +37,17 @@ function simplify([points,faces],cells) {
     const Index=counts.length<=65536?Uint16Array:Uint32Array
     return [vertices,new Index(triangles)]
 }
+
+self.onmessage=({data})=>{
+    const {mesh,cells,limit}=data
+    try{
+        const result=simplify(mesh,cells)
+        if(result && result[0].byteLength+result[1].byteLength<=limit){
+            self.postMessage(result,result.map(array=>array.buffer))
+            return
+        }
+    }catch{
+        // A missing preview always falls back to original geometry.
+    }
+    self.postMessage(null)
+}
