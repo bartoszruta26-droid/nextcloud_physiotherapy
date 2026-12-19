@@ -25,7 +25,10 @@
  function add(parent, tag, text) {const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;}
  function button(parent, text, action) {
   const el=add(parent,'button',text);el.type='button';
-  el.addEventListener('click',async()=>{el.disabled=true;try{await action();}catch(e){notify(e.message);}finally{el.disabled=false;}});
+  el.addEventListener('click',async()=>{
+   const wasFocused=document.activeElement===el;
+   el.disabled=true;try{await action(el,wasFocused);}catch(e){notify(e.message);}finally{el.disabled=false;}
+  });
   return el;
  }
  function render(){
@@ -44,7 +47,12 @@
    add(item,'p','Serie: '+row.sets+' | Powtórzenia: '+row.repetitions+' | Czas: '+row.durationSeconds+' s | Przerwa: '+row.restSeconds+' s');
    if(row.editable){
     button(item,'Edytuj',()=>{for(const element of form.elements){if(element.name&&Object.hasOwn(row,element.name)) element.value=row[element.name];}globalThis.PhysioAtlas?.fill(row);document.getElementById('physio-editor').open=true;form.elements.title.focus();});
-    button(item,'Usuń',async()=>{if(confirm('Usunąć ćwiczenie?')){await request('/'+encodeURIComponent(row.id),'DELETE');await refresh();}});
+    button(item,'Usuń',async(trigger,wasFocused)=>{
+     if(!confirm('Usunąć ćwiczenie?'))return;
+     await request('/'+encodeURIComponent(row.id),'DELETE');
+     await refresh();
+     if(wasFocused&&!trigger.isConnected&&(document.activeElement===document.body||document.activeElement===trigger))search.focus();
+    });
     const recipient=add(item,'input','');recipient.placeholder='Identyfikator użytkownika';recipient.setAttribute('aria-label','Identyfikator odbiorcy');
     button(item,'Udostępnij',async()=>{await request('/'+encodeURIComponent(row.id)+'/shares','POST',{recipient:recipient.value.trim()});notify('Udostępniono.');});
     button(item,'Cofnij dostęp',async()=>{await request('/'+encodeURIComponent(row.id)+'/shares','DELETE',{recipient:recipient.value.trim()});notify('Cofnięto dostęp.');});
