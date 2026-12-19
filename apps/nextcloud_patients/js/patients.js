@@ -218,8 +218,26 @@
   }catch(e){if(medicalPatient===current)ms.textContent=e.message+' — przy konflikcie otwórz kartotekę ponownie.';}finally{submit.disabled=false;}
  });
  const historySelect=document.getElementById('medical-history-group'),historyStatus=document.getElementById('medical-history-status'),historyBody=document.getElementById('medical-history-body');
+ const neuroPanel=document.getElementById('neuro-history');
+ let neuroTicket=0;
+ function clearNeuro(){
+  neuroTicket++;
+  if(!neuroPanel)return;
+  neuroPanel.open=false;
+  neuroPanel.querySelector('[data-neuro-results]').replaceChildren();
+ }
+ if(neuroPanel?.querySelector?.('button'))neuroPanel.querySelector('button').onclick=async()=>{
+  if(!medicalPatient)return;
+  const current=medicalPatient,ticket=++neuroTicket;
+  const output=neuroPanel.querySelector('[data-neuro-results]');
+  output.textContent='Wczytywanie…';
+  try{
+   const data=await req('/'+encodeURIComponent(current.id)+'/neurology');
+   if(current===medicalPatient&&ticket===neuroTicket)globalThis.PatientNeurology.history(output,data);
+  }catch{if(current===medicalPatient&&ticket===neuroTicket)output.textContent='Nie można pobrać historii badań neurologicznych.';}
+ };
  let historyTicket=0,historyGroups=[];
- function clearHistory(){historyTicket++;historyGroups=[];historySelect.replaceChildren();historySelect.disabled=true;historyBody.replaceChildren();historyStatus.textContent='';}
+ function clearHistory(){clearNeuro();historyTicket++;historyGroups=[];historySelect.replaceChildren();historySelect.disabled=true;historyBody.replaceChildren();historyStatus.textContent='';}
  function compareMeasurements(parent,group){
   const points=group.points;
   if(points.length<2)return;

@@ -112,5 +112,23 @@
    table(section,'Wyniki badania',[{...item,date:entry.eventDate,sequence:entry.sequence}],Boolean(item.central))
   }
  }
- globalThis.PatientNeurology={mount,collect,render}
+ function history(parent,data){
+  parent.replaceChildren()
+  if(data.complete!==true){add(parent,'p','Historia przekracza limit 1000 wpisów. Nie wyświetlono niepełnego zestawienia.');return}
+  if(!data.series.length){add(parent,'p','Brak badań neurologicznych do porównania.');return}
+  const choice=add(add(parent,'label','Porównaj wyniki '),'select')
+  for(const [i,group] of data.series.entries()){
+   const mode=group.points[0].central?'bez podziału':'strony'
+   add(choice,'option',title(group)+' · '+mode+' · liczba wpisów '+group.points.length+(group.structure?' · '+group.structure:'')).value=String(i)
+  }
+  const output=add(parent,'div')
+  choice.onchange=()=>{
+   output.replaceChildren()
+   const item=data.series[Number(choice.value)]
+   table(output,title(item),item.points,Boolean(item.points[0].central))
+   anatomy(output,item.structure)
+  }
+  choice.onchange()
+ }
+ globalThis.PatientNeurology={mount,collect,render,history}
 })()
