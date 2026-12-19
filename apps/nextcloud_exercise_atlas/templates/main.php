@@ -1,6 +1,9 @@
 <?php declare(strict_types=1);
 script('nextcloud_exercise_atlas', 'atlas-media');
 use OCA\NextcloudExerciseAtlas\Service\MuscleLinks;
+$extra=$_['extraStructures']??[];
+$structureMode=$_['structureMode']??'all';
+$gap=$_['gap']??'';
 $structure=$_['structure']??'';
 $structures=\OCA\NextcloudExerciseAtlas\Service\ExerciseData::STRUCTURES;
 $chosen=$_['selectedMuscles']??(empty($_['muscle'])?[]:[$_['muscle']]);
@@ -38,7 +41,7 @@ $anatomyLink = static function (string $id) use ($atlas, $_): ?string {
 <option value="<?php p($value); ?>" <?php if ($value===$_['diagram']['view']): ?>selected<?php endif; ?>><?php p($l->t($label)); ?></option>
 <?php endforeach; ?>
 </select>
-<?php $diagramParams=['structure'=>$structure,'q'=>$_['query'],'category'=>$_['category'],'difficulty'=>$_['difficulty'],'equipment'=>$_['equipment'],'ordering'=>$_['ordering'],'limit'=>$_['page']['limit'],'sex'=>$_['diagram']['sex'],'view'=>$_['diagram']['view']]; ?>
+<?php $diagramParams=['extraStructures'=>$extra,'structureMode'=>$structureMode,'gap'=>$gap,'structure'=>$structure,'q'=>$_['query'],'category'=>$_['category'],'difficulty'=>$_['difficulty'],'equipment'=>$_['equipment'],'ordering'=>$_['ordering'],'limit'=>$_['page']['limit'],'sex'=>$_['diagram']['sex'],'view'=>$_['diagram']['view']]; ?>
 <?php if (!empty($_['diagram']['paths'])): ?>
 <figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1536" width="240" height="360" aria-label="<?php p($l->t('Educational muscle diagram')); ?>">
 <?php foreach ($_['diagram']['paths'] as $shape): $id=$shape['catalogueId']; $selected=$id!==null && in_array($id,$chosen,true); ?>
@@ -113,6 +116,14 @@ if ($region !== null && ($peer || $physio)):
 <option value="<?php p($key); ?>"<?php if ($structure===$key): ?> selected<?php endif; ?>><?php p($caption); ?></option>
 <?php endforeach; ?>
 </select></label>
+<details<?php if ($extra): ?> open<?php endif; ?>><summary>Dodatkowe struktury anatomiczne</summary>
+<label>Łącz z powyższą strukturą
+<select name="structureMode"><option value="all">Wszystkie wybrane</option>
+<option value="any"<?php if ($structureMode==='any'): ?> selected<?php endif; ?>>Dowolna wybrana</option></select></label>
+<?php foreach ($structures as $key=>[$caption]): ?>
+<div><label><input type="checkbox" name="extraStructures[]" value="<?php p($key); ?>"<?php if (in_array($key,$extra,true)): ?> checked<?php endif; ?>> <?php p($caption); ?></label></div>
+<?php endforeach; ?>
+</details>
 <label for="atlas-difficulty"><?php p($l->t('Difficulty')); ?></label>
 <select id="atlas-difficulty" name="difficulty"><option value=""><?php p($l->t('All difficulties')); ?></option>
 <?php foreach (['beginner','intermediate','advanced'] as $level): ?><option value="<?php p($level); ?>" <?php if ($level === ($_['difficulty']??'')): ?>selected<?php endif; ?>><?php p($l->t($level)); ?></option><?php endforeach; ?>
@@ -139,7 +150,7 @@ if ($region !== null && ($peer || $physio)):
 <p><a href="<?php p($url); ?>"><?php p($l->t('Open in Anatomy Atlas')); ?></a></p>
 <?php endif; ?>
 <p><?php p($l->t('Exercises available')); ?>: <?php p((string)($_['page']['total'] ?? count($_['exercises']))); ?></p>
-<?php if (!$_['exercises']): ?><p><?php p(($_['query'] ?? '') !== '' || ($_['category'] ?? '') !== '' || $structure!=='' || !empty($chosen) || ($_['difficulty'] ?? '') !== '' || ($_['equipment'] ?? '') !== '' ? $l->t('No matching exercises.') : $l->t('No exercises available.')); ?></p><?php endif; ?>
+<?php if (!$_['exercises']): ?><p><?php p(($_['query'] ?? '') !== '' || ($_['category'] ?? '') !== '' || $structure!=='' || $extra || $gap!=='' || !empty($chosen) || ($_['difficulty'] ?? '') !== '' || ($_['equipment'] ?? '') !== '' ? $l->t('No matching exercises.') : $l->t('No exercises available.')); ?></p><?php endif; ?>
 <?php foreach ($_['exercises'] as $exercise): ?>
 <article><p><?php p(!empty($exercise['editable']) ? $l->t('Own exercise') : $l->t('Shared exercise (read only)')); ?></p><h3><?php p($exercise['title'] ?? ''); ?></h3>
 <?php if (!empty($exercise['id'])): ?>
@@ -190,7 +201,7 @@ if ($region !== null && ($peer || $physio)):
 <?php endif; endforeach; ?>
 </dl></article>
 <?php endforeach; ?>
-<?php $page=$_['page']; $params=['structure'=>$structure,'q'=>$_['query'],'category'=>$_['category'],'selectedMuscles'=>$chosen,'matchMode'=>$mode,'difficulty'=>$_['difficulty'],'equipment'=>$_['equipment'],'ordering'=>$_['ordering'],'limit'=>$page['limit'],'sex'=>$_['diagram']['sex'],'view'=>$_['diagram']['view']]; ?>
+<?php $page=$_['page']; $params=['extraStructures'=>$extra,'structureMode'=>$structureMode,'gap'=>$gap,'structure'=>$structure,'q'=>$_['query'],'category'=>$_['category'],'selectedMuscles'=>$chosen,'matchMode'=>$mode,'difficulty'=>$_['difficulty'],'equipment'=>$_['equipment'],'ordering'=>$_['ordering'],'limit'=>$page['limit'],'sex'=>$_['diagram']['sex'],'view'=>$_['diagram']['view']]; ?>
 <?php if ($page['previous']!==null || $page['next']!==null): ?>
 <nav aria-label="<?php p($l->t('Catalogue pages')); ?>">
 <?php if ($page['previous']!==null): ?><a rel="prev" href="<?php p('?'.http_build_query($params+['offset'=>$page['previous']])); ?>"><?php p($l->t('Previous page')); ?></a><?php endif; ?>
