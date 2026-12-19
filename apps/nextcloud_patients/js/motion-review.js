@@ -218,6 +218,18 @@
  const host=add(root,'div');
  const result=add(root,'output');
  const differences=add(root,'div');
+ function buildReport(){
+  const parts=[];
+  for(const [i,panel] of [left,right].entries()){
+   const lines=panel.report();
+   if(lines.length)parts.push('Ujęcie '+(i+1),...lines);
+  }
+  if(!parts.length)return '';
+  if(result.textContent)parts.push(result.textContent);
+  for(const line of differences.children)parts.push(line.textContent);
+  return ['Analiza ruchu 2D · oznaczenia ręczne',...parts,
+   'Pomiary z obrazu i czasu odtwarzacza. Bez walidacji klinicznej.'].join('\n');
+ }
  function compare(){
   result.textContent='';
   differences.replaceChildren();
