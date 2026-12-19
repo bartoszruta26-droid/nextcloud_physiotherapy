@@ -62,8 +62,16 @@ int main(int argc,char** argv){
                     }
                     for(const auto& row:exercises)std::cout<<row["id"].get<std::string>()<<" | "<<row["title"].get<std::string>()<<'\n';
                     std::string title,line;std::cout<<"Nazwa konspektu: ";if(!read_input_line(title))break;
-                    std::cout<<"Identyfikatory ćwiczeń w kolejności (oddziel spacjami): ";if(!read_input_line(line))break;
-                    std::istringstream input(line);std::vector<std::string> ids;std::string eid;while(input>>eid)ids.push_back(eid);
+                    std::vector<std::string> ids;
+                    for(;;){
+                        std::cout<<"Identyfikatory ćwiczeń w kolejności (oddziel spacjami): ";
+                        if(!read_input_line(line))return 0;
+                        ids.clear();
+                        std::istringstream input(line);
+                        for(std::string eid;ids.size()<=100&&input>>eid;)ids.push_back(eid);
+                        if(!ids.empty()&&ids.size()<=100)break;
+                        std::cerr<<"Podaj od 1 do 100 identyfikatorów ćwiczeń.\n";
+                    }
                     std::cout<<lib.add_plan(title,ids).dump(2)<<'\n';continue;
                 }
                 if(cmd!="1"&&cmd!="2"&&cmd!="3"&&cmd!="6"){
