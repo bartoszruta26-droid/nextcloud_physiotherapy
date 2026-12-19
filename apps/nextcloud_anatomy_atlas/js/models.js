@@ -318,9 +318,14 @@
                     geometry.delete(id)
                     geometry.set(id, cached)
                 } else {
-                    const response = await fetch(url, {signal: token.signal})
-                    if (!response.ok) throw Error()
-                    const data = await response.arrayBuffer()
+                    let data
+                    if (globalThis.atlasModelCache) {
+                        data = await globalThis.atlasModelCache.load(url, select.selectedOptions[0], token.signal)
+                    } else {
+                        const response = await fetch(url, {signal: token.signal})
+                        if (!response.ok) throw Error()
+                        data = await response.arrayBuffer()
+                    }
                     if (token.signal.aborted) return
                     ;[vertices, faces] = decode(data, id)
                 }

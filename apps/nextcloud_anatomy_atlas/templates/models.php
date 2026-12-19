@@ -1,4 +1,5 @@
 <?php
+script('nextcloud_anatomy_atlas', 'model-cache');
 script('nextcloud_anatomy_atlas', 'gpu');
 script('nextcloud_anatomy_atlas', 'systems');
 script('nextcloud_anatomy_atlas', 'layers');
@@ -73,13 +74,20 @@ $planModels = [
     'stylohyoid-right' => 'FJ2764',
 ];
 ?>
+<details id="atlas-model-storage">
+ <summary>Pamięć modeli 3D na urządzeniu</summary>
+ <p>Opcjonalny zapis plików atlasu z sumą kontrolną. Limit 64 MiB obejmuje dane modeli. Pliki pozostają w tej przeglądarce po wylogowaniu i są wspólne dla kont tej witryny.</p>
+ <label><input type="checkbox" autocomplete="off"> Korzystaj z pamięci modeli podczas tej wizyty</label>
+ <button type="button" data-erase>Usuń zapisane modele</button>
+ <output></output>
+</details>
 <section data-plan-models="<?php p(json_encode($planModels)); ?>" data-physio="<?php p($_['optionalApps']['nextcloud_physiotherapy'] ?? ''); ?>" id="bp-view" data-muscle="<?php p($activeMuscle ?: ''); ?>" data-url="<?php p($_['modelUrl']); ?>">
  <h3>BodyParts3D · Atlas 3D</h3>
  <p>Wpisz kod FMA, aby znaleźć powiązane modele, albo kod FJ, aby wybrać konkretny plik. Ten sam kod FMA może obejmować różne części struktury. Liczba trójkątów opisuje złożoność siatki, a nie dokładność anatomiczną.</p>
  <label>Wyszukaj model <input type="search" placeholder="Region, nazwa angielska, FMA lub FJ"></label>
  <select aria-label="Model anatomiczny">
  <?php foreach ($_['models'] as $id => $model): ?>
-  <option data-triangles="<?php p($model['triangles'] ?? 0); ?>" data-polish="<?php p($polish[$muscleNames[$parts[$id] ?? ''] ?? ''] ?? ''); ?>" data-muscle="<?php p($parts[$id] ?? ''); ?>" data-exercises="<?php p($exerciseLinks[$parts[$id] ?? ''] ?? ''); ?>" value="<?php p($id); ?>"><?php p($model['label']); ?></option>
+  <option data-digest="<?php p($model['sha256'] ?? ''); ?>" data-bytes="<?php p($model['size'] ?? 0); ?>" data-triangles="<?php p($model['triangles'] ?? 0); ?>" data-polish="<?php p($polish[$muscleNames[$parts[$id] ?? ''] ?? ''] ?? ''); ?>" data-muscle="<?php p($parts[$id] ?? ''); ?>" data-exercises="<?php p($exerciseLinks[$parts[$id] ?? ''] ?? ''); ?>" value="<?php p($id); ?>"><?php p($model['label']); ?></option>
  <?php endforeach; ?>
  </select>
  <label>Układ anatomiczny <select data-system-filter><option value="">Wszystkie układy</option></select></label>
@@ -121,6 +129,9 @@ $planModels = [
  <button type="button" data-compare>Dodaj z wyników modele o tej samej nazwie lub geometrii</button>
  <button type="button" data-batch>Dodaj do 12 kolejnych wyników wyszukiwania</button>
  <span data-engine></span>
+ <label><input type="checkbox" data-motion-lod data-worker="<?php p($_['lodWorker'] ?? ''); ?>" checked> Uprość modele podczas ruchu</label>
+ <small>Podgląd może pomijać drobne elementy. Zatrzymaj ruch, aby zobaczyć pełny model.</small>
+ <span data-lod-status></span>
  <button type="button" data-add>Dodaj wybrany model</button>
  <button type="button" data-empty>Wyczyść scenę</button>
  <output aria-live="polite"></output>
