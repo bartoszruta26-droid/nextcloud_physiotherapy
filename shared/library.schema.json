@@ -15,7 +15,19 @@
     "exercises": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/record"
+        "$ref": "#/$defs/record",
+        "required": [
+          "category"
+        ],
+        "properties": {
+          "category": {
+            "enum": [
+              "gymnastics",
+              "fitness",
+              "rehabilitation"
+            ]
+          }
+        }
       }
     },
     "plans": {
