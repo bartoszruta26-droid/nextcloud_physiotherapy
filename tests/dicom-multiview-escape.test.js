@@ -55,7 +55,7 @@ const keyStart=source.indexOf("   surface.addEventListener('keydown',");
 const keyEnd=source.indexOf("\n   select.addEventListener",keyStart);
 assert.ok(keyStart>=0&&keyEnd>keyStart);
 function keyFixture(active=0,displayed=true){
- let keydown,prevented=0,fitCalls=0,controlCalls=0;const nav=[],p={displayed,settings:{zoom:2}};
+ let keydown,prevented=0,fitCalls=0,controlCalls=0;const nav=[],p={displayed,group:displayed?{items:[{},{}]}:null,settings:{zoom:2}};
  vm.runInNewContext(source.slice(keyStart,keyEnd),{surface:{addEventListener(_,fn){keydown=fn;}},active,i:0,p,navigate:(_,cmd)=>nav.push(cmd),PhysioDicomViewportSettings:{zoomFactor:n=>Math.max(1,Math.min(4,n))},fit:()=>fitCalls++,controls:()=>controlCalls++});
  return {p,nav,send(key,options={}){keydown({key,...options,preventDefault(){prevented++;}});},counts:()=>[prevented,fitCalls,controlCalls]};
 }
