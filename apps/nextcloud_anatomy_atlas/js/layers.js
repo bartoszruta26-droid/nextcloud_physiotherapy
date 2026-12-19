@@ -8,13 +8,14 @@ function layerPainter(canvas) {
     const scene = {pixels:ctx.createImageData(size,size), depth:new Float32Array(length)}
     const hits = new Int16Array(length)
     const stacks = new Array(length)
-    function paint(parts, yaw, pitch, scale) {
+    function paint(parts, yaw, pitch, scale, moving=false) {
         stacks.fill(null)
         hits.fill(-1)
         frame.data.fill(0)
         parts.forEach((part,index) => {
             if (part.hidden || part.group.hidden || part.alpha === 0) return
-            part.draw(yaw,pitch,scale)
+            const draw=moving && part.previewDraw || part.draw
+            draw(yaw,pitch,scale)
             for (let i=0; i<length; i++) {
                 const z = scene.depth[i]
                 if (z === -Infinity) continue
@@ -152,17 +153,23 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
     try { gpu=window.atlasGPU?.(canvas) } catch { gpu=null }
     const args=()=>[parts,painter.scene,yaw,pitch,get('[data-scale]').value/100]
     const accelerated=()=>gpu && parts.length
+    let moving=false
     function paint() {
         if (accelerated()) {
             try {
-                gpu.draw(...args())
+                gpu.draw(...args(),false,false,undefined,undefined,moving)
                 get('[data-engine]').textContent='WebGL 2'
                 return
             } catch { gpu.clear(); gpu=null }
         }
         get('[data-engine]').textContent=parts.length?'CPU':''
-        for (const p of parts) if (!p.draw && !p.hidden && !p.group.hidden && p.alpha>0) p.draw=renderer(canvas,...p.mesh,painter.scene)
-        painter.paint(parts,yaw,pitch,get('[data-scale]').value/100)
+        for(const p of parts){
+            if(p.hidden || p.group.hidden || p.alpha===0)continue
+            if(moving && p.preview){
+                if(!p.previewDraw)p.previewDraw=renderer(canvas,...p.preview,painter.scene)
+            }else if(!p.draw)p.draw=renderer(canvas,...p.mesh,painter.scene)
+        }
+        painter.paint(parts,yaw,pitch,get('[data-scale]').value/100,moving)
     }
     const redraw = () => {
         cancelAnimationFrame(frame)
@@ -186,6 +193,7 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
                 scene.min[i]=Math.min(scene.min[i],part.bounds.min[i])
                 scene.max[i]=Math.max(scene.max[i],part.bounds.max[i])
             }
+            part.previewDraw=null
             part.draw=null
         }
         redraw()
