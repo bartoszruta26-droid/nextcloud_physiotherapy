@@ -17,7 +17,7 @@ final class MedicalEntryData {
   'recommendation'=>['activity'=>2000,'homeExercises'=>2000,'followUp'=>1000,'precautions'=>2000],
   'result'=>['testName'=>160,'resultSummary'=>2000,'unit'=>80,'referenceRange'=>160],
   'functional_scale'=>['instrument'=>160,'instrumentVersion'=>80,'score'=>32,'minimum'=>32,'maximum'=>32,'method'=>1000,'context'=>2000,'bergItems'=>27,'barthelItems'=>29,'tinettiItems'=>39,'nihssItems'=>29,'odiItems'=>19,'dashItems'=>59],
-  'measurement'=>['metric'=>160,'value'=>32,'unit'=>40,'bodyRegion'=>160,'side'=>20,'method'=>1000,'painQuality'=>160,'radiationRegion'=>160,'radiationSide'=>20],
+  'measurement'=>['metric'=>160,'value'=>32,'unit'=>40,'bodyRegion'=>160,'side'=>20,'method'=>1000,'surfacePoint'=>150,'painQuality'=>160,'radiationRegion'=>160,'radiationSide'=>20],
   'treatment'=>['procedure'=>2000,'bodyRegion'=>160,'response'=>2000],
  ];
  private static function trimText(string $value):string {return preg_replace('/^[\p{Z}\t\r\n]+|[\p{Z}\t\r\n]+$/u','',$value);}
@@ -40,7 +40,15 @@ final class MedicalEntryData {
    if(!isset($out['metric'],$out['value'],$out['unit'],$out['method'])||!preg_match('/^-?(?:0|[1-9][0-9]{0,8})(?:[.,][0-9]{1,6})?$/D',$out['value']))throw new InvalidArgumentException('Invalid measurement');
    if(strcasecmp($out['metric'],'NRS')===0&&!preg_match('/^(?:[0-9]|10)$/D',$out['value']))throw new InvalidArgumentException('Invalid NRS score');
    $metric=strtoupper($out['metric']);
-   if(isset($out['painQuality'])||isset($out['radiationRegion'])||isset($out['radiationSide'])){
+   if(isset($out['surfacePoint'])){
+    $pattern='/^v1:(FJ[0-9]{4}M?):[a-f0-9]{64}:[0-9]{1,9}:([0-9]{1,7}):([0-9]{1,7}):(-?[0-9]{1,3}):(-?[0-9]{1,2}):([0-9]{2,3})$/D';
+    if(!preg_match($pattern,$out['surfacePoint'],$parts)||
+       !str_starts_with($out['bodyRegion']??'', $parts[1].' · ')||
+       (int)$parts[2]+(int)$parts[3]>1000000||abs((int)$parts[4])>180||
+       abs((int)$parts[5])>90||(int)$parts[6]<50||(int)$parts[6]>300)
+     throw new InvalidArgumentException('Invalid pain surface anchor');
+   }
+   if(isset($out['surfacePoint'])||isset($out['painQuality'])||isset($out['radiationRegion'])||isset($out['radiationSide'])){
     if(!(($metric==='NRS'&&$out['unit']==='pkt')||($metric==='VAS 100 MM'&&$out['unit']==='mm')))
      throw new InvalidArgumentException('Expected NRS or VAS pain measurement');
     if(!isset($out['bodyRegion'],$out['side'])||$out['side']==='not_applicable')
