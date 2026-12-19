@@ -72,8 +72,12 @@ void validate(const Json& d){
 }
 fs::path data_path(){
     if(auto p=std::getenv("PHYSIO_DATA");p&&*p)return p;
-    if(auto p=std::getenv("XDG_DATA_HOME");p&&*p)return fs::path(p)/"nextcloud-physiotherapy/library.json";
-    if(auto p=std::getenv("HOME");p&&*p)return fs::path(p)/".local/share/nextcloud-physiotherapy/library.json";
+    // XDG base directories must be absolute; ignore a relative value rather
+    // than making the default library change with the working directory.
+    if(auto p=std::getenv("XDG_DATA_HOME");p&&*p&&fs::path(p).is_absolute())
+        return fs::path(p)/"nextcloud-physiotherapy/library.json";
+    if(auto p=std::getenv("HOME");p&&*p&&fs::path(p).is_absolute())
+        return fs::path(p)/".local/share/nextcloud-physiotherapy/library.json";
     throw std::runtime_error("No data directory configured");
 }
 Library::Library(fs::path p):path_(fs::absolute(p)){

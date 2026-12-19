@@ -11,10 +11,29 @@
 namespace fs=std::filesystem;
 void require_at(bool b,const char* expression,int line){if(!b)throw std::runtime_error(std::string("Test assertion failed at line ")+std::to_string(line)+": "+expression);}
 #define require(expr) require_at((expr),#expr,__LINE__)
+static void test_data_path(){
+    require(::setenv("HOME","/fixture/home",1)==0);
+    require(::setenv("XDG_DATA_HOME","/fixture/xdg",1)==0);
+    require(::setenv("PHYSIO_DATA","explicit-library.json",1)==0);
+    require(physio::data_path()=="explicit-library.json");
+    require(::unsetenv("PHYSIO_DATA")==0);
+    require(physio::data_path()=="/fixture/xdg/nextcloud-physiotherapy/library.json");
+    require(::setenv("XDG_DATA_HOME","relative-data",1)==0);
+    require(physio::data_path()=="/fixture/home/.local/share/nextcloud-physiotherapy/library.json");
+    require(::setenv("XDG_DATA_HOME","",1)==0);
+    require(physio::data_path()=="/fixture/home/.local/share/nextcloud-physiotherapy/library.json");
+    require(::unsetenv("XDG_DATA_HOME")==0);
+    require(physio::data_path()=="/fixture/home/.local/share/nextcloud-physiotherapy/library.json");
+    require(::setenv("HOME","relative-home",1)==0);
+    bool rejected=false;
+    try{(void)physio::data_path();}catch(const std::runtime_error&){rejected=true;}
+    require(rejected);
+}
 int main(){
     char path[]="/tmp/physio-native-test-XXXXXX";if(!mkdtemp(path))return 1;
     auto p=fs::path(path)/"library.json";
     try{
+        test_data_path();
         physio::Library a(p),b(p);require(a.memory_only());require(a.query().empty());a.add("Ruch","rehabilitation");b.add("Marsz","fitness");
         require(a.query().size()==2);require(a.query("exercises","ruch").size()==1);require(fs::exists(p));
         physio::Library c(p);require(c.query().size()==2);require(c.memory_only());require(c.query("plans").empty());
