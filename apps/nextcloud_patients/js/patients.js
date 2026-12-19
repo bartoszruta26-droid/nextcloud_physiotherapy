@@ -87,6 +87,7 @@
     const value=entry.details?.[key];
     if(typeof value==='string'&&value){el(parent,'strong',label);el(parent,'p',value).className='medical-body';}
    }
+   if(!entry.corrections.length&&entry.kind==='neurology')return entry.details.observations.map(item=>item.structure).filter(Boolean)
   }catch{if(current===medicalPatient)parent.textContent='Nie można odczytać źródła. Zamknij i otwórz ponownie.';}
  };
  function closeMedical(){globalThis.PatientTherapyHistory?.reset();globalThis.PatientPainMap?.reset();globalThis.PatientCareLinks?.reset();clearHistory();clearAudit();medicalTicket++;medicalPatient=null;medicalOffset=0;medicalRows=[];medicalFilter.value='';medical.hidden=true;mp.disabled=mn.disabled=true;mf.reset();detailBox.replaceChildren();ml.replaceChildren();mt.textContent='';ms.textContent='';}

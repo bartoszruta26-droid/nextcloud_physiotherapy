@@ -178,17 +178,31 @@
    for(const row of data.items){
     const box=add(historyBox,'details','');
     add(box,'summary',row.plan.title+' · wersja '+row.revision+' · '+new Date(row.created_at*1000).toLocaleString('pl-PL'));
+    const opened=new Map()
+    const combined=add(box,'div','')
+    function refreshModels(){
+     combined.replaceChildren()
+     if(opened.size<2)return
+     add(combined,'p','Modele z rozwiniętych badań neurologicznych bez sprostowań')
+     globalThis.PatientNeurology.scene(combined,[...opened.values()].flat())
+    }
     for(const ref of row.plan.references||[]){
      const labels={visit:'Wizyta',assessment:'Ocena',examination:'Badanie przedmiotowe',result:'Wynik badania',measurement:'Pomiar',functional_scale:'Skala funkcjonalna',neurology:'Badanie neurologiczne'};
      const details=add(box,'details','');
      add(details,'summary',(labels[ref.kind]||'Wpis')+' · '+ref.date+' · '+ref.id.slice(0,8));
      const patientId=patient;
-     details.ontoggle=()=>{
+     details.ontoggle=async()=>{
+      opened.delete(details)
+      refreshModels()
       details.querySelector('section')?.remove();
       if(!details.open||patientId!==patient||!details.isConnected)return;
       const view=add(details,'section','');
       view.setAttribute('aria-live','polite');
-      globalThis.PatientProgramSource(view,patientId,ref);
+      const ids=await globalThis.PatientProgramSource(view,patientId,ref)
+      if(view.isConnected&&details.open&&patientId===patient&&ids?.length){
+       opened.set(details,ids)
+       refreshModels()
+      }
      };
     }
     add(box,'p',row.plan.description);renderItems(box,row.plan.items);link(box,row.plan_id,row.revision);
