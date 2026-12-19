@@ -36,4 +36,38 @@
             }
         })
     }
+
+    function write(key, bytes, epoch) {
+        return transaction('readwrite', (geometry, usage) => {
+            if (epoch !== generation || !enabled()) return
+            const request = usage.getAll()
+            request.onsuccess = () => {
+                if (epoch !== generation || !enabled()) return
+                const entries = request.result.filter(row => row.key !== key)
+                let total = entries.reduce((sum, row) => sum + row.size, bytes.byteLength)
+                entries.sort((a,b) => a.used - b.used)
+                for (const row of entries) {
+                    if (total <= budget) break
+                    geometry.delete(row.key)
+                    usage.delete(row.key)
+                    total -= row.size
+                }
+                geometry.put(bytes, key)
+                usage.put({key, size:bytes.byteLength, used:Date.now()}, key)
+            }
+        })
+    }
+
+    function read(key) {
+        return transaction('readwrite', (geometry, usage, done) => {
+            const request = geometry.get(key)
+            request.onsuccess = () => {
+                const bytes = request.result
+                if (!(bytes instanceof ArrayBuffer)) return
+                usage.put({key, size:bytes.byteLength, used:Date.now()}, key)
+                done(bytes)
+            }
+        })
+    }
+
 })()
