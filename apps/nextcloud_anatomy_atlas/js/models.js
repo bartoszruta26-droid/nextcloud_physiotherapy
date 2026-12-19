@@ -359,6 +359,21 @@
             search.oninput()
             if (!scope.length) output.textContent = 'Brak modelu 3D tego mięśnia. Opis znajdziesz poniżej.'
         } else clear()
+        const controls = get('[data-controls]')
+        let previewLabel
+        if (controls?.append) {
+            const label = document.createElement('label')
+            const toggle = document.createElement('input')
+            toggle.type = 'checkbox'
+            toggle.checked = usePreview
+            previewLabel = document.createElement('span')
+            label.append(toggle,previewLabel)
+            controls.append(label)
+            toggle.onchange = () => {
+                usePreview = toggle.checked
+                refresh()
+            }
+        }
         function refresh(moving = false) {
             clearTimeout(settle)
             cancelAnimationFrame(frame)
@@ -399,6 +414,12 @@
                     ;[vertices, faces] = decode(data, id)
                 }
                 draw = renderer(canvas, vertices, faces)
+                if (previewLabel) {
+                    const triangles = draw.previewTriangles()
+                    previewLabel.parentElement.hidden = !triangles
+                    previewLabel.textContent = ' Uproszczony obrót do 200% powiększenia (' +
+                        triangles + ' trójkątów). Drobne struktury mogą znikać w ruchu.'
+                }
                 if (!cached) remember(id, vertices, faces)
                 canvas.hidden = get('[data-controls]').hidden = false
                 get('a[download]').href = url
