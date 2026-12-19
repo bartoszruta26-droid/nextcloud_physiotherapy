@@ -11,7 +11,7 @@ const start = source.indexOf(' function render(){');
 const end = source.indexOf(' async function refresh(){', start);
 assert.ok(start >= 0 && end > start);
 
-function fixture(focusedName) {
+function fixture(focusedName, initialPage = 2) {
   const body = {};
   const document = {activeElement: body};
   const focusCalls = [];
@@ -32,7 +32,7 @@ function fixture(focusedName) {
   );
   document.activeElement = controls[focusedName];
   const ctx = vm.runInNewContext(
-    'let rows = [], pageIndex = 2;\n' + source.slice(start, end) +
+    'let rows = [], pageIndex = ' + initialPage + ';\n' + source.slice(start, end) +
     '\n({replace(nextRows) { rows = nextRows; render(); }})',
     {document, PhysioCatalogueFilter: filterApi, area: '', count: {},
       list: {replaceChildren() {}}, add: () => ({}), labels: {}, ...controls},
@@ -55,5 +55,25 @@ test('collapsing pagination does not move focus away from a filter', () => {
   const {ctx, controls, document, focusCalls} = fixture('filter');
   ctx.replace([]);
   assert.equal(document.activeElement, controls.filter);
+  assert.deepEqual(focusCalls, []);
+});
+
+for (const [page, disabled, surviving] of [[2, 'next', 'prev'], [0, 'prev', 'next']]) {
+  test('a refresh moves focus to the remaining page control: ' + surviving, () => {
+    const {ctx, controls, document, focusCalls} = fixture(disabled, page);
+    const rows = Array.from({length: 30}, (_, id) => ({id, title: 'Ćwiczenie ' + id}));
+    ctx.replace(rows);
+    assert.equal(controls[disabled].disabled, true);
+    assert.equal(controls[surviving].disabled, false);
+    assert.equal(document.activeElement, controls[surviving]);
+    assert.deepEqual(focusCalls, [surviving]);
+  });
+}
+
+test('a refresh does not refocus a paging button that stays available', () => {
+  const {ctx, controls, document, focusCalls} = fixture('prev');
+  ctx.replace(Array.from({length: 30}, (_, id) => ({id, title: 'Ćwiczenie ' + id})));
+  assert.equal(controls.prev.disabled, false);
+  assert.equal(document.activeElement, controls.prev);
   assert.deepEqual(focusCalls, []);
 });
