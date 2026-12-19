@@ -16,3 +16,19 @@ test('a duplicate from another format cannot replace the original provenance', (
   assert.doesNotMatch(result.items[0].description, /Free Exercise DB/);
   assert.equal(original.description, originalDescription);
 });
+
+test('local JSON syntax and embedded claims do not verify origin or licensing', () => {
+  const data = JSON.stringify([
+    { name: 'Syntetyczna próba A', category: 'strength', license: 'CC0-1.0', source: 'Inny katalog' },
+    { name: 'Syntetyczna próba B', category: 'stretching', license: 'Unlicense', source: 'Free Exercise DB' },
+  ]);
+  const result = prepareFile(data, 'exercises.json');
+  assert.equal(result.rejected, 0);
+  assert.equal(result.duplicates, 0);
+  assert.equal(result.items.length, 2);
+  for (const item of result.items) {
+    assert.equal(item.description, 'Źródło: lokalny JSON w formacie Free Exercise DB (pochodzenie i licencja niezweryfikowane).');
+    assert.doesNotMatch(item.description, /CC0|Unlicense|Inny katalog/);
+    assert.equal(item.mediaReference, '');
+  }
+});
