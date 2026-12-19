@@ -30,9 +30,40 @@
   const right=el(el(panel,'label','Prawa strona '),'select');
   const result=el(panel,'output');
   result.setAttribute('aria-live','polite');
+  const history=el(panel,'details');
+  el(history,'summary','Zmiany pomiarów między dniami');
+  const selected=new Map();
+  const timeline=el(history,'table');
+  el(timeline,'caption','Wybrane pary pomiarów w jednostce '+group.unit);
+  const header=el(el(timeline,'thead'),'tr');
+  for(const name of ['Data','Lewa','Prawa','Prawa − lewa'])el(header,'th',name).scope='col';
+  const rows=el(timeline,'tbody');
+  const format=n=>n.toLocaleString('pl-PL',{maximumFractionDigits:6});
+  const ordered=days.slice().sort((a,b)=>a.date.localeCompare(b.date));
+  for(const day of ordered){
+   if(day.left.length===1 && day.right.length===1)selected.set(day,[day.left[0],day.right[0]]);
+  }
+  function redraw(){
+   rows.replaceChildren();
+   for(const day of ordered){
+    const row=el(rows,'tr');
+    el(row,'th',day.date).scope='row';
+    const pair=selected.get(day);
+    if(!pair){
+     el(row,'td','Wybierz wpisy dla tej daty').colSpan=3;
+     continue;
+    }
+    const [l,r]=pair.map(point=>Number(point.value));
+    pair.forEach(point=>el(row,'td',format(Number(point.value))+' (nr '+point.sequence+')'));
+    el(row,'td',format(r-l));
+   }
+  }
   function update(){
    const day=days[date.value];
    const a=day.left[left.value],b=day.right[right.value];
+   if(a && b)selected.set(day,[a,b]);
+   else selected.delete(day);
+   redraw();
    if(!a || !b){
     result.textContent='Wybierz pomiar dla każdej strony.';
     return;
@@ -47,7 +78,8 @@
     select.replaceChildren();
     if(points.length>1)el(select,'option','Wybierz wpis').value='';
     points.forEach((p,i)=>{el(select,'option','Nr '+p.sequence+' · '+p.value+' '+group.unit).value=String(i)});
-    select.value=points.length===1?'0':'';
+    const saved=selected.get(day)?.[select===left?0:1];
+    select.value=saved?String(points.indexOf(saved)):points.length===1?'0':'';
    }
    update();
   }
