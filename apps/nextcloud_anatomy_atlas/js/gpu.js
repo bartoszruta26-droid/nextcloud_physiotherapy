@@ -86,7 +86,7 @@ window.atlasGPU = function(canvas, budgetMiB=128) {
     }
     const buffers = new Map()
     const budget=(budgetMiB===48?48:128)*1024*1024
-    let used=0, evictions=0
+    let used=0, evictions=0, candidatesInView=null
     function size(mesh){return mesh[0].byteLength+mesh[1].byteLength}
     function acquire(mesh){
         const cached=buffers.get(mesh)
@@ -143,6 +143,7 @@ window.atlasGPU = function(canvas, budgetMiB=128) {
         for (const pair of buffers.values()) for (const buffer of pair) gl.deleteBuffer(buffer)
         buffers.clear()
         used=evictions=0
+        candidatesInView=null
         source=tree=null
         indexed=0
     }
@@ -199,6 +200,7 @@ window.atlasGPU = function(canvas, budgetMiB=128) {
             gl.drawElements(gl.TRIANGLES,mesh[1].length,mesh[1].BYTES_PER_ELEMENT===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,0)
         }
         const ids=scale>0 ? candidates(parts,outside) : null
+        if(!pick)candidatesInView=ids ? ids.length : null
         if(ids){
             for(const i of ids)if(parts[i]!==single)render(parts[i],i)
         }else parts.forEach((p,i)=>{ if (p!==single) render(p,i) })
@@ -233,5 +235,5 @@ window.atlasGPU = function(canvas, budgetMiB=128) {
         gl.readPixels(x,canvas.height-1-y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
         return pixel[0]+256*pixel[1]-1
     }
-    return {draw,hit,clear,usage:()=>({used,budget,evictions})}
+    return {draw,hit,clear,usage:()=>({used,budget,evictions,candidatesInView})}
 }
