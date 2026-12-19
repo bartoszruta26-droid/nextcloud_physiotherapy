@@ -154,5 +154,14 @@
             if(next) cancel=panel(area,id,null,value=>{field.value=value})
         }
     }
-    globalThis.PatientSurface={editor}
+    function history(parent,details) {
+        const id=modelId(details.bodyRegion)
+        if(!id||typeof details.surfacePoint!=='string') return
+        if(!document.getElementById('patient-mesh')?.dataset.url){
+            add(parent,'p','Zapisano punkt 3D. Do podglądu potrzebny jest Anatomy Atlas.')
+            return
+        }
+        panel(parent,id,details.surfacePoint,null)
+    }
+    globalThis.PatientSurface={editor,history}
 })()

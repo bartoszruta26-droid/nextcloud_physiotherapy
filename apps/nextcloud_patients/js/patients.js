@@ -96,6 +96,7 @@
    }
    if(entry.kind==='measurement'&&entry.details){
     const d=entry.details
+    if(d.surfacePoint)globalThis.PatientSurface?.history(a,d)
     if(d.painQuality)el(a,'p','Charakter bólu: '+d.painQuality)
     if(d.radiationRegion){
      const sides={left:'lewa',right:'prawa',midline:'linia pośrodkowa',bilateral:'obustronnie'}
