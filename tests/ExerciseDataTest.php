@@ -262,3 +262,5 @@ foreach([ExerciseData::class,$atlasClass] as $validator){
   throw new RuntimeException('Invalid structure accepted');
  }
 }
+
+require __DIR__.'/exercise-structure-coverage.php';
