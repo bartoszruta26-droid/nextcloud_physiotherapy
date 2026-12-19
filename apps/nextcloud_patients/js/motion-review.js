@@ -194,7 +194,17 @@
    item.src=url=URL.createObjectURL(file);
   };
   button(box,'Usuń materiał',()=>{clear();input.value='';});
-  return {clear,read:()=>sample,tracks};
+  function report(){
+   const lines=[];
+   if(sample){
+    const source=time==null?'Zdjęcie':'Klatka '+time.toFixed(3)+' s';
+    lines.push(source+' · AB '+fmt(sample.length)+' '+sample.unit+
+     ' · nachylenie AB '+fmt(sample.slope)+'°'+(sample.angle==null?'':' · kąt ABC '+fmt(sample.angle)+'°'));
+    if(scale)lines.push('Kalibracja ręczna · '+scale.toPrecision(5)+' mm/px');
+   }
+   return lines;
+  }
+  return {clear,read:()=>sample,tracks,report};
  }
  const host=add(root,'div');
  const result=add(root,'output');
