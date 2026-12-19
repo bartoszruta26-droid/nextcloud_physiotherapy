@@ -94,6 +94,17 @@
                 }
             }
             if (!scene) ctx.putImageData(pixels, 0, 0)
+            if (probe?.anchor) {
+                const {face,m,n} = probe.anchor
+                if (!Number.isInteger(face) || face < 0 || face >= faces.length/3 ||
+                    !(m >= 0 && n >= 0 && m+n <= 1.00000001)) return null
+                const a=3*faces[3*face], b=3*faces[3*face+1], d=3*faces[3*face+2]
+                const coord = i => p[a+i]*(1-m-n)+p[b+i]*m+p[d+i]*n
+                const x=Math.round(coord(0)), y=Math.round(coord(1))
+                const inside=x>=0 && y>=0 && x<size && y<size
+                const front=inside ? depth[y*size+x] : -Infinity
+                return {x,y,visible:Number.isFinite(front) && coord(2)>=front-1}
+            }
             if (probe) return hit
         }
     }
