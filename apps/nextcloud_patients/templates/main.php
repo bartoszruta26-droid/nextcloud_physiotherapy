@@ -1,4 +1,4 @@
-<?php script('nextcloud_patients','care-links');script('nextcloud_patients','body-map');script('nextcloud_patients','pain-map');script('nextcloud_patients','measurement-sides');script('nextcloud_patients','patients');style('nextcloud_patients','patients'); ?>
+<?php script('nextcloud_patients','care-links');script('nextcloud_patients','body-map');script('nextcloud_patients','pain-map');script('nextcloud_patients','measurement-sides');script('nextcloud_patients','neurology');script('nextcloud_patients','patients');style('nextcloud_patients','patients'); ?>
 <main id="patient-app" data-role="<?php p($_['role']); ?>" data-api="<?php p($_['api']); ?>">
 <h1>Kartoteka pacjentów</h1><p>Prototyp — używaj wyłącznie danych testowych do czasu walidacji.</p>
 <?php if ($_["role"]==="read"): ?><p>Tryb tylko do odczytu. Nie możesz zmieniać kartotek ani dopisywać dokumentacji.</p><?php elseif ($_["role"]==="append"): ?><p>Możesz dopisywać dokumentację bez zmiany danych pacjenta.</p><?php endif; ?>
@@ -44,7 +44,7 @@
 <button id="medical-close" type="button">Zamknij</button><p id="medical-status" role="status"></p>
 <form id="medical-form" autocomplete="off" aria-describedby="medical-form-required">
 <p id="medical-form-required">Pola wymagane: data zdarzenia i treść.</p>
-<label>Rodzaj <select name="kind"><option value="visit">Wizyta</option><option value="assessment">Ocena</option><option value="treatment">Postępowanie</option><option value="history">Wywiad</option><option value="examination">Badanie przedmiotowe</option><option value="diagnosis">Rozpoznanie (wpis specjalisty)</option><option value="recommendation">Zalecenia</option><option value="result">Wynik badania</option><option value="measurement">Pomiar</option><option value="functional_scale">Skala funkcjonalna (wynik ręczny)</option><option value="correction">Sprostowanie</option></select></label>
+<label>Rodzaj <select name="kind"><option value="visit">Wizyta</option><option value="assessment">Ocena</option><option value="treatment">Postępowanie</option><option value="history">Wywiad</option><option value="neurology">Badanie neurologiczne</option><option value="examination">Badanie przedmiotowe</option><option value="diagnosis">Rozpoznanie (wpis specjalisty)</option><option value="recommendation">Zalecenia</option><option value="result">Wynik badania</option><option value="measurement">Pomiar</option><option value="functional_scale">Skala funkcjonalna (wynik ręczny)</option><option value="correction">Sprostowanie</option></select></label>
 <?php if (!empty($_['links'])): ?>
 <details id="care-links" data-plans="<?php p($_['links']['plans'] ?? ''); ?>">
  <summary>Atlasy i konspekty fizjoterapii</summary>
@@ -76,7 +76,7 @@
 </nav>
 <?php if (!empty($_['links']['mesh'])) { script("nextcloud_anatomy_atlas","models"); script("nextcloud_patients","nrs-preview"); } ?>
 <span hidden id="patient-mesh" data-url="<?php p($_['links']['mesh'] ?? ''); ?>"></span>
-<label>Rodzaj wpisu na stronie <select id="medical-filter" aria-controls="medical-list"><option value="">Wszystkie</option><option value="visit">Wizyta</option><option value="assessment">Ocena</option><option value="treatment">Postępowanie</option><option value="history">Wywiad</option><option value="examination">Badanie przedmiotowe</option><option value="diagnosis">Rozpoznanie</option><option value="recommendation">Zalecenia</option><option value="result">Wynik badania</option><option value="measurement">Pomiar</option><option value="functional_scale">Skala funkcjonalna (wynik ręczny)</option><option value="correction">Sprostowanie</option></select></label><div id="medical-list"></div>
+<label>Rodzaj wpisu na stronie <select id="medical-filter" aria-controls="medical-list"><option value="">Wszystkie</option><option value="visit">Wizyta</option><option value="assessment">Ocena</option><option value="treatment">Postępowanie</option><option value="history">Wywiad</option><option value="neurology">Badanie neurologiczne</option><option value="examination">Badanie przedmiotowe</option><option value="diagnosis">Rozpoznanie</option><option value="recommendation">Zalecenia</option><option value="result">Wynik badania</option><option value="measurement">Pomiar</option><option value="functional_scale">Skala funkcjonalna (wynik ręczny)</option><option value="correction">Sprostowanie</option></select></label><div id="medical-list"></div>
 <?php if (!empty($_['links']['therapySessions'])): ?>
 <?php if (!empty($_['links']['programs'])): ?>
 <details id="chart-programs" data-manage="<?php p($_['role']==='manage'?'yes':'no'); ?>" data-api="<?php p($_['links']['programs']); ?>" data-page="<?php p($_['links']['physio']); ?>" data-plans="<?php p($_['links']['plans']); ?>">

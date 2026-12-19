@@ -10,8 +10,9 @@
  if(root.dataset.role==='read'){ml.dataset.readOnly='yes';mf.dataset.role='read';}
  const detailFields={"history":{"chiefComplaint":["Główna dolegliwość",1000],"onset":["Początek i przebieg",1000],"medicalHistory":["Wywiad chorobowy",2000],"medications":["Przyjmowane leki",2000],"allergies":["Alergie",1000],"functionalLimitations":["Ograniczenia funkcjonalne",2000]},"examination":{"observation":["Obserwacja",2000],"palpation":["Palpacja",2000],"rangeOfMotion":["Zakres ruchu",2000],"strength":["Siła mięśniowa",2000],"functionalTests":["Testy funkcjonalne",2000]},"diagnosis":{"codeSystem":["System klasyfikacji (wpis ręczny)",80],"code":["Kod (wpis ręczny)",80],"clinicalReasoning":["Uzasadnienie kliniczne",2000]},"recommendation":{"activity":["Aktywność",2000],"homeExercises":["Ćwiczenia domowe",2000],"followUp":["Kontrola",1000],"precautions":["Środki ostrożności",2000]},"result":{"testName":["Nazwa badania",160],"resultSummary":["Wynik",2000],"unit":["Jednostka",80],"referenceRange":["Zakres odniesienia",160]},"functional_scale":{"instrument":["Nazwa skali",160],"instrumentVersion":["Wersja skali",80],"score":["Wynik",32],"minimum":["Minimum skali",32],"maximum":["Maksimum skali",32],"method":["Metoda oceny",1000],"context":["Kontekst badania",2000]},"measurement":{"metric":["Nazwa pomiaru",160],"value":["Wartość liczbowa",32],"unit":["Jednostka",40],"bodyRegion":["Obszar ciała",160],"side":["Strona ciała",20],"method":["Metoda pomiaru",1000]},"treatment":{"procedure":["Procedura",2000],"bodyRegion":["Obszar ciała",160],"response":["Reakcja pacjenta",2000]}};
  const detailBox=document.getElementById('medical-details');
- function renderDetailInputs(){globalThis.PatientCareLinks?.reset();detailBox.replaceChildren();const defs=Object.hasOwn(detailFields,mf.elements.kind.value)?detailFields[mf.elements.kind.value]:{};for(const [key,[label,max]] of Object.entries(defs)){const l=el(detailBox,'label',label);const input=el(l,key==='side'?'select':max>160?'textarea':'input');input.dataset.detail=key;input.maxLength=max;if(mf.elements.kind.value==='functional_scale'){if(key!=='context')input.required=true;if(['score','minimum','maximum'].includes(key))input.inputMode='decimal';}if(mf.elements.kind.value==='measurement'){if(['metric','value','unit','method'].includes(key))input.required=true;if(key==='value')input.inputMode='decimal';if(key==='side')for(const [v,t] of [['','Nie podano'],['left','Lewa'],['right','Prawa'],['bilateral','Obustronnie'],['midline','Linia pośrodkowa'],['not_applicable','Nie dotyczy']]){const o=el(input,'option',t);o.value=v;}}}globalThis.PatientPainMap?.mount(detailBox,mf.elements.kind.value);}
+ function renderDetailInputs(){globalThis.PatientCareLinks?.reset();detailBox.replaceChildren();if(mf.elements.kind.value==='neurology'){globalThis.PatientNeurology.mount(detailBox);return;}const defs=Object.hasOwn(detailFields,mf.elements.kind.value)?detailFields[mf.elements.kind.value]:{};for(const [key,[label,max]] of Object.entries(defs)){const l=el(detailBox,'label',label);const input=el(l,key==='side'?'select':max>160?'textarea':'input');input.dataset.detail=key;input.maxLength=max;if(mf.elements.kind.value==='functional_scale'){if(key!=='context')input.required=true;if(['score','minimum','maximum'].includes(key))input.inputMode='decimal';}if(mf.elements.kind.value==='measurement'){if(['metric','value','unit','method'].includes(key))input.required=true;if(key==='value')input.inputMode='decimal';if(key==='side')for(const [v,t] of [['','Nie podano'],['left','Lewa'],['right','Prawa'],['bilateral','Obustronnie'],['midline','Linia pośrodkowa'],['not_applicable','Nie dotyczy']]){const o=el(input,'option',t);o.value=v;}}}globalThis.PatientPainMap?.mount(detailBox,mf.elements.kind.value);}
  function readDetails(){
+  if(mf.elements.kind.value==='neurology')return globalThis.PatientNeurology.collect(detailBox);
   const details={};
   for(const field of detailBox.querySelectorAll('[data-detail]')){
    const key=field.dataset.detail;
@@ -86,7 +87,7 @@
  }
  function renderMedical(){
   ml.replaceChildren();if(!medicalPatient)return;
-  const labels={visit:'Wizyta',assessment:'Ocena',treatment:'Postępowanie',history:'Wywiad',examination:'Badanie przedmiotowe',diagnosis:'Rozpoznanie',recommendation:'Zalecenia',result:'Wynik badania',measurement:'Pomiar',functional_scale:'Skala funkcjonalna',correction:'Sprostowanie'};
+  const labels={neurology:'Badanie neurologiczne',visit:'Wizyta',assessment:'Ocena',treatment:'Postępowanie',history:'Wywiad',examination:'Badanie przedmiotowe',diagnosis:'Rozpoznanie',recommendation:'Zalecenia',result:'Wynik badania',measurement:'Pomiar',functional_scale:'Skala funkcjonalna',correction:'Sprostowanie'};
   const visible=medicalRows.filter(entry=>!medicalFilter.value||entry.kind===medicalFilter.value);
   for(const entry of visible){
    const a=el(ml,'article');el(a,'h3',(Object.hasOwn(labels,entry.kind)?labels[entry.kind]:'Wpis')+' · '+entry.eventDate);
@@ -94,6 +95,7 @@
     ['visit','assessment','examination','result','measurement','functional_scale'].includes(entry.kind)){
     button(a,'Powiąż z nowym programem',()=>globalThis.PatientTherapyHistory.attach(entry,labels[entry.kind]));
    }
+   if(entry.kind==='neurology'&&Array.isArray(entry.details?.observations))globalThis.PatientNeurology.render(a,entry);
    if(entry.kind==='examination' && entry.details?.markerType){
     const d=entry.details;
     el(a,'strong',[d.markerType,d.markerRegion,d.markerSide].join(' · '));
