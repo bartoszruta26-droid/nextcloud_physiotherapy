@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const {detect}=require('../js/program-calendar-conflicts.js');
+const event=(id,mode,patients,extra={})=>({id,mode,patients,therapist:'t1',room:'r1',start:'2026-12-18T10:00:00Z',end:'2026-12-18T11:00:00Z',...extra});
+assert.equal(detect([event('a','home',['p1']),event('b','home',['p2'])]).length,0);
+assert.deepEqual(detect([event('a','home',['p1']),event('b','home',['p1'])])[0].resources,['patient:p1']);
+assert.equal(detect([event('a','individual',['p1']),event('b','individual',['p2'])])[0].resources.length,2);
+assert.equal(detect([event('a','group',['p1','p2']),event('b','home',['p2'])])[0].resources[0],'patient:p2');
+assert.equal(detect([event('a','external',[],{transparent:true}),event('b','individual',['p2'])]).length,0);
+assert.equal(detect([event('a','individual',['p1']),event('b','individual',['p1'],{start:'2026-12-18T11:00:00Z',end:'2026-12-18T12:00:00Z'})]).length,0);
+assert.throws(()=>detect([event('a','home',[]),event('a','home',[])]),RangeError);
+assert.throws(()=>detect([event('a','home',[],{end:'invalid'})]),RangeError);
+console.log('Calendar conflict cases passed');
