@@ -28,7 +28,7 @@ async function run(){
  const viewer=container({select,canvas:{...canvas},dataset:{url:'MODELID'}})
  const layers=container({select:picker,canvas,'[data-scale]':{value:100}})
  let pending=0,peak=0,scene
- const env={window:{atlasGPU:()=>({clear(){},hit(x,y,through){return through?1:0},draw(parts){scene=parts}})},TextDecoder,AbortController,
+ const env={window:{atlasGPU:()=>({clear(){},hit(x,y,through){return through?1:0},draw(parts){scene=parts}})},TextDecoder,AbortController,setTimeout,clearTimeout,
   Option:class{constructor(text,value){Object.assign(this,{text,value})}},
   document:{querySelector:s=>s==='#bp-view'?viewer:layers,createElement:node},
   requestAnimationFrame:fn=>fn(),cancelAnimationFrame(){},
