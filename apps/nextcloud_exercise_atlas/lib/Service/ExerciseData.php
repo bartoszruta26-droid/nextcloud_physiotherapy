@@ -44,6 +44,38 @@ final class ExerciseData {
   'stylohyoid-right' => ['Więzadło rylcowo-gnykowe · prawa strona', 'FJ2764'],
  ];
  public const CATEGORIES=['gymnastics','fitness','rehabilitation','mobility','strength','stretching','balance','coordination','breathing','endurance','stabilization','functional'];
+ public static function structureSelection(array $ids): array {
+  $known=[];
+  foreach ($ids as $id) {
+   if (is_string($id) && isset(self::STRUCTURES[$id])) $known[$id]=true;
+  }
+  return array_keys($known);
+ }
+
+ public static function anatomyCoverage(array $rows): array {
+  $counts=array_fill_keys(array_keys(self::STRUCTURES),0);
+  $primary=[]; $secondary=[]; $unlinked=0; $noPrimary=0;
+  foreach ($rows as $row) {
+   $keys=self::structureSelection($row['structures']??[]);
+   if (!$keys) ++$unlinked;
+   foreach ($keys as $key) ++$counts[$key];
+   if (empty($row['primaryMuscles'])) ++$noPrimary;
+   foreach (array_unique($row['primaryMuscles']??[]) as $id) $primary[$id]=($primary[$id]??0)+1;
+   foreach (array_unique($row['secondaryMuscles']??[]) as $id) $secondary[$id]=($secondary[$id]??0)+1;
+  }
+  return ['total'=>count($rows),'counts'=>$counts,'unlinked'=>$unlinked,
+   'noPrimary'=>$noPrimary,'primary'=>$primary,'secondary'=>$secondary];
+ }
+
+ public static function filterStructures(array $rows,array $ids,string $mode): array {
+  $selected=self::structureSelection($ids);
+  if (!$selected) return $rows;
+  return array_values(array_filter($rows,static function(array $row) use ($selected,$mode): bool {
+   $count=count(array_intersect($selected,$row['structures']??[]));
+   return $mode==='all' ? $count===count($selected) : $count>0;
+  }));
+ }
+
  public static function filterMuscles(array $exercises,array $selected,string $match): array {
   if (!$selected) return $exercises;
   $wanted=array_fill_keys($selected,true);
