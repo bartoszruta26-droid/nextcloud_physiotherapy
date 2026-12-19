@@ -154,7 +154,22 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
     const args=()=>[parts,painter.scene,yaw,pitch,get('[data-scale]').value/100]
     const accelerated=()=>gpu && parts.length
     let moving=false
+    const lodStatus=get('[data-lod-status]')
     function paint() {
+        if(lodStatus){
+            let full=0, shown=0
+            for(const p of parts){
+                if(p.hidden || p.group.hidden || p.alpha===0)continue
+                full+=p.mesh[1].length/3
+                shown+=((moving && p.preview)||p.mesh)[1].length/3
+            }
+            lodStatus.textContent=!full?'':shown<full
+                ? 'Podgląd ruchu · '+shown+' z '+full+' trójkątów'
+                : 'Pełna geometria · '+full+' trójkątów'
+            if(full && motionControl?.checked && (failed || typeof Worker==='undefined' || !motionControl.dataset.worker)){
+                lodStatus.textContent+=' · Generowanie podglądów niedostępne'
+            }
+        }
         if (accelerated()) {
             try {
                 gpu.draw(...args(),false,false,undefined,undefined,moving)
