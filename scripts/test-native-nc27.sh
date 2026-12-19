@@ -195,11 +195,30 @@ test_http() {
   patient_api GET 404 "/program/$chart_plan"
   jar="$tmp/clinician.cookies"
   open_records
+  # Check that a linked recipient's session reaches only the owning chart.
+  physio_api POST plan-grants 201 "{\"planId\":\"$chart_plan\",\"recipient\":\"colleague\",\"days\":1,\"revision\":1}"
+  report_grant=$(result_id)
+  physio_api POST "patients/$first/plans" 201 "{\"grantId\":\"$report_grant\",\"confirmedRecipient\":\"colleague\"}"
+  jar="$tmp/colleague.cookies"
+  open_records
+  printf -v report_session '{"requestId":"80000000000000000000000000000009","session":{"revision":1,"status":"completed","painBefore":4,"painAfter":0,"comment":"Private fixture","items":[{"index":0,"exerciseId":"%s","completed":true,"repetitions":9,"difficulty":0}]}}' "$exercise_id"
+  physio_api POST "plan-grants/$report_grant/sessions" 200 "$report_session"
+  physio_api POST "plan-grants/$report_grant/sessions" 200 "$report_session"
+  report_url="patients/$first/sessions/period?period=month&date=$(date -u +%F)&zone=UTC"
+  physio_api GET "$report_url" 200 '{}'
+  php -r 'if(json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR)["sessions"]!==0)exit(1);' "$tmp/result"
+  jar="$tmp/clinician.cookies"
+  open_records
+  physio_api GET "$report_url" 200 '{}'
+  php -r '$raw=file_get_contents($argv[1]);$r=json_decode($raw,true,512,JSON_THROW_ON_ERROR);
+    if($r["sessions"]!==1 || $r["completed"]!==1 || $r["repetitions"]!==9 ||
+      $r["meanPainChange"]!=-4 || $r["difficultyEntries"]!==1 || str_contains($raw,"Private fixture"))exit(1);' "$tmp/result"
+  physio_api DELETE "plan-grants/$report_grant" 200 '{}'
   physio_api PUT "plans/$chart_plan" 200 "{\"revision\":1,\"plan\":$plan}"
   physio_api PUT "plans/$chart_plan" 409 "{\"revision\":1,\"plan\":$plan}"
   physio_api DELETE "plans/$chart_plan" 200 '{}'
   patient_api GET 404 "/program/$chart_plan"
-  physio_api GET "patients/$first/sessions/period?period=week&date=2026-03-29&zone=Europe%2FWarsaw" 200 '{}'
+  physio_api GET "patients/$first/sessions/period?period=week&date=2001-03-25&zone=Europe%2FWarsaw" 200 '{}'
   php -r '$report=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR);
     if(count($report["days"])!==7 || $report["sessions"]!==0 || $report["meanPainChange"]!==null) exit(1);' "$tmp/result"
   physio_api GET "patients/$first/sessions/period?period=month&date=2026-02-30&zone=UTC" 400 '{}'

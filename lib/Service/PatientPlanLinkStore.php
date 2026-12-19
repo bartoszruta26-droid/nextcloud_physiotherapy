@@ -103,6 +103,8 @@ final class PatientPlanLinkStore {
    ->andWhere($q->expr()->gt('g.expires_at',$q->createNamedParameter(time())));
   $r=$q->executeQuery();try{$row=$r->fetch(\PDO::FETCH_ASSOC);}finally{$r->closeCursor();}
   if(!$row)throw new \DomainException('Link unavailable');
+  $origin=$this->plans->chartPatient($uid,$row['plan_id']);
+  if($origin!==null&&$origin!==$patient)throw new \DomainException('Link unavailable');
   $q=$this->db->getQueryBuilder();
   $q->insert('physio_patient_plan_links')->values(array_map(fn($v)=>$q->createNamedParameter($v),['grant_id'=>$grant,'patient_id'=>$patient,'owner'=>$uid,'recipient'=>$row['recipient'],'plan_id'=>$row['plan_id'],'created_at'=>time()]))->executeStatement();
  }
