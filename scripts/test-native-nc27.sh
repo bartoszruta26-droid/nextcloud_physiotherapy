@@ -302,6 +302,34 @@ test_http() {
   php -r '$rows=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR);
     if (count($rows)!==1 || $rows[0]["sourcePlans"]!==[$argv[2].":2"]) exit(1);' "$tmp/result" "$plan_id"
   cp "$tmp/result" "$tmp/recommendation.json"
+  entry_id=$(php -r 'echo json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR)[0]["id"];' "$tmp/result")
+  printf -v consult '{"entry":"%s","recipient":"colleague","days":1,"revision":3}' "$entry_id"
+  patient_api POST 404 "/$first/consultations" --data "${consult/colleague/imaging}"
+  patient_api POST 404 "/$first/consultations" --data "${consult/\"days\":1/\"days\":31}"
+  patient_api POST 404 "/$first/consultations" --data "${consult/\"revision\":3/\"revision\":2}"
+  patient_api POST 201 "/$first/consultations" --data "$consult"
+  consult_id=$(result_id)
+  patient_api GET 404 "/consultations/$consult_id"
+  jar="$tmp/colleague.cookies"
+  open_records
+  patient_api GET 200 /consultations/incoming
+  php -r '$data=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR);
+    if(count($data["items"])!==1||$data["items"][0]["id"]!==$argv[2]||count($data["items"][0])!==3)exit(1);' "$tmp/result" "$consult_id"
+  patient_api GET 200 "/consultations/$consult_id"
+  php -r '$data=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR);
+    if($data["kind"]!=="recommendation"||$data["body"]!=="Synthetic"||isset($data["sourcePlans"])||count($data)!==4)exit(1);' "$tmp/result"
+  patient_api POST 409 "/consultations/$consult_id/answer" --data '{"body":"Denied"}'
+  patient_api DELETE 404 "/consultations/$consult_id"
+  patient_api GET 404 "/$first/medical"
+  jar="$tmp/clinician.cookies"
+  open_records
+  patient_api GET 200 "/$first/consultations"
+  php -r '$data=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR);
+    if((int)$data["items"][0]["total"]!==1||!$data["items"][0]["latest"])exit(1);' "$tmp/result"
+  patient_api DELETE 200 "/consultations/$consult_id"
+  jar="$tmp/colleague.cookies"
+  open_records
+  patient_api GET 404 "/consultations/$consult_id"
   jar="$tmp/colleague.cookies"
   open_records
   patient_api GET 404 "/$first/medical"
@@ -842,6 +870,34 @@ NODE
   assert_record "$created" Beta 1
   patient_api GET 404 "/$first/medical"
   echo "$engine restore verified through Physiotherapy and Patients"
+  jar="$tmp/clinician.cookies"
+  open_records
+  printf -v invitation '{"entry":"%s","recipient":"colleague","days":1,"revision":3,"allowReply":1}' "$entry_id"
+  patient_api POST 201 "/$first/consultations" --data "$invitation"
+  reply_id=$(result_id)
+  patient_api POST 409 "/consultations/$reply_id/answer" --data '{"body":"Not the recipient"}'
+  patient_api POST 201 "/$first/consultations" --data "$invitation"
+  stale_id=$(result_id)
+  jar="$tmp/colleague.cookies"
+  open_records
+  patient_api GET 200 "/consultations/$reply_id"
+  php -r 'if((json_decode(file_get_contents($argv[1]),true)["canAnswer"]??null)!==true)exit(1);' "$tmp/result"
+  patient_api POST 400 "/consultations/$reply_id/answer" --data '{"body":"   "}'
+  patient_api POST 201 "/consultations/$reply_id/answer" --data '{"body":"Synthetic opinion","consultant":"clinician"}'
+  patient_api POST 409 "/consultations/$reply_id/answer" --data '{"body":"Duplicate"}'
+  patient_api POST 409 "/consultations/$stale_id/answer" --data '{"body":"Stale"}'
+  patient_api GET 404 "/consultations/$reply_id"
+  patient_api GET 404 "/$first/medical"
+  jar="$tmp/clinician.cookies"
+  open_records
+  assert_record "$first" Gamma 4
+  patient_api GET 200 "/$first/medical"
+  php -r '$rows=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR);
+    if(count($rows)!==2 || $rows[0]["createdBy"]!=="colleague" || $rows[0]["kind"]!=="consultation" ||
+      $rows[0]["sourceEntry"]!==$rows[1]["id"] || $rows[0]["body"]!=="Synthetic opinion" || $rows[1]["body"]!=="Synthetic")exit(1);' "$tmp/result"
+  patient_api GET 200 "/$first/audit"
+  php -r '$rows=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR)["items"];
+    if(count(array_filter($rows,fn($r)=>$r["action"]==="consult_reply"&&$r["actor"]==="colleague"))!==1)exit(1);' "$tmp/result"
   login imaging
   page patients 403 patient-app
   page dicomplus 200 dicom-app
