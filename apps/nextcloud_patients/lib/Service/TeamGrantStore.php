@@ -89,6 +89,9 @@ final class TeamGrantStore {
     $this->groups->isInGroup($recipient,'physio-readonly')||
     $this->groups->isInGroup($recipient,'physio-documentation'))
     throw new \DomainException('Unavailable');
+   // Ownership transfer must not detach records in other modules.
+   // Until a cross-module transfer transaction exists, fail closed.
+   throw new \DomainException('Cross-module patient transfer is not yet available');
    $q=$this->db->getQueryBuilder();
    $changed=$q->update('physio_patients')
     ->set('owner',$q->createNamedParameter($recipient))
