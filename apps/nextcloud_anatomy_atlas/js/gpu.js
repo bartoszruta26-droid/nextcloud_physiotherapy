@@ -48,6 +48,24 @@ window.atlasGPU = function(canvas) {
     gl.linkProgram(program)
     if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error('Atlas link')
     const loc = Object.fromEntries(['rotation','center','extent','zoom','color','picking','opacity','seed'].map(k=>[k,gl.getUniformLocation(program,k)]))
+    // Leaves refer to the original array so selection IDs survive spatial sorting.
+    function buildTree(parts, ids) {
+        const min=[Infinity,Infinity,Infinity], max=[-Infinity,-Infinity,-Infinity]
+        for (const id of ids) {
+            const box=parts[id].bounds
+            for(let axis=0;axis<3;axis++){
+                min[axis]=Math.min(min[axis],box.min[axis])
+                max[axis]=Math.max(max[axis],box.max[axis])
+            }
+        }
+        if(ids.length<=6)return {min,max,ids}
+        const spans=max.map((v,i)=>v-min[i])
+        const axis=spans.indexOf(Math.max(...spans))
+        const center=({bounds})=>bounds.min[axis]+bounds.max[axis]
+        ids.sort((a,b)=>center(parts[a])-center(parts[b]) || a-b)
+        const mid=ids.length>>1
+        return {min,max,left:buildTree(parts,ids.slice(0,mid)),right:buildTree(parts,ids.slice(mid))}
+    }
     const buffers = new Map()
     const colors = new WeakMap()
     const pickColor = new Float32Array(3)
