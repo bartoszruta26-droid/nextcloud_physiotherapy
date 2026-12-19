@@ -240,6 +240,31 @@
      }
     })
    }
+   if(points.length===2){
+    const pairs=new Map()
+    points.forEach((list,index)=>{
+     for(const point of list){
+      if(!Number.isInteger(point.series)||point.value==null)continue
+      if(!pairs.has(point.series))pairs.set(point.series,[[],[]])
+      pairs.get(point.series)[index].push(point)
+     }
+    })
+    if(pairs.size){
+     add('h4',result,'Zmiana wyniku B względem A')
+     add('p',result,'Porównanie wymaga zgodności skali, jednostki, okolicy, strony i metody oraz jednego pomiaru na dzień. Brak wyniku nie oznacza zera.')
+     for(const [a,b] of pairs.values()){
+      const point=a[0]||b[0]
+      const label=point.type+' · '+point.region+' · '+(sideLabels[point.side]||point.side)
+      if(a.length!==1||b.length!==1){
+       add('p',result,label+' · liczba pomiarów A / B: '+a.length+' / '+b.length+' · bez obliczenia')
+       continue
+      }
+      const delta=Math.round((Number(b[0].value)-Number(a[0].value))*1e6)/1e6
+      if(!Number.isFinite(delta))continue
+      add('p',result,label+' · nr '+a[0].sequence+' → nr '+b[0].sequence+' · '+delta.toLocaleString('pl-PL',{maximumFractionDigits:6,signDisplay:'exceptZero'})+' '+point.unit)
+     }
+    }
+   }
    for(const [i,list] of points.entries()){
     add('h4',result,(i?'B':'A')+' · '+selected[i])
     if(!list.length)add('p',result,'Brak wpisów wybranego rodzaju.')
