@@ -35,6 +35,34 @@
   const canvas=add(box,'canvas');
   canvas.style.maxWidth='100%';canvas.style.height='auto';canvas.hidden=true;
   let ratio=1,time=null,frame;
+  function draw(){
+   if(!frame)return;
+   const ctx=canvas.getContext('2d');
+   ctx.drawImage(frame,0,0);
+   const size=Math.max(12,canvas.width/40);
+   ctx.font='bold '+size+'px sans-serif';ctx.lineWidth=size/6;
+   ctx.strokeStyle='#ffae00';ctx.fillStyle='#ffae00';ctx.beginPath();
+   points.forEach(({x,y},i)=>{
+    x*=ratio;y*=ratio;
+    ctx.lineTo(x,y);ctx.fillRect(x-3,y-3,6,6);
+    ctx.fillText('ABC'[i],x+4,y);
+   });
+   ctx.stroke();
+   sample=metrics(points,scale);
+   status.textContent=(time==null?'Zdjęcie':'Klatka '+fmt(time)+' s')+
+    (sample?' · AB '+fmt(sample.length)+' '+sample.unit+' · nachylenie AB '+fmt(sample.slope)+'°'+
+     (sample.angle==null?'':' · ABC '+fmt(sample.angle)+'°'):' · Wskaż dwa lub trzy różne punkty.');
+   change();
+  }
+  canvas.onclick=e=>{
+   if(!frame||points.length===3)return;
+   const r=canvas.getBoundingClientRect();
+   const x=(e.clientX-r.left)*canvas.width/r.width/ratio,y=(e.clientY-r.top)*canvas.height/r.height/ratio;
+   if(!Number.isFinite(x+y)||points.some(p=>Math.hypot(p.x-x,p.y-y)<1))return;
+   points.push({x,y});draw();
+  };
+  button(box,'Cofnij punkt',()=>{points.pop();draw();});
+  button(box,'Usuń punkty',()=>{points=[];draw();});
   function capture(){
    if(!media||media.seeking||media.readyState<2)return;
    const w=media.videoWidth||media.naturalWidth,h=media.videoHeight||media.naturalHeight;
@@ -48,7 +76,7 @@
    canvas.width=frame.width;canvas.height=frame.height;canvas.hidden=false;
    points=[];scale=null;sample=null;change();
    canvas.getContext('2d').drawImage(frame,0,0);
-   status.textContent='Klatka gotowa.';
+   draw();
   }
   button(box,'Zatrzymaj i pobierz klatkę',capture);
   function clear(){
