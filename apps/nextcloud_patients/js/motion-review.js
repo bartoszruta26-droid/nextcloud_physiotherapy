@@ -230,7 +230,23 @@
   return ['Analiza ruchu 2D · oznaczenia ręczne',...parts,
    'Pomiary z obrazu i czasu odtwarzacza. Bez walidacji klinicznej.'].join('\n');
  }
+ const preview=add(root,'div');
+ const message=add(root,'p');
+ message.setAttribute('role','status');
+ let snapshot='';
+ function invalidate(){
+  snapshot='';
+  preview.replaceChildren();
+  message.textContent='';
+ }
+ button(root,'Przygotuj raport do sprawdzenia',()=>{
+  invalidate();
+  snapshot=buildReport();
+  if(!snapshot){message.textContent='Wykonaj pomiar lub oznacz pełny cykl chodu.';return;}
+  for(const line of snapshot.split('\n'))add(preview,'p',line);
+ });
  function compare(){
+  invalidate();
   result.textContent='';
   differences.replaceChildren();
   for(const [index,panel] of [left,right].entries()){
