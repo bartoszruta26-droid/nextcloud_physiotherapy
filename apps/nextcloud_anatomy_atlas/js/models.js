@@ -31,6 +31,36 @@
         return [values(primitive.attributes.POSITION), values(primitive.indices)]
     }
 
+    // Input coordinates are centred in a unit cube. Keep the original frame.
+    function clusterMesh(points, faces, resolution) {
+        const cells = new Map()
+        const remap = new Uint32Array(points.length / 3)
+        const sums = [], counts = []
+        const cell = x => Math.max(0, Math.min(resolution-1, Math.floor((x+0.5)*resolution)))
+        for (let i=0; i<points.length; i+=3) {
+            const key = (cell(points[i])*resolution+cell(points[i+1]))*resolution+cell(points[i+2])
+            let index = cells.get(key)
+            if (index === undefined) {
+                index = counts.length
+                cells.set(key,index)
+                counts.push(0)
+                sums.push(0,0,0)
+            }
+            remap[i/3] = index
+            counts[index]++
+            for (let axis=0; axis<3; axis++) sums[index*3+axis] += points[i+axis]
+        }
+        const reduced = []
+        for (let i=0; i<faces.length; i+=3) {
+            const a=remap[faces[i]], b=remap[faces[i+1]], c=remap[faces[i+2]]
+            if (a!==b && a!==c && b!==c) reduced.push(a,b,c)
+        }
+        if (!reduced.length || reduced.length >= faces.length*0.85) return null
+        return {
+            points: Float32Array.from(sums,(value,i)=>value/counts[Math.floor(i/3)]),
+            faces: Uint32Array.from(reduced)
+        }
+    }
     function renderer(canvas, vertices, faces, scene = null, tint = [255,218,170]) {
         const count = vertices.length / 3
         if (!count || !faces.length || faces.length % 3 || faces.some(i => !Number.isInteger(i) || i < 0 || i >= count)) throw Error()
@@ -389,7 +419,7 @@
             refresh()
         }
     }
-    if (typeof window !== "undefined") window.AtlasMesh = {decode, renderer, surfaceVersion:1, multiAnchor:true}
+    if (typeof window !== "undefined") window.AtlasMesh = {decode, renderer, clusterMesh, surfaceVersion:1, multiAnchor:true}
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init)
     else init()
 })()
