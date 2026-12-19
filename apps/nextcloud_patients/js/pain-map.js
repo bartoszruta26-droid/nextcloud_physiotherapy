@@ -93,7 +93,47 @@
             box.appendChild(button)
         }
         const metric = field('metric'), value = field('value'), region = field('bodyRegion')
+        const pain=document.createElement('fieldset')
+        const legend=document.createElement('legend')
+        legend.textContent='Charakter i promieniowanie bólu · opcjonalnie dla NRS i VAS'
+        pain.appendChild(legend)
+        function painField(key, caption, tag='input') {
+            const label=document.createElement('label')
+            label.textContent=caption+' '
+            const input=document.createElement(tag)
+            input.dataset.detail=key
+            if(tag==='input')input.maxLength=160
+            label.appendChild(input)
+            pain.appendChild(label)
+            return input
+        }
+        const quality=painField('painQuality','Charakter bólu według pacjenta')
+        const target=painField('radiationRegion','Okolica, do której promieniuje ból')
+        const direction=painField('radiationSide','Strona docelowa','select')
+        for(const [key,name] of [['','Nie podano'],['left','Lewa'],['right','Prawa'],['bilateral','Obustronnie'],['midline','Linia pośrodkowa']]){
+            const option=document.createElement('option')
+            option.value=key
+            option.textContent=name
+            direction.appendChild(option)
+        }
+        function validatePain(){
+            const active=!!(quality.value.trim()||target.value.trim()||direction.value)
+            const endpoint=!!(target.value.trim()||direction.value)
+            const key=metric.value.trim().toUpperCase()
+            const supported=(key==='NRS'&&field('unit').value.trim()==='pkt')||(key==='VAS 100 MM'&&field('unit').value.trim()==='mm')
+            quality.setCustomValidity(active&&!supported?'Wybierz NRS (pkt) lub VAS 100 mm (mm) albo wyczyść pola bólu.':'')
+            region.setCustomValidity(active&&!region.value.trim()?'Podaj początkową okolicę bólu.':'')
+            const side=field('side').value
+            field('side').setCustomValidity(active&&(!side||side==='not_applicable')?'Wybierz stronę początkową.':'')
+            target.required=direction.required=endpoint
+            target.setCustomValidity(endpoint&&(!target.value.trim()||(target.value.trim()===region.value.trim()&&direction.value===side))?'Wskaż inną okolicę lub stronę docelową.':'')
+        }
+        for(const input of [quality,target,direction,region,field('side'),field('unit'),metric]){
+            input.addEventListener('input',validatePain)
+            input.addEventListener('change',validatePain)
+        }
         function bounds() {
+            validatePain()
             const key = metric.value.trim().toUpperCase()
             const vas = key === 'VAS 100 MM'
             const nrs = key === 'NRS'
@@ -127,6 +167,13 @@
         }
         // Keep the movement in method so history groups each movement separately.
         globalThis.PatientBodyMap?.(box,region,field("side"),false,()=>{reset();status.textContent=""})
+        box.appendChild(pain)
+        globalThis.PatientBodyMap?.(pain,target,direction,false,validatePain)
+        const clear=document.createElement('button')
+        clear.type='button'
+        clear.textContent='Wyczyść kierunek promieniowania'
+        clear.onclick=()=>{target.value='';direction.value='';validatePain()}
+        pain.appendChild(clear)
         atlasPicker(region,status,action)
         box.appendChild(movement)
         for (const [label,key,unit,method] of [

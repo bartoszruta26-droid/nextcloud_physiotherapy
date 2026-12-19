@@ -94,6 +94,14 @@
     ['visit','assessment','examination','result','measurement','functional_scale'].includes(entry.kind)){
     button(a,'Powiąż z nowym programem',()=>globalThis.PatientTherapyHistory.attach(entry,labels[entry.kind]));
    }
+   if(entry.kind==='measurement'&&entry.details){
+    const d=entry.details
+    if(d.painQuality)el(a,'p','Charakter bólu: '+d.painQuality)
+    if(d.radiationRegion){
+     const sides={left:'lewa',right:'prawa',midline:'linia pośrodkowa',bilateral:'obustronnie'}
+     el(a,'p','Promieniowanie: '+d.bodyRegion+' ('+sides[d.side]+') → '+d.radiationRegion+' ('+sides[d.radiationSide]+')')
+    }
+   }
    if(entry.kind==='examination' && entry.details?.markerType){
     const d=entry.details;
     el(a,'strong',[d.markerType,d.markerRegion,d.markerSide].join(' · '));
