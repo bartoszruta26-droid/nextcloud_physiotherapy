@@ -64,10 +64,10 @@
         panel.appendChild(status)
         box.appendChild(panel)
     }
-    function atlasPicker(region,status,action,refresh) {
+    function atlasPicker(region,status,action,refresh,caption='Wybierz okolicę w atlasie 3D') {
         const link = document.querySelector('#care-links a[data-app="anatomy"]')
         if (link && new URL(link.href).origin === location.origin) {
-            action('Wybierz okolicę w atlasie 3D', () => {
+            action(caption, () => {
                 reset()
                 const url = new URL(link.href)
                 if (url.origin !== location.origin) return
@@ -172,9 +172,16 @@
         const clear=document.createElement('button')
         clear.type='button'
         clear.textContent='Wyczyść kierunek promieniowania'
-        clear.onclick=()=>{target.value='';direction.value='';validatePain()}
+        clear.onclick=()=>{reset();target.value='';direction.value='';validatePain()}
         pain.appendChild(clear)
-        atlasPicker(region,status,action)
+        atlasPicker(target,status,(caption,handler)=>{
+            const pick=document.createElement('button')
+            pick.type='button'
+            pick.textContent=caption
+            pick.onclick=handler
+            pain.appendChild(pick)
+        },validatePain,'Wybierz cel promieniowania w atlasie 3D')
+        atlasPicker(region,status,action,validatePain)
         box.appendChild(movement)
         for (const [label,key,unit,method] of [
             ['Zakres czynny','ROM czynny','°','Goniometria czynna'],
