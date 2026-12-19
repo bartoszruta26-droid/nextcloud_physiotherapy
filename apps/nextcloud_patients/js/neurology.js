@@ -200,11 +200,29 @@
   parent.replaceChildren()
   if(data.complete!==true){add(parent,'p','Historia przekracza limit 1000 wpisów. Nie wyświetlono niepełnego zestawienia.');return}
   if(!data.series.length){add(parent,'p','Brak badań neurologicznych do porównania.');return}
+  const search=field(parent,'Filtruj według okolicy, metody, rodzaju badania lub FJ',120)
+  const summary=add(parent,'div')
   const choice=add(add(parent,'label','Porównaj wyniki '),'select')
+  function filter(){
+   const terms=normalize(search.value).split(/\s+/).filter(Boolean)
+   choice.replaceChildren()
+   summary.replaceChildren()
+   const structures=[]
   for(const [i,group] of data.series.entries()){
+   const index=normalize(title(group)+' '+group.structure)
+   if(!terms.every(term=>index.includes(term)))continue
+   structures.push(group.structure)
    const mode=group.points[0].central?'bez podziału':'strony'
    add(choice,'option',title(group)+' · '+mode+' · liczba wpisów '+group.points.length+(group.structure?' · '+group.structure:'')).value=String(i)
   }
+   choice.disabled=!choice.options.length
+   output.replaceChildren()
+   if(choice.disabled){add(summary,'p','Brak wyników dla filtra.');return}
+   add(summary,'p','Liczba serii po filtrowaniu · '+choice.options.length)
+   scene(summary,structures)
+   choice.onchange()
+  }
+  search.oninput=filter
   const output=add(parent,'div')
   choice.onchange=()=>{
    output.replaceChildren()
@@ -212,7 +230,7 @@
    table(output,title(item),item.points,Boolean(item.points[0].central))
    anatomy(output,item.structure)
   }
-  choice.onchange()
+  filter()
  }
  globalThis.PatientNeurology={mount,collect,render,history,scene}
 })()
