@@ -6,7 +6,7 @@ const src=fs.readFileSync(require.resolve('../apps/nextcloud_patients/js/care-li
 function setup(){
  const node=()=>({children:[],append(child){this.children.push(child)},replaceChildren(){this.children=[]}})
  const el={"[data-sources]":node()}, links=['physio','exercise','anatomy'].map(app=>({dataset:{app},href:'https://cloud.example/'+app}))
- const target={value:'Własny tekst',maxLength:2000,focus(){},dispatchEvent(){}}
+ const target={value:'Własny tekst',maxLength:2000,focus(){this.focusCount=(this.focusCount||0)+1},dispatchEvent(){}}
  const form={elements:{kind:{value:'recommendation'}},querySelector:()=>target}
  const panel={dataset:{plans:'/plans'},querySelectorAll:()=>links,querySelector:q=>el[q]??={add(){},replaceChildren(...args){this.options=args}}}
  const env={Option:class{},Event:class{},URL,AbortController,OC:{requestToken:'token'},location:new URL('https://cloud.example/patients'),
@@ -65,7 +65,9 @@ test('versioned plan sources are unique, detachable and links exclude patient da
  assert.equal(nodes[0].href,'https://cloud.example/physio#plan-source-'+id+':2')
  assert.equal(nodes[0].rel,'noopener noreferrer')
  const text=target.value
+ const before=target.focusCount
  get('detach').onclick()
+ assert.equal(target.focusCount,before+1,'return focus after the all-sources button disappears')
  assert.equal(target.sourcePlans,undefined)
  assert.equal(target.value,text)
 })
@@ -94,7 +96,9 @@ test('refresh flags missing and changed sources, selective detach preserves othe
  const list=get('sources')
  assert.match(list.children[0].textContent,/sprawdź wersję 3/)
  assert.match(list.children[1].textContent,/brak na liście/)
+ const before=target.focusCount
  list.children[0].children[0].onclick()
+ assert.equal(target.focusCount,before+1,'return focus after rebuilding source rows')
  assert.deepEqual([...target.sourcePlans],[second.id+':2'])
  assert.equal(target.value,both)
  assert.equal(list.children.length,1)
@@ -102,4 +106,20 @@ test('refresh flags missing and changed sources, selective detach preserves othe
  env.PatientCareLinks.reset()
  assert.equal(list.children.length,0)
  assert.equal(list.hidden,true)
+})
+
+test('a stale detach control does not focus or change a replacement draft',async()=>{
+ const {env,get,target,form}=setup()
+ const id='a'.repeat(32)
+ env.fetch=async()=>({ok:true,json:async()=>[{...(await response.json())[0],id}]})
+ await get('load').onclick()
+ get('plan').selectedIndex=1
+ get('plan').onchange()
+ get('insert').onclick()
+ const stale=get('sources').children[0].children[0]
+ const replacement={value:'Inny szkic',focus(){throw Error('wrong draft focused')}}
+ form.querySelector=()=>replacement
+ stale.onclick()
+ assert.equal(replacement.value,'Inny szkic')
+ assert.deepEqual([...target.sourcePlans],[id+':2'])
 })

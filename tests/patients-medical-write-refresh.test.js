@@ -32,6 +32,7 @@ function fixture(failure) {
       if (failure === 'write') throw Error('Błąd HTTP 409');
       return { revision: 8 };
     },
+    clearBodyHistory() {},
     clearHistory: () => calls.push('clear history'),
     clearAudit: () => calls.push('clear audit'),
     resetEntry: () => { calls.push('reset'); form.elements.body.value = ''; },

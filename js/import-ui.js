@@ -3,6 +3,15 @@
  'use strict';
  const root=document.getElementById('physio-app');if(!root)return;
  const get=id=>document.getElementById('physio-import-'+id),file=get('file'),list=get('preview'),status=get('status'),save=get('save'),search=get('search'),prev=get('prev'),next=get('next'),count=get('count'),clear=get('clear'),selectPage=get('select-page');
+ const selectionLimit='Limit wyboru: 100 ćwiczeń.';
+ let beforeSelectionLimit='';
+ function announceSelectionLimit(){
+  if(status.textContent!==selectionLimit)beforeSelectionLimit=status.textContent;
+  status.textContent=selectionLimit;
+ }
+ function clearSelectionLimit(){
+  if(status.textContent===selectionLimit)status.textContent=beforeSelectionLimit;
+ }
  let rows=[],visible=[],ticket=0,busy=false,page=0,matchingCount=0,pageCount=1;
  const pageSize=25;
  async function req(method='GET',exercise){
@@ -18,8 +27,9 @@
    const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=row.selected;check.disabled=busy||row.done;
    check.addEventListener('change',()=>{
     const selectedBefore=rows.filter(r=>r.selected&&!r.done).length;
-    if(check.checked&&!row.selected&&selectedBefore>=100){check.checked=false;status.textContent='Limit wyboru: 100 ćwiczeń.';return;}
+    if(check.checked&&!row.selected&&selectedBefore>=100){check.checked=false;announceSelectionLimit();return;}
     row.selected=check.checked;
+    if(!row.selected)clearSelectionLimit();
     // Keep the current checkbox in the DOM so keyboard focus is not lost.
     updateSelection(rows.filter(r=>r.selected&&!r.done).length,matching.length,pages);
    });
@@ -62,6 +72,7 @@
   const moveFocus=document.activeElement===clear;
   for(const r of rows)r.selected=false;
   syncVisibleSelection(0);
+  clearSelectionLimit();
   if(moveFocus)(selectPage.disabled?search:selectPage).focus();
  });
  selectPage.addEventListener('click',()=>{
@@ -69,6 +80,8 @@
   let n=rows.filter(r=>r.selected&&!r.done).length;
   for(const [row] of visible){if(n>=100)break;if(!row.selected&&!row.done){row.selected=true;n++;}}
   syncVisibleSelection(n);
+  if(n>=100&&visible.some(([row])=>!row.done&&!row.selected))announceSelectionLimit();
+  else clearSelectionLimit();
  });
  save.addEventListener('click',async()=>{
   if(busy)return;const chosen=rows.filter(r=>r.selected&&!r.done);if(!chosen.length||chosen.length>100)return;

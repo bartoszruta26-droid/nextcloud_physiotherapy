@@ -43,6 +43,7 @@ test('WebGL picking preserves source indices, limits fragments and restores the 
 test('visible frames switch between opaque, single and multiple translucent layers',()=>{
  const seeds=[],colors=[]
  const gl=new Proxy({
+  createBuffer:()=>({}),
   NO_ERROR:0,getError:()=>0,isContextLost:()=>false,
   getShaderParameter:()=>true,getProgramParameter:()=>true,getUniformLocation:(_,key)=>key,
   uniform1f(key,v){if(key==='seed')seeds.push(v)},
@@ -71,6 +72,7 @@ test('visible frames switch between opaque, single and multiple translucent laye
 test('3210 structures retain original pick IDs across rotation, zoom and layer changes',()=>{
  let draws=0, uploads=0, code=0
  const gl=new Proxy({
+  createBuffer:()=>({}),
   NO_ERROR:0,getError:()=>0,isContextLost:()=>false,
   getShaderParameter:()=>true,getProgramParameter:()=>true,getUniformLocation:(_,key)=>key,
   uniform3fv(key,c){if(key==='color')code=Math.round(c[0]*255)+256*Math.round(c[1]*255)},
@@ -110,6 +112,7 @@ test('3210 structures retain original pick IDs across rotation, zoom and layer c
 test('projected box corners remain selectable at oblique camera angles',()=>{
  let draws=0
  const gl=new Proxy({
+  createBuffer:()=>({}),
   NO_ERROR:0,getError:()=>0,isContextLost:()=>false,
   getShaderParameter:()=>true,getProgramParameter:()=>true,
   drawElements(){draws++}

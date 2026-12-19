@@ -21,3 +21,9 @@
  #dicom-app .dv-controls label,#dicom-toolbar label{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
  #dicom-app button{min-height:44px}
 }
+
+/* Keep focus and the selected comparison panel distinguishable in high contrast. */
+@media (forced-colors: active) {
+ #dicom-viewport:focus-visible,.dv-surface:focus-visible{outline:2px solid CanvasText;outline-offset:2px}
+ .dv-panel.is-active{border-color:Highlight;border-style:dashed}
+}

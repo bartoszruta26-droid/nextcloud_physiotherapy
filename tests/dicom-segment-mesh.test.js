@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict');
+const {surface,stl}=require('../apps/nextcloud_dicomplus/js/segment-mesh.js');
+const s={nx:2,ny:1,nz:1,dx:2,dy:3,dz:4,x:[1,0,0],y:[0,1,0],n:[0,0,1],origin:[10,20,30]};
+const m=surface(s,Uint8Array.of(1,1));
+assert.equal(m.triangles,20);
+assert.equal(surface(s,Uint8Array.of(1,0)).triangles,12);
+assert.equal(surface(s,Uint8Array.of(0,0)).triangles,0);
+assert.equal(Math.min(...m.vertices.filter((v,i)=>i%3===0)),9);
+assert.equal(Math.max(...m.vertices.filter((v,i)=>i%3===0)),13);
+const b=stl(m);
+assert.equal(b.byteLength,1084);
+assert.equal(new DataView(b).getUint32(80,true),20);
+assert.throws(()=>surface(s,Uint8Array.of(1,1),2));
+assert.throws(()=>surface(s,Uint8Array.of(2,0)));

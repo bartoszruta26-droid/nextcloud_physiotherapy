@@ -135,9 +135,9 @@
    }finally{recording=null;}
   }
  };
- function closeMedical(){globalThis.PatientTherapyHistory?.reset();globalThis.PatientPainMap?.reset();globalThis.PatientCareLinks?.reset();clearHistory();clearAudit();medicalTicket++;medicalPatient=null;medicalOffset=0;medicalRows=[];medicalFilter.value='';medical.hidden=true;mp.disabled=mn.disabled=true;mf.reset();detailBox.replaceChildren();ml.replaceChildren();mt.textContent='';ms.textContent='';}
+ function closeMedical(){clearBodyHistory();globalThis.PatientConsultations?.reset();globalThis.PatientTherapyHistory?.reset();globalThis.PatientPainMap?.reset();globalThis.PatientCareLinks?.reset();clearHistory();clearAudit();medicalTicket++;medicalPatient=null;medicalOffset=0;medicalRows=[];medicalFilter.value='';medical.hidden=true;mp.disabled=mn.disabled=true;mf.reset();detailBox.replaceChildren();ml.replaceChildren();mt.textContent='';ms.textContent='';}
  function resetEntry(){mf.reset();mf.elements.corrects.value='';mf.elements.kind.value='visit';renderDetailInputs();const d=new Date();mf.elements.eventDate.value=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
- async function openMedical(r){closeMedical();medicalPatient={...r};globalThis.PatientTherapyHistory?.reset(r.id);medical.hidden=false;mt.textContent=[r.givenName,r.familyName].filter(v=>typeof v==='string').join(' ');mf.hidden=mf.dataset?.role==='read'?true:r.archived;resetEntry();await loadMedical();}
+ async function openMedical(r){closeMedical();medicalPatient={...r};globalThis.PatientConsultations?.reset(medicalPatient);globalThis.PatientTherapyHistory?.reset(r.id);medical.hidden=false;mt.textContent=[r.givenName,r.familyName].filter(v=>typeof v==='string').join(' ');mf.hidden=mf.dataset?.role==='read'?true:r.archived;resetEntry();await loadMedical();}
  async function loadMedical(requestedOffset=medicalOffset){
   if(!medicalPatient)return;
   const id=medicalPatient.id,ticket=++medicalTicket;
@@ -159,13 +159,26 @@
  }
  function renderMedical(){
   ml.replaceChildren();if(!medicalPatient)return;
-  const labels={neurology:'Badanie neurologiczne',visit:'Wizyta',assessment:'Ocena',treatment:'Postępowanie',history:'Wywiad',examination:'Badanie przedmiotowe',diagnosis:'Rozpoznanie',recommendation:'Zalecenia',result:'Wynik badania',measurement:'Pomiar',functional_scale:'Skala funkcjonalna',correction:'Sprostowanie'};
+  const labels={neurology:'Badanie neurologiczne',consultation:'Opinia konsultanta',visit:'Wizyta',assessment:'Ocena',treatment:'Postępowanie',history:'Wywiad',examination:'Badanie przedmiotowe',diagnosis:'Rozpoznanie',recommendation:'Zalecenia',result:'Wynik badania',measurement:'Pomiar',functional_scale:'Skala funkcjonalna',correction:'Sprostowanie'};
   const visible=medicalRows.filter(entry=>!medicalFilter.value||entry.kind===medicalFilter.value);
   for(const entry of visible){
    const a=el(ml,'article');el(a,'h3',(Object.hasOwn(labels,entry.kind)?labels[entry.kind]:'Wpis')+' · '+entry.eventDate);
    if(ml.dataset?.readOnly!=='yes'&&!medicalPatient.archived&&globalThis.PatientTherapyHistory?.attach&&
     ['visit','assessment','examination','result','measurement','functional_scale','neurology'].includes(entry.kind)){
     button(a,'Powiąż z nowym programem',()=>globalThis.PatientTherapyHistory.attach(entry,labels[entry.kind]));
+   }
+   if(globalThis.PatientConsultations?.canShare(entry.kind)&&!medicalPatient.archived){
+    button(a,'Udostępnij tylko do odczytu',()=>globalThis.PatientConsultations.share(entry,labels[entry.kind]));
+    button(a,'Poproś o opinię do kartoteki',()=>globalThis.PatientConsultations.share(entry,labels[entry.kind],1));
+   }
+   if(entry.kind==='measurement'&&entry.details){
+    const d=entry.details
+    if(d.surfacePoint)globalThis.PatientSurface?.history(a,d)
+    if(d.painQuality)el(a,'p','Charakter bólu: '+d.painQuality)
+    if(d.radiationRegion){
+     const sides={left:'lewa',right:'prawa',midline:'linia pośrodkowa',bilateral:'obustronnie'}
+     el(a,'p','Promieniowanie: '+d.bodyRegion+' ('+sides[d.side]+') → '+d.radiationRegion+' ('+sides[d.radiationSide]+')')
+    }
    }
    if(entry.kind==='neurology'&&Array.isArray(entry.details?.observations))globalThis.PatientNeurology.render(a,entry);
    if(entry.kind==='examination' && entry.details?.markerType){
@@ -186,7 +199,8 @@
    }
    el(a,'p','Zapis: '+new Date(entry.createdAt*1000).toLocaleString()+' · nr '+entry.sequence);
    if(entry.createdBy)el(a,'p','Konto autora: '+entry.createdBy);
-   showSession(a,entry);
+   if(entry.kind==='consultation')el(a,'p','Wpis źródłowy '+entry.sourceEntry.slice(0,8));
+   if(entry.therapySession)showSession(a,entry);
    el(a,'p',entry.body).className='medical-body';for(const [key,[label]] of Object.entries(Object.hasOwn(detailFields,entry.kind)?detailFields[entry.kind]:{})){if(typeof entry.details?.[key]==='string'&&entry.details[key]){el(a,'strong',label);el(a,'p',entry.details[key]).className='medical-body';}}if(entry.corrects)el(a,'p','Sprostowanie wpisu: '+entry.corrects);el(a,'small','ID: '+entry.id);
    if(entry.kind==='functional_scale'&&entry.details?.bergItems)el(a,'p','Berg · '+entry.details.bergItems.split(',').map((v,i)=>'Zadanie '+(i+1)+' – '+v).join(' · '));
    if(entry.kind==='functional_scale'&&entry.details?.barthelItems)el(a,'p','Barthel · '+entry.details.barthelItems.split(',').map((v,i)=>(globalThis.barthelLabels?.[i]||('Pozycja '+(i+1)))+' – '+v).join(' · '));
@@ -287,10 +301,36 @@
     if(refs?.length)entry.sourcePlans=refs;
    }
    const result=await req('/'+encodeURIComponent(current.id)+'/medical','POST',{revision:current.revision,entry});
-   if(medicalPatient!==current)return;if(!Number.isSafeInteger(result?.revision)||result.revision<=current.revision){ms.textContent='Nie potwierdzono rewizji zapisu. Zachowano szkic; przed ponowieniem sprawdź dokumentację.';return;}current.revision=result.revision;clearHistory();clearAudit();const sameDraft=(!entry.sourcePlans||JSON.stringify(mf.querySelector('[data-detail="homeExercises"]')?.sourcePlans)===JSON.stringify(entry.sourcePlans))&&mf.elements.kind.value===entry.kind&&mf.elements.eventDate.value===entry.eventDate&&mf.elements.body.value===entry.body&&(entry.kind!=='correction'||mf.elements.corrects.value===entry.corrects)&&JSON.stringify(readDetails())===JSON.stringify(entry.details);if(sameDraft)resetEntry();try{await loadMedical(0);await load();if(medicalPatient===current)ms.textContent=sameDraft?'Dodano nowy wpis.':'Dodano wpis. Zachowano bieżący szkic.';}catch{if(medicalPatient===current)ms.textContent='Dodano wpis, ale nie udało się odświeżyć dokumentacji.';}
+   if(medicalPatient!==current)return;if(!Number.isSafeInteger(result?.revision)||result.revision<=current.revision){ms.textContent='Nie potwierdzono rewizji zapisu. Zachowano szkic; przed ponowieniem sprawdź dokumentację.';return;}current.revision=result.revision;clearBodyHistory();clearHistory();clearAudit();const sameDraft=(!entry.sourcePlans||JSON.stringify(mf.querySelector('[data-detail="homeExercises"]')?.sourcePlans)===JSON.stringify(entry.sourcePlans))&&mf.elements.kind.value===entry.kind&&mf.elements.eventDate.value===entry.eventDate&&mf.elements.body.value===entry.body&&(entry.kind!=='correction'||mf.elements.corrects.value===entry.corrects)&&JSON.stringify(readDetails())===JSON.stringify(entry.details);if(sameDraft)resetEntry();try{await loadMedical(0);await load();if(medicalPatient===current)ms.textContent=sameDraft?'Dodano nowy wpis.':'Dodano wpis. Zachowano bieżący szkic.';}catch{if(medicalPatient===current)ms.textContent='Dodano wpis, ale nie udało się odświeżyć dokumentacji.';}
   }catch(e){if(medicalPatient===current)ms.textContent=e.message+' — przy konflikcie otwórz kartotekę ponownie.';}finally{submit.disabled=false;}
  });
  const historySelect=document.getElementById('medical-history-group'),historyStatus=document.getElementById('medical-history-status'),historyBody=document.getElementById('medical-history-body');
+ const bodyHistory=document.getElementById('patient-body-history');
+ let bodyTicket=0;
+ function clearBodyHistory(){
+  bodyTicket++;
+  if(!bodyHistory)return;
+  bodyHistory.open=false;
+  bodyHistory.querySelector('[data-map-output]').replaceChildren();
+ }
+ if(bodyHistory?.querySelector?.('[data-map-load]')){
+  bodyHistory.querySelector('[data-map-load]').onclick=async()=>{
+   if(!medicalPatient)return;
+   const ticket=++bodyTicket,current=medicalPatient,revision=current.revision;
+   const output=bodyHistory.querySelector('[data-map-output]');
+   output.textContent='Wczytywanie map…';
+   try{
+    const data=await req('/'+encodeURIComponent(current.id)+'/measurements?bodyMap=1');
+    if(ticket!==bodyTicket||medicalPatient!==current||current.revision!==revision)return;
+    if(data.complete===false){output.textContent='Historia przekracza limit 1000 wpisów. Nie wyświetlono niepełnej mapy.';return;}
+    if(!data.complete||!data.days||!globalThis.PatientBodyPreview?.compare)throw Error();
+    globalThis.PatientBodyPreview.compare(output,data.days);
+    const surfaceHistory=el(output,'div');
+    try{globalThis.PatientSurface?.timeline(surfaceHistory,data.days);}
+    catch{surfaceHistory.textContent='Porównanie 3D niedostępne.';}
+   }catch{if(ticket===bodyTicket&&medicalPatient===current)output.textContent='Nie można pobrać historii map.';}
+  };
+ }
  const neuroPanel=document.getElementById('neuro-history');
  let neuroTicket=0;
  function clearNeuro(){
@@ -456,7 +496,7 @@
    const result=await req('/'+encodeURIComponent(current.id)+'/audit?offset='+auditOffset);
    if(ticket!==auditTicket||medicalPatient!==current)return;
    if(!Array.isArray(result?.items)||result.items.length>50||typeof result.hasMore!=='boolean'||Array.from(result.items).some(row=>!row||typeof row.action!=='string'||!row.action||typeof row.actor!=='string'||!row.actor||!Number.isSafeInteger(row.occurredAt)||row.occurredAt<0||row.occurredAt>8640000000000))throw Error('Nieprawidłowa odpowiedź audytu');
-   const labels={create:'Utworzenie',update:'Aktualizacja',archive:'Archiwizacja',restore:'Przywrócenie',medical_read:'Odczyt dokumentacji',medical_append:'Dodanie wpisu'};
+   const labels={create:'Utworzenie',update:'Aktualizacja',archive:'Archiwizacja',restore:'Przywrócenie',medical_read:'Odczyt dokumentacji',consult_reply:'Odpowiedź konsultanta',medical_append:'Dodanie wpisu'};
    for(const row of result.items){const a=el(auditList,'p');el(a,'strong',Object.hasOwn(labels,row.action)?labels[row.action]:row.action);el(a,'span',' · '+row.actor+' · '+new Date(row.occurredAt*1000).toLocaleString());}
    auditStatus.textContent='Operacje na stronie: '+result.items.length;auditPrev.disabled=auditOffset===0;auditNext.disabled=!result.hasMore;
   }catch(e){if(ticket===auditTicket&&medicalPatient===current){auditStatus.textContent='Nie można odczytać audytu.';auditPrev.disabled=auditOffset===0;}}

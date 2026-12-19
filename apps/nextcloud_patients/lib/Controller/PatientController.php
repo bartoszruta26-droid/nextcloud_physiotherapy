@@ -88,10 +88,10 @@ final class PatientController extends Controller{
  }
  /** @NoAdminRequired */
  #[NoAdminRequired]
- public function measurementHistory(string $id):JSONResponse {
+ public function measurementHistory(string $id,int $bodyMap=0):JSONResponse {
   if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
   if(!preg_match('/^[a-f0-9]{32}$/D',$id))return $this->reply(['error'=>'Invalid ID'],400);
-  $data=$this->store->measurementHistory($uid,$id);
+  $data=$this->store->measurementHistory($uid,$id,$bodyMap===1);
   return $data===null?$this->reply(['error'=>'Not found'],404):$this->reply($data);
  }
  /** @NoAdminRequired */
@@ -123,7 +123,7 @@ final class PatientController extends Controller{
   foreach([$id,$sessionId] as $key)if(!preg_match('/^[a-f0-9]{32}$/D',$key))return $this->reply([],400);
   if($revision<1||$revision>=2147483647)return $this->reply([],400);
   try{
-   $saved=$this->store->appendEntry($uid,$id,$revision,[],$sessionId);
+   $saved=$this->store->appendEntry($uid,$id,$revision,[],null,$sessionId);
    return $saved===null?$this->reply([],409):$this->reply($saved,201);
   }catch(\DomainException|InvalidArgumentException|\JsonException $e){
    return $this->reply([],409);

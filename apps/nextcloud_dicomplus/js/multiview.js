@@ -258,7 +258,7 @@
    for(const event of ['pointerup','pointercancel','lostpointercapture'])surface.addEventListener(event,e=>{if(referenceDrag?.id===e.pointerId){if(event==='pointerup')moveReferenceDrag(p,e,true);referenceDrag=null;}if(p.drag?.id===e.pointerId)p.drag=null;});
    surface.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault();});
    surface.addEventListener('wheel',e=>{
-    if(e.defaultPrevented||active!==i||!p.group||p.group.items.length<2||e.ctrlKey||e.shiftKey||e.metaKey||!e.deltaY||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
+    if(e.defaultPrevented||active!==i||!p.group||p.group.items.length<2||e.altKey||e.ctrlKey||e.shiftKey||e.metaKey||!e.deltaY||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
     e.preventDefault();const now=performance.now();if(now-p.lastWheel<100)return;p.lastWheel=now;navigate(p,e.deltaY>0?'next':'previous');
    },{passive:false});
    surface.addEventListener('keydown',e=>{
@@ -281,7 +281,7 @@
    activate(next.active);
   }
   function reset(){
-   referenceDrag=null;pointAnchor=null;indexToken++;pending.clear();groups=[];files=[];entries.clear();volume=null;building=false;get('volume-status').textContent='';
+   referenceDrag=null;pointAnchor=null;indexToken++;pending.clear();groups=[];files=[];entries.clear();volume=null;resetGpu();building=false;get('volume-status').textContent='';
    for(const p of panels){invalidate(p);p.group=null;p.index=0;p.projectionMode='slice';p.projectionRadius=2;p.settings=PhysioDicomViewportSettings.defaults();p.drag=null;populate(p);enqueue(p);}
    summary.textContent='';controls();overlays();
   }
@@ -305,6 +305,79 @@
    for(const p of panels){populate(p);if(!p.element.hidden&&groups[p.number])selectSeries(p,String(p.number));}
    activate(0);
   }
+  let gpuRenderer=null,gpuFrame=0,activeSegment=null,segmentEditor=null;
+  function resetGpu(){
+   cancelAnimationFrame(gpuFrame);gpuFrame=0;activeSegment=null;segmentEditor=null;
+   if(gpuRenderer){gpuRenderer.dispose();gpuRenderer=null;}
+   get('gpu-segment-mode').value='0';get('gpu-segment-stats').textContent='';get('gpu-canvas').hidden=true;get('gpu-start').disabled=!volume;get('gpu-status').textContent='';
+  }
+  function drawGpu(){
+   if(!gpuRenderer)return;
+   cancelAnimationFrame(gpuFrame);
+   gpuFrame=requestAnimationFrame(()=>{
+    try{gpuRenderer.render({yaw:Number(get('gpu-yaw').value)*Math.PI/180,pitch:Number(get('gpu-pitch').value)*Math.PI/180,opacity:Number(get('gpu-opacity').value),mode:Number(get('gpu-mode').value),segmentMode:Number(get('gpu-segment-mode').value),steps:256});}
+    catch(e){resetGpu();get('gpu-status').textContent='Renderowanie GPU niedostępne.';}
+   });
+  }
+  get('gpu-start').addEventListener('click',()=>{
+   if(!volume)return;
+   resetGpu();
+   try{
+    const width=Math.max(1,volume.width),center=volume.center;
+    gpuRenderer=PhysioDicomVolumeGpu.create(get('gpu-canvas'),volume,center-width/2,center+width/2);
+    get('gpu-min').value=String(center-width/2);get('gpu-max').value=String(center+width/2);get('gpu-canvas').hidden=false;drawGpu();
+   }catch(e){resetGpu();get('gpu-status').textContent='Nie można utworzyć widoku WebGL 2.';}
+  });
+  get('gpu-segment').addEventListener('click',()=>{
+   if(!volume||!gpuRenderer){get('gpu-status').textContent='Najpierw utwórz widok GPU.';return;}
+   const low=get('gpu-min'),high=get('gpu-max');
+   try{
+    if(!low.value||!high.value)throw Error('Missing bounds');
+    const mask=PhysioDicomSegmentation.threshold(volume,Number(low.value),Number(high.value));
+    const stats=PhysioDicomSegmentation.statistics(volume,mask);
+    gpuRenderer.setMask(mask);activeSegment=mask;segmentEditor=PhysioDicomSegmentEditor.create(volume.spec,mask);
+    get('gpu-segment-mode').value='1';
+    get('gpu-segment-stats').textContent=stats.count+' wokseli; '+stats.volumeMm3.toFixed(2)+' mm³ (techniczne)';
+    get('gpu-status').textContent='';drawGpu();
+   }catch(e){activeSegment=null;segmentEditor=null;get('gpu-segment-mode').value='0';get('gpu-segment-stats').textContent='';get('gpu-status').textContent='Nie można obliczyć segmentu.';drawGpu();}
+  });
+  function editSegment(action){
+   if(!segmentEditor||!gpuRenderer||!volume){get('gpu-status').textContent='Najpierw oblicz segment.';return;}
+   try{
+    if(action==='undo')segmentEditor.undo();
+    else if(action==='redo')segmentEditor.redo();
+    else{
+     const fields=['x','y','z','radius'].map(k=>get('gpu-brush-'+k));
+     if(fields.some(f=>!f.value.trim()))throw Error('Missing coordinates');
+     const [x,y,z,radius]=fields.map(f=>Number(f.value));
+     const plane=get('gpu-brush-plane').value;
+     segmentEditor.brush([x,y,z],radius,action==='add'?1:0,plane==='all'?null:Number(plane));
+    }
+    const mask=segmentEditor.snapshot();gpuRenderer.setMask(mask);activeSegment=mask;
+    const stats=segmentEditor.stats();
+    get('gpu-segment-stats').textContent=stats.voxels+' wokseli; '+stats.volumeMm3.toFixed(2)+' mm³ (techniczne)';
+    get('gpu-segment-mode').value='1';get('gpu-status').textContent='';drawGpu();
+   }catch(e){resetGpu();get('gpu-status').textContent='Edycja nie powiodła się. Utwórz segment ponownie.';}
+  }
+  for(const action of ['add','erase','undo','redo'])get('gpu-brush-'+action).addEventListener('click',()=>editSegment(action));
+  function exportSegment(format){
+   if(!volume||!activeSegment){get('gpu-status').textContent='Najpierw oblicz segment.';return;}
+   if(!window.confirm('Model może zawierać geometrię pacjenta. Zapisz wyłącznie w uprawnionym miejscu. Eksport techniczny, nie do diagnostyki.'))return;
+   try{
+    const mesh=PhysioDicomSegmentMesh.surface(volume.spec,activeSegment,500000);
+    if(!mesh.triangles)throw Error('Empty segment');
+    const bytes=format==='stl'?PhysioDicomSegmentMesh.stl(mesh):PhysioDicomSegmentGlb.encode(mesh);
+    const url=URL.createObjectURL(new Blob([bytes],{type:format==='stl'?'model/stl':'model/gltf-binary'}));
+    const a=document.createElement('a');a.href=url;a.download='segment.'+format;
+    document.body.appendChild(a);try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+    get('gpu-status').textContent='Przygotowano model: '+mesh.triangles+' trójkątów.';
+   }catch(e){get('gpu-status').textContent='Eksport niemożliwy: pusty segment lub przekroczony budżet geometrii.';}
+  }
+  get('gpu-export-stl').addEventListener('click',()=>exportSegment('stl'));
+  get('gpu-export-glb').addEventListener('click',()=>exportSegment('glb'));
+  for(const key of ['gpu-yaw','gpu-pitch','gpu-opacity','gpu-mode','gpu-segment-mode'])get(key).addEventListener('input',drawGpu);
+  get('gpu-panel').addEventListener('toggle',()=>{if(!get('gpu-panel').open)resetGpu();});
+  window.addEventListener('pagehide',resetGpu);
   async function buildVolume(){
    const source=panels[active],group=source?.group;
    if(building||volume||!group||group.axis||group.items.length<3)return;
@@ -322,7 +395,7 @@
      builder.append(fileIndex,image);
     }
     if(token!==indexToken)return;
-    volume=builder.finish();
+    volume=builder.finish();get('gpu-start').disabled=false;
     const start=groups.length,axes=['xy','xz','yz'];
     for(const axis of axes)groups.push({axis,items:Array.from({length:PhysioDicomVolume.length(spec,axis)},(_,i)=>i)});
     for(const p of panels){const selected=groups.indexOf(p.group);populate(p);p.select.value=selected<0?'':String(selected);}

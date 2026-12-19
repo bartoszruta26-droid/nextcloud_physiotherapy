@@ -1,6 +1,12 @@
 <?php
 declare(strict_types=1);
 return ['routes'=>[
+ ['name'=>'consultation#answer','url'=>'/api/v1/patients/consultations/{id}/answer','verb'=>'POST'],
+ ['name'=>'consultation#grant','url'=>'/api/v1/patients/{id}/consultations','verb'=>'POST'],
+ ['name'=>'consultation#history','url'=>'/api/v1/patients/{id}/consultations','verb'=>'GET'],
+ ['name'=>'consultation#incoming','url'=>'/api/v1/patients/consultations/incoming','verb'=>'GET'],
+ ['name'=>'consultation#read','url'=>'/api/v1/patients/consultations/{id}','verb'=>'GET'],
+ ['name'=>'consultation#revoke','url'=>'/api/v1/patients/consultations/{id}','verb'=>'DELETE'],
  ['name'=>'page#index','url'=>'/','verb'=>'GET'],
  ['name'=>'patient#byProgram','url'=>'/api/v1/patients/program/{id}','verb'=>'GET'],
  ['name'=>'patient#index','url'=>'/api/v1/patients','verb'=>'GET'],
@@ -15,4 +21,9 @@ return ['routes'=>[
  ['name'=>'patient#measurementHistory','url'=>'/api/v1/patients/{id}/measurements','verb'=>'GET'],
  ['name'=>'patient#recordSession','url'=>'/api/v1/patients/{id}/medical/session','verb'=>'POST'],
  ['name'=>'patient#medicalAppend','url'=>'/api/v1/patients/{id}/medical','verb'=>'POST'],
+ ['name'=>'laboratory#index','url'=>'/api/v1/patients/{id}/laboratory','verb'=>'GET'],
+ ['name'=>'laboratory#append','url'=>'/api/v1/patients/{id}/laboratory','verb'=>'POST'],
+ ['name'=>'laboratory#fhir','url'=>'/api/v1/patients/{id}/laboratory/fhir','verb'=>'GET'],
+ ['name'=>'laboratory#import','url'=>'/api/v1/patients/{id}/laboratory/import','verb'=>'POST'],
+ ['name'=>'laboratory#importFhir','url'=>'/api/v1/patients/{id}/laboratory/fhir/import','verb'=>'POST'],
 ]];

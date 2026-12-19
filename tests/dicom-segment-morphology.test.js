@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict');
+const {refine}=require('../apps/nextcloud_dicomplus/js/segment-morphology.js');
+const s={nx:5,ny:5,nz:5,dx:1,dy:1,dz:2};
+const mask=new Uint8Array(125);mask[62]=1;
+const count=a=>a.reduce((x,y)=>x+y,0);
+assert.equal(count(refine(mask,s,'dilate',1)),5);
+assert.equal(count(refine(mask,s,'dilate',2)),15);
+assert.equal(count(refine(mask,s,'erode',1)),0);
+assert.equal(count(refine(mask,s,'open',1)),0);
+assert.deepEqual(refine(mask,s,'close',1),mask);
+assert.equal(count(mask),1);
+const full=new Uint8Array(125).fill(1);
+assert.equal(count(refine(full,s,'erode',1)),45);
+assert.throws(()=>refine(mask,s,'dilate',100));
+assert.throws(()=>refine(mask,s,'invalid',1));
+const bad=mask.slice();bad[0]=2;
+assert.throws(()=>refine(bad,s,'open',1));
+console.log('Morphology phantom tests passed');
