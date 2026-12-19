@@ -95,9 +95,25 @@ window.atlasGPU = function(canvas) {
     gl.enableVertexAttribArray(0)
     function upload(target,data) {
         const buffer=gl.createBuffer()
-        gl.bindBuffer(target,buffer)
-        gl.bufferData(target,data,gl.STATIC_DRAW)
+        if(!buffer)throw Error('WebGL allocation')
+        try {
+            gl.bindBuffer(target,buffer)
+            gl.bufferData(target,data,gl.STATIC_DRAW)
+            if(gl.getError()!==gl.NO_ERROR)throw Error('WebGL upload')
+        } catch(error) {
+            gl.deleteBuffer(buffer)
+            throw error
+        }
         return buffer
+    }
+    function uploadMesh(mesh){
+        const vertices=upload(gl.ARRAY_BUFFER,mesh[0])
+        try {
+            return [vertices,upload(gl.ELEMENT_ARRAY_BUFFER,mesh[1])]
+        } catch(error) {
+            gl.deleteBuffer(vertices)
+            throw error
+        }
     }
     function clear() {
         for (const pair of buffers.values()) for (const buffer of pair) gl.deleteBuffer(buffer)
@@ -141,10 +157,7 @@ window.atlasGPU = function(canvas) {
             if (p.hidden || p.group.hidden || p.alpha===0 || (pick && through && p.alpha<1)) return
             if (p.bounds && scale>0 && outside(p.bounds)) return
             const mesh=(!pick && moving && p.preview) || p.mesh
-            if (!buffers.has(mesh)) buffers.set(mesh,[
-                upload(gl.ARRAY_BUFFER,mesh[0]),
-                upload(gl.ELEMENT_ARRAY_BUFFER,mesh[1])
-            ])
+            if (!buffers.has(mesh)) buffers.set(mesh,uploadMesh(mesh))
             const [vertices,faces]=buffers.get(mesh)
             gl.bindBuffer(gl.ARRAY_BUFFER,vertices)
             gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0)
