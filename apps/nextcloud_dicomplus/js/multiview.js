@@ -252,7 +252,12 @@
     if(e.button===0&&e.shiftKey&&i!==active){e.preventDefault();jumpFrom(p,e);return;}
     if(e.button===0&&beginReferenceDrag(p,e))return;
     activate(i);surface.focus();
-    if(e.button===1&&p.displayed){e.preventDefault();p.drag={id:e.pointerId,x:e.clientX,y:e.clientY,px:p.settings.x,py:p.settings.y};surface.setPointerCapture(e.pointerId);}
+    if(e.button===1&&p.displayed){
+     if(p.drag)return;
+     // Keep ownership unchanged when the pointer has already ended.
+     try{surface.setPointerCapture(e.pointerId);}catch(err){if(err?.name==='NotFoundError')return;throw err;}
+     e.preventDefault();p.drag={id:e.pointerId,x:e.clientX,y:e.clientY,px:p.settings.x,py:p.settings.y};
+    }
    });
    surface.addEventListener('pointermove',e=>{if(moveReferenceDrag(p,e))return;if(p.drag?.id!==e.pointerId||!p.displayed)return;p.settings.x=p.drag.px+e.clientX-p.drag.x;p.settings.y=p.drag.py+e.clientY-p.drag.y;fit(p);});
    for(const event of ['pointerup','pointercancel','lostpointercapture'])surface.addEventListener(event,e=>{if(referenceDrag?.id===e.pointerId){if(event==='pointerup')moveReferenceDrag(p,e,true);referenceDrag=null;}if(p.drag?.id===e.pointerId)p.drag=null;});
