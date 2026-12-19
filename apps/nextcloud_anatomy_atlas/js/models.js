@@ -281,15 +281,20 @@
         const memory = globalThis.navigator?.deviceMemory
         const budget = (memory > 4 ? 24 : 8) * 1024 * 1024
         let used = 0
-        function remember(id, vertices, faces) {
-            const bytes = vertices.length * 8 + faces.length * 4
+        function remember(id, vertices, faces, preview) {
+            let bytes = vertices.length * 8 + faces.length * 4
+            if (preview) {
+                const extra = preview.points.byteLength + preview.faces.byteLength
+                if (bytes + extra <= budget) bytes += extra
+                else preview = undefined
+            }
             if (bytes > budget) return
             while (used + bytes > budget || geometry.size >= 24) {
                 const oldest = geometry.keys().next().value
                 used -= geometry.get(oldest).bytes
                 geometry.delete(oldest)
             }
-            geometry.set(id, {vertices: Float64Array.from(vertices), faces: Uint32Array.from(faces), bytes})
+            geometry.set(id, {vertices: Float64Array.from(vertices), faces: Uint32Array.from(faces), preview, bytes})
             used += bytes
         }
         globalThis.addEventListener?.('pagehide', () => {
