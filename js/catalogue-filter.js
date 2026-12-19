@@ -25,10 +25,11 @@
  function timestamp(value){if(typeof value!=='number'&&typeof value!=='string')return 0;const n=Number(value);return Number.isFinite(n)&&n>=0?n:0;}
  function filterRows(rows,options={}){
   const words=normalize(options.search).split(/\s+/).filter(Boolean);
+  const regionKey=options.region?normalize(options.region):null;
   return rows.filter(r=>{
    if(options.category&&r.category!==options.category)return false;
    if(options.difficulty&&r.difficulty!==options.difficulty)return false;
-   if(options.region&&(typeof r.bodyRegion!=='string'||normalize(r.bodyRegion)!==normalize(options.region)))return false;
+   if(regionKey!==null&&(typeof r.bodyRegion!=='string'||normalize(r.bodyRegion)!==regionKey))return false;
    if(!matchesArea(r.bodyRegion,options.area))return false;
    if(options.scope==='own'&&r.editable!==true||options.scope==='shared'&&r.editable===true)return false;
    if(options.noEquipment&&normalize(r.equipment)!=='')return false;
