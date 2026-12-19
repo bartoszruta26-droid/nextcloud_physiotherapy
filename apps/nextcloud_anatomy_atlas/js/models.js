@@ -347,7 +347,7 @@
             used = 0
         })
         const marks=[]
-        let measure, reading, locate
+        let measure, reading, locate, calculate, statsOutput
         function describe() {
             if (!reading) return
             const fmt=x=>x.toLocaleString('pl-PL',{maximumFractionDigits:3})
@@ -366,6 +366,8 @@
         function clear() {
             marks.length=0
             locate=null
+            calculate=null
+            if (statsOutput) statsOutput.textContent=''
             if (measure) measure.checked=false
             describe()
             request?.abort()
@@ -479,6 +481,24 @@
                 controls.append(btn)
             }
             controls.append(reading)
+            const statsButton=document.createElement('button')
+            statsButton.type='button'
+            statsButton.textContent='Zmierz pełną siatkę'
+            statsOutput=document.createElement('output')
+            statsButton.onclick=()=>{
+                const result=calculate?.()
+                if (!result) {
+                    statsOutput.textContent='Pomiar niedostępny. Limit 200 000 trójkątów i miliona wierzchołków.'
+                    return
+                }
+                const format=v=>v.toLocaleString('pl-PL',{maximumSignificantDigits:6})
+                statsOutput.textContent='Pole '+format(result.area)+' j.² · '+
+                    (result.volume===null?'Objętość niedostępna':'Szacowana objętość '+format(result.volume)+' j.³')+
+                    ' · Składowe '+result.components+' · Nieparzyste lub niespójne krawędzie '+result.unmatched+
+                    ' · Trójkąty o zerowym polu '+result.flat+
+                    '. Jednostki modelu. Nie sprawdzono samoprzecięć. Bez kalibracji klinicznej.'
+            }
+            controls.append(statsButton,statsOutput)
             measure.onchange=()=>{describe();refresh()}
         }
         function refresh(moving = false) {
@@ -545,6 +565,7 @@
                     ;[vertices, faces] = decode(data, id)
                 }
                 draw = renderer(canvas, vertices, faces, null, undefined, cached?.preview)
+                calculate=()=>meshStats(vertices,faces)
                 locate=anchor=>surfacePoint(vertices,faces,anchor)
                 if (previewLabel) {
                     const triangles = draw.previewTriangles()
