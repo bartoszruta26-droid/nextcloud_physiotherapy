@@ -106,8 +106,7 @@
     select.replaceChildren();
     if(points.length>1)el(select,'option','Wybierz wpis').value='';
     points.forEach((p,i)=>{el(select,'option','Nr '+p.sequence+' · '+p.value+' '+group.unit).value=String(i)});
-    const saved=selected.get(day)?.[select===left?0:1];
-    select.value=saved?String(points.indexOf(saved)):points.length===1?'0':'';
+    select.value=points.length===1?'0':'';
    }
    update();
   }
