@@ -44,6 +44,23 @@ final class ExerciseData {
   'stylohyoid-right' => ['Więzadło rylcowo-gnykowe · prawa strona', 'FJ2764'],
  ];
  public const CATEGORIES=['gymnastics','fitness','rehabilitation','mobility','strength','stretching','balance','coordination','breathing','endurance','stabilization','functional'];
+ public static function structureSelection(array $ids): array {
+  $known=[];
+  foreach ($ids as $id) {
+   if (is_string($id) && isset(self::STRUCTURES[$id])) $known[$id]=true;
+  }
+  return array_keys($known);
+ }
+
+ public static function filterStructures(array $rows,array $ids,string $mode): array {
+  $selected=self::structureSelection($ids);
+  if (!$selected) return $rows;
+  return array_values(array_filter($rows,static function(array $row) use ($selected,$mode): bool {
+   $count=count(array_intersect($selected,$row['structures']??[]));
+   return $mode==='all' ? $count===count($selected) : $count>0;
+  }));
+ }
+
  public static function filterMuscles(array $exercises,array $selected,string $match): array {
   if (!$selected) return $exercises;
   $wanted=array_fill_keys($selected,true);
