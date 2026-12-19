@@ -90,6 +90,29 @@
    if(!entry.corrections.length&&entry.kind==='neurology')return entry.details.observations.map(item=>item.structure).filter(Boolean)
   }catch{if(current===medicalPatient)parent.textContent='Nie można odczytać źródła. Zamknij i otwórz ponownie.';}
  };
+ let recording=null;
+ globalThis.PatientSessionRecord={
+  allowed(id){
+   return medicalPatient?.id===id&&!medicalPatient.archived&&mf.dataset.role!=='read';
+  },
+  async save(id,sessionId){
+   const current=medicalPatient;
+   if(!this.allowed(id)||recording||!/^[a-f0-9]{32}$/.test(sessionId))throw Error();
+   recording=current;
+   try{
+    const revision=current.revision;
+    const saved=await req('/'+encodeURIComponent(id)+'/medical/session','POST',{revision,sessionId});
+    if(current!==medicalPatient||saved?.revision!==revision+1)throw Error();
+    current.revision=Math.max(current.revision,saved.revision);
+    clearHistory();clearAudit();
+    try{
+     await loadMedical(0);
+     if(current===medicalPatient)await load();
+    }catch{return 'Zapisano wynik. Odśwież kartotekę, aby zobaczyć wpis.';}
+    return 'Zapisano wynik w dokumentacji.';
+   }finally{recording=null;}
+  }
+ };
  function closeMedical(){globalThis.PatientTherapyHistory?.reset();globalThis.PatientPainMap?.reset();globalThis.PatientCareLinks?.reset();clearHistory();clearAudit();medicalTicket++;medicalPatient=null;medicalOffset=0;medicalRows=[];medicalFilter.value='';medical.hidden=true;mp.disabled=mn.disabled=true;mf.reset();detailBox.replaceChildren();ml.replaceChildren();mt.textContent='';ms.textContent='';}
  function resetEntry(){mf.reset();mf.elements.corrects.value='';mf.elements.kind.value='visit';renderDetailInputs();const d=new Date();mf.elements.eventDate.value=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
  async function openMedical(r){closeMedical();medicalPatient={...r};globalThis.PatientTherapyHistory?.reset(r.id);medical.hidden=false;mt.textContent=[r.givenName,r.familyName].filter(v=>typeof v==='string').join(' ');mf.hidden=mf.dataset?.role==='read'?true:r.archived;resetEntry();await loadMedical();}
