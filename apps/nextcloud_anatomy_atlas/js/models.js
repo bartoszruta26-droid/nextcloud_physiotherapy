@@ -61,7 +61,69 @@
             faces: Uint32Array.from(reduced)
         }
     }
-    function renderer(canvas, vertices, faces, scene = null, tint = [255,218,170]) {
+    function surfacePoint(vertices, faces, {face,m,n}) {
+        if (!Number.isInteger(face) || face<0 || face>=faces.length/3 ||
+            !(m>=0 && n>=0 && m+n<=1.00000001)) return null
+        const i=face*3
+        const point=[0,1,2].map(axis=>vertices[3*faces[i]+axis]*(1-m-n)+
+            vertices[3*faces[i+1]+axis]*m+vertices[3*faces[i+2]+axis]*n)
+        return point.every(Number.isFinite) ? point : null
+    }
+    function distance3(a,b) {
+        return Math.hypot(...a.map((v,i)=>v-b[i]))
+    }
+    function triangleMetrics(a,b,c) {
+        const u=a.map((v,i)=>v-b[i]), v=c.map((x,i)=>x-b[i])
+        if (!Math.hypot(...u) || !Math.hypot(...v)) return null
+        const cross=Math.hypot(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])
+        const dot=u.reduce((sum,x,i)=>sum+x*v[i],0)
+        return {degrees:Math.atan2(cross,dot)*180/Math.PI,area:cross/2}
+    }
+    function meshStats(vertices,faces) {
+        const count=vertices.length/3
+        if (!Number.isInteger(count) || !faces.length || faces.length%3 ||
+            faces.length>600000 || count>1000000) return null
+        const parent=new Int32Array(count).fill(-1)
+        let components=0
+        function find(i) {
+            if (parent[i]===-1) {parent[i]=i;components++}
+            while (parent[i]!==i) {
+                parent[i]=parent[parent[i]]
+                i=parent[i]
+            }
+            return i
+        }
+        const edges=new Map()
+        function edge(a,b) {
+            const left=find(a), right=find(b)
+            if (left!==right) {parent[left]=right;components--}
+            const key=Math.min(a,b)*count+Math.max(a,b)
+            const sign=a<b?1:-1
+            const old=edges.get(key)
+            edges.set(key,old===undefined?sign:old===-sign?0:2)
+        }
+        const origin=faces[0]*3
+        let area=0, flat=0, signed=0
+        for (let i=0;i<faces.length;i+=3) {
+            const a=faces[i], b=faces[i+1], c=faces[i+2]
+            if (![a,b,c].every(v=>Number.isInteger(v)&&v>=0&&v<count)) return null
+            const x=vertices[3*a], y=vertices[3*a+1], z=vertices[3*a+2]
+            const u=vertices[3*b]-x, v=vertices[3*b+1]-y, w=vertices[3*b+2]-z
+            const p=vertices[3*c]-x, q=vertices[3*c+1]-y, r=vertices[3*c+2]-z
+            const nx=v*r-w*q, ny=w*p-u*r, nz=u*q-v*p
+            const size=Math.hypot(nx,ny,nz)/2
+            if (!size) flat++
+            signed+=(x-vertices[origin])*nx+(y-vertices[origin+1])*ny+(z-vertices[origin+2])*nz
+            area+=size
+            edge(a,b); edge(b,c); edge(c,a)
+        }
+        if (!Number.isFinite(area)) return null
+        let unmatched=0
+        for (const value of edges.values()) if (value!==0) unmatched++
+        const volume=components!==1||flat||unmatched||!Number.isFinite(signed)||!signed ? null : Math.abs(signed)/6
+        return {area,flat,unmatched,components,volume}
+    }
+    function renderer(canvas, vertices, faces, scene = null, tint = [255,218,170], savedPreview = undefined) {
         const count = vertices.length / 3
         if (!count || !faces.length || faces.length % 3 || faces.some(i => !Number.isInteger(i) || i < 0 || i >= count)) throw Error()
         const min = [Infinity, Infinity, Infinity], max = min.map(v => -v)
@@ -79,7 +141,7 @@
         const depth = scene?.depth ?? new Float32Array(size * size)
         const projected = new Float32Array(points.length)
         const original = {points, faces}
-        let preview
+        let preview = scene ? undefined : savedPreview
         function preparePreview() {
             if (preview !== undefined) return preview
             preview = null
@@ -93,6 +155,7 @@
             const mesh = moving && !probe && zoom <= 2 ? preparePreview() : null
             return raster(mesh || original, yaw, pitch, zoom, probe)
         }
+        draw.cachedPreview = () => preview
         draw.previewTriangles = () => preparePreview()?.faces.length / 3 || 0
         return draw
 
@@ -262,15 +325,20 @@
         const memory = globalThis.navigator?.deviceMemory
         const budget = (memory > 4 ? 24 : 8) * 1024 * 1024
         let used = 0
-        function remember(id, vertices, faces) {
-            const bytes = vertices.length * 8 + faces.length * 4
+        function remember(id, vertices, faces, preview) {
+            let bytes = vertices.length * 8 + faces.length * 4
+            if (preview) {
+                const extra = preview.points.byteLength + preview.faces.byteLength
+                if (bytes + extra <= budget) bytes += extra
+                else preview = undefined
+            }
             if (bytes > budget) return
             while (used + bytes > budget || geometry.size >= 24) {
                 const oldest = geometry.keys().next().value
                 used -= geometry.get(oldest).bytes
                 geometry.delete(oldest)
             }
-            geometry.set(id, {vertices: Float64Array.from(vertices), faces: Uint32Array.from(faces), bytes})
+            geometry.set(id, {vertices: Float64Array.from(vertices), faces: Uint32Array.from(faces), preview, bytes})
             used += bytes
         }
         globalThis.addEventListener?.('pagehide', () => {
@@ -278,7 +346,30 @@
             geometry.clear()
             used = 0
         })
+        const marks=[]
+        let measure, reading, locate, calculate, statsOutput
+        function describe() {
+            if (!reading) return
+            const fmt=x=>x.toLocaleString('pl-PL',{maximumFractionDigits:3})
+            const points=marks.map(mark=>mark.point)
+            const lines=points.map((p,i)=>'ABC'[i]+' ('+p.map(fmt).join('; ')+')')
+            if (points.length>=2) lines.push('AB = '+fmt(distance3(points[0],points[1]))+' j.')
+            if (points.length===3) {
+                const result=triangleMetrics(...points)
+                lines.push('BC = '+fmt(distance3(points[1],points[2]))+' j.',
+                    'AC = '+fmt(distance3(points[0],points[2]))+' j.')
+                if (result) lines.push('Kąt ABC = '+fmt(result.degrees)+'°','Pole trójkąta = '+fmt(result.area)+' j.²')
+            }
+            if (measure?.checked && points.length<3) lines.push('Wskaż punkt '+'ABC'[points.length])
+            reading.textContent=lines.join(' · ')
+        }
         function clear() {
+            marks.length=0
+            locate=null
+            calculate=null
+            if (statsOutput) statsOutput.textContent=''
+            if (measure) measure.checked=false
+            describe()
             request?.abort()
             globalThis.clearTimeout?.(settle)
             last = owner = null
@@ -374,11 +465,71 @@
                 refresh()
             }
         }
+        if (controls?.append && canvas.getBoundingClientRect) {
+            const label=document.createElement('label')
+            measure=document.createElement('input')
+            measure.type='checkbox'
+            label.append(measure,' Pomiar 3D w jednostkach modelu (bez kalibracji klinicznej)')
+            reading=document.createElement('output')
+            reading.setAttribute?.('aria-live','polite')
+            controls.append(label)
+            for (const [title,action] of [['Cofnij punkt',()=>marks.pop()],['Wyczyść pomiar',()=>{marks.length=0}]]){
+                const btn=document.createElement('button')
+                btn.type='button'
+                btn.textContent=title
+                btn.onclick=()=>{action();describe();refresh()}
+                controls.append(btn)
+            }
+            controls.append(reading)
+            const statsButton=document.createElement('button')
+            statsButton.type='button'
+            statsButton.textContent='Zmierz pełną siatkę'
+            statsOutput=document.createElement('output')
+            statsButton.onclick=()=>{
+                const result=calculate?.()
+                if (!result) {
+                    statsOutput.textContent='Pomiar niedostępny. Limit 200 000 trójkątów i miliona wierzchołków.'
+                    return
+                }
+                const format=v=>v.toLocaleString('pl-PL',{maximumSignificantDigits:6})
+                statsOutput.textContent='Pole '+format(result.area)+' j.² · '+
+                    (result.volume===null?'Objętość niedostępna':'Szacowana objętość '+format(result.volume)+' j.³')+
+                    ' · Składowe '+result.components+' · Nieparzyste lub niespójne krawędzie '+result.unmatched+
+                    ' · Trójkąty o zerowym polu '+result.flat+
+                    '. Jednostki modelu. Nie sprawdzono samoprzecięć. Bez kalibracji klinicznej.'
+            }
+            controls.append(statsButton,statsOutput)
+            measure.onchange=()=>{describe();refresh()}
+        }
         function refresh(moving = false) {
             globalThis.clearTimeout?.(settle)
             cancelAnimationFrame(frame)
             const quick = usePreview && moving === true && typeof setTimeout === 'function'
-            frame = requestAnimationFrame(() => draw?.(yaw, pitch, zoom.value/100, null, quick))
+            frame = requestAnimationFrame(() => {
+                if (!draw) return
+                if (!marks.length) {
+                    draw(yaw,pitch,zoom.value/100,null,quick && !measure?.checked)
+                    return
+                }
+                const projected=draw(yaw,pitch,zoom.value/100,{anchors:marks.map(m=>m.anchor)})
+                const ctx=canvas.getContext('2d')
+                ctx.save()
+                ctx.font='bold 16px sans-serif'
+                ctx.textAlign='center'
+                ctx.textBaseline='middle'
+                projected.forEach((p,i)=>{
+                    if (!p?.visible) return
+                    ctx.beginPath()
+                    ctx.arc(p.x,p.y,11,0,Math.PI*2)
+                    ctx.fillStyle='#063957'
+                    ctx.fill()
+                    ctx.strokeStyle='#fff'
+                    ctx.stroke()
+                    ctx.fillStyle='#fff'
+                    ctx.fillText('ABC'[i],p.x,p.y)
+                })
+                ctx.restore()
+            })
             if (quick) settle = setTimeout(() => refresh(), 160)
         }
         function reset() {
@@ -413,14 +564,16 @@
                     if (token.signal.aborted) return
                     ;[vertices, faces] = decode(data, id)
                 }
-                draw = renderer(canvas, vertices, faces)
+                draw = renderer(canvas, vertices, faces, null, undefined, cached?.preview)
+                calculate=()=>meshStats(vertices,faces)
+                locate=anchor=>surfacePoint(vertices,faces,anchor)
                 if (previewLabel) {
                     const triangles = draw.previewTriangles()
                     previewLabel.parentElement.hidden = !triangles
                     previewLabel.textContent = ' Uproszczony obrót do 200% powiększenia (' +
                         triangles + ' trójkątów). Drobne struktury mogą znikać w ruchu.'
                 }
-                if (!cached) remember(id, vertices, faces)
+                if (!cached) remember(id, vertices, faces, draw.cachedPreview())
                 canvas.hidden = get('[data-controls]').hidden = false
                 get('a[download]').href = url
                 output.textContent = select.selectedOptions[0].text + ' · BodyParts3D · Trójkąty: ' + faces.length / 3
@@ -448,6 +601,20 @@
         }
         canvas.onpointerdown = e => {
             if (owner != null) return
+            if (measure?.checked && draw && locate) {
+                if (marks.length>=3) return
+                const rect=canvas.getBoundingClientRect()
+                const x=Math.floor((e.clientX-rect.left)*canvas.width/rect.width)
+                const y=Math.floor((e.clientY-rect.top)*canvas.height/rect.height)
+                if (!(x>=0 && y>=0 && x<canvas.width && y<canvas.height)) return
+                const anchor=draw(yaw,pitch,zoom.value/100,{pixel:y*canvas.width+x})
+                const point=anchor && locate(anchor)
+                if (!point) reading.textContent='Wskaż widoczną powierzchnię modelu.'
+                else if (marks.some(mark=>distance3(mark.point,point)<1e-9)) reading.textContent='Wybierz inny punkt.'
+                else {marks.push({anchor,point});describe()}
+                refresh()
+                return
+            }
             canvas.setPointerCapture(e.pointerId)
             owner = e.pointerId
             last = [e.clientX, e.clientY]
@@ -472,7 +639,7 @@
             refresh(true)
         }
     }
-    if (typeof window !== "undefined") window.AtlasMesh = {decode, renderer, clusterMesh, surfaceVersion:1, multiAnchor:true}
+    if (typeof window !== "undefined") window.AtlasMesh = {decode, renderer, clusterMesh, surfacePoint, distance3, triangleMetrics, surfaceVersion:1, multiAnchor:true}
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init)
     else init()
 })()
