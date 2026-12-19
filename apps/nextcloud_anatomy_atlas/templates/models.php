@@ -79,7 +79,7 @@ $planModels = [
  <label>Wyszukaj model <input type="search" placeholder="Region, nazwa angielska, FMA lub FJ"></label>
  <select aria-label="Model anatomiczny">
  <?php foreach ($_['models'] as $id => $model): ?>
-  <option data-triangles="<?php p($model['triangles'] ?? 0); ?>" data-polish="<?php p($polish[$muscleNames[$parts[$id] ?? ''] ?? ''] ?? ''); ?>" data-muscle="<?php p($parts[$id] ?? ''); ?>" data-exercises="<?php p($exerciseLinks[$parts[$id] ?? ''] ?? ''); ?>" value="<?php p($id); ?>"><?php p($model['label']); ?></option>
+  <option data-digest="<?php p($model['sha256'] ?? ''); ?>" data-bytes="<?php p($model['size'] ?? 0); ?>" data-triangles="<?php p($model['triangles'] ?? 0); ?>" data-polish="<?php p($polish[$muscleNames[$parts[$id] ?? ''] ?? ''] ?? ''); ?>" data-muscle="<?php p($parts[$id] ?? ''); ?>" data-exercises="<?php p($exerciseLinks[$parts[$id] ?? ''] ?? ''); ?>" value="<?php p($id); ?>"><?php p($model['label']); ?></option>
  <?php endforeach; ?>
  </select>
  <label>Układ anatomiczny <select data-system-filter><option value="">Wszystkie układy</option></select></label>
