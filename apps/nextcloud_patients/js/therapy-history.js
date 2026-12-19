@@ -178,7 +178,19 @@
    for(const row of data.items){
     const box=add(historyBox,'details','');
     add(box,'summary',row.plan.title+' · wersja '+row.revision+' · '+new Date(row.created_at*1000).toLocaleString('pl-PL'));
-    for(const ref of row.plan.references||[])add(box,'p',(ref.kind==='visit'?'Wizyta':'Badanie')+' · '+ref.date+' · '+ref.id.slice(0,8));
+    for(const ref of row.plan.references||[]){
+     const labels={visit:'Wizyta',assessment:'Ocena',examination:'Badanie przedmiotowe',result:'Wynik badania',measurement:'Pomiar',functional_scale:'Skala funkcjonalna',neurology:'Badanie neurologiczne'};
+     const details=add(box,'details','');
+     add(details,'summary',(labels[ref.kind]||'Wpis')+' · '+ref.date+' · '+ref.id.slice(0,8));
+     const patientId=patient;
+     details.ontoggle=()=>{
+      details.querySelector('section')?.remove();
+      if(!details.open||patientId!==patient||!details.isConnected)return;
+      const view=add(details,'section','');
+      view.setAttribute('aria-live','polite');
+      globalThis.PatientProgramSource(view,patientId,ref);
+     };
+    }
     add(box,'p',row.plan.description);renderItems(box,row.plan.items);link(box,row.plan_id,row.revision);
     const older=versions.get(row.plan_id+':'+(Number(row.revision)-1));
     if(older){
