@@ -183,5 +183,29 @@
         return p.date+' · nr '+p.sequence+' · '+p.type+' '+p.value+' '+p.unit
     }
 
+
+    function paintPair(canvas,draw,pair,angles) {
+        const [yaw,pitch,zoom]=angles
+        const points=draw(yaw*Math.PI/180,pitch*Math.PI/180,zoom/100,{anchors:pair.map(p=>p.anchor)})
+        const ctx=canvas.getContext('2d')
+        points.forEach((point,index)=>{
+            if(!point?.visible) return
+            ctx.beginPath()
+            ctx.arc(point.x,point.y,index?4:9,0,Math.PI*2)
+            ctx.strokeStyle='#fff'
+            ctx.lineWidth=index?2:6
+            ctx.stroke()
+            if(index){
+                ctx.fillStyle='#be123c'
+                ctx.fill()
+            }else{
+                ctx.strokeStyle='#07459d'
+                ctx.lineWidth=3
+                ctx.stroke()
+            }
+        })
+        return points.map((point,i)=>(i?'B':'A')+(point?.visible?' widoczny':' zasłonięty lub poza kadrem')).join(' · ')
+    }
+
     globalThis.PatientSurface={editor,history}
 })()
