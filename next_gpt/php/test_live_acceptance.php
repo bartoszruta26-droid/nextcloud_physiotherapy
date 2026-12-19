@@ -29,6 +29,11 @@ function request(string $base, string $token, string $operation, array $data): a
     if (!is_array($decoded)) { throw new RuntimeException('Invalid response'); }
     return $decoded;
 }
+if (getenv('NEXT_GPT_LIVE_URL') === false && getenv('NEXT_GPT_LIVE_TOKEN') === false
+    && getenv('NEXT_GPT_LIVE_FIXTURE_PATH') === false && getenv('NEXT_GPT_LIVE_FIXTURE_LOCAL') === false) {
+    echo "SKIP live acceptance: no fixture configured\n";
+    exit(0);
+}
 try {
     $base = requiredEnv('NEXT_GPT_LIVE_URL');
     $parts = parse_url($base);
