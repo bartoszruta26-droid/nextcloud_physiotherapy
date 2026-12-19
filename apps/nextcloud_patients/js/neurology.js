@@ -23,6 +23,29 @@
   input.autocomplete='off'
   return input
  }
+ let catalogue
+ function directory(){
+  if(!catalogue)catalogue=readDirectory().catch(error=>{catalogue=null;throw error})
+  return catalogue
+ }
+ async function readDirectory(){
+  const path=document.getElementById('patient-mesh')?.dataset.directory
+  if(!path)throw Error()
+  const url=new URL(path,location.href)
+  if(url.origin!==location.origin||url.username||url.password)throw Error()
+  const response=await fetch(url,{credentials:'same-origin',redirect:'error',cache:'no-store',
+   headers:{Accept:'application/json',requesttoken:OC.requestToken}})
+  if(!response.ok)throw Error()
+  const {models}=await response.json()
+  if(!Array.isArray(models)||!models.length)throw Error()
+  return models.map(({id,label})=>{
+   if(typeof id!=='string'||!/^FJ[0-9]{4}M?$/.test(id)||typeof label!=='string')throw Error()
+   return {id,label,index:normalize(label+' '+id)}
+  })
+ }
+ function normalize(value){
+  return value.toLocaleLowerCase('pl').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ł','l')
+ }
  const forms=new WeakMap()
  function mount(box){
   const list=add(box,'div')
