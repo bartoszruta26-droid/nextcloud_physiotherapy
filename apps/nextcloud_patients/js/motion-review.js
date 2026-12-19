@@ -113,4 +113,22 @@
   button(box,'Usuń materiał',()=>{clear();input.value='';});
   return {clear,read:()=>sample};
  }
+ const host=add(root,'div');
+ const result=add(root,'output');
+ function compare(){
+  result.textContent='';
+  const a=left.read(),b=right.read();
+  if(!a||!b)return;
+  const lines=['Drugie ujęcie minus pierwsze'];
+  if(a.unit==='mm'&&b.unit==='mm')lines.push('AB '+fmt(b.length-a.length)+' mm');
+  else lines.push('Do porównania długości skalibruj oba ujęcia.');
+  lines.push('nachylenie '+fmt(((b.slope-a.slope+540)%360)-180)+'°');
+  if(a.angle!=null&&b.angle!=null)lines.push('kąt ABC '+fmt(b.angle-a.angle)+'°');
+  result.textContent=lines.join(' · ');
+ }
+ let left=pane(host,'Pierwsze ujęcie',compare),right=pane(host,'Drugie ujęcie',compare);
+ globalThis.PatientMotionReview={reset(){
+  left.clear();right.clear();host.replaceChildren();root.open=false;
+  left=pane(host,'Pierwsze ujęcie',compare);right=pane(host,'Drugie ujęcie',compare);
+ }};
 })();
