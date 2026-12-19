@@ -70,4 +70,48 @@
         })
     }
 
+
+    async function matches(bytes, size, digest) {
+        if (!bytes || bytes.byteLength !== size) return false
+        const hash = await crypto.subtle.digest('SHA-256', bytes)
+        return Array.from(new Uint8Array(hash), n => n.toString(16).padStart(2,'0')).join('') === digest
+    }
+
+    async function bounded(operation) {
+        let timer
+        try {
+            return await Promise.race([operation, new Promise(resolve => {
+                timer = setTimeout(() => resolve(undefined), 350)
+            })])
+        } catch { return undefined }
+        finally { clearTimeout(timer) }
+    }
+
+    async function load(url, option, signal) {
+        const {digest, bytes} = option?.dataset || {}
+        const size = Number(bytes)
+        const epoch = generation
+        const eligible = enabled() && /^[a-f0-9]{64}$/.test(digest) &&
+            Number.isSafeInteger(size) && size > 0 && size <= 16777216
+        if (eligible) {
+            const cached = await bounded(read(digest))
+            if (await matches(cached, size, digest) && epoch === generation && !signal.aborted) {
+                hits++
+                report()
+                return cached
+            }
+        }
+        const response = await fetch(url, {signal})
+        if (!response.ok) throw Error()
+        const data = await response.arrayBuffer()
+        if (eligible && epoch === generation && !signal.aborted) {
+            if (!await matches(data, size, digest)) throw Error('Model checksum mismatch')
+            if (!signal.aborted) write(digest, data, epoch).catch(() => {
+                storageError = true
+                report()
+            })
+        }
+        return data
+    }
+
 })()
