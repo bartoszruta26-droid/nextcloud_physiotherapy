@@ -13,12 +13,14 @@ function events(fields = {}) {
   return {
     ...fields,
     addEventListener(name, handler) { listeners.set(name, handler); },
-    emit(name) { return listeners.get(name)?.(); },
+    emit(name, event) { return listeners.get(name)?.(event); },
   };
 }
 
-for (const event of ['visibilitychange', 'pagehide']) {
-  test(event + ' pauses the displayed countdown until explicit resume', () => {
+for (const [event, restore] of [
+  ['visibilitychange', 'visibilitychange'], ['pagehide', 'visibilitychange'], ['pagehide', 'pageshow'],
+]) {
+  test(event + ' pauses the countdown; ' + restore + ' does not resume it', () => {
     const nodes = new Map();
     const timers = new Map();
     let now = 0, nextTimer = 0, voiceStops = 0;
@@ -56,7 +58,8 @@ for (const event of ['visibilitychange', 'pagehide']) {
 
     now = 15000;
     document.hidden = false;
-    document.emit('visibilitychange');
+    if (restore === 'pageshow') window.emit('pageshow', {persisted: true});
+    else document.emit('visibilitychange');
     assert.equal(timers.size, 0, 'return to the visible page is not a resume command');
     assert.equal(get('clock').textContent, '0:03');
     get('start').emit('click');
