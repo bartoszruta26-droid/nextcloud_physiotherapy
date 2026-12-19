@@ -8,7 +8,7 @@ repo="$tmp/source"
 out="$tmp/output"
 mkdir -p "$repo/scripts" "$tmp/bin"
 cp -- "$root/scripts/package-nextcloud.sh" "$root/scripts/verify-nextcloud-package.sh" "$repo/scripts/"
-apps=(nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus)
+apps=(nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus nextcloud_anatomy_atlas nextcloud_exercise_atlas)
 for app in "${apps[@]}"; do
   base="$repo"
   if [[ "$app" != nextcloud_physiotherapy ]]; then base="$repo/apps/$app"; fi
@@ -45,4 +45,4 @@ done
 assert_bytes nextcloud_physiotherapy js/qrcode-LICENSE.txt "$repo/js/qrcode-LICENSE.txt"
 assert_bytes nextcloud_dicomplus js/biofeedback-LICENSE.txt "$dicom/js/biofeedback-LICENSE.txt"
 assert_bytes nextcloud_dicomplus js/vendor/dicom-parser.LICENSE "$tmp/parser-license"
-echo 'Six packaged notice files match their fixture sources byte for byte.'
+echo 'Eight packaged notice files match their fixture sources byte for byte.'
