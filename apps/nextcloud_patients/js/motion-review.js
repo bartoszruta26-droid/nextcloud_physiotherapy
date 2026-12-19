@@ -15,6 +15,16 @@
   }
   return result;
  }
+ function cycles(times){
+  if(times.some((t,i)=>!Number.isFinite(t)||t<0||(i>0&&t<=times[i-1])))return [];
+  const rows=[];
+  for(let i=0;i+2<times.length;i+=2){
+   const start=times[i],off=times[i+1],end=times[i+2];
+   const duration=end-start,support=off-start,swing=end-off;
+   rows.push({start,off,end,duration,support,swing,share:100*support/duration});
+  }
+  return rows;
+ }
  const root=document.getElementById('motion-review');
  if(!root)return;
  function add(parent,tag,text=''){
