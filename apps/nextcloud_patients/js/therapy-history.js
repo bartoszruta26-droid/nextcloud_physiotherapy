@@ -8,7 +8,7 @@
   request?.abort();patient=id;offset=0;hasMore=false;body.replaceChildren();status.textContent='';next.disabled=prev.disabled=true;panel.open=false;
  }
  function add(parent,tag,value){const n=document.createElement(tag);n.textContent=value;parent.append(n);return n;}
- function renderPeriod(data){
+ function renderPeriod(data,body){
   const entries=Object.entries(data.days);
   if(![7,28,29,30,31].includes(entries.length))throw Error();
   const number=v=>v==null?'brak danych':v.toLocaleString('pl-PL',{maximumFractionDigits:2});
@@ -41,7 +41,7 @@
  async function load(page,period=null){
   if(!/^[a-f0-9]{32}$/.test(patient||''))return;
   request?.abort();const token=request=new AbortController();
-  next.disabled=prev.disabled=true;status.textContent='Wczytywanie…';
+  body.replaceChildren();next.disabled=prev.disabled=true;status.textContent='Wczytywanie…';
   try{
    const url=new URL(panel.dataset.url.replace('PATIENTID',patient),location.href);
    if(url.origin!==location.origin)throw Error();
@@ -55,7 +55,12 @@
    if(!response.ok)throw Error();
    const data=await response.json();
    if(token.signal.aborted)return;
-   if(period){renderPeriod(data);return;}
+   if(period){
+    const fragment=document.createDocumentFragment();
+    renderPeriod(data,fragment);
+    body.replaceChildren(fragment);
+    return;
+   }
    if(!Array.isArray(data.items)||data.items.length>50)throw Error();
    const pageContent=document.createDocumentFragment();
    for(const row of data.items){
