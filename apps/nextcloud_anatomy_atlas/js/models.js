@@ -500,7 +500,7 @@
                     if (token.signal.aborted) return
                     ;[vertices, faces] = decode(data, id)
                 }
-                draw = renderer(canvas, vertices, faces)
+                draw = renderer(canvas, vertices, faces, null, undefined, cached?.preview)
                 locate=anchor=>surfacePoint(vertices,faces,anchor)
                 if (previewLabel) {
                     const triangles = draw.previewTriangles()
@@ -508,7 +508,7 @@
                     previewLabel.textContent = ' Uproszczony obrót do 200% powiększenia (' +
                         triangles + ' trójkątów). Drobne struktury mogą znikać w ruchu.'
                 }
-                if (!cached) remember(id, vertices, faces)
+                if (!cached) remember(id, vertices, faces, draw.cachedPreview())
                 canvas.hidden = get('[data-controls]').hidden = false
                 get('a[download]').href = url
                 output.textContent = select.selectedOptions[0].text + ' · BodyParts3D · Trójkąty: ' + faces.length / 3
