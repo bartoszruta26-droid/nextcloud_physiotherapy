@@ -199,6 +199,10 @@ test_http() {
   physio_api PUT "plans/$chart_plan" 409 "{\"revision\":1,\"plan\":$plan}"
   physio_api DELETE "plans/$chart_plan" 200 '{}'
   patient_api GET 404 "/program/$chart_plan"
+  physio_api GET "patients/$first/sessions/period?period=week&date=2026-03-29&zone=Europe%2FWarsaw" 200 '{}'
+  php -r '$report=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR);
+    if(count($report["days"])!==7 || $report["sessions"]!==0 || $report["meanPainChange"]!==null) exit(1);' "$tmp/result"
+  physio_api GET "patients/$first/sessions/period?period=month&date=2026-02-30&zone=UTC" 400 '{}'
   physio_api GET "patients/$first/programs" 200 '{}'
   php -r '
     $rows=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR)["items"];

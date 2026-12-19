@@ -21,6 +21,7 @@ jobs:
       - run: find appinfo lib templates tests apps -name '*.php' -print0 | xargs -0 -n1 php -l
       - run: php tests/ExerciseDataTest.php
       - run: php tests/PlanDataTest.php
+      - run: php tests/PatientPeriodReportTest.php
       - run: php tests/PlanShareDataTest.php
       - run: php tests/NativePublicPlanPolicyTest.php
       - run: php tests/PatientDataTest.php

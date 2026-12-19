@@ -98,6 +98,12 @@
 <?php endif; ?>
 <details id="therapy-history" data-url="<?php p($_['links']['therapySessions']); ?>">
 <summary>Historia rehabilitacji domowej</summary>
+<fieldset>
+<legend>Raport z powiązanych programów według daty zapisu sesji</legend>
+<label>Dzień w wybranym okresie <input type="date" data-period-date min="2000-01-01" max="2099-12-31"></label>
+<button type="button" data-week>Raport tygodniowy</button>
+<button type="button" data-month>Raport miesięczny</button>
+</fieldset>
 <button type="button" data-load>Pobierz sesje</button>
 <button type="button" data-prev disabled>Poprzednie</button>
 <button type="button" data-next disabled>Następne</button>
