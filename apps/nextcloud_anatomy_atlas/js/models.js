@@ -419,7 +419,7 @@
             measure.type='checkbox'
             label.append(measure,' Pomiar 3D w jednostkach modelu (bez kalibracji klinicznej)')
             reading=document.createElement('output')
-            reading.setAttribute('aria-live','polite')
+            reading.setAttribute?.('aria-live','polite')
             controls.append(label)
             for (const [title,action] of [['Cofnij punkt',()=>marks.pop()],['Wyczyść pomiar',()=>{marks.length=0}]]){
                 const btn=document.createElement('button')
