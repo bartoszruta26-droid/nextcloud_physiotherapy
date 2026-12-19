@@ -72,6 +72,14 @@ final class PatientController extends Controller{
  }
  /** @NoAdminRequired */
  #[NoAdminRequired]
+ public function neurologicalHistory(string $id):JSONResponse {
+  if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
+  if(!preg_match('/^[a-f0-9]{32}$/D',$id))return $this->reply([],400);
+  $data=$this->store->neurologicalHistory($uid,$id);
+  return $data===null?$this->reply([],404):$this->reply($data);
+ }
+ /** @NoAdminRequired */
+ #[NoAdminRequired]
  public function measurementHistory(string $id):JSONResponse {
   if(($uid=$this->access->uid())===null)return $this->reply(['error'=>'Forbidden'],403);
   if(!preg_match('/^[a-f0-9]{32}$/D',$id))return $this->reply(['error'=>'Invalid ID'],400);

@@ -82,6 +82,12 @@ final class PatientStore {
   $this->audit($uid,'medical_read',$id);return $rows;
  }
  public function measurementHistory(string $uid,string $id):?array {
+  return $this->clinicalHistory($uid,$id,MeasurementHistory::class);
+ }
+ public function neurologicalHistory(string $uid,string $id):?array {
+  return $this->clinicalHistory($uid,$id,NeurologicalHistory::class);
+ }
+ private function clinicalHistory(string $uid,string $id,string $summary):?array {
   $q=$this->db->getQueryBuilder();
   $q->select('id')->from('physio_patients')->where($q->expr()->eq('id',$q->createNamedParameter($id)))->andWhere($q->expr()->eq('owner',$q->createNamedParameter($uid)));
   $r=$q->executeQuery();try{$allowed=$r->fetch(\PDO::FETCH_ASSOC)!==false;}finally{$r->closeCursor();}
@@ -91,7 +97,7 @@ final class PatientStore {
   $r=$q->executeQuery();
   try{
    $entries=(function()use($r){while($x=$r->fetch(\PDO::FETCH_ASSOC))yield array_merge(json_decode($x['payload'],true,512,JSON_THROW_ON_ERROR),['id'=>$x['id'],'sequence'=>(int)$x['seq']]);})();
-   $result=MeasurementHistory::summarize($entries);
+   $result=$summary::summarize($entries);
   }finally{$r->closeCursor();}
   $this->audit($uid,'medical_read',$id);return $result;
  }

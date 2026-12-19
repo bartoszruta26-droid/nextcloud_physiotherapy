@@ -10,6 +10,7 @@ return ['routes'=>[
  ['name'=>'patient#restore','url'=>'/api/v1/patients/{id}/restore','verb'=>'POST'],
  ['name'=>'patient#auditHistory','url'=>'/api/v1/patients/{id}/audit','verb'=>'GET'],
  ['name'=>'patient#medicalIndex','url'=>'/api/v1/patients/{id}/medical','verb'=>'GET'],
+ ['name'=>'patient#neurologicalHistory','url'=>'/api/v1/patients/{id}/neurology','verb'=>'GET'],
  ['name'=>'patient#measurementHistory','url'=>'/api/v1/patients/{id}/measurements','verb'=>'GET'],
  ['name'=>'patient#medicalAppend','url'=>'/api/v1/patients/{id}/medical','verb'=>'POST'],
 ]];
