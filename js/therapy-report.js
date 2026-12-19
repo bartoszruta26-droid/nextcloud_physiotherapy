@@ -25,6 +25,28 @@
    const head=el(el(table,'thead'),'tr');for(const t of ['Okres','Sesje','Ukończone','Realizacja','Zmiana bólu']){const h=el(head,'th',t);h.scope='col';}
    const body=el(table,'tbody');
    for(const row of report.periods){const a=row.statistics,tr=el(body,'tr');el(tr,'td',row.period);el(tr,'td',String(a.sessions));el(tr,'td',String(a.completed));const cell=el(tr,'td',percent(a.exerciseCompletionRate));if(a.exerciseCompletionRate!=null){const bar=el(cell,'progress');bar.max=1;bar.value=a.exerciseCompletionRate;bar.setAttribute('aria-label','Realizacja '+row.period);}el(tr,'td',pain(a.meanPainChange));}
+   if(report.periods.length){
+    const chart=el(output,'details');
+    el(chart,'summary','Przerwane sesje i dostępność pomiarów bólu');
+    const series=el(chart,'table');
+    el(series,'caption','Udział w zarejestrowanych sesjach');
+    const header=el(el(series,'thead'),'tr');
+    for(const title of ['Okres','Przerwane','Z pomiarem przed i po'])el(header,'th',title).scope='col';
+    const rows=el(series,'tbody');
+    for(const {period:label,statistics:data} of report.periods){
+     const line=el(rows,'tr');
+     el(line,'th',label).scope='row';
+     for(const [key,name] of [['interrupted','Przerwane'],['pairedPainCount','Pary pomiarów']]){
+      const cell=el(line,'td');
+      const count=data[key],total=data.sessions;
+      if(!Number.isInteger(count)||!(total>0)||count<0||count>total){cell.textContent='Brak danych';continue;}
+      cell.textContent=count+' / '+total+' ('+percent(count/total)+') ';
+      const bar=el(cell,'meter');
+      bar.max=total;bar.value=count;
+      bar.setAttribute('aria-label',name+' · '+label);
+     }
+    }
+   }
    if(report.periods.length>1){
     const panel=el(output,'fieldset');
     el(panel,'legend','Porównanie okresów');
