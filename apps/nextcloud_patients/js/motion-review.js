@@ -126,7 +126,15 @@
     }
     times.push(t);render();change();
    });
+   button(section,'Cofnij zdarzenie',()=>{times.pop();render();change();});
+   const list=add(section,'ol');
    function render(){
+    list.replaceChildren();
+    times.forEach((t,i)=>{
+     button(add(list,'li'),(i%2?'Oderwanie':'Kontakt')+' · '+t.toFixed(3)+' s',()=>{
+      if(media){media.pause();media.currentTime=t;}
+     });
+    });
     mark.textContent=times.length%2?'Zaznacz oderwanie':'Zaznacz kontakt';
     feedback.textContent='Zdarzenia: '+times.length;
    }
