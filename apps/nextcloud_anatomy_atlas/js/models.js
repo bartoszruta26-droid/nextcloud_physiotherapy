@@ -79,7 +79,7 @@
         const dot=u.reduce((sum,x,i)=>sum+x*v[i],0)
         return {degrees:Math.atan2(cross,dot)*180/Math.PI,area:cross/2}
     }
-    function renderer(canvas, vertices, faces, scene = null, tint = [255,218,170]) {
+    function renderer(canvas, vertices, faces, scene = null, tint = [255,218,170], savedPreview = undefined) {
         const count = vertices.length / 3
         if (!count || !faces.length || faces.length % 3 || faces.some(i => !Number.isInteger(i) || i < 0 || i >= count)) throw Error()
         const min = [Infinity, Infinity, Infinity], max = min.map(v => -v)
@@ -97,7 +97,7 @@
         const depth = scene?.depth ?? new Float32Array(size * size)
         const projected = new Float32Array(points.length)
         const original = {points, faces}
-        let preview
+        let preview = scene ? undefined : savedPreview
         function preparePreview() {
             if (preview !== undefined) return preview
             preview = null
@@ -111,6 +111,7 @@
             const mesh = moving && !probe && zoom <= 2 ? preparePreview() : null
             return raster(mesh || original, yaw, pitch, zoom, probe)
         }
+        draw.cachedPreview = () => preview
         draw.previewTriangles = () => preparePreview()?.faces.length / 3 || 0
         return draw
 
