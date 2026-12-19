@@ -63,6 +63,32 @@
    }
   }catch(e){status.textContent=e.message;}finally{submit.disabled=false;}
  });
+ globalThis.PatientProgramSource=async function(parent,patientId,ref){
+  const current=medicalPatient;
+  if(!current||current.id!==patientId||!/^[a-f0-9]{32}$/.test(ref.id))return;
+  parent.textContent='Pobieranie wpisu…';
+  try{
+   const entry=await req('/'+encodeURIComponent(patientId)+'/sources/'+ref.id);
+   if(current!==medicalPatient||!parent.isConnected)return;
+   if(entry.id!==ref.id||entry.kind!==ref.kind||entry.eventDate!==ref.date||!Array.isArray(entry.corrections))throw Error();
+   parent.replaceChildren();
+   if(entry.corrections.length){
+    el(parent,'strong','Wpis sprostowano. Poniżej znajduje się również pierwotna treść.');
+    for(const correction of entry.corrections){
+     el(parent,'h5','Sprostowanie nr '+correction.sequence+' · '+correction.date);
+     el(parent,'p',correction.body).className='medical-body';
+    }
+   }
+   el(parent,'h5','Wpis źródłowy nr '+entry.sequence+' · '+entry.eventDate);
+   el(parent,'p',entry.body).className='medical-body';
+   if(entry.kind==='neurology')globalThis.PatientNeurology.render(parent,entry);
+   const fields=Object.hasOwn(detailFields,entry.kind)?detailFields[entry.kind]:{};
+   for(const [key,[label]] of Object.entries(fields)){
+    const value=entry.details?.[key];
+    if(typeof value==='string'&&value){el(parent,'strong',label);el(parent,'p',value).className='medical-body';}
+   }
+  }catch{if(current===medicalPatient)parent.textContent='Nie można odczytać źródła. Zamknij i otwórz ponownie.';}
+ };
  function closeMedical(){globalThis.PatientTherapyHistory?.reset();globalThis.PatientPainMap?.reset();globalThis.PatientCareLinks?.reset();clearHistory();clearAudit();medicalTicket++;medicalPatient=null;medicalOffset=0;medicalRows=[];medicalFilter.value='';medical.hidden=true;mp.disabled=mn.disabled=true;mf.reset();detailBox.replaceChildren();ml.replaceChildren();mt.textContent='';ms.textContent='';}
  function resetEntry(){mf.reset();mf.elements.corrects.value='';mf.elements.kind.value='visit';renderDetailInputs();const d=new Date();mf.elements.eventDate.value=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
  async function openMedical(r){closeMedical();medicalPatient={...r};globalThis.PatientTherapyHistory?.reset(r.id);medical.hidden=false;mt.textContent=[r.givenName,r.familyName].filter(v=>typeof v==='string').join(' ');mf.hidden=mf.dataset?.role==='read'?true:r.archived;resetEntry();await loadMedical();}
@@ -92,7 +118,7 @@
   for(const entry of visible){
    const a=el(ml,'article');el(a,'h3',(Object.hasOwn(labels,entry.kind)?labels[entry.kind]:'Wpis')+' · '+entry.eventDate);
    if(ml.dataset?.readOnly!=='yes'&&!medicalPatient.archived&&globalThis.PatientTherapyHistory?.attach&&
-    ['visit','assessment','examination','result','measurement','functional_scale'].includes(entry.kind)){
+    ['visit','assessment','examination','result','measurement','functional_scale','neurology'].includes(entry.kind)){
     button(a,'Powiąż z nowym programem',()=>globalThis.PatientTherapyHistory.attach(entry,labels[entry.kind]));
    }
    if(entry.kind==='neurology'&&Array.isArray(entry.details?.observations))globalThis.PatientNeurology.render(a,entry);
