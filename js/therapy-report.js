@@ -25,6 +25,38 @@
    const head=el(el(table,'thead'),'tr');for(const t of ['Okres','Sesje','Ukończone','Realizacja','Zmiana bólu']){const h=el(head,'th',t);h.scope='col';}
    const body=el(table,'tbody');
    for(const row of report.periods){const a=row.statistics,tr=el(body,'tr');el(tr,'td',row.period);el(tr,'td',String(a.sessions));el(tr,'td',String(a.completed));const cell=el(tr,'td',percent(a.exerciseCompletionRate));if(a.exerciseCompletionRate!=null){const bar=el(cell,'progress');bar.max=1;bar.value=a.exerciseCompletionRate;bar.setAttribute('aria-label','Realizacja '+row.period);}el(tr,'td',pain(a.meanPainChange));}
+   if(report.periods.length>1){
+    const panel=el(output,'fieldset');
+    el(panel,'legend','Porównanie okresów');
+    const choose=(label,index)=>{
+     const select=el(el(panel,'label',label+' '),'select');
+     report.periods.forEach((row,i)=>{el(select,'option',row.period).value=String(i);});
+     select.value=String(index);
+     return select;
+    };
+    const first=choose('Punkt odniesienia',0);
+    const second=choose('Porównaj z',report.periods.length-1);
+    const result=el(panel,'div');
+    result.setAttribute('aria-live','polite');
+    function compare(){
+     result.replaceChildren();
+     if(first.value===second.value){el(result,'p','Wybierz dwa różne okresy.');return;}
+     const a=report.periods[first.value].statistics,b=report.periods[second.value].statistics;
+     const list=el(result,'dl');
+     for(const [key,label,factor] of [
+      ['sessions','Sesje',1],['completed','Ukończone',1],['interrupted','Przerwane',1],
+      ['exercisesCompleted','Wykonane ćwiczenia',1],['exerciseCompletionRate','Realizacja w p.p.',100],
+      ['meanPainChange','Średnia zmiana bólu',1],['pairedPainCount','Pary pomiarów bólu',1]
+     ]){
+      el(list,'dt',label);
+      const delta=[a[key],b[key]].every(Number.isFinite)?Math.round((b[key]-a[key])*factor*100)/100:null;
+      el(list,'dd',delta===null?'Brak danych':(delta>0?'+':'')+delta.toLocaleString('pl-PL'));
+     }
+    }
+    el(panel,'p','Drugi okres minus pierwszy. Okresy na krańcach zakresu mogą być niepełne.');
+    first.onchange=second.onchange=compare;
+    compare();
+   }
    if(!report.periods.length)el(output,'p','Brak zarejestrowanych sesji w tym okresie.');
   }
   form.addEventListener('submit',async e=>{
