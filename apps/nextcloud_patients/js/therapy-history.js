@@ -43,7 +43,16 @@
  const historyBox=find('[data-history]'),editor=find('[data-editor]'),message=find('output');
  const select=find('select'),title=find('input'),start=find('[data-start]');
  const back=find('[data-back]'),forward=find('[data-forward]');
- let generation=0,page=0,templates=[],busy=false;
+ let generation=0,page=0,templates=[],busy=false,activePage=0;
+ const activeBox=add(chart,'section','');
+ add(activeBox,'h3','Aktywne programy');
+ const activeRows=add(activeBox,'div','');
+ const activeStatus=add(activeBox,'p','');
+ const activeLoad=add(activeBox,'button','Odśwież aktywne programy');
+ const activePrev=add(activeBox,'button','Poprzednia strona');
+ const activeNext=add(activeBox,'button','Następna strona');
+ for(const b of [activeLoad,activePrev,activeNext])b.type='button';
+ activePrev.disabled=activeNext.disabled=true;
  const refs=new Map();
  const selection=add(chart,'div','');
  function attach(entry,label){
@@ -59,6 +68,7 @@
  }
  function clearChart(id){
   refs.clear();selection.replaceChildren();
+  activePage=0;activeRows.replaceChildren();activeStatus.textContent='';activePrev.disabled=activeNext.disabled=true;
   reset(id);generation++;page=0;templates=[];busy=false;
   chart.open=false;editor.hidden=true;select.replaceChildren();title.value='';
   historyBox.replaceChildren();find('[data-preview]').replaceChildren();message.textContent='';
@@ -115,6 +125,27 @@
    message.textContent='Odebrano program. ';link(message,result.id,1);
   });
  });
+ function showActive(target){
+  return run(async read=>{
+   const data=await read(endpoint()+'/active?offset='+target);
+   if(!Array.isArray(data.items)||data.items.length>50||typeof data.hasMore!=='boolean')throw Error();
+   const fragment=document.createDocumentFragment();
+   for(const row of data.items){
+    if(typeof row.title!=='string'||!Number.isSafeInteger(row.revision)||row.revision<1||!Number.isSafeInteger(row.exerciseCount))throw Error();
+    const card=add(fragment,'article','');
+    add(card,'h4',row.title);
+    add(card,'p','Wersja '+row.revision+' · Ćwiczenia: '+row.exerciseCount);
+    link(card,row.id,row.revision);
+   }
+   activeRows.replaceChildren(fragment);
+   activePage=target;activePrev.disabled=target===0;activeNext.disabled=!data.hasMore;
+   activeStatus.textContent=data.items.length?'':'Brak aktywnych programów na tej stronie.';
+   message.textContent='';
+  });
+ }
+ activeLoad.onclick=()=>showActive(0);
+ activePrev.onclick=()=>showActive(Math.max(0,activePage-50));
+ activeNext.onclick=()=>showActive(activePage+50);
  function show(target){
   return run(async read=>{
    const data=await read(endpoint()+'?offset='+target);
