@@ -150,7 +150,10 @@ if ($region !== null && ($peer || $physio)):
 Bez mięśnia głównego — <?php p((string)$coverage['noPrimary']); ?>. Jedno ćwiczenie może wystąpić w kilku wierszach.</p>
 <table><caption>Struktury katalogowe</caption><thead><tr><th>Struktura</th><th>Ćwiczenia</th></tr></thead><tbody>
 <?php foreach ($coverage['counts'] as $sid=>$amount): ?>
-<tr><th scope="row"><?php p($structures[$sid][0]); ?></th><td><?php p((string)$amount); ?></td></tr>
+<tr><th scope="row"><?php p($structures[$sid][0]); ?>
+<?php if ($atlas && $structures[$sid][1]!==''): ?>
+<a href="<?php p(explode('#',$atlas,2)[0].'#structures='.$structures[$sid][1]); ?>">Pokaż w 3D</a>
+<?php endif; ?></th><td><?php p((string)$amount); ?></td></tr>
 <?php endforeach; ?>
 </tbody></table>
 <table><caption>Mięśnie w wynikach i słowniku</caption>
