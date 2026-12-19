@@ -169,7 +169,26 @@
    for(const value of central?[row.central]:[row.left,row.right])add(tr,'td',value||'Brak zapisu')
   }
  }
+ function scene(parent,values){
+  const ids=[...new Set(values.filter(id=>typeof id==='string'&&/^FJ[0-9]{4}M?$/.test(id)))]
+  if(!ids.length)return
+  const base=document.querySelector('#care-links a[data-app="anatomy"]')
+  if(!base)return
+  const url=new URL(base.href,location.href)
+  if(url.origin!==location.origin||url.username||url.password)return
+  url.search=''
+  for(let i=0;i<ids.length;i+=12){
+   const part=ids.slice(i,i+12)
+   url.hash=part.length===1?'structure-'+part[0]:'structures='+part.join(',')
+   const link=add(add(parent,'p'),'a','Atlas 3D · modele '+(i+1)+'–'+(i+part.length)+' z '+ids.length)
+   link.href=url.href
+   link.target='_blank'
+   link.rel='noopener noreferrer'
+  }
+ }
  function render(parent,entry){
+  const ids=entry.details.observations.map(row=>row.structure).filter(Boolean)
+  if(new Set(ids).size>1)scene(parent,ids)
   for(const item of entry.details.observations){
    const section=add(parent,'section')
    const header=add(section,'h4',title(item))
@@ -195,5 +214,5 @@
   }
   choice.onchange()
  }
- globalThis.PatientNeurology={mount,collect,render,history}
+ globalThis.PatientNeurology={mount,collect,render,history,scene}
 })()
