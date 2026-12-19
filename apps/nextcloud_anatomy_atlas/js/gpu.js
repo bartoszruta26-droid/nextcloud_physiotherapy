@@ -66,6 +66,24 @@ window.atlasGPU = function(canvas) {
         const mid=ids.length>>1
         return {min,max,left:buildTree(parts,ids.slice(0,mid)),right:buildTree(parts,ids.slice(mid))}
     }
+    let tree=null, source=null, indexed=0
+    function candidates(parts,outside) {
+        if(parts.length<24)return null
+        if(source!==parts || indexed!==parts.length){
+            if(parts.some(p=>!p.bounds))return null
+            tree=buildTree(parts,parts.map((_,i)=>i))
+            source=parts
+            indexed=parts.length
+        }
+        const result=[]
+        function visit(node){
+            if(outside(node))return
+            if(node.ids)result.push(...node.ids)
+            else { visit(node.left); visit(node.right) }
+        }
+        visit(tree)
+        return result.sort((a,b)=>a-b)
+    }
     const buffers = new Map()
     const colors = new WeakMap()
     const pickColor = new Float32Array(3)
@@ -84,6 +102,8 @@ window.atlasGPU = function(canvas) {
     function clear() {
         for (const pair of buffers.values()) for (const buffer of pair) gl.deleteBuffer(buffer)
         buffers.clear()
+        source=tree=null
+        indexed=0
     }
     function draw(parts,scene,yaw,pitch,zoom,pick=false,through=false,x,y,moving=false) {
         if (gl.isContextLost()) throw Error('WebGL unavailable')
