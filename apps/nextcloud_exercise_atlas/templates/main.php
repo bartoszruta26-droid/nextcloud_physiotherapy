@@ -153,6 +153,14 @@ Bez mięśnia głównego — <?php p((string)$coverage['noPrimary']); ?>. Jedno 
 <tr><th scope="row"><?php p($structures[$sid][0]); ?></th><td><?php p((string)$amount); ?></td></tr>
 <?php endforeach; ?>
 </tbody></table>
+<table><caption>Mięśnie w wynikach i słowniku</caption>
+<thead><tr><th>Mięsień</th><th>Główny</th><th>Pomocniczy</th></tr></thead><tbody>
+<?php foreach (array_keys(MuscleLinks::LABELS+$coverage['primary']+$coverage['secondary']) as $mid): ?>
+<tr><th scope="row"><?php p(MuscleLinks::POLISH[$mid]??str_replace('-',' ',$mid)); ?></th>
+<td><?php p((string)($coverage['primary'][$mid]??0)); ?></td>
+<td><?php p((string)($coverage['secondary'][$mid]??0)); ?></td></tr>
+<?php endforeach; ?>
+</tbody></table>
 </details>
 <?php endif; ?>
 <?php if ($atlas && isset($structures[$structure])): ?><p><a href="<?php p(explode("#",$atlas,2)[0]."#structures=".$structures[$structure][1]); ?>">Pokaż w 3D – <?php p($structures[$structure][0]); ?></a></p><?php endif; ?>
