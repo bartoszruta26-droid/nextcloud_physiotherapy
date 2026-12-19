@@ -67,7 +67,7 @@ window.atlasGPU = function(canvas) {
         for (const pair of buffers.values()) for (const buffer of pair) gl.deleteBuffer(buffer)
         buffers.clear()
     }
-    function draw(parts,scene,yaw,pitch,zoom,pick=false,through=false,x,y) {
+    function draw(parts,scene,yaw,pitch,zoom,pick=false,through=false,x,y,moving=false) {
         if (gl.isContextLost()) throw Error('WebGL unavailable')
         gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
         const cy=Math.cos(yaw), sy=Math.sin(yaw), cp=Math.cos(pitch), sp=Math.sin(pitch)
@@ -102,11 +102,12 @@ window.atlasGPU = function(canvas) {
         function render(p,i) {
             if (p.hidden || p.group.hidden || p.alpha===0 || (pick && through && p.alpha<1)) return
             if (p.bounds && scale>0 && outside(p.bounds)) return
-            if (!buffers.has(p.mesh)) buffers.set(p.mesh,[
-                upload(gl.ARRAY_BUFFER,p.mesh[0]),
-                upload(gl.ELEMENT_ARRAY_BUFFER,p.mesh[1])
+            const mesh=(!pick && moving && p.preview) || p.mesh
+            if (!buffers.has(mesh)) buffers.set(mesh,[
+                upload(gl.ARRAY_BUFFER,mesh[0]),
+                upload(gl.ELEMENT_ARRAY_BUFFER,mesh[1])
             ])
-            const [vertices,faces]=buffers.get(p.mesh)
+            const [vertices,faces]=buffers.get(mesh)
             gl.bindBuffer(gl.ARRAY_BUFFER,vertices)
             gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0)
             gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,faces)
@@ -120,7 +121,7 @@ window.atlasGPU = function(canvas) {
             }
             gl.uniform1f(loc.opacity,pick?1:p.alpha)
             gl.uniform1f(loc.seed,multiple ? i+1 : 0)
-            gl.drawElements(gl.TRIANGLES,p.mesh[1].length,p.mesh[1].BYTES_PER_ELEMENT===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,0)
+            gl.drawElements(gl.TRIANGLES,mesh[1].length,mesh[1].BYTES_PER_ELEMENT===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,0)
         }
         parts.forEach((p,i)=>{ if (p!==single) render(p,i) })
         if (single) {
