@@ -13,9 +13,10 @@ cat > "$tmp/library.hpp" <<'CPP'
 #include <stdexcept>
 namespace physio {
 struct Json {
-    bool empty() const { return true; }
+    bool has_record = false;
+    bool empty() const { return !has_record; }
     const Json* begin() const { return this; }
-    const Json* end() const { return this; }
+    const Json* end() const { return this + (has_record ? 1 : 0); }
     const Json& at(const char*) const { return *this; }
     const Json& operator[](const char*) const { return *this; }
     bool operator==(const std::string&) const { return false; }
@@ -28,7 +29,7 @@ struct Library {
     Json query(const std::string& kind = "exercises", const std::string& term = "") {
         std::cerr << "QUERY " << kind << " | " << term << "\n";
         if (term == "fixture-read-failure") throw std::runtime_error("Fikcyjny błąd odczytu");
-        return {};
+        return {kind == "exercises" && term.empty() && std::getenv("PHYSIO_TEST_HAS_EXERCISES") != nullptr};
     }
     Json add(const std::string& title, const std::string& category) {
         std::cout<<"WRITE "<<title<<" "<<category<<"\n"; return {};
@@ -47,7 +48,7 @@ CPP
 cp "$root/clients/native/tui.cpp" "$tmp/tui.cpp"
 "${CXX:-c++}" -std=c++17 -Wall -Wextra -Werror "$tmp/tui.cpp" -o "$tmp/tui"
 printf '4\nPróba\n' | "$tmp/tui" > "$tmp/partial-exercise"
-printf '5\nPróba konspektu\n' | "$tmp/tui" > "$tmp/partial-plan"
+printf '5\nPróba konspektu\n' | PHYSIO_TEST_HAS_EXERCISES=1 "$tmp/tui" > "$tmp/partial-plan"
 printf '4\nPróba\nfitness\n0\n' | "$tmp/tui" > "$tmp/complete"
 grep -Fq 'Kategoria (' "$tmp/partial-exercise"
 grep -Fq 'Identyfikatory ćwiczeń' "$tmp/partial-plan"
@@ -148,3 +149,12 @@ test "$rc" = 1
 test ! -s "$tmp/runtime-cli"
 grep -Fxq 'Fikcyjny błąd odczytu' "$tmp/runtime-cli-errors"
 echo 'Menu recovers after a simulated query failure; CLI reports failure without an empty result.'
+
+# Empty exercise lists return directly to the menu, without consuming the next choice.
+printf '5\n6\nFikcyjna fraza\n0\n' |
+    "$tmp/tui" > "$tmp/no-exercises" 2> "$tmp/no-exercises-calls"
+grep -Fq 'Brak ćwiczeń. Dodaj ćwiczenie, zanim utworzysz konspekt.' "$tmp/no-exercises"
+grep -Fxq 'QUERY plans | Fikcyjna fraza' "$tmp/no-exercises-calls"
+test "$(grep -c '^QUERY ' "$tmp/no-exercises-calls")" = 2
+if grep -Eq 'Nazwa konspektu|Identyfikatory ćwiczeń|WRITE' "$tmp/no-exercises"; then exit 1; fi
+echo 'An empty exercise library returns to the menu without starting a plan draft.'
