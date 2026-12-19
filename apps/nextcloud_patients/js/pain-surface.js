@@ -207,5 +207,42 @@
         return points.map((point,i)=>(i?'B':'A')+(point?.visible?' widoczny':' zasłonięty lub poza kadrem')).join(' · ')
     }
 
+
+    function comparison(parent,data,rows,title){
+        const valid=rows.map(row=>({...row,location:decode(data,row.surfacePoint)})).filter(p=>p.location)
+        if(valid.length<rows.length) add(parent,'p','Pominięte punkty niezgodne z aktualnym modelem: '+(rows.length-valid.length))
+        if(valid.length<2){
+            add(parent,'p','Brak dwóch zgodnych lokalizacji.')
+            return
+        }
+        const picks=['A · pierścień','B · punkt'].map((label,i)=>{
+            const select=add(add(parent,'label',label),'select')
+            valid.forEach(row=>add(select,'option',caption(row)))
+            select.selectedIndex=i?valid.length-1:0
+            select.onchange=update
+            return select
+        })
+        const status=add(parent,'p')
+        status.setAttribute('role','status')
+        const canvas=add(parent,'canvas')
+        canvas.width=canvas.height=420
+        canvas.style.cssText='display:block;max-width:100%;height:auto'
+        const draw=window.AtlasMesh.renderer(canvas,...data.geometry)
+        let pair
+        function update(){
+            const [a,b]=picks.map(p=>p.selectedIndex)
+            canvas.hidden=a>=b
+            if(canvas.hidden){
+                status.textContent='Wybierz wpis A poprzedzający B według daty i numeru.'
+                return
+            }
+            pair=[valid[a].location,valid[b].location]
+            const visibility=paintPair(canvas,draw,pair,pair[1].angles)
+            status.textContent=visibility
+            canvas.setAttribute('aria-label',title+' · '+visibility)
+        }
+        update()
+    }
+
     globalThis.PatientSurface={editor,history}
 })()
