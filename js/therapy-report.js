@@ -25,6 +25,60 @@
    const head=el(el(table,'thead'),'tr');for(const t of ['Okres','Sesje','Ukończone','Realizacja','Zmiana bólu']){const h=el(head,'th',t);h.scope='col';}
    const body=el(table,'tbody');
    for(const row of report.periods){const a=row.statistics,tr=el(body,'tr');el(tr,'td',row.period);el(tr,'td',String(a.sessions));el(tr,'td',String(a.completed));const cell=el(tr,'td',percent(a.exerciseCompletionRate));if(a.exerciseCompletionRate!=null){const bar=el(cell,'progress');bar.max=1;bar.value=a.exerciseCompletionRate;bar.setAttribute('aria-label','Realizacja '+row.period);}el(tr,'td',pain(a.meanPainChange));}
+   if(report.periods.length){
+    const chart=el(output,'details');
+    el(chart,'summary','Przerwane sesje i dostępność pomiarów bólu');
+    const series=el(chart,'table');
+    el(series,'caption','Udział w zarejestrowanych sesjach');
+    const header=el(el(series,'thead'),'tr');
+    for(const title of ['Okres','Przerwane','Z pomiarem przed i po'])el(header,'th',title).scope='col';
+    const rows=el(series,'tbody');
+    for(const {period:label,statistics:data} of report.periods){
+     const line=el(rows,'tr');
+     el(line,'th',label).scope='row';
+     for(const [key,name] of [['interrupted','Przerwane'],['pairedPainCount','Pary pomiarów']]){
+      const cell=el(line,'td');
+      const count=data[key],total=data.sessions;
+      if(!Number.isInteger(count)||!(total>0)||count<0||count>total){cell.textContent='Brak danych';continue;}
+      cell.textContent=count+' / '+total+' ('+percent(count/total)+') ';
+      const bar=el(cell,'meter');
+      bar.max=total;bar.value=count;
+      bar.setAttribute('aria-label',name+' · '+label);
+     }
+    }
+   }
+   if(report.periods.length>1){
+    const panel=el(output,'fieldset');
+    el(panel,'legend','Porównanie okresów');
+    const choose=(label,index)=>{
+     const select=el(el(panel,'label',label+' '),'select');
+     report.periods.forEach((row,i)=>{el(select,'option',row.period).value=String(i);});
+     select.value=String(index);
+     return select;
+    };
+    const first=choose('Punkt odniesienia',0);
+    const second=choose('Porównaj z',report.periods.length-1);
+    const result=el(panel,'div');
+    result.setAttribute('aria-live','polite');
+    function compare(){
+     result.replaceChildren();
+     if(first.value===second.value){el(result,'p','Wybierz dwa różne okresy.');return;}
+     const a=report.periods[first.value].statistics,b=report.periods[second.value].statistics;
+     const list=el(result,'dl');
+     for(const [key,label,factor] of [
+      ['sessions','Sesje',1],['completed','Ukończone',1],['interrupted','Przerwane',1],
+      ['exercisesCompleted','Wykonane ćwiczenia',1],['exerciseCompletionRate','Realizacja w p.p.',100],
+      ['meanPainChange','Średnia zmiana bólu',1],['pairedPainCount','Pary pomiarów bólu',1]
+     ]){
+      el(list,'dt',label);
+      const delta=[a[key],b[key]].every(Number.isFinite)?Math.round((b[key]-a[key])*factor*100)/100:null;
+      el(list,'dd',delta===null?'Brak danych':(delta>0?'+':'')+delta.toLocaleString('pl-PL'));
+     }
+    }
+    el(panel,'p','Drugi okres minus pierwszy. Okresy na krańcach zakresu mogą być niepełne.');
+    first.onchange=second.onchange=compare;
+    compare();
+   }
    if(!report.periods.length)el(output,'p','Brak zarejestrowanych sesji w tym okresie.');
   }
   form.addEventListener('submit',async e=>{

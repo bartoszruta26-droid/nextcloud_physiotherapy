@@ -8,7 +8,7 @@
   request?.abort();patient=id;offset=0;hasMore=false;body.replaceChildren();status.textContent='';next.disabled=prev.disabled=true;panel.open=false;
  }
  function add(parent,tag,value){const n=document.createElement(tag);n.textContent=value;parent.append(n);return n;}
- function renderPeriod(data){
+ function renderPeriod(data,body){
   const entries=Object.entries(data.days);
   if(![7,28,29,30,31].includes(entries.length))throw Error();
   const number=v=>v==null?'brak danych':v.toLocaleString('pl-PL',{maximumFractionDigits:2});
@@ -33,12 +33,58 @@
  }
  const calendar=panel.querySelector('[data-period-date]');
  if(calendar&&panel.querySelector('[data-week]')&&panel.querySelector('[data-month]')){
+  for(const [period,label] of [['week','Porównaj z poprzednim tygodniem'],['month','Porównaj z poprzednim miesiącem']]){
+   const button=add(panel,'button',label);
+   button.type='button';
+   button.onclick=()=>load(0,period,true);
+  }
   const today=new Date();
   calendar.value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
   panel.querySelector('[data-week]').onclick=()=>load(0,'week');
   panel.querySelector('[data-month]').onclick=()=>load(0,'month');
  }
- async function load(page,period=null){
+ function comparePeriods(parent,before,after){
+  const table=add(parent,'table','');
+  add(table,'caption','Porównanie okresów · '+after.zone);
+  const header=add(table,'tr','');
+  for(const label of ['Miara',Object.keys(before.days).sort()[0],Object.keys(after.days).sort()[0],'Zmiana'])
+   add(header,'th',label).scope='col';
+  const format=n=>Number.isFinite(n)?n.toLocaleString('pl-PL',{maximumFractionDigits:2}):'—';
+  const fields=[
+   ['Dni z sesją','activeDays'],['Sesje','sessions'],['Ukończone','completed'],['Przerwane','interrupted'],
+   ['Wykonane ćwiczenia','exercisesCompleted'],['Zaplanowane w sesjach','exercisesPlanned'],
+   ['Powtórzenia','repetitions','repetitionEntries'],['Wpisy powtórzeń','repetitionEntries'],
+   ['Średnia trudność','meanDifficulty','difficultyEntries'],['Oceny trudności','difficultyEntries'],
+   ['Średnia zmiana bólu','meanPainChange','pairedPainCount'],['Pary ocen bólu','pairedPainCount']
+  ];
+  for(const [name,key,count] of fields){
+   const row=add(table,'tr','');
+   add(row,'th',name).scope='row';
+   const [a,b]=[before,after].map(d=>count && !d[count]?null:d[key]);
+   for(const v of [a,b,Number.isFinite(a)&&Number.isFinite(b)?b-a:null])add(row,'td',format(v));
+  }
+  const frequency=add(parent,'table','');
+  add(frequency,'caption','Dni z sesją / wystąpienia dnia w okresie');
+  const head=add(frequency,'tr','');
+  for(const label of ['Dzień','Poprzedni okres','Wybrany okres'])add(head,'th',label).scope='col';
+  for(const [index,name] of ['Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota','Niedziela'].entries()){
+   const row=add(frequency,'tr','');
+   add(row,'th',name).scope='row';
+   for(const period of [before,after]){
+    const days=Object.entries(period.days).filter(([date])=>new Date(date+'T00:00:00Z').getUTCDay()===(index+1)%7);
+    const active=days.filter(([,d])=>d.completed+d.interrupted>0).length;
+    add(row,'td',active+' / '+days.length);
+   }
+  }
+  add(parent,'p','Zmiana = wybrany okres minus poprzedni. Bieżący okres może jeszcze trwać. Kreska oznacza brak danych.');
+ }
+ function previousStart(date,period){
+  const first=new Date(date+'T00:00:00Z');
+  if(period==='week')first.setUTCDate(first.getUTCDate()-7);
+  else first.setUTCMonth(first.getUTCMonth()-1,1);
+  return first.toISOString().slice(0,10);
+ }
+ async function load(page,period=null,compare=false){
   if(!/^[a-f0-9]{32}$/.test(patient||''))return;
   request?.abort();const token=request=new AbortController();
   next.disabled=prev.disabled=true;status.textContent='Wczytywanie…';
@@ -51,11 +97,29 @@
     url.searchParams.set('date',calendar.value);
     url.searchParams.set('zone',Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC');
    }else url.searchParams.set('offset',String(page));
+   async function read(url){
    const response=await fetch(url,{credentials:'same-origin',cache:'no-store',redirect:'error',headers:{Accept:'application/json',requesttoken:OC.requestToken},signal:token.signal});
    if(!response.ok)throw Error();
-   const data=await response.json();
+   return response.json();
+   }
+   const data=await read(url);
    if(token.signal.aborted)return;
-   if(period){renderPeriod(data);return;}
+   let earlier=null;
+   if(compare && period){
+    const first=Object.keys(data.days).sort()[0];
+    url.searchParams.set('date',previousStart(first,period));
+    earlier=await read(url);
+    if(earlier.zone!==data.zone || Object.keys(earlier.days).sort().at(-1)>=first)throw Error();
+   }
+   if(token.signal.aborted)return;
+   if(period){
+    const fragment=document.createDocumentFragment();
+    if(earlier)comparePeriods(fragment,earlier,data);
+    renderPeriod(data,fragment);
+    if(earlier){renderPeriod(earlier,fragment);status.textContent='Porównanie gotowe.';}
+    body.replaceChildren(fragment);
+    return;
+   }
    if(!Array.isArray(data.items)||data.items.length>50)throw Error();
    const pageContent=document.createDocumentFragment();
    for(const row of data.items){
