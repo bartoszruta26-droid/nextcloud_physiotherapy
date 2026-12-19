@@ -310,7 +310,7 @@
                     'AC = '+fmt(distance3(points[0],points[2]))+' j.')
                 if (result) lines.push('Kąt ABC = '+fmt(result.degrees)+'°','Pole trójkąta = '+fmt(result.area)+' j.²')
             }
-            if (points.length<3) lines.push('Wskaż punkt '+'ABC'[points.length])
+            if (measure?.checked && points.length<3) lines.push('Wskaż punkt '+'ABC'[points.length])
             reading.textContent=lines.join(' · ')
         }
         function clear() {
@@ -435,7 +435,31 @@
             globalThis.clearTimeout?.(settle)
             cancelAnimationFrame(frame)
             const quick = usePreview && moving === true && typeof setTimeout === 'function'
-            frame = requestAnimationFrame(() => draw?.(yaw, pitch, zoom.value/100, null, quick))
+            frame = requestAnimationFrame(() => {
+                if (!draw) return
+                if (!marks.length) {
+                    draw(yaw,pitch,zoom.value/100,null,quick && !measure?.checked)
+                    return
+                }
+                const projected=draw(yaw,pitch,zoom.value/100,{anchors:marks.map(m=>m.anchor)})
+                const ctx=canvas.getContext('2d')
+                ctx.save()
+                ctx.font='bold 16px sans-serif'
+                ctx.textAlign='center'
+                ctx.textBaseline='middle'
+                projected.forEach((p,i)=>{
+                    if (!p?.visible) return
+                    ctx.beginPath()
+                    ctx.arc(p.x,p.y,11,0,Math.PI*2)
+                    ctx.fillStyle='#063957'
+                    ctx.fill()
+                    ctx.strokeStyle='#fff'
+                    ctx.stroke()
+                    ctx.fillStyle='#fff'
+                    ctx.fillText('ABC'[i],p.x,p.y)
+                })
+                ctx.restore()
+            })
             if (quick) settle = setTimeout(() => refresh(), 160)
         }
         function reset() {
