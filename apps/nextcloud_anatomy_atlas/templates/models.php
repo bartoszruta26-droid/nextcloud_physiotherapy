@@ -121,6 +121,9 @@ $planModels = [
  <button type="button" data-compare>Dodaj z wyników modele o tej samej nazwie lub geometrii</button>
  <button type="button" data-batch>Dodaj do 12 kolejnych wyników wyszukiwania</button>
  <span data-engine></span>
+ <label><input type="checkbox" data-motion-lod data-worker="<?php p($_['lodWorker'] ?? ''); ?>" checked> Uprość modele podczas ruchu</label>
+ <small>Podgląd może pomijać drobne elementy. Zatrzymaj ruch, aby zobaczyć pełny model.</small>
+ <span data-lod-status></span>
  <button type="button" data-add>Dodaj wybrany model</button>
  <button type="button" data-empty>Wyczyść scenę</button>
  <output aria-live="polite"></output>
