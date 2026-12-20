@@ -59,3 +59,24 @@ test('Fit and Zoom do not mutate a panel without a displayed preview', () => {
   assert.deepEqual(f.fits,[]);
   assert.deepEqual(f.controlsCalled,[]);
 });
+
+test('zoom bounds are reflected in the label of the selected panel only', () => {
+  const f = fixture();
+  const leftOriginal = structuredClone(f.panels[0].settings);
+  const rightOriginal = structuredClone(f.panels[1].settings);
+  for (const [value, zoom, label] of [['9', 4, '400%'], ['0.2', 1, '100%'], ['2.25', 2.25, '225%']]) {
+    f.get('zoom').value = value;
+    f.get('zoom').input();
+    assert.equal(f.get('zoom-label').textContent, label);
+    assert.deepEqual(f.panels[1].settings, {...rightOriginal, zoom});
+    assert.deepEqual(f.panels[0].settings, leftOriginal);
+  }
+
+  f.run.select(0);
+  f.get('zoom').value = '8';
+  f.get('zoom').input();
+  assert.equal(f.get('zoom-label').textContent, '400%');
+  assert.deepEqual(f.panels[0].settings, {...leftOriginal, zoom:4});
+  assert.deepEqual(f.panels[1].settings, {...rightOriginal, zoom:2.25});
+  assert.deepEqual(f.fits, ['right','right','right','left']);
+});
