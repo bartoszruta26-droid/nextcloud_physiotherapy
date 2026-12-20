@@ -89,3 +89,30 @@ test('finished player clears the selector and can return to the last exercise', 
     assert.equal(pending.size, 0);
     assert.equal(document.activeElement, get('title'));
 });
+
+test('clearing an exercise choice preserves playback and still allows a later jump', () => {
+    const {get, pending, document, elapse} = fixture();
+    const choice = get('exercise');
+    get('start').click();
+    elapse(1000);
+    const [handle] = pending.keys();
+    choice.focus();
+    choice.selectedIndex = -1;
+    choice.change();
+    assert.equal(get('jump').disabled, true);
+    // Even a queued invocation of the old control cannot stop the countdown.
+    get('jump').click();
+    assert.deepEqual([...pending.keys()], [handle]);
+    assert.equal(document.activeElement, choice);
+    assert.equal(get('clock').textContent, '0:04');
+    elapse(1000);
+    assert.equal(get('clock').textContent, '0:03');
+    choice.selectedIndex = 1;
+    choice.change();
+    assert.equal(get('jump').disabled, false);
+    assert.deepEqual([...pending.keys()], [handle], 'choice alone does not navigate');
+    get('jump').click();
+    assert.equal(pending.size, 0);
+    assert.equal(get('clock').textContent, '0:07');
+    assert.equal(document.activeElement, get('title'));
+});
