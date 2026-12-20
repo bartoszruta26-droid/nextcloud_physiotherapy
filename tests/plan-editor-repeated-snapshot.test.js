@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const test = require('node:test');
 
-test('reordering duplicate exercise IDs keeps each saved snapshot index on submit', async () => {
+async function submitChangedSnapshots(change) {
   const elements = new Map(), writes = [];
   function element(tag = '') {
     return {tag, children: [], value: '', dataset: {}, textContent: '',
@@ -39,14 +39,26 @@ test('reordering duplicate exercise IDs keeps each saved snapshot index on submi
   const controls = card.children.find(x => x.className === 'physio-plan-controls');
   await controls.children.find(x => x.textContent === 'Edytuj').click();
   const draft = get('physio-plan-items');
-  await draft.children[1].children.find(x => x.textContent === '↑').click();
+  await change(draft);
   await form.submit({preventDefault() {}});
   assert.equal(writes.length, 1);
   assert.equal(writes[0][0], '/fake-plans/fixture');
   assert.equal(writes[0][1].revision, 3);
-  assert.deepEqual(writes[0][1].plan.items.map(x => [x.exerciseId,x.sourceIndex,x.title,x.notes]), [
-    ['same',1,'Migawka B','Notatka B'],
-    ['same',0,'Migawka A','Notatka A'],
-  ]);
   assert.deepEqual(plan.items.map(x => [x.title,x.sourceIndex]), [['Migawka A',undefined],['Migawka B',undefined]]);
+  return writes[0][1].plan.items.map(x => [x.exerciseId, x.sourceIndex, x.title, x.notes]);
+}
+
+test('reordering duplicate exercise IDs keeps each saved snapshot index on submit', async () => {
+  const submitted = await submitChangedSnapshots(draft =>
+    draft.children[1].children.find(x => x.textContent === '↑').click());
+  assert.deepEqual(submitted, [
+    ['same', 1, 'Migawka B', 'Notatka B'],
+    ['same', 0, 'Migawka A', 'Notatka A'],
+  ]);
+});
+
+test('removing the first of two duplicate exercises preserves the second saved snapshot', async () => {
+  const submitted = await submitChangedSnapshots(draft =>
+    draft.children[0].children.find(x => x.textContent === 'Usuń z konspektu').click());
+  assert.deepEqual(submitted, [['same', 1, 'Migawka B', 'Notatka B']]);
 });
