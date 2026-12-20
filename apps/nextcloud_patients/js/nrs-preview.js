@@ -71,6 +71,10 @@
         const preview = add("div")
         status.setAttribute('role','status')
         load.onclick = async () => {
+            const startedWithFocus = document.activeElement === load
+            const restoreFocus = target => {
+                if (startedWithFocus && (document.activeElement === load || document.activeElement === document.body)) target.focus()
+            }
             load.disabled = true
             status.textContent = 'Wczytywanie modelu…'
             try {
@@ -184,11 +188,13 @@
                 }
                 visit.onchange()
                 load.hidden = true
+                restoreFocus(visit)
             } catch {
                 if (!load.isConnected) return
                 preview.replaceChildren()
                 load.disabled = false
                 status.textContent = 'Nie udało się wyświetlić modelu. Historia pozostaje dostępna.'
+                restoreFocus(load)
             }
         }
     }
