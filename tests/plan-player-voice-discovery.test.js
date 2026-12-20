@@ -76,3 +76,23 @@ test('late voice notifications do not update a closed player', () => {
   assert.equal(f.spoken.length, 0);
   assert.equal(f.timers.size, 0);
 });
+
+test('voice discovery requires an exact Polish language tag even in a mixed local list', () => {
+  const f = fixture();
+  const nonPolish = [
+    {localService: true, lang: 'en-GB'},
+    {localService: true, lang: 'plx'},
+    {localService: true, lang: undefined},
+  ];
+  const basePolish = {localService: true, lang: 'PL'};
+  f.discover([remote, ...nonPolish]);
+  assert.match(f.ui('voice-status').textContent, /Brak lokalnego/);
+  f.ui('start').click();
+  assert.equal(f.spoken.length, 0);
+  f.discover([remote, ...nonPolish, basePolish]);
+  assert.equal(f.spoken.length, 0);
+  f.ui('next').click();
+  f.ui('start').click();
+  assert.equal(f.spoken.length, 1);
+  assert.equal(f.spoken[0].voice, basePolish);
+});
