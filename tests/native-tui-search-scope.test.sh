@@ -26,7 +26,9 @@ struct Json {
 struct Library {
     Library() { if (std::getenv("PHYSIO_TEST_FAIL_OPEN")) throw std::runtime_error("unexpected library open"); }
     Json query(const std::string& kind = "exercises", const std::string& term = "") {
-        std::cerr << "QUERY " << kind << " | " << term << "\n"; return {};
+        std::cerr << "QUERY " << kind << " | " << term << "\n";
+        if (term == "Błąd próbny") throw std::runtime_error("Nie odczytano próbnej biblioteki.");
+        return {};
     }
     Json add(const std::string& title, const std::string& category) {
         std::cout<<"WRITE "<<title<<" "<<category<<"\n"; return {};
@@ -57,3 +59,14 @@ grep -Fq 'Szukaj ćwiczeń:' "$tmp/menu"
 grep -Fq 'Szukaj konspektów:' "$tmp/menu"
 if grep -Eq 'WRITE|REMOVE' "$tmp/menu" "$tmp/calls"; then exit 1; fi
 echo 'Exercise and plan searches do not leak terms into unfiltered lists.'
+
+# A failed lookup is not an empty result. A following query can still succeed.
+printf '3\nBłąd próbny\n6\nBrak dopasowania\n0\n' |
+    "$tmp/tui" > "$tmp/retry" 2> "$tmp/retry.calls"
+printf '%s\n' \
+    'QUERY exercises | Błąd próbny' \
+    'Nie odczytano próbnej biblioteki.' \
+    'QUERY plans | Brak dopasowania' | cmp - "$tmp/retry.calls"
+test "$(grep -Fc 'Brak wyników.' "$tmp/retry")" -eq 1
+if grep -Eq 'WRITE|REMOVE' "$tmp/retry" "$tmp/retry.calls"; then exit 1; fi
+echo 'A read failure stays distinct from a later successful empty search.'
