@@ -90,3 +90,7 @@ jobs:
       - run: bash tests/package-local-boundary.test.sh
       - name: Reject a blocked package output before staging
         run: bash tests/package-output-file-blocker.test.sh
+      - name: Verify package staging preserves the source tree
+        run: bash tests/package-source-isolation.test.sh
+      - name: Verify separate package runs keep their outputs isolated
+        run: bash tests/package-separate-outputs.test.sh
