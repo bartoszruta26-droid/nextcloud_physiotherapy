@@ -54,4 +54,26 @@ test('a failed page applies the latest search to the last confirmed records', as
   handlers.search();
   assert.equal(list.children.length, 100);
   assert.deepEqual(calls.map(c=>c.url), ['?offset=0','?offset=100']);
+
+  const retry = handlers.next();
+  assert.equal(calls[2].url, '?offset=100', 'retry starts from the last confirmed page');
+  search.value = 'Beta';
+  handlers.search();
+  state.value = 'archived';
+  handlers.state();
+  assert.deepEqual(list.children, [], 'changing two filters does not claim an empty result');
+  calls[2].resolve([
+    {id:'fic-beta-current', givenName:'Beta', familyName:'Bieżąca', archived:false},
+    {id:'fic-beta-old', givenName:'Beta', familyName:'Próba', archived:true},
+    {id:'fic-delta-old', givenName:'Delta', familyName:'Inna', archived:true},
+  ]);
+  await retry;
+  assert.equal(api.offset(), 100);
+  assert.equal(prev.disabled, false);
+  assert.equal(next.disabled, true);
+  assert.equal(status.textContent, 'Załadowano rekordy na stronie: 3');
+  assert.equal(list.children.length, 1);
+  assert.deepEqual(list.children[0].children.map(n=>n.text), ['Beta Próba','Archiwalny']);
+  assert.equal(search.value, 'Beta');
+  assert.equal(state.value, 'archived');
 });
