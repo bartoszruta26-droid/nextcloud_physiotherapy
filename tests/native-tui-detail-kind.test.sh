@@ -106,3 +106,22 @@ if grep -Fq 'ID rekordu (bez cudzysłowów): Fikcyjny konspekt' "$tmp/retry-menu
     exit 1
 fi
 echo 'The interactive menu recovers from an unknown record ID.'
+
+# EOF at either prompt is not a blank ID and does not open a record.
+printf '7\n' | "$tmp/tui" > "$tmp/kind-eof.out" 2> "$tmp/kind-eof.calls"
+test ! -s "$tmp/kind-eof.calls"
+grep -Fq 'Rodzaj (exercises/plans):' "$tmp/kind-eof.out"
+if grep -Fq 'ID rekordu' "$tmp/kind-eof.out"; then exit 1; fi
+
+printf '7\nplans\n' | "$tmp/tui" > "$tmp/id-eof.out" 2> "$tmp/id-eof.calls"
+printf 'QUERY plans\n' | cmp - "$tmp/id-eof.calls"
+grep -Fq 'ID rekordu (bez cudzysłowów):' "$tmp/id-eof.out"
+if grep -Fq 'ID rekordu (bez cudzysłowów): Fikcyjny konspekt' "$tmp/id-eof.out"; then exit 1; fi
+
+printf '7\nplans\n\n' | "$tmp/tui" > "$tmp/id-blank.out" 2> "$tmp/id-blank.calls"
+printf 'QUERY plans\nNie znaleziono rekordu\n' | cmp - "$tmp/id-blank.calls"
+
+printf '7\nplans\nfixture-shared' | "$tmp/tui" > "$tmp/id-final.out" 2> "$tmp/id-final.calls"
+printf 'QUERY plans\n' | cmp - "$tmp/id-final.calls"
+grep -Fq 'ID rekordu (bez cudzysłowów): Fikcyjny konspekt' "$tmp/id-final.out"
+echo 'Record details distinguish EOF, a blank ID, and a final ID without a newline.'
