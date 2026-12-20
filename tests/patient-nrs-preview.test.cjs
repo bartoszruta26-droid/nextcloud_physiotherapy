@@ -2,17 +2,18 @@ const {test}=require('node:test')
 const assert=require('node:assert/strict')
 const vm=require('node:vm')
 const source=require('node:fs').readFileSync(__dirname+'/../apps/nextcloud_patients/js/nrs-preview.js','utf8')
-function setup(extra={},groups=[]){
+function setup(extra={},groups=[],fetchImpl){
  const nodes={},requests=[],colors=[],frames=[],inputs=[]
+ const body={}, focus={}, doc={body,activeElement:body}
  const context={URL,location:{href:'https://cloud/patient',origin:'https://cloud'},
-  document:{getElementById:()=>({dataset:{url:'/mesh/MODELID'}}),
-   createElement:tag=>{const el=nodes[tag]={isConnected:true,append(){},setAttribute(){},replaceChildren(){}};if(tag==='canvas')el.getContext=()=>({createImageData:()=>({data:new Uint8Array(4)}),putImageData(){}});if(tag==='input')inputs.push(el);return el}},
+  document:Object.assign(doc,{getElementById:()=>({dataset:{url:'/mesh/MODELID'}}),
+   createElement:tag=>{const el=nodes[tag]={isConnected:true,append(){},setAttribute(){},replaceChildren(){}};if(tag==='canvas')el.getContext=()=>({createImageData:()=>({data:new Uint8Array(4)}),putImageData(){}});if(tag==='input')inputs.push(el);el.focus=()=>{doc.activeElement=el};return el}}),
   window:{AtlasMesh:{decode:()=>[[],[]],renderer:(c,v,f,s,color)=>{colors.push(color.join());return (...args)=>frames.push(args)}}},
-  fetch:async url=>{requests.push(url);return {ok:true,arrayBuffer:async()=>[]}}}
+  fetch:async url=>{requests.push(url);return fetchImpl ? fetchImpl() : {ok:true,arrayBuffer:async()=>[]}}}
  vm.runInNewContext(source,context)
  context.PatientNrsPreview({append(){}},{metric:'NRS',unit:'pkt',bodyRegion:'FJ1554M · test',
   points:['0','10'].map((value,sequence)=>({date:'2026-01-01',value,sequence})),...extra},groups)
- return {nodes,requests,colors,inputs,frames}
+ return {nodes,requests,colors,inputs,frames,doc}
 }
 test('only mesh ID leaves preview and changing score reuses geometry',async()=>{
  const {nodes,requests,colors}=setup()
@@ -113,4 +114,37 @@ test('repeat readings require explicit choice and never combine VAS with NRS',as
  assert.equal(colors.at(-1),'145,100,130')
  assert.match(nodes.p.textContent,/nr 1 · VAS 50 mm/)
  assert.deepEqual(requests,['https://cloud/mesh/FJ1554M','https://cloud/mesh/FJ1234'])
+})
+
+test('keyboard focus moves from the hidden loading button to the measurement selector',async()=>{
+ const {nodes,doc}=setup()
+ const load=nodes.button
+ load.focus()
+ const pending=load.onclick()
+ doc.activeElement=doc.body
+ await pending
+ assert.equal(load.hidden,true)
+ assert.equal(doc.activeElement,nodes.select)
+})
+test('keyboard focus returns to the retry button after load failure',async()=>{
+ const {nodes,doc}=setup({},[],async()=>({ok:false}))
+ const load=nodes.button
+ load.focus()
+ const pending=load.onclick()
+ doc.activeElement=doc.body
+ await pending
+ assert.equal(load.disabled,false)
+ assert.equal(doc.activeElement,load)
+})
+test('preview never steals focus after the user moves to another control',async()=>{
+ for(const success of [true,false]){
+  const {nodes,doc}=setup({},[],async()=>({ok:success,arrayBuffer:async()=>[]}))
+  const load=nodes.button
+  load.focus()
+  const pending=load.onclick()
+  const other={}
+  doc.activeElement=other
+  await pending
+  assert.equal(doc.activeElement,other)
+ }
 })
