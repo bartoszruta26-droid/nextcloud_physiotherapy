@@ -8,6 +8,7 @@ cp "$root/clients/native/tui.cpp" "$tmp/tui.cpp"
 cat > "$tmp/library.hpp" <<'CPP'
 #pragma once
 #include <iostream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 namespace physio {
@@ -31,6 +32,8 @@ struct Library {
     Json add_plan(const std::string& title, const std::vector<std::string>& ids) {
         std::cerr << "PLAN " << title << '\n';
         for (const auto& id : ids) std::cerr << "ITEM " << id << '\n';
+        for (const auto& id : ids)
+            if (id == "missing-fixture") throw std::invalid_argument("Nieznane fikcyjne ćwiczenie");
         return {};
     }
 };
@@ -44,3 +47,12 @@ printf '5\r\nFikcyjna próba\r\n  z\ta   z  \r\n0\r\n' |
 cmp "$tmp/expected" "$tmp/cli.calls"
 cmp "$tmp/expected" "$tmp/menu.calls"
 echo 'CLI and interactive forms preserve the same plan order and repetition.'
+
+# An invalid plan produces no receipt; only a newly selected menu action retries it.
+printf '%s\n' 'PLAN Odrzucony konspekt' 'ITEM z' 'ITEM missing-fixture' \
+    'Nieznane fikcyjne ćwiczenie' 'PLAN Nowy konspekt' 'ITEM z' 'ITEM a' 'ITEM z' > "$tmp/retry.expected"
+printf '5\nOdrzucony konspekt\nz missing-fixture\n5\nNowy konspekt\nz a z\n0\n' |
+    "$tmp/tui" > "$tmp/retry.out" 2> "$tmp/retry.calls"
+cmp "$tmp/retry.expected" "$tmp/retry.calls"
+test "$(grep -oF '{}' "$tmp/retry.out" | wc -l)" -eq 1
+echo 'A rejected plan has no receipt; the next explicit form preserves its independent order.'
