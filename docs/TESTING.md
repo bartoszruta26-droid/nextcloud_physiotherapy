@@ -48,7 +48,7 @@ To nie jest test integracji z Nextcloud. Przed wydaniem sprawdzić w odizolowany
 ## Odbiór pakietów przed próbą instalacji (C-07, C-09, P-01)
 
 Buduj z czystego drzewa na zapisanym SHA, w odizolowanym środowisku roboczym.
-Użyj pustego katalogu wyjściowego: `bash scripts/package-nextcloud.sh "$out"`.
+Użyj pustego katalogu wyjściowego: `bash scripts/package-nextcloud.sh "$out"`. Katalog o dosłownej nazwie `-` podaj jako `./-` (np. `bash scripts/package-nextcloud.sh ./-`) lub jako ścieżkę bezwzględną. Sam argument `-` wybiera poprzedni katalog w poleceniu `cd`, zamiast wskazać katalog wyjściowy. Po nieudanym pakowaniu ponów próbę z pustym katalogiem i zweryfikuj komplet archiwów.
 Pakowanie używa npm do pobrania biblioteki DICOM; jeśli nie udało się pobrać i skopiować właściwej biblioteki oraz jej licencji, nie traktuj paczki jako gotowej.
 Nie uruchamiaj prób na serwerze użytkownika.
 
