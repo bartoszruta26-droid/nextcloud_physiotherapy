@@ -61,4 +61,9 @@ if grep -Fq 'Dodano ćwiczenie.' "$tmp/out"; then
     echo 'Rejected exercise must not be confirmed' >&2
     exit 1
 fi
-echo '4 synthetic add cases passed'
+# The final category is a complete line even when a pasted input has no final LF.
+title='Fikcyjna  próba z menu'
+printf '4\r\n%s\r\nfitness' "$title" | "$tmp/tui" > "$tmp/out" 2> "$tmp/err"
+printf 'ADD|%s|fitness\n' "$title" | cmp - "$tmp/err"
+test "$(grep -oF 'Dodano ćwiczenie.' "$tmp/out" | wc -l)" -eq 1
+echo '5 synthetic add cases passed'
