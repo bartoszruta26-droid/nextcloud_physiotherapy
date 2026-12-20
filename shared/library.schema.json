@@ -57,6 +57,8 @@
       "properties": {
         "id": {
           "type": "string",
+          "minLength": 32,
+          "maxLength": 32,
           "pattern": "^[a-f0-9]{32}$"
         },
         "title": {
