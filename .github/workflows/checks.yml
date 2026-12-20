@@ -84,6 +84,8 @@ jobs:
           done
       - run: bash tests/package-staging.test.sh
       - run: bash tests/package-verification.test.sh
+      - name: Reject combined Nextcloud application roots
+        run: bash tests/package-combined-roots.test.sh
       - run: bash -n tests/package-assets-failure.test.sh
       - run: bash tests/package-assets-failure.test.sh
       - run: bash -n tests/package-local-boundary.test.sh
