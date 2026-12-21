@@ -53,3 +53,11 @@ printf 'QUERY exercises | %s\n' "$term" | cmp - "$tmp/interactive"
 printf 'QUERY plans | %s\n' "$term" | cmp - "$tmp/noninteractive"
 printf '{}\n' | cmp - "$tmp/json"
 if grep -Eq 'WRITE|REMOVE' "$tmp/menu" "$tmp/interactive" "$tmp/noninteractive"; then exit 1; fi
+
+# A literal zero as the search term is not the top-level exit command.
+printf '3\n0\n6\n0\n0\n' | "$tmp/tui" > "$tmp/zero-menu" 2> "$tmp/zero-menu.calls"
+printf 'QUERY exercises | 0\nQUERY plans | 0\n' | cmp - "$tmp/zero-menu.calls"
+test "$(grep -c 'Brak wyników\.' "$tmp/zero-menu")" -eq 2
+"$tmp/tui" list exercises 0 > "$tmp/zero-json" 2> "$tmp/zero-cli.calls"
+printf 'QUERY exercises | 0\n' | cmp - "$tmp/zero-cli.calls"
+printf '{}\n' | cmp - "$tmp/zero-json"
