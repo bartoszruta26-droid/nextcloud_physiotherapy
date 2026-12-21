@@ -43,6 +43,15 @@
   e.preventDefault();if(form.hidden)return;
   const submit=form.querySelector('button[type=submit]');
   if(submit.disabled)return;
+  // Match PatientData's requirement for a visible name, even if HTML required passed.
+  for(const [key,label] of [['givenName','imię'],['familyName','nazwisko']]){
+   const field=form.elements[key];
+   if(field&&!/[^\p{Z}\p{Cf}\p{Cc}]/u.test(field.value)){
+    status.textContent='Wpisz '+label+'. Same odstępy i znaki niewidoczne nie wystarczą.';
+    field.focus();
+    return;
+   }
+  }
   submit.disabled=true;
   try{
    const id=form.elements.id.value,revision=form.elements.revision.value;
