@@ -68,4 +68,66 @@
    body:event(range,uid,remind)});
   if (![201,204].includes(response.status)) throw Error('Sprawdź zapis w Kalendarzu przed ponowieniem.');
  }
+ const panel = document.getElementById('visit-calendar');
+ if (!panel) return;
+ const form = panel.querySelector('form');
+ const fields = form.querySelector('fieldset');
+ const status = form.querySelector('[role=status]');
+ const input = form.elements;
+ let pending, items = [];
+ function reset(enabled=false) {
+  pending?.abort();
+  pending = null;
+  fields.disabled = false;
+  panel.open = false;
+  panel.hidden = !enabled;
+  items = [];
+  form.reset();
+  input.calendar.replaceChildren();
+  status.textContent = '';
+ }
+ async function run(action) {
+  if (pending || panel.hidden) return;
+  const controller = new AbortController();
+  pending = controller;
+  fields.disabled = true;
+  status.textContent = 'Łączenie z Kalendarzem…';
+  try {
+   const finish = await action(controller.signal);
+   if (pending === controller) finish();
+  } catch (error) {
+   if (pending === controller) status.textContent = error instanceof TypeError
+    ? 'Nie udało się potwierdzić operacji. Sprawdź Kalendarz przed ponowieniem.' : error.message;
+  } finally {
+   if (pending === controller) {
+    pending = null;
+    fields.disabled = false;
+   }
+  }
+ }
+ fields.querySelector('button').addEventListener('click',()=>run(async signal=>{
+  items = [];
+  input.calendar.replaceChildren();
+  const found = await calendars(signal);
+  return ()=>{
+   items = found;
+   input.calendar.add(new Option('Wybierz kalendarz',''));
+   found.forEach(({name},i)=>input.calendar.add(new Option(name,String(i))));
+   status.textContent = found.length ? 'Wybierz kalendarz i termin.' : 'Brak dostępnych kalendarzy do zapisu.';
+  };
+ }));
+ form.addEventListener('submit',e=>{
+  e.preventDefault();
+  run(async signal=>{
+   const target = items[input.calendar.value];
+   if (!target) throw Error('Pobierz i wybierz kalendarz.');
+   const range = slot(input.start.value,Number(input.minutes.value));
+   await reserve(target.url,range,input.remind.checked,signal);
+   return ()=>{
+    status.textContent = 'Zapisano w '+target.name+' — '+range.start.toLocaleString('pl-PL');
+    input.start.value = '';
+   };
+  });
+ });
+ globalThis.PatientCalendar = {reset};
 })();
