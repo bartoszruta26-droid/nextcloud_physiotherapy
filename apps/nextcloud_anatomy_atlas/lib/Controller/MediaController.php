@@ -95,6 +95,13 @@ final class MediaController extends Controller
         }
     }
 
+    private static function numericId(mixed $id): ?int
+    {
+        if (!is_string($id) || !preg_match('/^[1-9][0-9]{0,18}$/D', $id)) return null;
+        $value = (int)$id;
+        return (string)$value === $id ? $value : null;
+    }
+
     private static function relative(string $path): bool
     {
         foreach (explode('/', $path) as $part) {
