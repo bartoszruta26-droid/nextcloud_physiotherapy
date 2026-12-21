@@ -52,7 +52,7 @@
    status.textContent='Nowe: '+rows.length+'; odrzucone: '+result.rejected+'; prawdopodobne duplikaty pominięte: '+result.duplicates+'.';
    const diagnostic=PhysioImport.describeRejections(result.rejectionReasons);if(diagnostic)status.textContent+=' Przyczyny: '+diagnostic+'.';
    render();
-  }catch(e){if(current===ticket){rows=[];render();status.textContent=e.message;}}
+  }catch(e){if(current===ticket){file.value='';rows=[];render();status.textContent=e.message;}}
  });
  search.addEventListener('input',()=>{page=0;render();});
  function turnPage(button,opposite,offset){
