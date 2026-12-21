@@ -50,6 +50,10 @@ export PHYSIO_TEST_UNAVAILABLE=1
 for flag in --help -h; do
     "$tmp/tui" "$flag" >"$tmp/out" 2>"$tmp/err"
     grep -Fq 'Usage: physio-tui' "$tmp/out"
+    grep -Fxq 'Bez argumentów: menu tekstowe.' "$tmp/out"
+    grep -Fxq 'show KIND ID: użyj identyfikatora z właściwej listy, nie tytułu.' "$tmp/out"
+    grep -Fxq 'add-plan TITLE EXERCISE_ID ...: zachowuje kolejność i powtórzenia identyfikatorów.' "$tmp/out"
+    grep -Fxq 'Ujmij frazę lub tytuł zawierający spacje w cudzysłów.' "$tmp/out"
     test ! -s "$tmp/err"
 done
 expect_usage_without_open() {
