@@ -32,4 +32,24 @@
   }
   return rows.concat(page.items);
  }
+ function add(parent,tag,text){
+  const node=document.createElement(tag);
+  node.textContent=text;
+  parent.append(node);
+  return node;
+ }
+ function table(parent,group){
+  const deltas=changes(group);
+  const grid=add(parent,'table','');
+  add(grid,'caption',group[0].name+' · '+group[0].unit);
+  const header=add(grid,'tr','');
+  for(const title of ['Data','Wynik','Od','Do','Zmiana'])add(header,'th',title).scope='col';
+  for(let i=group.length-1;i>=0;i--){
+   const row=group[i],line=add(grid,'tr','');
+   add(line,'th',row.date).scope='row';
+   for(const value of [row.value,row.low,row.high])add(line,'td',value??'—');
+   const delta=deltas[i];
+   add(line,'td',delta===null?'—':Number(delta.toPrecision(10)));
+  }
+ }
 })();
