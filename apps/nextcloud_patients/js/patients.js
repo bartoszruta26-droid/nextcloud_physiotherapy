@@ -22,7 +22,7 @@
   return details;
  }
  const fields=['givenName','familyName','birthDate','phone','email','preferredName','preferredLanguage','preferredContact'];
- async function req(path='',method='GET',data){const r=await fetch(api+path,{method,headers:{Accept:'application/json','Content-Type':'application/json',requesttoken:OC.requestToken},credentials:'same-origin',cache:'no-store',body:data===undefined?undefined:JSON.stringify(data)});if(r.status===409 && data?.entry?.sourcePlans && (await r.json().catch(()=>null))?.error==='Plan unavailable or changed')throw new Error('Konspekt zmienił się lub jest niedostępny. Sprawdź zalecenia i odłącz nieaktualne powiązania.');if(!r.ok)throw new Error('Błąd HTTP '+r.status);return r.json();}
+ async function req(path='',method='GET',data){const r=await fetch(api+path,{method,headers:{Accept:'application/json','Content-Type':'application/json',requesttoken:OC.requestToken},credentials:'same-origin',cache:'no-store',body:data===undefined?undefined:JSON.stringify(data)});if(r.status===409 && data?.entry?.sourcePlans && (await r.json().catch(()=>null))?.error==='Plan unavailable or changed')throw new Error('Konspekt zmienił się lub jest niedostępny. Sprawdź zalecenia i odłącz nieaktualne powiązania.');if(!r.ok)throw Object.assign(new Error('Błąd HTTP '+r.status),{httpStatus:r.status});return r.json();}
  function el(p,t,v=''){const e=document.createElement(t);e.textContent=v;p.append(e);return e;}
  function button(p,v,action){const b=el(p,'button',v);b.type='button';b.addEventListener('click',async()=>{b.disabled=true;try{await action();}catch(e){status.textContent=e.message;}finally{b.disabled=false;}});}
  function searchKey(value,fold=false){const key=value.trim().replace(/\s+/g,' ').toLocaleLowerCase('pl').normalize('NFC');return fold?key.normalize('NFD').replace(/\p{M}/gu,'').replace(/ł/g,'l'):key;}
@@ -47,7 +47,14 @@
   try{
    const id=form.elements.id.value,revision=form.elements.revision.value;
    const patient=Object.fromEntries(fields.map(k=>[k,form.elements[k].value]));
-   await req(id?'/'+encodeURIComponent(id):'',id?'PUT':'POST',id?{patient,revision:Number(revision)}:{patient});
+   try{
+    await req(id?'/'+encodeURIComponent(id):'',id?'PUT':'POST',id?{patient,revision:Number(revision)}:{patient});
+   }catch(e){
+    if(id&&e?.httpStatus===409&&form.elements.id.value===id&&form.elements.revision.value===revision){
+     status.textContent='Nie zapisano kartoteki (HTTP 409). Mogła się zmienić albo jest niedostępna. Szkic pozostawiono; sprawdź bieżący stan przed ponownym zapisem.';return;
+    }
+    throw e;
+   }
    const sameDraft=form.elements.id.value===id&&form.elements.revision.value===revision
     &&fields.every(k=>form.elements[k].value===patient[k]);
    if(sameDraft)form.reset();
