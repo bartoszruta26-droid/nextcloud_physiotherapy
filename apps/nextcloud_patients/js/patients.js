@@ -184,7 +184,8 @@
   const labels={neurology:'Badanie neurologiczne',consultation:'Opinia konsultanta',visit:'Wizyta',assessment:'Ocena',treatment:'Postępowanie',history:'Wywiad',examination:'Badanie przedmiotowe',diagnosis:'Rozpoznanie',recommendation:'Zalecenia',result:'Wynik badania',measurement:'Pomiar',functional_scale:'Skala funkcjonalna',correction:'Sprostowanie'};
   const visible=medicalRows.filter(entry=>!medicalFilter.value||entry.kind===medicalFilter.value);
   for(const entry of visible){
-   const a=el(ml,'article');el(a,'h3',(Object.hasOwn(labels,entry.kind)?labels[entry.kind]:'Wpis')+' · '+entry.eventDate);
+   const eventDate=typeof entry.eventDate==='string'?entry.eventDate.trim():'';
+   const a=el(ml,'article');el(a,'h3',(Object.hasOwn(labels,entry.kind)?labels[entry.kind]:'Wpis')+' · '+(eventDate||'Brak daty wpisu'));
    if(ml.dataset?.readOnly!=='yes'&&!medicalPatient.archived&&globalThis.PatientTherapyHistory?.attach&&
     ['visit','assessment','examination','result','measurement','functional_scale','neurology'].includes(entry.kind)){
     button(a,'Powiąż z nowym programem',()=>globalThis.PatientTherapyHistory.attach(entry,labels[entry.kind]));
