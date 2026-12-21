@@ -4,8 +4,9 @@ const vm=require('node:vm')
 const src=require('node:fs').readFileSync(__dirname+'/../apps/nextcloud_patients/js/patients.js','utf8')
 function form(){
  const nodes=[]
+ let focused
  function el(parent,tag,label){
-  const node={tag,label,value:'',focus(){},remove(){},setAttribute(){},addEventListener(key,fn){this[key]=fn},setCustomValidity(v){this.error=v}}
+  const node={tag,label,value:'',focus(){focused=this},remove(){},setAttribute(){},addEventListener(key,fn){this[key]=fn},setCustomValidity(v){this.error=v}}
   nodes.push(node)
   return node
  }
@@ -20,7 +21,8 @@ function form(){
   fields.forEach((f,i)=>f.value=['Lachmana','Kolano',side,result,''][i])
   nodes.find(n=>n.tag==='fieldset').input()
  }
- return {field,add,fill,remove:()=>nodes.find(n=>n.label==='Usuń test').onclick()}
+ return {field,add,fill,focus:()=>focused,
+  remove:(index=0)=>nodes.filter(n=>n.label==='Usuń test')[index].onclick()}
 }
 test('two sides retain separate results and retries do not duplicate notes',()=>{
  const {field,fill}=form()
@@ -83,4 +85,18 @@ test('medical submission retains tests and markers, blocks incomplete rows and p
  finish({revision:3})
  await retry
  assert.equal(resets,1)
+})
+test('removing an incomplete row preserves the completed row and restores keyboard focus',()=>{
+ const {field,fill,add,remove,focus}=form()
+ fill('Lewa','Ujemny')
+ const complete=field.collectTests()
+ add()
+ assert.equal(focus().tag,'input')
+ assert.equal(field.collectTests(),null)
+ assert.match(field.error,/Uzupełnij/)
+ remove(1)
+ assert.equal(field.error,'')
+ assert.equal(field.collectTests(),complete)
+ assert.equal(field.value,'Opis własny')
+ assert.equal(focus().label,'Dodaj test')
 })
