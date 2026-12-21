@@ -89,7 +89,7 @@
   templateSelect.disabled=!names.length;templateSave.disabled=!validName||!info.count||names.length>=window.PhysioSectionTemplates.MAX_TEMPLATES;
   templateLoad.disabled=!selected;templateRename.disabled=!selected||!validName;templateDelete.disabled=!selected;templateClear.disabled=!names.length;
   templatePaste.disabled=!info.canPaste;clipboardClear.disabled=!info.count;clipboardPreview.disabled=!info.count;
-  templateInfo.textContent='Szablony sesji: '+names.length+' / 20. Schowek: '+info.count+' ćwiczeń; niedostępne: '+info.missing+'.'+(info.count&&draft.length+info.count>100?' Przekroczono limit 100 pozycji.':'')+(templateName.value.trim()&&!validName?' Skróć nazwę szablonu do 100 znaków.':'');
+  templateInfo.textContent='Szablony sesji: '+names.length+' / 20. Schowek: '+info.count+' ćwiczeń; niedostępne: '+info.missing+'.'+(info.count&&draft.length+info.count>100?' Przekroczono limit 100 pozycji.':'')+(templateName.value.trim()&&!validName?(window.PhysioSectionTemplates.hasVisibleName(templateName.value)?' Skróć nazwę szablonu do 100 znaków.':' Wpisz widoczny znak w nazwie szablonu.'):'');
  }
  function templateAction(fn){return ()=>{try{fn();}catch(e){status.textContent=e.message;}finally{refreshTemplateControls();}};}
  function captureSection(index){

@@ -56,6 +56,7 @@ test('editor integrates selection, clipboard, capacity and rename without prompt
  assert.match(status.textContent,/Schowek: 1/);
  name.value='🟢'.repeat(100);name.events.input();assert.equal(get('physio-template-save').disabled,false);
  name.value='ą'.repeat(101);name.events.input();assert.equal(get('physio-template-save').disabled,true);assert.match(status.textContent,/Skróć nazwę/);
+ name.value='\u200B\u200D';name.events.input();assert.equal(get('physio-template-save').disabled,true);assert.match(status.textContent,/Wpisz widoczny znak/);
  name.value='Test';name.events.input();assert.equal(get('physio-template-save').disabled,false);
  let prevented=false;name.events.keydown({key:'Enter',preventDefault(){prevented=true;}});assert.equal(prevented,true);
  await get('physio-template-save').click();assert.equal(select.value,'Test');assert.match(status.textContent,/1 \/ 20/);
