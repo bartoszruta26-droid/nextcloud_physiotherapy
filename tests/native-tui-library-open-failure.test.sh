@@ -63,3 +63,17 @@ check_open_failure show plans fixture
 printf '{}\n' | cmp - "$tmp/stdout"
 printf '%s\n' 'QUERY plans | ' | cmp - "$tmp/stderr"
 echo 'Three startup failures and a fresh successful read verified.'
+
+# End of input is a normal exit; an underlying read error is not.
+"$tmp/tui" </dev/null >"$tmp/stdout" 2>"$tmp/stderr"
+test ! -s "$tmp/stderr"
+test "$(grep -c 'Szczegóły rekordu' "$tmp/stdout")" = 1
+
+# On the Linux runner Bash can open a directory descriptor, but C++ cannot
+# read text lines from it. All data and the failing descriptor are synthetic.
+rc=0
+"$tmp/tui" <"$tmp" >"$tmp/stdout" 2>"$tmp/stderr" || rc=$?
+test "$rc" = 1
+test "$(grep -c 'Szczegóły rekordu' "$tmp/stdout")" = 1
+printf '%s\n' 'Nie udało się odczytać wejścia terminala.' | cmp - "$tmp/stderr"
+echo 'Clean EOF and a stdin read error have distinct results.'
