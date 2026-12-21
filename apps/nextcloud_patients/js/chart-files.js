@@ -97,4 +97,27 @@
    status.textContent='Dodano do szkicu. Zapisz wpis, aby zachować odnośnik.';
   }catch(error){status.textContent=error.message;}
  };
+ function show(parent,text){
+  for(const ref of references(text)){
+   const row=add(parent,'div','');
+   const button=add(row,'button','Sprawdź załącznik nr '+ref.id);
+   const output=add(row,'span','');
+   output.setAttribute('role','status');
+   button.onclick=async()=>{
+    output.textContent=' Sprawdzanie…';
+    button.disabled=true;
+    try{
+     const file=await lookup({id:ref.id});
+     if(!row.isConnected)return;
+     output.textContent=' '+changes(ref,file)+' · ';
+     const link=add(output,'a','Otwórz aktualny plik · '+file.name);
+     link.href=OC.generateUrl('/f/'+ref.id);
+     link.target='_blank';
+     link.rel='noopener noreferrer';
+    }catch{output.textContent=' Plik niedostępny lub brak uprawnień.';}
+    finally{button.disabled=false;}
+   };
+  }
+ }
+ globalThis.PatientChartFiles={reset,show};
 })();
