@@ -180,6 +180,7 @@
    const left=field(group,'Lewa strona pacjenta',240)
    const right=field(group,'Prawa strona pacjenta',240)
    const central=field(group,'Wynik bez podziału na strony',240)
+   chooseSurface(group,region,left,right,central)
    const row={category,region,method,structure,left,right,central}
    rows.set(group,row)
    function validate(){
