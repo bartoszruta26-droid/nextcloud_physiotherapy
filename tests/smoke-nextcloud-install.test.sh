@@ -73,7 +73,23 @@ case "$1" in
    esac
   else
    [[ "$1" == synthetic-container ]]; shift
-   case "$1" in php) echo fixture-password;; sh) :;; rm) [[ "$*" == 'rm -- /var/www/html/physio-smoke-fixture.php' || "$*" == 'rm -- /var/www/html/physio-restart-fixture.php' ]];; *) exit 92;; esac
+   case "$1" in
+    apache2ctl) [[ "$*" == 'apache2ctl -k start' && "${MOCK_MODE:-}" != fail-http-start ]] || exit 17;;
+    php)
+     if [[ "${2:-}" == -r && "${3:-}" == *'PASS local HTTP status'* ]]; then
+      [[ "$#" == 4 && "$4" == 27.1.11 ]] || exit 92
+      case "${MOCK_MODE:-}" in
+       fail-http-status) printf '%s\n' 'Mock HTTP status failed' >&2; exit 19;;
+       fail-http-login) printf '%s\n' 'PASS local HTTP status'; printf '%s\n' 'Mock HTTP login failed' >&2; exit 23;;
+       *) printf '%s\n' 'PASS local HTTP status' 'PASS local HTTP login page';;
+      esac
+     else
+      echo fixture-password
+     fi;;
+    sh) :;;
+    rm) [[ "$*" == 'rm -- /var/www/html/physio-smoke-fixture.php' || "$*" == 'rm -- /var/www/html/physio-restart-fixture.php' ]];;
+    *) exit 92;;
+   esac
   fi;;
  *) exit 93;;
 esac
@@ -173,3 +189,29 @@ grep -Fxq 'rm -fv synthetic-container' "$MOCK_LOG"
 if grep -Fq 'physio-restart-fixture.php verify' "$MOCK_LOG"; then exit 1; fi
 if grep -Fq 'PASS: fresh SQLite installation' "$tmp/output"; then exit 1; fi
 echo 'Restart activation failure blocks verification and cleans the fixture container.'
+
+# Exercise separate outcomes of the opt-in HTTP mode. The stub returns
+# outcomes only; it never starts Apache or runs the embedded HTTP probe.
+PHYSIO_REAL_HTTP_TEST=1 run http-success
+grep -Fxq 'PASS local HTTP status' "$tmp/output"
+grep -Fxq 'PASS local HTTP login page' "$tmp/output"
+grep -Fxq 'Coverage: local HTTP status and login page executed.' "$tmp/output"
+grep -Fxq 'exec synthetic-container apache2ctl -k start' "$MOCK_LOG"
+grep -Fxq 'rm -fv synthetic-container' "$MOCK_LOG"
+
+for pair in fail-http-start:17 fail-http-status:19 fail-http-login:23; do
+ IFS=: read -r mode expected_status <<< "$pair"
+ status=0
+ PHYSIO_REAL_HTTP_TEST=1 run "$mode" || status=$?
+ [[ "$status" == "$expected_status" ]]
+ [[ $(grep -Fxc 'rm -fv synthetic-container' "$MOCK_LOG") == 1 ]]
+ if grep -Fq 'PASS: fresh SQLite installation' "$tmp/output"; then exit 1; fi
+ if grep -Fq 'Coverage: local HTTP status and login page executed.' "$tmp/output"; then exit 1; fi
+ if [[ "$mode" == fail-http-start ]]; then
+  if grep -Fq 'PASS local HTTP status' "$MOCK_LOG"; then exit 1; fi
+ elif [[ "$mode" == fail-http-login ]]; then
+  grep -Fxq 'PASS local HTTP status' "$tmp/output"
+  if grep -Fxq 'PASS local HTTP login page' "$tmp/output"; then exit 1; fi
+ fi
+done
+echo 'HTTP opt-in: success and three distinct cleanup paths (mock only).'
