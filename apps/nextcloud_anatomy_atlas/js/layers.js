@@ -307,7 +307,7 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
     }
     const planModels=Object.entries(JSON.parse(root.dataset.planModels || '{}'))
         .map(([key,list])=>[key,list.split(',')])
-    const meshSearch = get('[data-mesh-search]')
+    const meshSearch = get('[data-mesh-link]')?.dataset?.base ? get('[data-mesh-search]') : null
     if (meshSearch) meshSearch.onchange = syncPlanSelection
     function syncPlanSelection() {
         const ids=new Set(), models=new Set(), linked=new Set(), keys=[]
