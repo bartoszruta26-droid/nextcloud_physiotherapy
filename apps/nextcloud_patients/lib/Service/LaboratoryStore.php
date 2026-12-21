@@ -41,6 +41,15 @@ final class LaboratoryStore {
    $this->db->commit();return $ids;
   } catch (\Throwable $e) {$this->db->rollBack();throw $e;}
  }
+ private static function observationKey(array $row): string {
+  $fields = [$row['date'], $row['loinc'], $row['name'], $row['unit']];
+  foreach (['value', 'low', 'high'] as $field) {
+   $number = $row[$field] ?? null;
+   $fields[] = $number === null ? null : ((float)$number == 0.0 ? 0.0 : (float)$number);
+  }
+  return serialize($fields);
+ }
+
  private function audit(string $uid,string $patient,string $action):void {
   $q=$this->db->getQueryBuilder();
   $q->insert('physio_patient_audit')->values(['id'=>$q->createNamedParameter(bin2hex(random_bytes(16))),
