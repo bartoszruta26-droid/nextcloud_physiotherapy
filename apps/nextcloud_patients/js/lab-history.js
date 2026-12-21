@@ -52,4 +52,28 @@
    add(line,'td',delta===null?'—':Number(delta.toPrecision(10)));
   }
  }
+ function plot(parent,group){
+  if(group.length<2)return;
+  const start=Date.parse(group[0].date),span=Date.parse(group[group.length-1].date)-start;
+  if(!span)return;
+  let min=Infinity,max=-Infinity;
+  for(const row of group){min=Math.min(min,row.value);max=Math.max(max,row.value);}
+  const canvas=add(parent,'canvas','');
+  canvas.width=640;canvas.height=170;
+  canvas.style.maxWidth='100%';
+  canvas.setAttribute('aria-hidden','true');
+  const ctx=canvas.getContext('2d');
+  if(!ctx)return;
+  ctx.fillStyle=getComputedStyle(parent).color;
+  ctx.font='14px sans-serif';
+  ctx.fillText(String(max),4,16);
+  if(min!==max)ctx.fillText(String(min),4,140);
+  ctx.fillText(group[0].date,8,165);
+  ctx.fillText(group[group.length-1].date,546,165);
+  for(const row of group){
+   const x=12+616*(Date.parse(row.date)-start)/span;
+   const y=max===min?75:124-96*(row.value-min)/(max-min);
+   ctx.beginPath();ctx.arc(x,y,4,0,2*Math.PI);ctx.fill();
+  }
+ }
 })();
