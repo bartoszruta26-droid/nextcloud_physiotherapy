@@ -19,4 +19,21 @@
    ...(remind ? ['BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Rezerwacja','TRIGGER:-PT15M','END:VALARM'] : []),
    'END:VEVENT','END:VCALENDAR',''].join('\r\n');
  }
+ const dav = 'DAV:', cal = 'urn:ietf:params:xml:ns:caldav';
+ function home() {
+  const uid = OC.getCurrentUser().uid;
+  if (!uid || ['.','..'].includes(uid)) throw Error('Brak konta.');
+  const url = new URL(OC.generateRemoteUrl('dav'),location.href);
+  if (url.origin !== location.origin) throw Error('Nieprawidłowy adres DAV.');
+  return url.href.replace(/\/?$/, '/')+'calendars/'+encodeURIComponent(uid)+'/';
+ }
+ async function query(url, method, xml, signal) {
+  const response = await fetch(url,{method,signal,mode:'same-origin',redirect:'error',
+   headers:{Depth:'1',requesttoken:OC.requestToken,'Content-Type':'application/xml'},body:xml});
+  if (response.status !== 207) throw Error('Nie udało się odczytać kalendarza.');
+  const doc = new DOMParser().parseFromString(await response.text(),'application/xml');
+  if (doc.documentElement.namespaceURI !== dav || doc.documentElement.localName !== 'multistatus')
+   throw Error('Niepoprawna odpowiedź DAV.');
+  return Array.from(doc.getElementsByTagNameNS(dav,'response'));
+ }
 })();
