@@ -264,6 +264,7 @@
    surface.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault();});
    surface.addEventListener('wheel',e=>{
     if(e.defaultPrevented||active!==i||p.drag||!p.group||p.group.items.length<2||e.altKey||e.ctrlKey||e.shiftKey||e.metaKey||!e.deltaY||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
+    if(e.deltaY<0?p.index===0:p.index===p.group.items.length-1)return;
     e.preventDefault();const now=performance.now();if(now-p.lastWheel<100)return;p.lastWheel=now;navigate(p,e.deltaY>0?'next':'previous');
    },{passive:false});
    surface.addEventListener('keydown',e=>{
