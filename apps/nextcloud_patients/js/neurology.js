@@ -281,6 +281,10 @@
    const pairs=compareExams(a,b).filter(pair=>
     (!category.value||pair.group.category===category.value)&&(!state.value||pair.state===state.value))
    if(!pairs.length){add(output,'p','Brak wyników dla tych filtrów.');return}
+   const counts=Object.entries(states).map(([key,name])=>
+    name+' · '+pairs.filter(pair=>pair.state===key).length)
+   add(output,'p',counts.join(' | ')).setAttribute('role','status')
+   scene(output,pairs.map(pair=>pair.group.structure))
    comparisonTable(output,pairs,label(a),label(b))
   }
   first.onchange=second.onchange=panel.ontoggle=refresh
