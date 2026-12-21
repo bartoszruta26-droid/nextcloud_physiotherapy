@@ -299,6 +299,7 @@
   }
  }
  function render(parent,entry){
+  surfaceReview(parent,entry.details.observations)
   const ids=entry.details.observations.map(row=>row.structure).filter(Boolean)
   if(new Set(ids).size>1)scene(parent,ids)
   for(const item of entry.details.observations){
