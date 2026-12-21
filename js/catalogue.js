@@ -50,7 +50,11 @@
     button(item,'Usuń',async(trigger,wasFocused)=>{
      if(!confirm('Usunąć ćwiczenie?'))return;
      await request('/'+encodeURIComponent(row.id),'DELETE');
-     await refresh();
+     try{await refresh();}catch{
+      rows=rows.filter(candidate=>candidate.id!==row.id);
+      render();
+      notify('Usunięto ćwiczenie, ale nie udało się odświeżyć katalogu.');
+     }
      if(wasFocused&&!trigger.isConnected&&(document.activeElement===document.body||document.activeElement===trigger))search.focus();
     });
     const recipient=add(item,'input','');recipient.placeholder='Identyfikator użytkownika';recipient.setAttribute('aria-label','Identyfikator odbiorcy');
