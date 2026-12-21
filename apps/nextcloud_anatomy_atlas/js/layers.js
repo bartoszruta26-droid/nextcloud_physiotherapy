@@ -322,6 +322,15 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
             for (const id of list) linked.add(id)
         }
         connectPlan(get('[data-mark-plan]'),[...ids].join(','),undefined,keys.join(','))
+        const search = get('[data-mesh-search]')
+        if (search) {
+            const link = get('[data-mesh-link]')
+            const href = atlasExerciseSearch(link.dataset.base, location.origin, ids, keys)
+            search.hidden = !marked.size
+            link.hidden = !href
+            if (href) link.href = href
+            else link.removeAttribute('href')
+        }
         get('[data-mark-summary]').textContent=marked.size
             ? 'Mięśnie w filtrze: '+ids.size+' · Pozostałe filtry: '+keys.length+' · Struktury bez powiązania: '+(marked.size-linked.size) : ''
     }
