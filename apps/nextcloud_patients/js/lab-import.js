@@ -39,4 +39,34 @@
    }catch(error){throw Error('Wiersz '+(i+2)+' · '+error.message);}
   });
  }
+ function confirmed(result,revision,count){
+  return result?.revision===revision+1&&Array.isArray(result.ids)&&result.ids.length===count&&
+   result.ids.every(id=>typeof id==='string'&&id.length>0)&&new Set(result.ids).size===count;
+ }
+ if(typeof module!=='undefined'&&module.exports){module.exports={parse,confirmed};return;}
+ const panel=document.getElementById('lab-import');
+ if(!panel)return;
+ const file=panel.querySelector('input[type=file]');
+ const accept=panel.querySelector('input[type=checkbox]');
+ const save=panel.querySelector('[data-save]');
+ const status=panel.querySelector('[role=status]');
+ const preview=panel.querySelector('div');
+ let generation=0,send=null,rows=[],busy=false;
+ function clear(){
+  generation++;
+  rows=[];
+  accept.checked=false;
+  accept.disabled=save.disabled=true;
+  preview.replaceChildren();
+  status.textContent='';
+ }
+ function reset(handler=null){
+  clear();
+  send=handler;
+  busy=false;
+  file.value='';
+  file.disabled=false;
+  panel.hidden=!handler;
+  panel.open=false;
+ }
 })();
