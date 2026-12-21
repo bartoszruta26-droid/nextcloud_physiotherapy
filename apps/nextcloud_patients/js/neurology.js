@@ -157,6 +157,47 @@
    apply.disabled=true
   }
  }
+ function surfaceReview(parent,observations){
+  if(!globalThis.PatientSurface)return
+  const panel=add(parent,'details')
+  add(panel,'summary','Mapa zapisanych obserwacji neurologicznych')
+  let ready=false
+  panel.ontoggle=()=>{
+   if(!panel.open||ready)return
+   ready=true
+   add(panel,'p','Kolor wskazuje obecność wpisu. Schemat nie wyznacza granic unerwienia ani nasilenia objawów.')
+   const regions=globalThis.PatientSurface.regions()
+   const rows=surfaceRows(observations,regions)
+   const kind=add(add(panel,'label','Rodzaj badania '),'select')
+   add(kind,'option','Wszystkie').value=''
+   for(const [key,name] of Object.entries(categories))add(kind,'option',name).value=key
+   const picker=surfacePicker(panel,regions,refresh)
+   const status=add(panel,'p')
+   status.setAttribute('role','status')
+   const results=add(panel,'div')
+   function refresh(){
+    const filtered=rows.filter(row=>!kind.value||row.item.category===kind.value)
+    const selected=picker.paths.get(picker.select.value)
+    for(const zone of picker.paths.values()){
+     const count=filtered.filter(row=>row.mapped&&row.item.region===zone.region&&row.side===zone.side).length
+     zone.path.setAttribute('fill',count?'#087e90':'currentColor')
+     zone.path.setAttribute('fill-opacity',count?'0.85':'0.08')
+     zone.option.textContent=zone.region+' · '+sideNames[zone.side]+' ('+count+')'
+    }
+    const visible=filtered.filter(row=>!selected||(row.mapped&&row.item.region===selected.region&&row.side===selected.side))
+    status.textContent='Widoczne wyniki · '+visible.length+' z '+filtered.length+
+     '. Poza schematem w tej kategorii · '+filtered.filter(row=>!row.mapped).length
+    results.replaceChildren()
+    const list=add(results,'ul')
+    for(const row of visible){
+     const line=add(list,'li',title(row.item)+' · '+sideNames[row.side]+' · '+row.value+(row.mapped?'':' (poza schematem)'))
+     anatomy(line,row.item.structure)
+    }
+   }
+   kind.onchange=refresh
+   refresh()
+  }
+ }
  const forms=new WeakMap()
  function mount(box){
   const list=add(box,'div')
