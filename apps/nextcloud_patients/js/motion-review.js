@@ -241,6 +241,8 @@
      ' s ('+fmt(data.share)+'%) · przenoszenie '+fmt(data.swing)+' s'+
      (track.events()%2===0?' · pominięto niedokończony cykl':''));
    });
+   const shared=bilateralSummary(phases());
+   if(shared)lines.push(phaseText(shared));
    return lines;
   }
   return {clear,read:()=>sample,tracks,report,phases,refreshPhases};
