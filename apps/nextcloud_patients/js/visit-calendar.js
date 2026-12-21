@@ -53,4 +53,11 @@
   }
   return items;
  }
+ async function check(url, range, signal) {
+  const rows = await query(url,'REPORT','<c:calendar-query xmlns:d="DAV:" xmlns:c="'+cal+'">'
+   +'<d:prop><d:getetag/></d:prop><c:filter><c:comp-filter name="VCALENDAR">'
+   +'<c:comp-filter name="VEVENT"><c:time-range start="'+utc(range.start)+'" end="'+utc(range.end)+'"/>'
+   +'</c:comp-filter></c:comp-filter></c:filter></c:calendar-query>',signal);
+  if (rows.length) throw Error('Kalendarz zawiera wydarzenie w tym terminie. Wybierz inny termin.');
+ }
 })();
