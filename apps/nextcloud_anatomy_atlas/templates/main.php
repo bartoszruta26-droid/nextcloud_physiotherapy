@@ -132,6 +132,7 @@ if ($region !== null && ($peer || $physio)):
  · <a href="<?php p($base.(str_contains($base,'?')?'&':'?').http_build_query(['structure'=>$structureFilters[$name].'-'.$side])); ?>">Ćwiczenia – <?php p($sideLabel); ?></a>
  <?php endforeach; endif; ?>
  <?php if ($slug && isset($exerciseLinks[$slug])): ?>
+ <label hidden><input type="checkbox" data-exercise-key="selectedMuscles" value="<?php p($slug); ?>"> Dodaj do wyboru · <?php p($l->t($name)); ?></label>
  · <a href="<?php p($exerciseLinks[$slug]); ?>"><?php p($l->t('Find exercises')); ?></a>
  <?php endif; ?>
  <?php if (!empty($_['optionalApps']['nextcloud_physiotherapy']) && isset(MuscleLinks::LABELS[$slug])): ?>
