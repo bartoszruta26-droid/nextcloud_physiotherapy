@@ -47,8 +47,9 @@ async function start() {
   const file = get('physio-plan-import-file');
   const preview = get('physio-plan-import-preview');
   return {
-    writes, preview, save: get('physio-plan-import-save'),
-    choose(text) {
+    writes, preview, file, save: get('physio-plan-import-save'),
+    choose(text, name = 'fictional.json') {
+      file.value = name;
       file.files = [{ size: 100, text }];
       return file.change();
     }
@@ -72,8 +73,27 @@ for (const [kind, finishOld] of [
     assert.deepEqual(view.preview.children.filter(row => row.tag === 'h3').map(row => row.textContent),
       ['Nowy plan']);
     assert.equal(view.save.disabled, false);
+    assert.equal(view.file.value, 'fictional.json');
     assert.deepEqual(view.writes, []);
     await view.save.click();
     assert.deepEqual(view.writes, ['Nowy plan']);
+  });
+}
+
+for (const [label, text] of [
+  ['read error', async () => { throw Error('Błąd fikcyjnego odczytu'); }],
+  ['invalid JSON', async () => '{'],
+]) {
+  test(label + ' allows choosing the same local filename again', async () => {
+    const view = await start();
+    await view.choose(text, 'retry.json');
+    assert.equal(view.file.value, '');
+    assert.equal(view.save.disabled, true);
+    assert.deepEqual(view.writes, []);
+    assert.equal(view.preview.children[0].tag, 'p');
+    await view.choose(async () => snapshot('Poprawiony konspekt'), 'retry.json');
+    assert.equal(view.file.value, 'retry.json');
+    assert.equal(view.preview.children[0].textContent, 'Poprawiony konspekt');
+    assert.equal(view.save.disabled, false);
   });
 }
