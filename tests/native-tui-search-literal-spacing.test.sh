@@ -53,3 +53,13 @@ printf 'QUERY exercises | %s\n' "$term" | cmp - "$tmp/interactive"
 printf 'QUERY plans | %s\n' "$term" | cmp - "$tmp/noninteractive"
 printf '{}\n' | cmp - "$tmp/json"
 if grep -Eq 'WRITE|REMOVE' "$tmp/menu" "$tmp/interactive" "$tmp/noninteractive"; then exit 1; fi
+
+# Padded menu tokens are accepted; a pasted query is never trimmed by the menu.
+printf ' \t3 \t\r\n%s\r\n \t0 \t\r\n4\r\nmust not execute\r\nfitness\r\n' "$term" |
+    "$tmp/tui" > "$tmp/padded-menu" 2> "$tmp/padded-calls"
+printf 'QUERY exercises | %s\n' "$term" | cmp - "$tmp/padded-calls"
+if grep -Eq 'WRITE|REMOVE|Nazwa:' "$tmp/padded-menu"; then exit 1; fi
+
+# Internal spacing is not stripped and must not turn a mistyped command into an action.
+printf ' 0 0 \n0\n' | "$tmp/tui" > "$tmp/mistyped-menu" 2> "$tmp/mistyped-calls"
+printf 'Nieznana opcja. Wybierz numer z menu.\n' | cmp - "$tmp/mistyped-calls"
