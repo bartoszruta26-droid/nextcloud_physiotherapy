@@ -99,6 +99,30 @@
   }
   return rows
  }
+ const sideNames={left:'Lewa',right:'Prawa',central:'Bez podziału'}
+ function surfacePicker(host,regions,change){
+  const select=add(add(host,'label','Okolica i strona pacjenta '),'select')
+  add(select,'option','Wszystkie okolice').value=''
+  const paths=new Map()
+  const figures=add(host,'div')
+  figures.className='neuro-figures'
+  function selectZone(){
+   for(const [key,zone] of paths){
+    zone.path.setAttribute('stroke-width',key===select.value?'4':'1')
+   }
+   change(paths.get(select.value))
+  }
+  globalThis.PatientSurface.draw(figures,(path,region,side)=>{
+   if(!regions.includes(region))return
+   const key=side+':'+region
+   const option=add(select,'option',region+' · '+sideNames[side])
+   option.value=key
+   paths.set(key,{region,side,path,option})
+   path.onclick=()=>{select.value=key;selectZone()}
+  })
+  select.onchange=selectZone
+  return {paths,select}
+ }
  const forms=new WeakMap()
  function mount(box){
   const list=add(box,'div')
