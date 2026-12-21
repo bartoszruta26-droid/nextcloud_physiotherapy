@@ -162,6 +162,11 @@ $planModels = [
     <legend>Zaznaczone struktury</legend>
     <a data-mark-plan hidden>Dobierz ćwiczenia do zaznaczonych struktur</a>
     <span data-mark-summary></span>
+    <?php if (!empty($_['optionalApps']['nextcloud_exercise_atlas'])): ?>
+    <div data-mesh-search hidden>
+     <a data-mesh-link data-base="<?php p($_['optionalApps']['nextcloud_exercise_atlas']); ?>" hidden>Wyszukaj w atlasie ćwiczeń</a>
+    </div>
+    <?php endif; ?>
     <button type="button" data-mark-solo>Pokaż tylko zaznaczone</button>
     <button type="button" data-mark-hide>Ukryj zaznaczone</button>
     <button type="button" data-mark-show>Przywróć zaznaczone</button>
