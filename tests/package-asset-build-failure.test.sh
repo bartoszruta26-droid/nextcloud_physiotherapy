@@ -63,3 +63,43 @@ for app in "${apps[@]}"; do
  [[ "$(tar -xOzf "$out/$app.tar.gz" "$app/LICENSE")" == 'changed synthetic license' ]]
 done
 echo 'Failed asset generation preserves all five candidates; explicit retry publishes them.'
+
+# A tar failure on the fifth application must not publish the four candidates
+# that already passed verification. Exercise the later stage independently.
+(cd -- "$out" && sha256sum ./*.tar.gz > "$tmp/before-tar.sha256")
+printf 'license after archive retry\n' > "$repo/LICENSE"
+mkdir -p "$tmp/tools"
+real_tar="$(command -v tar)"
+cat > "$tmp/tools/tar" <<'STUB'
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ $# -eq 5 && "$1" == -C && "$3" == -czf ]]; then
+ printf '%s\n' "$5" >> "$TAR_TRACE"
+ if [[ "$5" == nextcloud_exercise_atlas ]]; then
+  printf '%s\n' 'synthetic partial archive' > "$4"
+  printf '%s\n' 'synthetic fifth archive failure' >&2
+  exit 29
+ fi
+fi
+exec "$REAL_TAR" "$@"
+STUB
+chmod +x "$tmp/tools/tar"
+status=0
+PATH="$tmp/tools:$PATH" REAL_TAR="$real_tar" TAR_TRACE="$tmp/tar.calls" TMPDIR="$tmp/staging" \
+ bash "$repo/scripts/package-nextcloud.sh" "$out" > "$tmp/tar.log" 2>&1 || status=$?
+[[ "$status" -eq 29 ]]
+printf '%s\n' "${apps[@]}" | cmp - "$tmp/tar.calls"
+grep -Fxq 'synthetic fifth archive failure' "$tmp/tar.log"
+for app in "${apps[@]:0:4}"; do grep -Fxq "Verified package layout: $app" "$tmp/tar.log"; done
+! grep -Fq 'Packages in ' "$tmp/tar.log"
+(cd -- "$out" && sha256sum --strict -c "$tmp/before-tar.sha256")
+archives=("$out"/*.tar.gz)
+[[ "${#archives[@]}" -eq "${#apps[@]}" ]]
+[[ -z "$(find "$tmp/staging" -mindepth 1 -print -quit)" ]]
+
+bash "$repo/scripts/package-nextcloud.sh" "$out"
+for app in "${apps[@]}"; do
+ bash "$repo/scripts/verify-nextcloud-package.sh" "$out/$app.tar.gz" "$app"
+ [[ "$(tar -xOzf "$out/$app.tar.gz" "$app/LICENSE")" == 'license after archive retry' ]]
+done
+echo 'Fifth archive failure preserves all five outputs; explicit retry replaces them.'
