@@ -102,6 +102,26 @@ final class MediaController extends Controller
         return (string)$value === $id ? $value : null;
     }
 
+    private static function relocated(Folder $base, mixed $id): ?File
+    {
+        $number = self::numericId($id);
+        if ($number === null) return null;
+        $matches = $base->getById($number);
+        if (count($matches) !== 1) return null;
+        $candidate = reset($matches);
+        if (!$candidate instanceof File || !$candidate->isReadable() ||
+            (string)$candidate->getId() !== $id) return null;
+        $prefix = rtrim($base->getPath(), '/') . '/';
+        $absolute = $candidate->getPath();
+        if (!str_starts_with($absolute, $prefix)) return null;
+        $path = substr($absolute, strlen($prefix));
+        if (!self::relative($path)) return null;
+        $current = $base->get($path);
+        if (!$current instanceof File || !$current->isReadable() ||
+            $current->getPath() !== $absolute || (string)$current->getId() !== $id) return null;
+        return $current;
+    }
+
     private static function relative(string $path): bool
     {
         foreach (explode('/', $path) as $part) {
