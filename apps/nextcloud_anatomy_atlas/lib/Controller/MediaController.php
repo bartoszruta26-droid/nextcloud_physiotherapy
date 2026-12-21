@@ -102,6 +102,19 @@ final class MediaController extends Controller
         return (string)$value === $id ? $value : null;
     }
 
+    private static function resolveFile(Folder $base, string $path, array $entry, bool $follow): ?File
+    {
+        try {
+            $file = $base->get($path);
+            if (!$file->isReadable()) return null;
+            if ($file instanceof File && (!array_key_exists('fileId', $entry)
+                || $entry['fileId'] === (string)$file->getId())) return $file;
+        } catch (\OCP\Files\NotFoundException $e) {
+            // Only a missing or replaced path may fall back to a stable ID.
+        }
+        return $follow ? self::relocated($base, $entry['fileId'] ?? null) : null;
+    }
+
     private static function relocated(Folder $base, mixed $id): ?File
     {
         $number = self::numericId($id);
