@@ -164,6 +164,14 @@
   if(!medicalPatient)return;
   const id=medicalPatient.id,ticket=++medicalTicket;
   const previousDisabled=[medicalOffset===0,medicalRows.length<50];
+  const active=globalThis.document?.activeElement;
+  const focusOwner=(active===mp||active===mn)&&!active.disabled?active:null;
+  function restorePagerFocus(){
+   if(!focusOwner||(document.activeElement!==document.body&&document.activeElement!==focusOwner))return;
+   const other=focusOwner===mp?mn:mp;
+   const target=!focusOwner.disabled?focusOwner:!other.disabled?other:medicalFilter;
+   if(document.activeElement!==target)target.focus({preventScroll:true});
+  }
   ms.textContent='Wczytywanie…';
   mp.disabled=mn.disabled=true;
   let entries;
@@ -173,11 +181,13 @@
   }catch(e){
    if(ticket!==medicalTicket||medicalPatient?.id!==id)return;
    [mp.disabled,mn.disabled]=previousDisabled;
+   restorePagerFocus();
    throw e;
   }
   if(ticket!==medicalTicket||medicalPatient?.id!==id)return;
   medicalOffset=requestedOffset;medicalRows=entries;renderMedical();
   mp.disabled=medicalOffset===0;mn.disabled=entries.length<50;
+  restorePagerFocus();
  }
  function renderMedical(){
   ml.replaceChildren();if(!medicalPatient)return;
