@@ -22,7 +22,12 @@
   return details;
  }
  const fields=['givenName','familyName','birthDate','phone','email','preferredName','preferredLanguage','preferredContact'];
- async function req(path='',method='GET',data){const r=await fetch(api+path,{method,headers:{Accept:'application/json','Content-Type':'application/json',requesttoken:OC.requestToken},credentials:'same-origin',cache:'no-store',body:data===undefined?undefined:JSON.stringify(data)});if(r.status===409 && data?.entry?.sourcePlans && (await r.json().catch(()=>null))?.error==='Plan unavailable or changed')throw new Error('Konspekt zmienił się lub jest niedostępny. Sprawdź zalecenia i odłącz nieaktualne powiązania.');if(!r.ok)throw new Error('Błąd HTTP '+r.status);return r.json();}
+ async function req(path='',method='GET',data){const r=await fetch(api+path,{method,headers:{Accept:'application/json','Content-Type':'application/json',requesttoken:OC.requestToken},credentials:'same-origin',cache:'no-store',body:data===undefined?undefined:JSON.stringify(data)});if(r.status===409 && data?.observations && path.endsWith('/laboratory/import')){
+   const conflict=await r.json();
+   if(conflict.error==='duplicate_observations')return conflict;
+   throw Error('Konflikt wersji kartoteki');
+  }
+  if(r.status===409 && data?.entry?.sourcePlans && (await r.json().catch(()=>null))?.error==='Plan unavailable or changed')throw new Error('Konspekt zmienił się lub jest niedostępny. Sprawdź zalecenia i odłącz nieaktualne powiązania.');if(!r.ok)throw new Error('Błąd HTTP '+r.status);return r.json();}
  function el(p,t,v=''){const e=document.createElement(t);e.textContent=v;p.append(e);return e;}
  function button(p,v,action){const b=el(p,'button',v);b.type='button';b.addEventListener('click',async()=>{b.disabled=true;try{await action();}catch(e){status.textContent=e.message;}finally{b.disabled=false;}});}
  function searchKey(value,fold=false){const key=value.trim().replace(/\s+/g,' ').toLocaleLowerCase('pl').normalize('NFC');return fold?key.normalize('NFD').replace(/\p{M}/gu,'').replace(/ł/g,'l'):key;}
@@ -154,6 +159,7 @@
     if(chart!==medicalPatient||medical.hidden||mf.hidden||chart.archived)throw Error();
     const revision=chart.revision;
     const saved=await req('/'+encodeURIComponent(chart.id)+'/laboratory/import','POST',{revision,observations});
+    if(chart===medicalPatient&&saved?.error==='duplicate_observations')return saved;
     if(chart!==medicalPatient||!confirmed(saved,revision,observations.length))throw Error();
     chart.revision=Math.max(chart.revision,saved.revision);
    });
