@@ -238,7 +238,10 @@ static void delete_record(GtkWidget*,gpointer p){
     try{
         auto id=selected(u),k=kind(u);auto dlg=gtk_message_dialog_new(GTK_WINDOW(u->win),GTK_DIALOG_MODAL,GTK_MESSAGE_WARNING,GTK_BUTTONS_YES_NO,"%s","Usunąć zaznaczony rekord lokalny? Migawki ćwiczeń w konspektach pozostaną.");
         int response=gtk_dialog_run(GTK_DIALOG(dlg));gtk_widget_destroy(dlg);
-        if(response==GTK_RESPONSE_YES){u->lib.remove(k,id);refresh(u);}
+        if(response==GTK_RESPONSE_YES){
+            if(!u->lib.remove(k,id)){status(u,"Nie usunięto: rekordu nie ma już w bibliotece.");return;}
+            refresh(u);
+        }
     }catch(const std::exception& e){status(u,e.what());}
 }
 int main(int argc,char** argv){
