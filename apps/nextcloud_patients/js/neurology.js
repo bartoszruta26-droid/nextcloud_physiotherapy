@@ -87,6 +87,18 @@
    }catch{status.textContent='Katalog niedostępny. Otwórz ponownie lub wpisz kod ręcznie.'}
   }
  }
+ function surfaceRows(observations,regions){
+  const known=new Set(regions)
+  const rows=[]
+  for(const item of observations){
+   for(const side of ['left','right','central']){
+    const value=item[side]
+    if(value==null||value==='')continue
+    rows.push({item,side,value,mapped:side!=='central'&&known.has(item.region)})
+   }
+  }
+  return rows
+ }
  const forms=new WeakMap()
  function mount(box){
   const list=add(box,'div')
