@@ -75,6 +75,10 @@
  }
  atlas.addEventListener('click',e=>{const target=e.target.closest('[data-area]');if(target&&atlas.contains(target))chooseArea(target.dataset.area===area?'':target.dataset.area);});
  const changed=()=>{pageIndex=0;render();};search.addEventListener('input',changed);for(const field of [filter,region,difficulty,scope,equipment,sort])field.addEventListener('change',changed);
+ search.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!search.value)return;
+  e.preventDefault();search.value='';changed();
+ });
  function changePage(delta,button,alternative){
   const wasFocused=document.activeElement===button;
   pageIndex+=delta;render();
