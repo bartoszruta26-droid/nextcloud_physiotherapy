@@ -28,4 +28,36 @@
         }
         return 'unfinished'
     }
+
+    async function scan(entries, signal, report) {
+        for (const [id, button] of entries) {
+            if (signal.aborted) break
+            const controller = new AbortController()
+            const stop = () => controller.abort()
+            signal.addEventListener('abort', stop)
+            const timeout = setTimeout(stop, 15000)
+            let result
+            try {
+                result = await inspect(id, controller.signal)
+            } catch {
+                result = 'error'
+            } finally {
+                clearTimeout(timeout)
+                signal.removeEventListener('abort', stop)
+            }
+            if (signal.aborted) break
+            report(button, result)
+            if (['denied', 'limited', 'error'].includes(result)) break
+        }
+    }
+
+    function targets() {
+        const entries = new Map()
+        for (const button of document.querySelectorAll('button[data-nextcloud_anatomy_atlas-media]')) {
+            if (button.value && button.getClientRects().length && !entries.has(button.value)) {
+                entries.set(button.value, button)
+            }
+        }
+        return entries
+    }
 })()
