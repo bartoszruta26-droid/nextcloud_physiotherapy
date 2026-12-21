@@ -60,4 +60,12 @@
    +'</c:comp-filter></c:comp-filter></c:filter></c:calendar-query>',signal);
   if (rows.length) throw Error('Kalendarz zawiera wydarzenie w tym terminie. Wybierz inny termin.');
  }
+ async function reserve(url,range,remind,signal) {
+  await check(url,range,signal);
+  const uid = crypto.randomUUID();
+  const response = await fetch(url+uid+'.ics',{method:'PUT',signal,redirect:'error',mode:'same-origin',
+   headers:{requesttoken:OC.requestToken,'Content-Type':'text/calendar; charset=utf-8','If-None-Match':'*'},
+   body:event(range,uid,remind)});
+  if (![201,204].includes(response.status)) throw Error('Sprawdź zapis w Kalendarzu przed ponowieniem.');
+ }
 })();
