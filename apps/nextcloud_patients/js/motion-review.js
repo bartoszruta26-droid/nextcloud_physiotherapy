@@ -284,3 +284,22 @@
   left=pane(host,'Pierwsze ujęcie',compare);right=pane(host,'Drugie ujęcie',compare);
  }};
 })();
+
+function bilateralPhases(leftRows,rightRows){
+ const intervals=rows=>rows.flatMap(({start,off,end})=>[
+  {start,end:off,contact:true},{start:off,end,contact:false}
+ ]);
+ const left=intervals(leftRows),right=intervals(rightRows),segments=[];
+ let i=0,j=0;
+ while(i<left.length&&j<right.length){
+  const a=left[i],b=right[j];
+  const start=Math.max(a.start,b.start),end=Math.min(a.end,b.end);
+  if(end>start){
+   const phase=a.contact?(b.contact?'both':'left'):(b.contact?'right':'neither');
+   segments.push({start,end,phase});
+  }
+  if(a.end<=b.end)i++;
+  if(b.end<=a.end)j++;
+ }
+ return segments;
+}
