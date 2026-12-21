@@ -103,4 +103,28 @@
    if(ticket===generation)status.textContent=error instanceof TypeError?'Sprawdź kodowanie UTF-8.':error.message;
   }
  };
+ accept.onchange=()=>{save.disabled=busy||!accept.checked||!rows.length;};
+ panel.querySelector('[data-clear]').onclick=()=>{
+  if(!busy){clear();file.value='';}
+ };
+ save.onclick=async()=>{
+  if(!send||busy||!rows.length||!accept.checked)return;
+  const ticket=generation,count=rows.length;
+  busy=file.disabled=accept.disabled=save.disabled=true;
+  status.textContent='Zapisywanie…';
+  try{
+   await send(rows,confirmed);
+   if(ticket!==generation)return;
+   clear();
+   file.value='';
+   busy=file.disabled=false;
+   status.textContent='Zapisano wyników · '+count;
+  }catch{
+   if(ticket!==generation)return;
+   clear();
+   file.value='';
+   status.textContent='Brak potwierdzenia zapisu. Otwórz ponownie kartotekę i sprawdź historię przed ponowieniem.';
+  }
+ };
+ globalThis.PatientLabImport={reset};
 })();
