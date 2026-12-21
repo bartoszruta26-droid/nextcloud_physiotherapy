@@ -101,3 +101,43 @@ for (const stage of ['late file', 'failed file', 'failed catalogue']) {
     assert.equal(f.writes(), 0);
   });
 }
+
+for (const state of ['empty selection', 'oversized selection', 'malformed UTF-8']) {
+  for (const outcome of ['success', 'failure']) {
+    test(`late ${outcome} leaves the newer ${state} non-actionable`, async () => {
+      const earlier = deferred();
+      const f = fixture();
+      const file = f.get('file');
+      const old = selectFile(f, 'old.csv', () => earlier.promise);
+      if (state === 'empty selection') {
+        file.files = [];
+      } else if (state === 'oversized selection') {
+        file.files = [{name: 'new.json', size: 10_000_001, arrayBuffer() {
+          assert.fail('oversized fixture must not be read');
+        }}];
+      } else {
+        file.files = [{name: 'new.json', size: 2,
+          arrayBuffer: async () => Uint8Array.of(0xc3, 0x28).buffer}];
+      }
+      await file.change();
+      const expected = state === 'empty selection' ? /^$/ :
+        state === 'oversized selection' ? /Limit 10 MB/ : /UTF-8/;
+      const assertLatestState = () => {
+        assert.match(f.get('status').textContent, expected);
+        if (state === 'oversized selection')
+          assert.equal(f.get('status').textContent, 'Limit 10 MB');
+        assert.deepEqual(f.get('preview').children, []);
+        assert.match(f.get('count').textContent, /Zaznaczono: 0 \/ 100 · wyniki: 0/);
+        for (const action of ['save', 'select-page', 'clear']) assert.equal(f.get(action).disabled, true);
+      };
+      assertLatestState();
+      if (outcome === 'success')
+        earlier.resolve(new TextEncoder().encode('title,category\nOld fixture,fitness\n').buffer);
+      else earlier.reject(new Error('Old preview failed'));
+      await old;
+      assertLatestState();
+      await f.get('save').click();
+      assert.equal(f.writes(), 0);
+    });
+  }
+}
