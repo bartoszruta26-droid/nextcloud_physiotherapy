@@ -22,7 +22,14 @@
   if(!/[,;\/\n\r|]/.test(region))return false;
   return region.split(/[,;\/\n\r|]+/).some(token=>names.includes(normalize(token)));
  }
- function timestamp(value){if(typeof value!=='number'&&typeof value!=='string')return 0;const n=Number(value);return Number.isFinite(n)&&n>=0?n:0;}
+ function timestamp(value){
+  if(typeof value==='string'){
+   value=value.trim();
+   if(!/^[0-9]+$/.test(value))return 0;
+   value=Number(value);
+  }
+  return Number.isSafeInteger(value)&&value>=0?value:0;
+ }
  function filterRows(rows,options={}){
   const words=normalize(options.search).split(/\s+/).filter(Boolean);
   return rows.filter(r=>{
