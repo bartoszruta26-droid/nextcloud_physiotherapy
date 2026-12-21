@@ -166,6 +166,101 @@
   a.click()
   setTimeout(()=>URL.revokeObjectURL(url),30000)
  }
+ function mapSeries(days){
+  const groups=new Map()
+  for(const date of Object.keys(days).sort()){
+   for(const p of days[date]){
+    const key=JSON.stringify([p.type,p.region,p.side,p.target?.region,p.target?.side,p.unit,p.series,p.quality])
+    if(!groups.has(key))groups.set(key,{point:p,dates:new Map()})
+    const byDate=groups.get(key).dates
+    if(!byDate.has(date))byDate.set(date,[])
+    byDate.get(date).push(p)
+   }
+  }
+  return [...groups.values()]
+ }
+ function mapChange(a,b){
+  if(!a||!b||!Number.isInteger(a.series)||a.series!==b.series||
+   a.type!==b.type||a.unit!==b.unit||a.region!==b.region||a.side!==b.side)return null
+  const values=[a.value,b.value]
+  if(!values.every(v=>(typeof v==='number'||typeof v==='string'&&v.trim()!=='')&&Number.isFinite(Number(v))))return null
+  return (Math.round(Number(b.value)*1e6)-Math.round(Number(a.value)*1e6))/1e6
+ }
+ function timeline(host,days,compare){
+  const groups=mapSeries(days)
+  if(!groups.length)return
+  const panel=add('details',host)
+  add('summary',panel,'Historia lokalizacji ze wszystkich dat')
+  const select=add('select',add('label',panel,'Seria oznaczeń '))
+  groups.forEach(({point:p,dates},i)=>{
+   const target=p.target?' → '+p.target.region+' · '+(sideLabels[p.target.side]||p.target.side):''
+   const caption=[p.type,p.region,sideLabels[p.side]||p.side,p.quality,p.unit].filter(Boolean).join(' · ')
+   add('option',select,caption+target+' · dni '+dates.size+' · nr wpisu '+p.sequence).value=String(i)
+  })
+  const body=add('div',panel)
+  function show(){
+   body.replaceChildren()
+   const {dates}=groups[Number(select.value)]
+   const point=groups[Number(select.value)].point
+   for(const area of [point,point.target]){
+    if(!area)continue
+    const direction=['left','right','bilateral'].indexOf(area.side)
+    if(direction>=0)atlasLink(body,area.region,direction,area===point?'Okolica w atlasie 3D':'Cel w atlasie 3D')
+   }
+   const entries=[...dates]
+   const chosen=new Map()
+   const table=add('table',body)
+   add('caption',table,'Pomiary i oznaczenia według daty')
+   const header=add('tr',table)
+   for(const name of ['Data','Wpis','Mapa','Zmiana'])add('th',header,name).scope='col'
+   const cells=new Map()
+   for(const [date,list] of entries){
+    const row=add('tr',table)
+    add('th',row,date).scope='row'
+    const picker=add('select',add('td',row))
+    picker.setAttribute('aria-label','Wpis z dnia '+date)
+    if(list.length>1)add('option',picker,'Wybierz wpis').value=''
+    list.forEach((p,i)=>{add('option',picker,'Nr '+p.sequence+(p.value==null?'':' · '+p.value+' '+p.unit)).value=String(i)})
+    picker.value=list.length===1?'0':''
+    if(list.length===1)chosen.set(date,list[0])
+    const button=add('button',add('td',row),'Pokaż na mapie')
+    button.type='button'
+    button.onclick=()=>compare(baseline.value,date,list[0].type)
+    cells.set(date,add('td',row,'—'))
+    picker.onchange=()=>{
+     if(picker.value==='')chosen.delete(date)
+     else chosen.set(date,list[Number(picker.value)])
+     update()
+    }
+   }
+   const baseline=add('select',add('label',body,'Data odniesienia '))
+   entries.forEach(([date])=>{add('option',baseline,date).value=date})
+   baseline.value=entries[0][0]
+   baseline.onchange=update
+   const note=add('p',body)
+   note.setAttribute('role','status')
+   function update(){
+    const base=chosen.get(baseline.value)
+    const extent=entries.reduce((max,[date])=>Math.max(max,Math.abs(mapChange(base,chosen.get(date))??0)),0)
+    for(const [date,cell] of cells){
+     const delta=mapChange(base,chosen.get(date))
+     cell.textContent=delta===null?'—':(delta>0?'+':'')+delta.toLocaleString('pl-PL',{maximumFractionDigits:6})+' '+base.unit
+     if(extent && delta!==null){
+      const bar=add('meter',cell)
+      bar.min=-extent;bar.max=extent;bar.value=delta
+      bar.setAttribute('aria-label','Zmiana '+date+' względem '+baseline.value)
+     }
+    }
+    note.textContent=base?'Zmiana względem '+baseline.value+'. Kreska oznacza brak porównywalnego wyniku.':'Wybierz wpis dla daty odniesienia.'
+   }
+   update()
+   add('p',body,entries[0][0]+' – '+entries[entries.length-1][0]+' · liczba wpisów '+entries.reduce((n,[,list])=>n+list.length,0))
+   add('p',body,'Brak wpisu w danym dniu nie przesądza o ustąpieniu objawu.')
+  }
+  select.value='0'
+  select.onchange=show
+  panel.ontoggle=()=>{if(panel.open)show();else body.replaceChildren()}
+ }
  function mapComparison(host,days){
   host.replaceChildren()
   const dates=Object.keys(days).sort()
@@ -282,6 +377,11 @@
    }
   }
   draw()
+  timeline(host,days,(a,b,kind)=>{
+   first.value=a;second.value=b;type.value=kind
+   draw()
+   first.focus?.()
+  })
  }
  globalThis.PatientBodyPreview={
   compare:mapComparison,
