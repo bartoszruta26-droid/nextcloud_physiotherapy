@@ -249,6 +249,31 @@
    add(row,'td',states[pair.state])
   }
  }
+ function examReview(parent,series){
+  const exams=indexExams(series)
+  if(exams.length<2)return
+  const panel=add(parent,'details')
+  add(panel,'summary','Porównaj dwa wpisy neurologiczne')
+  const label=exam=>exam.date+' · nr '+exam.sequence
+  function select(name,index){
+   const box=add(add(panel,'label',name+' '),'select')
+   for(const [i,exam] of exams.entries())add(box,'option',label(exam)).value=String(i)
+   box.value=String(index)
+   return box
+  }
+  const first=select('Wpis A',exams.length-2)
+  const second=select('Wpis B',exams.length-1)
+  const output=add(panel,'div')
+  function refresh(){
+   output.replaceChildren()
+   if(!panel.open)return
+   const a=exams[Number(first.value)],b=exams[Number(second.value)]
+   if(a===b){add(output,'p','Wybierz dwa różne wpisy.');return}
+   const pairs=compareExams(a,b)
+   comparisonTable(output,pairs,label(a),label(b))
+  }
+  first.onchange=second.onchange=panel.ontoggle=refresh
+ }
  function history(parent,data){
   parent.replaceChildren()
   if(data.complete!==true){add(parent,'p','Historia przekracza limit 1000 wpisów. Nie wyświetlono niepełnego zestawienia.');return}
