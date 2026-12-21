@@ -14,6 +14,11 @@ static physio::Json record_details(const Rows& rows,const std::string& id){
     if(it==rows.end())throw std::runtime_error("Nie znaleziono rekordu");
     return *it;
 }
+static int write_read_result(const std::string& value){
+    if(std::cout<<value<<'\n'<<std::flush)return 0;
+    std::cerr<<"Nie udało się wypisać wyniku odczytu.\n";
+    return 1;
+}
 int main(int argc,char** argv){
     if(argc==2&&(std::string(argv[1])=="--help"||std::string(argv[1])=="-h")){
         std::cout<<"Usage: physio-tui [list exercises|plans [term] | show exercises|plans id | add title category | add-plan title exercise-id ... | rename kind id title | remove kind id --confirm]\n";return 0;
@@ -30,8 +35,8 @@ int main(int argc,char** argv){
     try{
         physio::Library lib;
         if(argc>1){
-            if(cmd=="show"&&argc==4){std::cout<<record_details(lib.query(argv[2]),argv[3]).dump(2)<<'\n';return 0;}
-            if(cmd=="list"&&(argc==3||argc==4)){std::cout<<lib.query(argv[2],argc==4?argv[3]:"").dump()<<'\n';return 0;}
+            if(cmd=="show"&&argc==4)return write_read_result(record_details(lib.query(argv[2]),argv[3]).dump(2));
+            if(cmd=="list"&&(argc==3||argc==4))return write_read_result(lib.query(argv[2],argc==4?argv[3]:"").dump());
             if(cmd=="add"&&argc==4){std::cout<<lib.add(argv[2],argv[3]).dump()<<'\n';return 0;}
             if(cmd=="add-plan"&&argc>=4){std::vector<std::string> ids(argv+3,argv+argc);std::cout<<lib.add_plan(argv[2],ids).dump()<<'\n';return 0;}
             if(cmd=="rename"&&argc==5){std::cout<<lib.rename(argv[2],argv[3],argv[4]).dump()<<'\n';return 0;}

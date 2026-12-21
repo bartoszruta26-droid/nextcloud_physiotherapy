@@ -59,6 +59,28 @@ struct Library {
 CPP
 "${CXX:-c++}" -std=c++17 -Wall -Wextra -Werror "$tmp/tui.cpp" -o "$tmp/tui"
 
+
+# A machine-readable read must not claim success if stdout rejects its output.
+# /dev/full supplies a real ENOSPC at flush without touching any record.
+if [[ -c /dev/full ]]; then
+    check_output_failure(){
+        local rc=0
+        "$tmp/tui" "$@" >/dev/full 2>"$tmp/output-error" || rc=$?
+        if [[ "$rc" -ne 1 ]]; then
+            printf 'Expected a write failure exit for %s but got %s\n' "$1" "$rc" >&2
+            exit 1
+        fi
+        printf 'QUERY %s\nNie udało się wypisać wyniku odczytu.\n' "$2" |
+            cmp - "$tmp/output-error"
+    }
+    check_output_failure list plans
+    check_output_failure show exercises fixture-shared
+    "$tmp/tui" list plans >"$tmp/list" 2>"$tmp/list-calls"
+    printf '[]\n' | cmp - "$tmp/list"
+    printf 'QUERY plans\n' | cmp - "$tmp/list-calls"
+    echo 'Read-only CLI reports an output failure without retrying the library query.'
+fi
+
 for kind in exercises plans; do
     if [[ "$kind" == exercises ]]; then label='Fikcyjne ćwiczenie'; else label='Fikcyjny konspekt'; fi
     "$tmp/tui" show "$kind" fixture-shared > "$tmp/detail" 2> "$tmp/calls"
