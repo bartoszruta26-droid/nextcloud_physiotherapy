@@ -125,3 +125,31 @@ grep -Fq 'Package output is a directory:' "$tmp/blocked.log"
 [[ -d "$blocked/nextcloud_patients.tar.gz" ]]
 [[ -z "$(find "$blocked/nextcloud_patients.tar.gz" -mindepth 1 -print -quit)" ]]
 echo 'Invalid publication target leaves other outputs untouched.'
+
+# The default output belongs to the source tree, but an explicit relative
+# path belongs to the caller. A separate working directory must not mix them.
+caller="$tmp/caller with spaces"
+mkdir -p "$caller"
+(
+ cd -- "$caller"
+ bash "$repo/scripts/package-nextcloud.sh" > "$tmp/default-path.log"
+)
+grep -Fxq "Packages in $repo/dist" "$tmp/default-path.log"
+[[ ! -e "$caller/dist" ]]
+(cd -- "$repo/dist" && sha256sum ./*.tar.gz > "$tmp/default-path.sha256")
+printf '%s\n' 'relative output source fixture' > "$repo/LICENSE"
+relative="relative packages"
+(
+ cd -- "$caller"
+ bash "$repo/scripts/package-nextcloud.sh" "$relative" > "$tmp/relative-path.log"
+)
+grep -Fxq "Packages in $caller/$relative" "$tmp/relative-path.log"
+[[ ! -e "$repo/$relative" ]]
+[[ "$(find "$caller/$relative" -maxdepth 1 -type f -name '*.tar.gz' | wc -l)" -eq 5 ]]
+for app in nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus nextcloud_anatomy_atlas nextcloud_exercise_atlas; do
+ archive="$caller/$relative/$app.tar.gz"
+ bash "$repo/scripts/verify-nextcloud-package.sh" "$archive" "$app"
+ [[ "$(tar -xOzf "$archive" "$app/LICENSE")" == 'relative output source fixture' ]]
+done
+(cd -- "$repo/dist" && sha256sum -c "$tmp/default-path.sha256")
+echo 'Default and relative outputs stay separate when called outside the source tree.'
