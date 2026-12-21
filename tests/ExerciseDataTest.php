@@ -264,3 +264,5 @@ foreach([ExerciseData::class,$atlasClass] as $validator){
 }
 
 require __DIR__.'/exercise-structure-coverage.php';
+
+require __DIR__.'/atlas-relocation.php';
