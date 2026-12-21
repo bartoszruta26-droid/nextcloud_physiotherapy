@@ -232,9 +232,15 @@
    note.setAttribute('role','status')
    function update(){
     const base=chosen.get(baseline.value)
+    const extent=entries.reduce((max,[date])=>Math.max(max,Math.abs(mapChange(base,chosen.get(date))??0)),0)
     for(const [date,cell] of cells){
      const delta=mapChange(base,chosen.get(date))
      cell.textContent=delta===null?'—':(delta>0?'+':'')+delta.toLocaleString('pl-PL',{maximumFractionDigits:6})+' '+base.unit
+     if(extent && delta!==null){
+      const bar=add('meter',cell)
+      bar.min=-extent;bar.max=extent;bar.value=delta
+      bar.setAttribute('aria-label','Zmiana '+date+' względem '+baseline.value)
+     }
     }
     note.textContent=base?'Zmiana względem '+baseline.value+'. Kreska oznacza brak porównywalnego wyniku.':'Wybierz wpis dla daty odniesienia.'
    }
