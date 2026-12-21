@@ -28,6 +28,8 @@
   return window.speechSynthesis.getVoices().find(v=>v.localService===true&&typeof v.lang==='string'&&/^pl(?:-|$)/i.test(v.lang))??null;
  }
  function updateVoiceStatus(){
+  const focused=document.activeElement;
+  const wasVoiceControl=[repeat,instructionButton,rate].some(control=>control&&control===focused&&!control.disabled);
   voiceAvailable=false;
   if(!voice.checked){voiceStatus.textContent='';refreshSpeechControls();return;}
   try{
@@ -35,6 +37,7 @@
    if(!utteranceActive)voiceStatus.textContent=voiceAvailable?'Dostępny lokalny polski głos.':'Brak lokalnego polskiego głosu.';
   }catch(e){voiceStatus.textContent='Nie można odczytać dostępnych głosów.';}
   refreshSpeechControls();
+  if(wasVoiceControl&&focused.disabled&&!voice.disabled)voice.focus();
  }
  function speak(mode='title'){
   if(!voice.checked||!player||root.hidden||document.hidden||speechPageSuspended)return;
