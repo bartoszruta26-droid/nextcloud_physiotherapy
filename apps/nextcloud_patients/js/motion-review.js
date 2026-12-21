@@ -298,7 +298,13 @@
    difference(differences,side+' stopa · drugie ujęcie minus pierwsze',
     left.tracks[i].summary(),right.tracks[i].summary());
   });
-  if(differences.childElementCount)add(differences,'p','Porównanie średnich z oznaczonych cykli. Sprawdź zgodność warunków nagrań. Bez interpretacji klinicznej.');
+  const first=bilateralSummary(left.phases()),second=bilateralSummary(right.phases());
+  if(first&&second){
+   const delta=Object.entries(phaseNames).map(([key,title])=>
+    title+' '+fmt(second.share[key]-first.share[key])+' p.p.');
+   add(differences,'p','Udział czasu kontaktu · drugie ujęcie minus pierwsze · '+delta.join(' · '));
+  }
+  if(differences.childElementCount)add(differences,'p','Porównanie średnich z oznaczonych cykli. Udziały kontaktu obu stóp dotyczą tylko wspólnego odcinka w każdym nagraniu. Sprawdź zgodność warunków nagrań. Bez interpretacji klinicznej.');
   const a=left.read(),b=right.read();
   if(!a||!b)return;
   const lines=['Drugie ujęcie minus pierwsze'];
