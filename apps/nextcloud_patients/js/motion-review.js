@@ -303,3 +303,13 @@ function bilateralPhases(leftRows,rightRows){
  }
  return segments;
 }
+
+function bilateralSummary(segments){
+ if(!segments.length)return null;
+ const seconds={both:0,left:0,right:0,neither:0};
+ for(const segment of segments)seconds[segment.phase]+=segment.end-segment.start;
+ const start=segments[0].start,end=segments[segments.length-1].end;
+ const share={};
+ for(const key of Object.keys(seconds))share[key]=100*seconds[key]/(end-start);
+ return {start,end,seconds,share};
+}
