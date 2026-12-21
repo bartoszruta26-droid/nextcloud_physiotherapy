@@ -8,6 +8,14 @@ static bool read_input_line(std::string& line){
     if (!line.empty() && line.back()=='\r') line.pop_back();
     return true;
 }
+static int write_change_result(const std::string& value,bool changed=true){
+    if(std::cout<<value<<'\n'<<std::flush)return changed?0:1;
+    if(changed)
+        std::cerr<<"Biblioteka została zmieniona, ale nie udało się wypisać potwierdzenia. Sprawdź bibliotekę przed ponowieniem.\n";
+    else
+        std::cerr<<"Nie usunięto rekordu i nie udało się wypisać wyniku.\n";
+    return 1;
+}
 template<class Rows>
 static physio::Json record_details(const Rows& rows,const std::string& id){
     const auto it=std::find_if(rows.begin(),rows.end(),[&](const auto& row){return row.at("id")==id;});
@@ -34,8 +42,8 @@ int main(int argc,char** argv){
             if(cmd=="list"&&(argc==3||argc==4)){std::cout<<lib.query(argv[2],argc==4?argv[3]:"").dump()<<'\n';return 0;}
             if(cmd=="add"&&argc==4){std::cout<<lib.add(argv[2],argv[3]).dump()<<'\n';return 0;}
             if(cmd=="add-plan"&&argc>=4){std::vector<std::string> ids(argv+3,argv+argc);std::cout<<lib.add_plan(argv[2],ids).dump()<<'\n';return 0;}
-            if(cmd=="rename"&&argc==5){std::cout<<lib.rename(argv[2],argv[3],argv[4]).dump()<<'\n';return 0;}
-            if(cmd=="remove"&&argc==5&&std::string(argv[4])=="--confirm"){bool removed=lib.remove(argv[2],argv[3]);std::cout<<(removed?"true":"false")<<'\n';return removed?0:1;}
+            if(cmd=="rename"&&argc==5)return write_change_result(lib.rename(argv[2],argv[3],argv[4]).dump());
+            if(cmd=="remove"&&argc==5&&std::string(argv[4])=="--confirm"){bool removed=lib.remove(argv[2],argv[3]);return write_change_result(removed?"true":"false",removed);}
             std::cerr<<"Usage: physio-tui [list exercises|plans [term] | show exercises|plans id | add title category | add-plan title exercise-id ... | rename kind id title | remove kind id --confirm]\n";return 2;
         }
         for(std::string cmd;;){
