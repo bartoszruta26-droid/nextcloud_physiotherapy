@@ -22,6 +22,9 @@
  function render(){
   const matching=filtered(),pages=Math.max(1,Math.ceil(matching.length/pageSize));page=Math.max(0,Math.min(pages-1,page));
   list.replaceChildren();visible=[];matchingCount=matching.length;pageCount=pages;
+  if(rows.length&&!matching.length){
+   const empty=document.createElement('p');empty.textContent='Nie znaleziono ćwiczeń w podglądzie. Zmień wyszukiwanie.';list.append(empty);
+  }
   const selected=rows.filter(r=>r.selected&&!r.done).length;
   for(const row of matching.slice(page*pageSize,(page+1)*pageSize)){
    const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=row.selected;check.disabled=busy||row.done;
