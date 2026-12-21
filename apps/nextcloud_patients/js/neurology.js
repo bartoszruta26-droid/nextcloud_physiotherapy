@@ -209,6 +209,22 @@
   }
   return [...exams.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.sequence-b.sequence)
  }
+ function compareExams(before,after){
+  const pairs=[]
+  for(const group of new Set([...before.rows.keys(),...after.rows.keys()])){
+   const first=before.rows.get(group)||[]
+   const second=after.rows.get(group)||[]
+   for(const side of ['left','right','central']){
+    const values=points=>points.map(point=>point[side]).filter(value=>value!=null&&value!=='')
+    const a=values(first),b=values(second)
+    if(!a.length&&!b.length)continue
+    const state=!a.length?'onlySecond':!b.length?'onlyFirst':
+     a.length>1||b.length>1?'multiple':a[0]===b[0]?'same':'different'
+    pairs.push({group,side,a,b,state})
+   }
+  }
+  return pairs
+ }
  function history(parent,data){
   parent.replaceChildren()
   if(data.complete!==true){add(parent,'p','Historia przekracza limit 1000 wpisów. Nie wyświetlono niepełnego zestawienia.');return}
