@@ -60,4 +60,69 @@
         }
         return entries
     }
+
+    const labels = {
+        available: 'Dostępne', empty: 'Brak dostępnych zatwierdzonych materiałów',
+        partial: 'Część materiałów niedostępna', changed: 'Katalog zmieniono podczas sprawdzania',
+        denied: 'Brak dostępu', limited: 'Limit zapytań', error: 'Błąd pobierania katalogu',
+        unfinished: 'Przekroczono limit 20 stron',
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const panel = document.querySelector('[data-nextcloud_exercise_atlas-audit]')
+        if (!panel) return
+        const action = panel.querySelector('button')
+        const status = panel.querySelector('output')
+        const gaps = panel.querySelector('input')
+        const list = panel.querySelector('ol')
+        let active
+        gaps.onchange = () => {
+            for (const row of list.children) row.hidden = gaps.checked && row.dataset.result === 'available'
+        }
+        window.addEventListener('pagehide', () => active?.abort())
+        action.onclick = async () => {
+            if (active) {
+                active.abort()
+                return
+            }
+            const entries = targets()
+            list.replaceChildren()
+            if (!entries.size) {
+                status.textContent = 'Brak widocznych pozycji z identyfikatorem materiałów.'
+                return
+            }
+            active = new AbortController()
+            const title = action.textContent
+            action.textContent = 'Zatrzymaj'
+            let count = 0
+            let missing = 0
+            const progress = () => {
+                status.textContent = 'Sprawdzono ' + count + ' z ' + entries.size +
+                    '. Bez dostępnych materiałów: ' + missing + '. Niesprawdzone: ' + (entries.size - count) + '.'
+            }
+            progress()
+            try {
+                await scan(entries, active.signal, (button, result) => {
+                    const row = document.createElement('li')
+                    const jump = document.createElement('button')
+                    jump.type = 'button'
+                    const heading = button.closest('article')?.querySelector('h3') ||
+                        button.closest('dd')?.previousElementSibling
+                    jump.textContent = heading?.textContent.trim() || button.value
+                    jump.onclick = () => button.focus()
+                    row.dataset.result = result
+                    row.hidden = gaps.checked && result === 'available'
+                    row.append(jump, ' — ' + labels[result])
+                    list.append(row)
+                    count++
+                    if (result === 'empty') missing++
+                    progress()
+                })
+                if (count < entries.size) status.textContent += ' Przerwano.'
+            } finally {
+                action.textContent = title
+                active = null
+            }
+        }
+    })
 })()
