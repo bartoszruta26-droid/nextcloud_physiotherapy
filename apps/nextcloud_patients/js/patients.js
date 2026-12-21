@@ -4,6 +4,7 @@
  const api=root.dataset.api,form=document.getElementById('patient-form'),list=document.getElementById('patient-list'),status=document.getElementById('patient-status'),search=document.getElementById('patient-search'),prev=document.getElementById('patient-prev'),next=document.getElementById('patient-next');
  const state=document.getElementById('patient-state');let rows=[],offset=0,loadTicket=0,pageLoaded=false;
  let medicalTicket=0,medicalPatient=null,medicalOffset=0,medicalRows=[];
+ let medicalOpener=null;
  const medicalFilter=document.getElementById('medical-filter');
  const medical=document.getElementById('medical-panel'),mf=document.getElementById('medical-form'),ml=document.getElementById('medical-list'),ms=document.getElementById('medical-status'),mt=document.getElementById('medical-title'),mp=document.getElementById('medical-prev'),mn=document.getElementById('medical-next');
  if(['read','append'].includes(root.dataset.role))list.dataset.restricted='yes';
@@ -135,7 +136,7 @@
    }finally{recording=null;}
   }
  };
- function closeMedical(){globalThis.PatientMotionReview?.reset();clearBodyHistory();globalThis.PatientConsultations?.reset();globalThis.PatientTherapyHistory?.reset();globalThis.PatientPainMap?.reset();globalThis.PatientCareLinks?.reset();clearHistory();clearAudit();medicalTicket++;medicalPatient=null;medicalOffset=0;medicalRows=[];medicalFilter.value='';medical.hidden=true;mp.disabled=mn.disabled=true;mf.reset();detailBox.replaceChildren();ml.replaceChildren();mt.textContent='';ms.textContent='';}
+ function closeMedical(){medicalOpener=null;globalThis.PatientMotionReview?.reset();clearBodyHistory();globalThis.PatientConsultations?.reset();globalThis.PatientTherapyHistory?.reset();globalThis.PatientPainMap?.reset();globalThis.PatientCareLinks?.reset();clearHistory();clearAudit();medicalTicket++;medicalPatient=null;medicalOffset=0;medicalRows=[];medicalFilter.value='';medical.hidden=true;mp.disabled=mn.disabled=true;mf.reset();detailBox.replaceChildren();ml.replaceChildren();mt.textContent='';ms.textContent='';}
  function appendMotionReport(body,report){
   const existing=body.value;
   if(!report.trim()||existing.includes(report))return 'Raport jest pusty lub już znajduje się w szkicu.';
@@ -147,7 +148,7 @@
   return 'Dodano do szkicu. Sprawdź datę i treść przed zapisaniem wpisu.';
  }
  function resetEntry(){mf.reset();mf.elements.corrects.value='';mf.elements.kind.value='visit';renderDetailInputs();const d=new Date();mf.elements.eventDate.value=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
- async function openMedical(r){closeMedical();medicalPatient={...r};globalThis.PatientConsultations?.reset(medicalPatient);globalThis.PatientTherapyHistory?.reset(r.id);medical.hidden=false;mt.textContent=[r.givenName,r.familyName].filter(v=>typeof v==='string').join(' ');mf.hidden=mf.dataset?.role==='read'?true:r.archived;
+ async function openMedical(r){const origin=document.activeElement;closeMedical();medicalOpener=origin&&list.contains(origin)?origin:null;medicalPatient={...r};globalThis.PatientConsultations?.reset(medicalPatient);globalThis.PatientTherapyHistory?.reset(r.id);medical.hidden=false;mt.textContent=[r.givenName,r.familyName].filter(v=>typeof v==='string').join(' ');mf.hidden=mf.dataset?.role==='read'?true:r.archived;
   const owner=medicalPatient;
   if(globalThis.PatientMotionReview?.connect && !mf.hidden && ml.dataset?.readOnly!=='yes'){
    globalThis.PatientMotionReview?.connect?.(report=>{
@@ -305,7 +306,13 @@
   refresh();
  }
  mf.elements.kind.addEventListener('change',()=>{if(mf.elements.kind.value!=='correction')mf.elements.corrects.value='';renderDetailInputs();if(mf.elements.kind.value==='examination')orthopedicTests(detailBox);});
- document.getElementById('medical-close').addEventListener('click',closeMedical);
+ function closeMedicalFromControl(){
+  const restore=!medical.hidden&&medical.contains(document.activeElement);
+  const target=medicalOpener;
+  closeMedical();
+  if(restore)(target?.isConnected&&!target.disabled?target:search).focus();
+ }
+ document.getElementById('medical-close').addEventListener('click',closeMedicalFromControl);
  document.getElementById('medical-new').addEventListener('click',resetEntry);
  mp.addEventListener('click',()=>{if(!mp.disabled)loadMedical(Math.max(0,medicalOffset-50)).catch(e=>ms.textContent=e.message);});
  mn.addEventListener('click',()=>{if(!mn.disabled)loadMedical(medicalOffset+50).catch(e=>ms.textContent=e.message);});
