@@ -14,6 +14,32 @@
         return ['Obrazy','Filmy','Audio','Napisy','Modele 3D','Inne']
             .map(group=>group+' '+(counts.get(group)||0)).join(' · ')
     }
+    async function audit(id, signal) {
+        const files = new Map()
+        let after = 0, setVersion = 'latest', partial = false
+        for (let index=0; index<40; index++) {
+            const response = await fetch(OC.generateUrl('/apps/nextcloud_anatomy_atlas/api/v1/media'), {
+                method:'POST', credentials:'same-origin', cache:'no-store', redirect:'error', signal,
+                headers:{'Content-Type':'application/json',requesttoken:OC.requestToken},
+                body:JSON.stringify({id,after,setVersion})
+            })
+            if (!response.ok) throw Error()
+            const page = await response.json()
+            if (page.restart !== false || !/^[a-f0-9]{64}$/.test(page.setVersion) ||
+                (after && page.setVersion!==setVersion) || !Array.isArray(page.items) ||
+                typeof page.partial!=='boolean') throw Error()
+            setVersion=page.setVersion
+            partial ||= page.partial
+            for (const item of page.items) {
+                if (!/^[1-9][0-9]*$/.test(item.fileId) || typeof item.name!=='string') throw Error()
+                files.set(String(item.fileId),item)
+            }
+            if (page.next===null) return {files,partial}
+            if (!Number.isSafeInteger(page.next)||page.next<=after) throw Error()
+            after=page.next
+        }
+        return {files,partial:true}
+    }
     document.addEventListener('click', async event => {
         const button = event.target.closest('button[data-nextcloud_anatomy_atlas-media]')
         if (!button || button.disabled) return
