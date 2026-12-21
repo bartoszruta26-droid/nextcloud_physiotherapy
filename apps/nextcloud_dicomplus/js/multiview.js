@@ -161,6 +161,7 @@
    }finally{draining=false;}
   }
   function selectSeries(p,value,initial=0){
+   p.lastWheel=-Infinity;
    p.group=value===''?null:groups[Number(value)]??null;p.projectionMode='slice';p.projectionRadius=2;p.settings=PhysioDicomViewportSettings.defaults();p.index=Math.min(initial,Math.max(0,(p.group?.items.length??0)-1));p.select.value=value;enqueue(p);
   }
   function navigate(p,command){

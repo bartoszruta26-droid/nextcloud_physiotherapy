@@ -8,17 +8,22 @@ const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname,'../apps/nextcloud_dicomplus/js/multiview.js'),'utf8');
 const first = source.indexOf("   surface.addEventListener('wheel'");
 const last = source.indexOf("   surface.addEventListener('keydown'",first);
-assert.ok(first >= 0 && last > first);
+const seriesStart = source.indexOf('  function selectSeries(');
+const seriesEnd = source.indexOf('  function navigate(',seriesStart);
+assert.ok(first >= 0 && last > first && seriesStart >= 0 && seriesEnd > seriesStart);
 
 function harness() {
   const navigations = [];
   let now = 0;
   const context = vm.createContext({ performance:{now:()=>now},
-    navigate:(panel, command)=>navigations.push([panel.id,command]) });
+    navigate:(panel, command)=>navigations.push([panel.id,command]),
+    groups:[{items:[{},{}]},{items:[{},{},{}]}],
+    PhysioDicomViewportSettings:{defaults:()=>({})},enqueue:()=>{} });
   const setup = vm.runInContext(`let active=0;
     function wire(surface,i,p){${source.slice(first,last)}}
-    ({wire,activate(index){active=index;}})`,context);
-  const panels = [0,1].map(id=>({id,group:{items:[{},{}]},lastWheel:-Infinity}));
+    ${source.slice(seriesStart,seriesEnd)}
+    ({wire,selectSeries,activate(index){active=index;}})`,context);
+  const panels = [0,1].map(id=>({id,group:{items:[{},{}]},select:{},lastWheel:-Infinity}));
   const callbacks = [];
   for (const p of panels) {
     setup.wire({addEventListener(name,handler,options) {
@@ -26,7 +31,7 @@ function harness() {
       callbacks[p.id]=handler;
     }},p.id,p);
   }
-  return {panels,navigations,activate:setup.activate,send(index,at,changes={}) {
+  return {panels,navigations,activate:setup.activate,selectSeries(index,value){setup.selectSeries(panels[index],value);},send(index,at,changes={}) {
     now=at;
     let prevented=false;
     callbacks[index]({deltaY:3,deltaX:0,preventDefault(){prevented=true;},...changes});
@@ -93,4 +98,22 @@ test('a drag in another panel does not consume wheel input in the active panel',
   h.activate(1);
   assert.equal(h.send(1,5000,{deltaY:-3}),true);
   assert.deepEqual(h.navigations,[[1,'previous']]);
+});
+
+test('changing one comparison series resets only its wheel delay', () => {
+  const h=harness();
+  assert.equal(h.send(0,1000),true);
+  h.activate(1);
+  assert.equal(h.send(1,1010),true);
+  h.activate(0);
+  h.selectSeries(0,'1');
+  assert.equal(h.panels[0].group.items.length,3);
+  assert.equal(h.panels[0].index,0);
+  assert.equal(h.send(0,1020),true);
+  assert.equal(h.send(0,1021),true);
+  h.activate(1);
+  assert.equal(h.send(1,1022),true);
+  assert.deepEqual(h.navigations,[[0,'next'],[1,'next'],[0,'next']]);
+  assert.equal(h.send(1,1110),true);
+  assert.deepEqual(h.navigations,[[0,'next'],[1,'next'],[0,'next'],[1,'next']]);
 });
