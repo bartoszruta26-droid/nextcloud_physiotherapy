@@ -201,6 +201,12 @@
   function show(){
    body.replaceChildren()
    const {dates}=groups[Number(select.value)]
+   const point=groups[Number(select.value)].point
+   for(const area of [point,point.target]){
+    if(!area)continue
+    const direction=['left','right','bilateral'].indexOf(area.side)
+    if(direction>=0)atlasLink(body,area.region,direction,area===point?'Okolica w atlasie 3D':'Cel w atlasie 3D')
+   }
    const entries=[...dates]
    const chosen=new Map()
    const table=add('table',body)
