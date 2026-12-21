@@ -104,4 +104,43 @@
   status.textContent='Wczytane wyniki: '+rows.length+(page.hasMore?' · historia częściowa':' · koniec historii');
   render();
  }
+ function reset(reader=null){
+  ticket++;
+  read=reader;
+  box.open=false;
+  box.hidden=!reader;
+  reload.disabled=false;
+  more.hidden=true;
+  more.disabled=false;
+  status.textContent='';
+  rows=[];
+  groups.clear();
+  select.replaceChildren();
+  select.disabled=true;
+  output.replaceChildren();
+ }
+ async function load(append){
+  if(!read||reload.disabled)return;
+  const request=++ticket;
+  reload.disabled=more.disabled=true;
+  status.textContent='Pobieranie wyników…';
+  if(!append){
+   rows=[];groups.clear();select.replaceChildren();output.replaceChildren();more.hidden=true;
+  }
+  try{
+   const page=await read(rows.length);
+   if(request!==ticket)return;
+   rows=mergePage(rows,page);
+   display(page);
+  }catch{
+   if(request!==ticket)return;
+   rows=[];groups.clear();select.replaceChildren();output.replaceChildren();more.hidden=true;
+   status.textContent='Nie można potwierdzić historii. Pobierz wyniki od początku.';
+  }finally{
+   if(request===ticket)reload.disabled=more.disabled=false;
+  }
+ }
+ reload.onclick=()=>load(false);
+ more.onclick=()=>load(true);
+ globalThis.PatientLabHistory={reset};
 })();
