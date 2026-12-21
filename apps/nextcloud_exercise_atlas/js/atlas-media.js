@@ -40,7 +40,32 @@
         }
         return {files,partial:true}
     }
+    const pending = new WeakMap()
+    async function review(control) {
+        const previous=pending.get(control)
+        if (previous) { previous.abort(); return }
+        const panel=control.parentElement
+        const source=panel.querySelector('button[data-nextcloud_exercise_atlas-media]')
+        const output=panel.querySelector('[data-media-summary]')
+        const id=source.value, controller=new AbortController()
+        pending.set(control,controller)
+        control.textContent='Anuluj przegląd'
+        output.textContent='Sprawdzanie zatwierdzonych materiałów…'
+        try {
+            const {files,partial}=await audit(id,controller.signal)
+            if (controller.signal.aborted || source.value!==id) throw Error()
+            output.textContent=(partial?'Wynik niepełny. ':'')+'Dostępne pliki według rozszerzenia · '+
+                files.size+' · '+mediaSummary(files.values())+
+                (partial?' · Część plików lub stron niedostępna.':'')
+        } catch {
+            output.textContent=controller.signal.aborted?'Anulowano przegląd.':'Nie można potwierdzić zawartości biblioteki. Ponów przegląd.'
+        } finally {
+            pending.delete(control)
+            control.textContent='Sprawdź zestaw materiałów'
+        }
+    }
     document.addEventListener('click', async event => {
+        if (event.target.hasAttribute?.('data-exercise-audit')) return review(event.target)
         const button = event.target.closest('button[data-nextcloud_exercise_atlas-media]')
         if (!button || button.disabled) return
         button.disabled = true
