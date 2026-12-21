@@ -23,4 +23,20 @@
   if(low!==null&&high!==null&&low>high)throw Error('Odwrócone granice zakresu.');
   return {date,loinc,name,value,unit,low,high};
  }
+ function parse(text,today=new Date().toISOString().slice(0,10)){
+  if(text.length>65536)throw Error('Przekroczono limit rozmiaru.');
+  const lines=text.replace(/^\uFEFF/,'').replace(/\r\n/g,'\n').replace(/\n+$/,'').split('\n');
+  if(lines.shift()!==header.join('\t'))throw Error('Nieprawidłowy nagłówek TSV.');
+  if(!lines.length||lines.length>100)throw Error('Wymagane jest od 1 do 100 wyników.');
+  const seen=new Set();
+  return lines.map((line,i)=>{
+   try{
+    const row=observation(line,today);
+    const key=JSON.stringify(row);
+    if(seen.has(key))throw Error('Powtórzony wynik w pliku.');
+    seen.add(key);
+    return row;
+   }catch(error){throw Error('Wiersz '+(i+2)+' · '+error.message);}
+  });
+ }
 })();
