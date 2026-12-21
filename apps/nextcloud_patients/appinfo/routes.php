@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 return ['routes'=>[
+ ['name'=>'chartFile#resolve','url'=>'/api/v1/chart-files/resolve','verb'=>'POST'],
  ['name'=>'consultation#answer','url'=>'/api/v1/patients/consultations/{id}/answer','verb'=>'POST'],
  ['name'=>'consultation#grant','url'=>'/api/v1/patients/{id}/consultations','verb'=>'POST'],
  ['name'=>'consultation#history','url'=>'/api/v1/patients/{id}/consultations','verb'=>'GET'],
