@@ -35,6 +35,7 @@
 <label>Szukaj na tej stronie <input id="patient-search" aria-controls="patient-list" type="search"></label>
 <label><input id="patient-search-fold" aria-controls="patient-list" type="checkbox"> Uwzględnij pisownię bez znaków diakrytycznych</label>
 <label>Stan rekordu <select id="patient-state" aria-controls="patient-list"><option value="all">Wszystkie</option><option value="active">Aktywne</option><option value="archived">Archiwalne</option></select></label>
+<p id="patient-page-match-count" role="status" aria-atomic="true"></p>
 <nav aria-label="Strony kartoteki pacjentów">
  <button id="patient-prev" type="button" aria-controls="patient-list" disabled>Poprzednia</button>
  <button id="patient-next" type="button" aria-controls="patient-list" disabled>Następna</button>
