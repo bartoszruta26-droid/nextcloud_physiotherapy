@@ -126,5 +126,13 @@
    status.textContent='Brak potwierdzenia zapisu. Otwórz ponownie kartotekę i sprawdź historię przed ponowieniem.';
   }
  };
+ panel.querySelector('[data-template]').onclick=()=>{
+  const link=document.createElement('a');
+  const blob=new Blob([header.join('\t')+'\r\n'],{type:'text/tab-separated-values;charset=utf-8'});
+  link.href=URL.createObjectURL(blob);
+  link.download='laboratorium.tsv';
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+ };
  globalThis.PatientLabImport={reset};
 })();
