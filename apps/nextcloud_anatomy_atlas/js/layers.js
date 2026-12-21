@@ -307,6 +307,8 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
     }
     const planModels=Object.entries(JSON.parse(root.dataset.planModels || '{}'))
         .map(([key,list])=>[key,list.split(',')])
+    const meshSearch = get('[data-mesh-search]')
+    if (meshSearch) meshSearch.onchange = syncPlanSelection
     function syncPlanSelection() {
         const ids=new Set(), models=new Set(), linked=new Set(), keys=[]
         for (const p of marked) {
@@ -322,11 +324,11 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
             for (const id of list) linked.add(id)
         }
         connectPlan(get('[data-mark-plan]'),[...ids].join(','),undefined,keys.join(','))
-        const search = get('[data-mesh-search]')
-        if (search) {
+        if (meshSearch) {
             const link = get('[data-mesh-link]')
-            const href = atlasExerciseSearch(link.dataset.base, location.origin, ids, keys)
-            search.hidden = !marked.size
+            const href = atlasExerciseSearch(link.dataset.base, location.origin, ids, keys,
+                get('[data-mesh-muscles]').value, get('[data-mesh-structures]').value)
+            meshSearch.hidden = !marked.size
             link.hidden = !href
             if (href) link.href = href
             else link.removeAttribute('href')
