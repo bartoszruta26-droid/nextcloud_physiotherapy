@@ -1,5 +1,19 @@
 (() => {
     'use strict'
+    function mediaSummary(items) {
+        const counts = new Map()
+        for (const item of items) {
+            const ext = item.name.toLowerCase().split('.').pop()
+            const group = /^(jpg|jpeg|webp|png|gif|svg|avif)$/.test(ext) ? 'Obrazy' :
+                /^(mp4|webm|mov|mkv)$/.test(ext) ? 'Filmy' :
+                /^(mp3|wav|flac|ogg|m4a)$/.test(ext) ? 'Audio' :
+                /^(vtt|srt)$/.test(ext) ? 'Napisy' :
+                /^(glb|gltf|obj|stl)$/.test(ext) ? 'Modele 3D' : 'Inne'
+            counts.set(group,(counts.get(group)||0)+1)
+        }
+        return ['Obrazy','Filmy','Audio','Napisy','Modele 3D','Inne']
+            .map(group=>group+' '+(counts.get(group)||0)).join(' · ')
+    }
     document.addEventListener('click', async event => {
         const button = event.target.closest('button[data-nextcloud_exercise_atlas-media]')
         if (!button || button.disabled) return
