@@ -22,6 +22,9 @@ for app in nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus nextcl
  fi
 done
 stage="$(mktemp -d)"
+# GNU mktemp can return a relative path when TMPDIR is relative to the caller.
+# Keep staging and EXIT cleanup anchored there after changing into the source tree.
+if [[ "$stage" != /* ]]; then stage="$(pwd -P)/$stage"; fi
 trap 'rm -rf -- "$stage"' EXIT
 cd "$root"
 mkdir -p "$stage/nextcloud_physiotherapy"
