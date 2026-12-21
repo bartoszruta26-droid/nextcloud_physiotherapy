@@ -26,6 +26,28 @@ $anatomyLink = static function (string $id) use ($atlas, $_): ?string {
 <details><summary><?php p($l->t('Available companion apps')); ?></summary><ul><?php foreach ($_['optionalApps'] as $app => $url): ?><li><a href="<?php p($url); ?>"><?php p($app); ?></a></li><?php endforeach; ?></ul></details>
 <h2><?php p($l->t('Exercise Atlas')); ?></h2>
 <p><?php p($l->t('Beta: educational catalogue, not a clinically validated treatment system.')); ?></p>
+<?php $activeTargets=array_unique(array_filter([$structure,...$extra])); ?>
+<?php if ($chosen || $activeTargets): ?>
+<section aria-label="Aktywne filtry anatomiczne">
+<h3>Aktywne filtry anatomiczne</h3>
+<?php if ($chosen): ?>
+<p>Mięśnie · <?php p($mode==='all'?'wszystkie':'dowolny'); ?></p>
+<ul>
+<?php foreach ($chosen as $targetId): ?>
+<li><?php $targetUrl=$anatomyLink($targetId); ?>
+<?php if ($targetUrl): ?><a href="<?php p($targetUrl); ?>"><?php p($l->t(MuscleLinks::LABELS[$targetId])); ?></a>
+<?php else: ?><?php p(str_replace('-', ' ', $targetId)); ?><?php endif; ?></li>
+<?php endforeach; ?>
+</ul>
+<?php endif; ?>
+<?php if ($activeTargets): ?>
+<p>Struktury · <?php p($structureMode==='any'?'dowolna':'wszystkie'); ?></p>
+<ul><?php foreach ($activeTargets as $targetId): ?>
+<li><?php p($structures[$targetId][0]??$targetId); ?></li>
+<?php endforeach; ?></ul>
+<?php endif; ?>
+</section>
+<?php endif; ?>
 <form method="get">
 <fieldset>
 <legend><?php p($l->t('Muscle diagram')); ?></legend>
