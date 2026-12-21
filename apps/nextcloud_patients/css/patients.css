@@ -38,3 +38,9 @@
 .patient-body-map select {max-width:100%}
 .patient-map-preview svg {pointer-events:none}
 .patient-map-preview path.selected {stroke-width:3;stroke:var(--color-main-text,#333)}
+
+#patient-app .neuro-figures { display:flex; flex-wrap:wrap; gap:1rem }
+#patient-app .neuro-figures figure { margin:0; text-align:center; max-width:100% }
+#patient-app .neuro-figures svg { max-width:100%; height:auto }
+#patient-app .neuro-figures path { cursor:pointer }
+#patient-app .neuro-figures path:hover { stroke-width:3 }
