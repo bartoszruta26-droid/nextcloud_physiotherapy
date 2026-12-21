@@ -53,3 +53,51 @@ for (const switchRecord of [false, true]) {
     }
   });
 }
+
+for (const switchRecord of [false, true]) {
+  test(switchRecord ? 'a delayed 409 for A leaves the newly selected card B untouched'
+    : 'a delayed 409 keeps the newer draft and its last known revision', async () => {
+    const status = {}, button = {disabled: false};
+    const values = {id: {value: 'fixture-A'}, revision: {value: '7'}, givenName: {value: 'Szkic A'}};
+    const calls = [];
+    let onSubmit, reply, resets = 0, reloads = 0;
+    const pending = new Promise((resolve, reject) => { reply = {resolve, reject}; });
+    const form = {
+      elements: values,
+      addEventListener(_type, callback) { onSubmit = callback; },
+      querySelector() { return button; },
+      reset() { resets++; },
+    };
+    vm.runInNewContext(source.slice(start, end), {
+      form, status, fields: ['givenName'],
+      req: async (route, method, data) => {
+        calls.push([route, method, data.revision, data.patient.givenName]);
+        return calls.length === 1 ? pending : {ok: true};
+      },
+      load: async () => { reloads++; },
+    });
+    const submit = () => onSubmit({preventDefault() {}});
+    const savingA = submit();
+    if (switchRecord) { values.id.value = 'fixture-B'; values.revision.value = '11'; }
+    values.givenName.value = 'Nowszy szkic';
+    await submit();
+    assert.equal(button.disabled, true);
+    reply.reject(new Error('Błąd HTTP 409'));
+    await savingA;
+    assert.deepEqual(calls, [['/fixture-A', 'PUT', 7, 'Szkic A']]);
+    assert.deepEqual(Object.values(values).map(field => field.value),
+      [switchRecord ? 'fixture-B' : 'fixture-A', switchRecord ? '11' : '7', 'Nowszy szkic']);
+    assert.equal(status.textContent, 'Błąd HTTP 409');
+    assert.equal(resets, 0);
+    assert.equal(reloads, 0);
+    assert.equal(button.disabled, false);
+
+    if (switchRecord) {
+      await submit();
+      assert.deepEqual(calls[1], ['/fixture-B', 'PUT', 11, 'Nowszy szkic']);
+      assert.equal(resets, 1);
+      assert.equal(reloads, 1);
+      assert.equal(status.textContent, 'Zapisano.');
+    }
+  });
+}
