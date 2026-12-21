@@ -16,7 +16,13 @@ static physio::Json record_details(const Rows& rows,const std::string& id){
 }
 int main(int argc,char** argv){
     if(argc==2&&(std::string(argv[1])=="--help"||std::string(argv[1])=="-h")){
-        std::cout<<"Usage: physio-tui [list exercises|plans [term] | show exercises|plans id | add title category | add-plan title exercise-id ... | rename kind id title | remove kind id --confirm]\n";return 0;
+        std::cout<<"Usage: physio-tui [list exercises|plans [term] | show exercises|plans id | add title category | add-plan title exercise-id ... | rename kind id title | remove kind id --confirm]\n";
+        std::cout<<"Bez argumentów: menu tekstowe.\n"
+                 <<"list exercises | list plans: wyświetl listę i identyfikatory (opcjonalnie z frazą).\n"
+                 <<"show KIND ID: użyj identyfikatora z właściwej listy, nie tytułu.\n"
+                 <<"add-plan TITLE EXERCISE_ID ...: zachowuje kolejność i powtórzenia identyfikatorów.\n"
+                 <<"Ujmij frazę lub tytuł zawierający spacje w cudzysłów.\n";
+        return 0;
     }
     const std::string cmd=argc>1?argv[1]:"";
     const std::string kind=argc>2?argv[2]:"";
