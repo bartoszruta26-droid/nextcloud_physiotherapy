@@ -293,6 +293,7 @@
   parent.replaceChildren()
   if(data.complete!==true){add(parent,'p','Historia przekracza limit 1000 wpisów. Nie wyświetlono niepełnego zestawienia.');return}
   if(!data.series.length){add(parent,'p','Brak badań neurologicznych do porównania.');return}
+  examReview(parent,data.series)
   const search=field(parent,'Filtruj według okolicy, metody, rodzaju badania lub FJ',120)
   const summary=add(parent,'div')
   const choice=add(add(parent,'label','Porównaj wyniki '),'select')
