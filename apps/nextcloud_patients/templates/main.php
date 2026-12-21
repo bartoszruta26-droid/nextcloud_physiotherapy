@@ -51,7 +51,7 @@
 <details id="lab-import" hidden>
 <summary>Import wyników laboratoryjnych</summary>
 <p>Wybierz plik TSV w UTF-8 z nagłówkiem i maksymalnie 100 wynikami (64 KiB). Rozdziel kolumny tabulatorem. Data ma format RRRR-MM-DD. Granice zakresu można zostawić puste, zachowując obie kolumny.</p>
-<p>Sprawdź kod LOINC i jednostkę UCUM. Kontrola formatu nie sprawdza słowników ani powtórzeń względem zapisanej historii.</p>
+<p>Sprawdź kod LOINC i jednostkę UCUM. Kontrola formatu nie sprawdza słowników. Jeśli data, kod, nazwa, jednostka, wynik i obie granice są identyczne z zapisanym badaniem, serwer odrzuci całą partię. Numeracja wierszy obejmuje nagłówek.</p>
 <button type="button" data-template>Pobierz nagłówek TSV</button>
 <label>Wyniki <input type="file" accept=".tsv,text/tab-separated-values"></label>
 <p role="status"></p><div></div>
