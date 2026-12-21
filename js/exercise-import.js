@@ -5,6 +5,8 @@
  function wellFormed(value){return !/[\uD800-\uDFFF]/u.test(value);}
  // Same text controls as ExerciseData::validate; tabs and line breaks stay usable.
  function rejectTextControls(value){if(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(value))throw new InvalidRecord('other');}
+ // A title containing only separators and formatting has no visible name.
+ function requireVisibleTitle(value){if(!/[^\p{White_Space}\p{Cf}]/u.test(value))throw new InvalidRecord('missingName');}
  function truncate(value,limit){return Array.from(value).slice(0,limit).join('');}
  class InvalidRecord extends Error{
   constructor(reason){super('Invalid exercise record');this.reason=reason;}
@@ -13,6 +15,7 @@
   if(!record||typeof record.name!=='string'||!record.name.trim())throw new InvalidRecord('missingName');
   if(!wellFormed(record.name))throw new InvalidRecord('invalidUnicode');
   rejectTextControls(record.name);
+  requireVisibleTitle(record.name);
   if(Array.from(record.name.trim()).length>160)throw new InvalidRecord('nameTooLong');
   const join=(v,sep)=>{if(!Array.isArray(v))return '';const strings=v.filter(x=>typeof x==='string');if(strings.some(x=>!wellFormed(x)))throw new InvalidRecord('invalidUnicode');strings.forEach(rejectTextControls);return strings.join(sep);};
   if(typeof record.equipment==='string'&&!wellFormed(record.equipment))throw new InvalidRecord('invalidUnicode');
@@ -66,6 +69,7 @@
   if(typeof title!=='string'||!title.trim())throw new InvalidRecord('missingName');
   if(!wellFormed(title))throw new InvalidRecord('invalidUnicode');
   rejectTextControls(title);
+  requireVisibleTitle(title);
   if(Array.from(title.trim()).length>160)throw new InvalidRecord('nameTooLong');
   if(!['gymnastics','fitness','rehabilitation'].includes(record.category))throw new InvalidRecord('other');
   const difficulty=record.difficulty||'beginner';
