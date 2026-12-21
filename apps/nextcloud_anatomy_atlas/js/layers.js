@@ -332,6 +332,24 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
             link.hidden = !href
             if (href) link.href = href
             else link.removeAttribute('href')
+            const issues = get('[data-mesh-issues]')
+            const name = id => options.get(id)?.text || id
+            const messages = []
+            for (const id of models) {
+                if (!linked.has(id)) messages.push('Poza filtrem · '+name(id))
+            }
+            for (const {key, missing} of atlasPartialTargets(models, planModels)) {
+                messages.push(key+' · brakuje: '+missing.map(name).join(', '))
+            }
+            issues.replaceChildren(...messages.map(message => {
+                const item = document.createElement('li')
+                item.textContent = message
+                return item
+            }))
+            get('[data-mesh-audit]').hidden = !messages.length
+            get('[data-mesh-status]').textContent = !href
+                ? 'Brak filtrów do wyszukania.'
+                : 'Liczba modeli uwzględnionych w wyszukiwaniu: '+linked.size+' z '+models.size
         }
         get('[data-mark-summary]').textContent=marked.size
             ? 'Mięśnie w filtrze: '+ids.size+' · Pozostałe filtry: '+keys.length+' · Struktury bez powiązania: '+(marked.size-linked.size) : ''
