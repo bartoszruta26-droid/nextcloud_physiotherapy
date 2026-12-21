@@ -202,6 +202,29 @@
    body.replaceChildren()
    const {dates}=groups[Number(select.value)]
    const entries=[...dates]
+   const chosen=new Map()
+   const table=add('table',body)
+   add('caption',table,'Pomiary i oznaczenia według daty')
+   const header=add('tr',table)
+   for(const name of ['Data','Wpis','Zmiana'])add('th',header,name).scope='col'
+   const cells=new Map()
+   for(const [date,list] of entries){
+    const row=add('tr',table)
+    add('th',row,date).scope='row'
+    const picker=add('select',add('td',row))
+    picker.setAttribute('aria-label','Wpis z dnia '+date)
+    if(list.length>1)add('option',picker,'Wybierz wpis').value=''
+    list.forEach((p,i)=>{add('option',picker,'Nr '+p.sequence+(p.value==null?'':' · '+p.value+' '+p.unit)).value=String(i)})
+    picker.value=list.length===1?'0':''
+    if(list.length===1)chosen.set(date,list[0])
+    cells.set(date,add('td',row,'—'))
+    picker.onchange=()=>{
+     if(picker.value==='')chosen.delete(date)
+     else chosen.set(date,list[Number(picker.value)])
+     update()
+    }
+   }
+   function update(){}
    add('p',body,entries[0][0]+' – '+entries[entries.length-1][0]+' · liczba wpisów '+entries.reduce((n,[,list])=>n+list.length,0))
    add('p',body,'Brak wpisu w danym dniu nie przesądza o ustąpieniu objawu.')
   }
