@@ -263,13 +263,24 @@
   }
   const first=select('Wpis A',exams.length-2)
   const second=select('Wpis B',exams.length-1)
+  function filterBox(name,labels){
+   const box=add(add(panel,'label',name+' '),'select')
+   add(box,'option','Wszystkie').value=''
+   for(const [key,value] of Object.entries(labels))add(box,'option',value).value=key
+   box.onchange=refresh
+   return box
+  }
+  const category=filterBox('Rodzaj badania',categories)
+  const state=filterBox('Porównanie',states)
   const output=add(panel,'div')
   function refresh(){
    output.replaceChildren()
    if(!panel.open)return
    const a=exams[Number(first.value)],b=exams[Number(second.value)]
    if(a===b){add(output,'p','Wybierz dwa różne wpisy.');return}
-   const pairs=compareExams(a,b)
+   const pairs=compareExams(a,b).filter(pair=>
+    (!category.value||pair.group.category===category.value)&&(!state.value||pair.state===state.value))
+   if(!pairs.length){add(output,'p','Brak wyników dla tych filtrów.');return}
    comparisonTable(output,pairs,label(a),label(b))
   }
   first.onchange=second.onchange=panel.ontoggle=refresh
