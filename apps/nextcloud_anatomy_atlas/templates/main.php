@@ -129,6 +129,7 @@ if ($region !== null && ($peer || $physio)):
 <?php endif; ?>
  <?php if ($exerciseAtlas && isset($structureFilters[$name])): ?>
  <?php foreach (['left'=>'lewa strona','right'=>'prawa strona'] as $side=>$sideLabel): ?>
+ <label hidden><input type="checkbox" data-exercise-key="extraStructures" value="<?php p($structureFilters[$name].'-'.$side); ?>"> Dodaj do wyboru · <?php p($l->t($name).' · '.$sideLabel); ?></label>
  · <a href="<?php p($base.(str_contains($base,'?')?'&':'?').http_build_query(['structure'=>$structureFilters[$name].'-'.$side])); ?>">Ćwiczenia – <?php p($sideLabel); ?></a>
  <?php endforeach; endif; ?>
  <?php if ($slug && isset($exerciseLinks[$slug])): ?>
