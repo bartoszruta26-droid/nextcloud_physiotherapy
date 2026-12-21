@@ -210,6 +210,16 @@
     return;
    }
    add(bilateral,'p',phaseText(data));
+   const review=add(bilateral,'details');
+   add(review,'summary','Sprawdź odcinki nagrania · '+segments.length);
+   const list=add(review,'ol');
+   for(const {start,end,phase} of segments){
+    button(add(list,'li'),phaseNames[phase]+' · '+start.toFixed(3)+'–'+end.toFixed(3)+' s',()=>{
+     if(!media||!Number.isFinite(media.duration))return;
+     media.pause();
+     media.currentTime=Math.min(media.duration,(start+end)/2);
+    });
+   }
   }
   function phases(){
    return bilateralPhases(tracks[0].rows(),tracks[1].rows());
