@@ -111,7 +111,13 @@
   get('start').disabled=!['ready','paused'].includes(player?.state);
   get('pause').disabled=player?.state!=='running';
   get('next').disabled=!s;get('previous').disabled=!player||player.index===0;get('restart').disabled=!s;
-  if(p){progress.max=p.total;progress.value=p.completed;const seconds=Math.ceil(p.remainingTimedMs/1000);remaining.textContent='Pozostałe odliczanie: '+Math.floor(seconds/60)+' min '+seconds%60+' s; kroki bez czasu: '+p.manualRemaining;}
+  if(p){
+   if(progress.max!==p.total)progress.max=p.total;
+   if(progress.value!==p.completed)progress.value=p.completed;
+   const seconds=Math.ceil(p.remainingTimedMs/1000);
+   const summary='Pozostałe odliczanie: '+Math.floor(seconds/60)+' min '+seconds%60+' s; kroki bez czasu: '+p.manualRemaining;
+   if(remaining.textContent!==summary)remaining.textContent=summary;
+  }
   const labels={ready:'Gotowe do rozpoczęcia',running:'Odliczanie',paused:'Pauza',manual:'Krok bez czasu — zakończ ręcznie',elapsed:'Czas minął — przejdź dalej ręcznie',finished:'Zakończono'};
   const message=(s?'Krok '+(player.index+1)+' z '+player.steps.length+' — ':'')+(labels[player?.state]??'');if(message!==lastStatus){status.textContent=message;lastStatus=message;}
   lastState=state;if(pauseFocused&&!document.hidden)get('next').focus();
