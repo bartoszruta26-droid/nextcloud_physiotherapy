@@ -225,6 +225,30 @@
   }
   return pairs
  }
+ const states={
+  onlyFirst:'Zapis tylko w A',onlySecond:'Zapis tylko w B',multiple:'Wiele zapisów',
+  same:'Identyczny tekst',different:'Różny tekst'
+ }
+ function comparisonTable(parent,pairs,a,b){
+  const grid=add(parent,'table')
+  add(grid,'caption','Porównanie opisów bez interpretacji klinicznej')
+  const head=add(add(grid,'thead'),'tr')
+  for(const label of ['Badanie','Strona','A · '+a,'B · '+b,'Porównanie'])add(head,'th',label).scope='col'
+  const body=add(grid,'tbody')
+  for(const pair of pairs){
+   const row=add(body,'tr')
+   const header=add(row,'th',title(pair.group))
+   header.scope='row'
+   anatomy(header,pair.group.structure)
+   add(row,'td',({left:'Lewa',right:'Prawa',central:'Bez podziału'})[pair.side])
+   for(const values of [pair.a,pair.b]){
+    const cell=add(row,'td')
+    for(const result of values)add(cell,'div',result)
+    if(!values.length)cell.textContent='Brak zapisu'
+   }
+   add(row,'td',states[pair.state])
+  }
+ }
  function history(parent,data){
   parent.replaceChildren()
   if(data.complete!==true){add(parent,'p','Historia przekracza limit 1000 wpisów. Nie wyświetlono niepełnego zestawienia.');return}
