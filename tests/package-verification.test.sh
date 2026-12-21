@@ -58,4 +58,23 @@ touch "$tmp/$app/appinfo/routes.php" "$tmp/$app/lib/AppInfo/Application.php" "$t
 make_archive; verify "$app"
 reject nextcloud_physiotherapy
 reject nextcloud_dicomplus
+# The two atlas packages share the same layout but never the same app ID.
+for app in nextcloud_anatomy_atlas nextcloud_exercise_atlas; do
+ mkdir -p "$tmp/$app/appinfo" "$tmp/$app/lib/AppInfo" "$tmp/$app/templates"
+ printf '<info><id>%s</id></info>\n' "$app" > "$tmp/$app/appinfo/info.xml"
+ touch "$tmp/$app/appinfo/routes.php" "$tmp/$app/lib/AppInfo/Application.php" "$tmp/$app/templates/main.php" "$tmp/$app/LICENSE"
+done
+for app in nextcloud_anatomy_atlas nextcloud_exercise_atlas; do
+ if [[ "$app" == nextcloud_anatomy_atlas ]]; then other=nextcloud_exercise_atlas; else other=nextcloud_anatomy_atlas; fi
+ make_archive
+ verify "$app"
+ reject "$other"
+ printf '<info><id>%s</id></info>\n' "$other" > "$tmp/$app/appinfo/info.xml"
+ make_archive
+ if verify "$app" > "$tmp/atlas-id.log" 2>&1; then
+  echo 'Atlas package accepted the other atlas manifest' >&2
+  exit 1
+ fi
+ grep -Fxq 'Mismatched application ID' "$tmp/atlas-id.log"
+done
 echo 'Package verification tests OK'
