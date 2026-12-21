@@ -1,4 +1,4 @@
-<?php script('nextcloud_patients','motion-review');script('nextcloud_patients','consultations');script('nextcloud_patients','care-links');script('nextcloud_patients','body-map');script('nextcloud_patients','pain-surface');script('nextcloud_patients','pain-map');script('nextcloud_patients','measurement-sides');script('nextcloud_patients','neurology');script('nextcloud_patients','patients');style('nextcloud_patients','patients'); ?>
+<?php script('nextcloud_patients','lab-history');script('nextcloud_patients','motion-review');script('nextcloud_patients','consultations');script('nextcloud_patients','care-links');script('nextcloud_patients','body-map');script('nextcloud_patients','pain-surface');script('nextcloud_patients','pain-map');script('nextcloud_patients','measurement-sides');script('nextcloud_patients','neurology');script('nextcloud_patients','patients');style('nextcloud_patients','patients'); ?>
 <main id="patient-app" data-role="<?php p($_['role']); ?>" data-api="<?php p($_['api']); ?>">
 <h1>Kartoteka pacjentów</h1>
 <details id="consult-inbox"><summary>Konsultacje udostępnione mi</summary>
@@ -48,6 +48,15 @@
 <button type="button">Odśwież uprawnienia</button><div data-list></div></details>
 <?php endif; ?>
 <button id="medical-close" type="button">Zamknij</button><p id="medical-status" role="status"></p>
+<details id="lab-history" hidden>
+<summary>Laboratorium · historia i zmiany wyników</summary>
+<p>Wykres i tabela obejmują wczytane wyniki o tej samej nazwie, kodzie i jednostce. Zakresy pochodzą z poszczególnych wpisów. Zmiana dotyczy poprzedniej daty i jest pomijana przy kilku wynikach z jednej z porównywanych dat.</p>
+<button type="button">Pobierz od początku</button>
+<button type="button" hidden>Wczytaj starsze wyniki</button>
+<p role="status"></p>
+<label>Badanie <select disabled></select></label>
+<div></div>
+</details>
 <details id="motion-review"><summary>Analiza postawy i ruchu na dwóch obrazach</summary>
 <p>Zdjęcia i filmy pozostają w przeglądarce. Możesz dodać sprawdzony raport tekstowy do szkicu wizyty lub wyniku badania. Dopiero zapis wpisu utrwala tekst w kartotece. Po zmianie pomiarów wcześniejszy tekst w szkicu pozostaje bez zmian. Wybierz zdjęcie lub zatrzymaj film i pobierz klatkę. Nowa klatka usuwa pomiar i kalibrację.</p>
 <p>Wskaż końce wzorca w płaszczyźnie pomiaru i podaj jego długość. Następnie zaznacz A, B i C w tej samej kolejności na obu obrazach. B jest wierzchołkiem kąta. Nachylenie liczone od poziomu w prawo, dodatnie ku górze. Pomiar 2D bez walidacji klinicznej.</p>
