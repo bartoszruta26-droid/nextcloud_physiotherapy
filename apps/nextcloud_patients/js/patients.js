@@ -219,7 +219,11 @@
      }
     }
    }
-   el(a,'p','Zapis: '+new Date(entry.createdAt*1000).toLocaleString()+' · nr '+entry.sequence);
+   const savedSeconds=typeof entry.createdAt==='number'||(typeof entry.createdAt==='string'&&entry.createdAt.trim())
+    ? Number(entry.createdAt) : NaN;
+   const savedAt=new Date(savedSeconds*1000);
+   const savedLabel=Number.isFinite(savedAt.getTime())?'Zapis: '+savedAt.toLocaleString():'Nie podano czasu zapisu';
+   el(a,'p',savedLabel+' · nr '+entry.sequence);
    if(entry.createdBy)el(a,'p','Konto autora: '+entry.createdBy);
    if(entry.kind==='consultation')el(a,'p','Wpis źródłowy '+entry.sourceEntry.slice(0,8));
    if(entry.therapySession)showSession(a,entry);
