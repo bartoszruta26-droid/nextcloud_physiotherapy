@@ -48,3 +48,28 @@ done
 [[ -z "$(find "$decoy" "$repo" -type f -name '*.tar.gz' -print -quit)" ]]
 [[ -z "$(find "$tmp/staging" -mindepth 1 -print -quit)" ]]
 printf 'Five verified candidates are relative to the caller, not CDPATH.\n'
+
+# './-' and an absolute path must identify the literal directory. The caller's
+# previous working directory is deliberately available but must not be used.
+previous="$tmp/previous directory"
+mkdir -p "$previous" "$work/-" "$tmp/absolute/-"
+printf '%s\n' 'unchanged previous directory' > "$previous/marker.txt"
+for spec in './-' "$tmp/absolute/-"; do
+  expected="$spec"
+  if [[ "$spec" == './-' ]]; then expected="$work/-"; fi
+  (
+    cd -- "$work"
+    export OLDPWD="$previous"
+    export TMPDIR="$tmp/staging"
+    bash "$repo/scripts/package-nextcloud.sh" "$spec"
+  ) > "$tmp/literal-dash.log" 2>&1 || { cat "$tmp/literal-dash.log" >&2; exit 1; }
+  grep -Fxq "Packages in $expected" "$tmp/literal-dash.log"
+  [[ "$(find "$expected" -maxdepth 1 -name '*.tar.gz' -type f | wc -l)" -eq "${#apps[@]}" ]]
+  for app in "${apps[@]}"; do
+    bash "$repo/scripts/verify-nextcloud-package.sh" "$expected/$app.tar.gz" "$app"
+  done
+  [[ "$(cat "$previous/marker.txt")" == 'unchanged previous directory' ]]
+  [[ -z "$(find "$previous" -name '*.tar.gz' -print -quit)" ]]
+  [[ -z "$(find "$tmp/staging" -mindepth 1 -print -quit)" ]]
+done
+printf 'Relative and absolute literal dash directories each contain five verified packages.\n'
