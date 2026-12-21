@@ -123,6 +123,40 @@
   select.onchange=selectZone
   return {paths,select}
  }
+ function chooseSurface(group,region,left,right,central){
+  if(!globalThis.PatientSurface)return
+  const panel=add(group,'details')
+  add(panel,'summary','Wskaż okolicę badania na sylwetce')
+  let ready=false
+  panel.ontoggle=()=>{
+   if(!panel.open||ready)return
+   ready=true
+   add(panel,'p','Wybór uzupełnia okolicę i przenosi kursor do wyniku strony. Nazwę nerwu lub segment wpisz w polu metody. Stronę określa pole wyniku.')
+   let pending
+   surfacePicker(panel,globalThis.PatientSurface.regions(),zone=>{
+    pending=zone&&{...zone,original:region.value}
+    apply.disabled=!zone
+    message.textContent=zone?zone.region+' · '+sideNames[zone.side]:''
+   })
+   const message=add(panel,'p')
+   message.setAttribute('role','status')
+   const apply=action(panel,'Wpisz okolicę i przejdź do wyniku',()=>{
+    if(!pending)return
+    if(central.value.trim()||pending.original!==region.value||
+      (region.value!==pending.region&&(left.value.trim()||right.value.trim()))){
+     message.textContent='Sprawdź okolicę i wyniki. Możesz dodać osobną obserwację.'
+     return
+    }
+    if(region.value&&region.value!==pending.region&&!confirm('Zastąpić wpisaną okolicę?'))return
+    region.value=pending.region
+    region.dispatchEvent(new Event('input',{bubbles:true}))
+    panel.open=false
+    const target=pending.side==='left'?left:right
+    target.focus()
+   })
+   apply.disabled=true
+  }
+ }
  const forms=new WeakMap()
  function mount(box){
   const list=add(box,'div')
