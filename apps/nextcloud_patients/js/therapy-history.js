@@ -120,7 +120,7 @@
     body.replaceChildren(fragment);
     return;
    }
-   if(!Array.isArray(data.items)||data.items.length>50)throw Error();
+   if(!Array.isArray(data?.items)||data.items.length>50||typeof data.hasMore!=='boolean')throw Error();
    const pageContent=document.createDocumentFragment();
    for(const row of data.items){
     const s=row.session;
@@ -154,7 +154,7 @@
     }
    }
    body.replaceChildren(pageContent);
-   offset=page;hasMore=Boolean(data.hasMore);
+   offset=page;hasMore=data.hasMore;
    prev.disabled=offset===0;next.disabled=!hasMore;status.textContent=data.items.length?'':'Brak sesji na tej stronie.';
   }catch{if(!token.signal.aborted){status.textContent='Nie można pobrać historii rehabilitacji.';prev.disabled=offset===0;next.disabled=!hasMore;}}
  }
