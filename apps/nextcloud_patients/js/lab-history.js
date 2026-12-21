@@ -76,4 +76,32 @@
    ctx.beginPath();ctx.arc(x,y,4,0,2*Math.PI);ctx.fill();
   }
  }
+ if(typeof module!=='undefined'&&module.exports){module.exports={series,changes,mergePage};return;}
+ const box=document.getElementById('lab-history');
+ if(!box)return;
+ const [reload,more]=box.querySelectorAll('button');
+ const select=box.querySelector('select'),status=box.querySelector('[role=status]'),output=box.querySelector('div');
+ let rows=[],groups=new Map(),read=null,ticket=0;
+ function render(){
+  output.replaceChildren();
+  const group=groups.get(select.value);
+  if(!group)return;
+  plot(output,group);
+  table(output,group);
+ }
+ select.onchange=render;
+ function display(page){
+  const key=select.value;
+  groups=series(rows);
+  select.replaceChildren();
+  for(const [id,group] of groups){
+   const {name,unit,loinc}=group[0];
+   select.add(new Option([name,loinc,unit].filter(Boolean).join(' · ')+' ('+group.length+')',id));
+  }
+  if(groups.has(key))select.value=key;
+  select.disabled=!groups.size;
+  more.hidden=!page.hasMore;
+  status.textContent='Wczytane wyniki: '+rows.length+(page.hasMore?' · historia częściowa':' · koniec historii');
+  render();
+ }
 })();
