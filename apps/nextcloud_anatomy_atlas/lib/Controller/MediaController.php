@@ -70,6 +70,7 @@ final class MediaController extends Controller
                 }
                 $meta = ['restart'=>false, 'setVersion'=>$version];
             }
+            $follow = ($cfg['follow_moves'] ?? false) === true;
             $items = [];
             foreach ($page['entries'] as $entry) {
                 $path = $entry['path'] ?? '';
@@ -77,7 +78,7 @@ final class MediaController extends Controller
                     || !is_string($entry['etag'] ?? null) || !is_string($entry['author'] ?? null)
                     || !is_string($entry['license'] ?? null) || !is_int($entry['approved'] ?? null)) continue;
                 try {
-                    $file = $base->get($path);
+                    $file = self::resolveFile($base, $path, $entry, $follow);
                     if (!$file instanceof File || !$file->isReadable()) continue;
                     if (isset($entry['fileId']) && $entry['fileId'] !== (string)$file->getId()) continue;
                     $etag = $file->getEtag();
