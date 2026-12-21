@@ -6,10 +6,13 @@ use OCP\DB\QueryBuilder\IQueryBuilder;
 final class LaboratoryStore {
  public function __construct(private IDBConnection $db,private Access $access){}
  public function append(string $patient,int $revision,array $input): ?string {
-  $ids=$this->appendBatch($patient,$revision,[$input]);
+  $ids=$this->write($patient,$revision,[$input],false);
   return $ids===null?null:$ids[0];
  }
  public function appendBatch(string $patient,int $revision,array $inputs): ?array {
+  return $this->write($patient,$revision,$inputs,true);
+ }
+ private function write(string $patient,int $revision,array $inputs,bool $import): ?array {
   if (!array_is_list($inputs)||count($inputs)<1||count($inputs)>100||$revision>=2147483647) throw new \InvalidArgumentException('Invalid batch');
   $uid=$this->access->uid(Access::APPEND);
   if (!$uid || !preg_match('/^[a-f0-9]{32}$/D',$patient) || $revision<1) return null;
@@ -26,6 +29,10 @@ final class LaboratoryStore {
     ->andWhere($q->expr()->eq('revision',$q->createNamedParameter($revision,IQueryBuilder::PARAM_INT)))
     ->andWhere($q->expr()->eq('archived',$q->createNamedParameter(0,IQueryBuilder::PARAM_INT)))->executeStatement();
    if ($n!==1) {$this->db->rollBack();return null;}
+   if ($import) {
+    $positions = $this->duplicatePositions($patient, $values);
+    if ($positions) throw new DuplicateObservations($positions);
+   }
    foreach ($values as $v) {
    $id=bin2hex(random_bytes(16));
    $q=$this->db->getQueryBuilder();
