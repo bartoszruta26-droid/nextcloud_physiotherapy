@@ -1,5 +1,6 @@
 <?php declare(strict_types=1);
 script('nextcloud_anatomy_atlas', 'atlas-media');
+script('nextcloud_anatomy_atlas', 'media-audit');
 use OCA\NextcloudAnatomyAtlas\Service\MuscleLinks;
 $exerciseAtlas = $_['optionalApps']['nextcloud_exercise_atlas'] ?? null;
 $exerciseLinks = [];
@@ -104,7 +105,15 @@ if ($region !== null && ($peer || $physio)):
  </form>
  <p><?php p($l->t('Matching structures')); ?>: <?php p((string)array_sum(array_map('count',$_['groups']))); ?></p>
  <?php if (!$_['groups']): ?><p><?php p($l->t('No matching structures.')); ?></p><?php endif; ?>
- <?php foreach ($_['groups'] as $group => $entries): ?>
+ <details data-nextcloud_anatomy_atlas-audit>
+ <summary>Kontrola materiałów z Nextcloud</summary>
+ <p>Kontrola obejmuje widoczne pozycje z identyfikatorem materiałów i odnosi się do uprawnień bieżącego konta.</p>
+ <button type="button">Sprawdź widoczne pozycje</button>
+ <label><input type="checkbox" checked> Ukryj pozycje z dostępnymi materiałami bez błędów</label>
+ <output aria-live="polite"></output>
+ <ol></ol>
+</details>
+<?php foreach ($_['groups'] as $group => $entries): ?>
  <h3><?php p($l->t($group)); ?></h3>
  <dl>
  <?php foreach ($entries as $name => $latin): ?>
