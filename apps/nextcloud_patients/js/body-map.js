@@ -166,6 +166,19 @@
   a.click()
   setTimeout(()=>URL.revokeObjectURL(url),30000)
  }
+ function mapSeries(days){
+  const groups=new Map()
+  for(const date of Object.keys(days).sort()){
+   for(const p of days[date]){
+    const key=JSON.stringify([p.type,p.region,p.side,p.target?.region,p.target?.side,p.unit,p.series,p.quality])
+    if(!groups.has(key))groups.set(key,{point:p,dates:new Map()})
+    const byDate=groups.get(key).dates
+    if(!byDate.has(date))byDate.set(date,[])
+    byDate.get(date).push(p)
+   }
+  }
+  return [...groups.values()]
+ }
  function mapComparison(host,days){
   host.replaceChildren()
   const dates=Object.keys(days).sort()
