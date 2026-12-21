@@ -186,7 +186,7 @@
   if(!values.every(v=>(typeof v==='number'||typeof v==='string'&&v.trim()!=='')&&Number.isFinite(Number(v))))return null
   return (Math.round(Number(b.value)*1e6)-Math.round(Number(a.value)*1e6))/1e6
  }
- function timeline(host,days){
+ function timeline(host,days,compare){
   const groups=mapSeries(days)
   if(!groups.length)return
   const panel=add('details',host)
@@ -212,7 +212,7 @@
    const table=add('table',body)
    add('caption',table,'Pomiary i oznaczenia według daty')
    const header=add('tr',table)
-   for(const name of ['Data','Wpis','Zmiana'])add('th',header,name).scope='col'
+   for(const name of ['Data','Wpis','Mapa','Zmiana'])add('th',header,name).scope='col'
    const cells=new Map()
    for(const [date,list] of entries){
     const row=add('tr',table)
@@ -223,6 +223,9 @@
     list.forEach((p,i)=>{add('option',picker,'Nr '+p.sequence+(p.value==null?'':' · '+p.value+' '+p.unit)).value=String(i)})
     picker.value=list.length===1?'0':''
     if(list.length===1)chosen.set(date,list[0])
+    const button=add('button',add('td',row),'Pokaż na mapie')
+    button.type='button'
+    button.onclick=()=>compare(baseline.value,date,list[0].type)
     cells.set(date,add('td',row,'—'))
     picker.onchange=()=>{
      if(picker.value==='')chosen.delete(date)
@@ -374,6 +377,11 @@
    }
   }
   draw()
+  timeline(host,days,(a,b,kind)=>{
+   first.value=a;second.value=b;type.value=kind
+   draw()
+   first.focus?.()
+  })
  }
  globalThis.PatientBodyPreview={
   compare:mapComparison,
