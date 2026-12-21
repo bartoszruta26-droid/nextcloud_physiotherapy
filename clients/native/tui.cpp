@@ -73,6 +73,10 @@ int main(int argc,char** argv){
                 std::string term;if(cmd=="3"||cmd=="6"){std::cout<<(cmd=="6"?"Szukaj konspektów: ":"Szukaj ćwiczeń: ");if(!read_input_line(term))break;}
                 const auto rows=lib.query(cmd=="2"||cmd=="6"?"plans":"exercises",term);
                 if(rows.empty())std::cout<<"Brak wyników.\n";
+                if(cmd=="2"||cmd=="6"){
+                    for(const auto& row:rows)std::cout<<row["title"].get<std::string>()<<" | "<<row["id"].get<std::string>()<<'\n';
+                    continue;
+                }
                 for(const auto& row:rows)std::cout<<row["title"].get<std::string>()<<" | "<<row.value("category","")<<" | "<<row["id"].get<std::string>()<<'\n';
             }catch(const std::exception& e){std::cerr<<e.what()<<'\n';}
         }
