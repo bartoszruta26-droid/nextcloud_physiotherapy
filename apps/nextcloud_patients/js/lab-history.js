@@ -13,12 +13,12 @@
   }
   return groups;
  }
- function changes(group){
+ function changes(group,boundary){
   const counts=new Map();
   for(const row of group)counts.set(row.date,(counts.get(row.date)||0)+1);
   return group.map((row,i)=>{
    const prev=group[i-1];
-   if(!prev||counts.get(row.date)>1||counts.get(prev.date)>1)return null;
+   if(!prev||prev.date===boundary||counts.get(row.date)>1||counts.get(prev.date)>1)return null;
    return row.value-prev.value;
   });
  }
@@ -39,7 +39,7 @@
   return node;
  }
  function table(parent,group){
-  const deltas=changes(group);
+  const deltas=changes(group,more.hidden?null:rows[rows.length-1]?.date);
   const grid=add(parent,'table','');
   add(grid,'caption',group[0].name+' · '+group[0].unit);
   const header=add(grid,'tr','');
