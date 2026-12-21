@@ -41,6 +41,10 @@ int main(int argc,char** argv){
         for(std::string cmd;;){
             std::cout<<"\n1. Ćwiczenia  2. Konspekty  3. Szukaj ćwiczeń  4. Dodaj  5. Utwórz konspekt  6. Szukaj konspektów  7. Szczegóły rekordu  0. Wyjście\n> ";
             if(!read_input_line(cmd))break;
+            // Trim pasted menu commands only; preserve literal titles, search terms and IDs.
+            const auto first=cmd.find_first_not_of(" \t");
+            if(first==std::string::npos)cmd.clear();
+            else cmd=cmd.substr(first,cmd.find_last_not_of(" \t")-first+1);
             if(cmd=="0")break;
             try{
                 if(cmd=="7"){
