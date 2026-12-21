@@ -183,6 +183,8 @@ Bez mięśnia głównego — <?php p((string)$coverage['noPrimary']); ?>. Jedno 
 <?php if (!empty($exercise['id'])): ?>
 <div class="atlas-media">
  <button type="button" data-nextcloud_exercise_atlas-media value="<?php p($exercise['id']); ?>">Materiały z Nextcloud</button>
+ <button type="button" data-exercise-audit>Sprawdź zestaw materiałów</button>
+ <output data-media-summary aria-live="polite"></output>
  <span role="status"></span><ul></ul>
 </div>
 <?php endif; ?>
