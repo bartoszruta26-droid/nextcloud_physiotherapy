@@ -34,8 +34,10 @@ struct Library {
     Json add(const std::string& title, const std::string& category) {
         std::cout<<"WRITE "<<title<<" "<<category<<"\n"; return {};
     }
-    Json add_plan(const std::string&, const std::vector<std::string>&) {
-        std::cout<<"WRITE PLAN\n"; return {};
+    Json add_plan(const std::string& title, const std::vector<std::string>& ids) {
+        std::cout<<"WRITE PLAN "<<title;
+        for(const auto& id:ids)std::cout<<" | "<<id;
+        std::cout<<"\n"; return {};
     }
     Json rename(const std::string&, const std::string&, const std::string&) { return {}; }
     bool remove(const std::string& kind, const std::string& id) {
@@ -158,3 +160,20 @@ grep -Fxq 'QUERY plans | Fikcyjna fraza' "$tmp/no-exercises-calls"
 test "$(grep -c '^QUERY ' "$tmp/no-exercises-calls")" = 2
 if grep -Eq 'Nazwa konspektu|Identyfikatory ćwiczeń|WRITE' "$tmp/no-exercises"; then exit 1; fi
 echo 'An empty exercise library returns to the menu without starting a plan draft.'
+
+# Invalid ID counts keep the draft title and do not enter the library's write method.
+{
+    printf '5\nFikcyjny konspekt\n \t \n'
+    for i in {1..101}; do printf 'ex%s ' "$i"; done
+    printf '\nex2 ex1 ex2\n0\n'
+} | PHYSIO_TEST_HAS_EXERCISES=1 "$tmp/tui" > "$tmp/retry-plan" 2> "$tmp/retry-plan-errors"
+test "$(grep -Fc 'Podaj od 1 do 100 identyfikatorów ćwiczeń.' "$tmp/retry-plan-errors")" = 2
+test "$(grep -oF 'Nazwa konspektu:' "$tmp/retry-plan" | wc -l)" = 1
+test "$(grep -oF 'Identyfikatory ćwiczeń' "$tmp/retry-plan" | wc -l)" = 3
+test "$(grep -c 'WRITE PLAN' "$tmp/retry-plan")" = 1
+grep -Fq 'WRITE PLAN Fikcyjny konspekt | ex2 | ex1 | ex2' "$tmp/retry-plan"
+printf '5\nFikcyjny konspekt\n \n' |
+    PHYSIO_TEST_HAS_EXERCISES=1 "$tmp/tui" > "$tmp/eof-retry" 2> "$tmp/eof-retry-errors"
+grep -Fxq 'Podaj od 1 do 100 identyfikatorów ćwiczeń.' "$tmp/eof-retry-errors"
+if grep -Fq 'WRITE PLAN' "$tmp/eof-retry"; then exit 1; fi
+echo 'An invalid exercise count re-prompts without losing the title or writing an incomplete draft.'
