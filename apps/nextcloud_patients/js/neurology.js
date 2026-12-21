@@ -196,6 +196,19 @@
    table(section,'Wyniki badania',[{...item,date:entry.eventDate,sequence:entry.sequence}],Boolean(item.central))
   }
  }
+ function indexExams(series){
+  const exams=new Map()
+  for(const group of series){
+   for(const point of group.points){
+    const key=JSON.stringify([point.date,point.sequence])
+    if(!exams.has(key))exams.set(key,{key,date:point.date,sequence:point.sequence,rows:new Map()})
+    const rows=exams.get(key).rows
+    if(!rows.has(group))rows.set(group,[])
+    rows.get(group).push(point)
+   }
+  }
+  return [...exams.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.sequence-b.sequence)
+ }
  function history(parent,data){
   parent.replaceChildren()
   if(data.complete!==true){add(parent,'p','Historia przekracza limit 1000 wpisów. Nie wyświetlono niepełnego zestawienia.');return}
