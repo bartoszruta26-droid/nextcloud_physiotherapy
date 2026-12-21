@@ -171,7 +171,7 @@
     mark.textContent=times.length%2?'Zaznacz oderwanie':'Zaznacz kontakt';
     feedback.textContent='Zdarzenia: '+times.length;
    }
-   return {reset(){times.length=0;render();},summary:()=>summarize(times),events:()=>times.length};
+   return {reset(){times.length=0;render();},summary:()=>summarize(times),rows:()=>cycles(times),events:()=>times.length};
   });
   function clear(){
    rate.value="1";gait.hidden=true;tracks.forEach(track=>track.reset());
@@ -194,6 +194,9 @@
    item.src=url=URL.createObjectURL(file);
   };
   button(box,'Usuń materiał',()=>{clear();input.value='';});
+  function phases(){
+   return bilateralPhases(tracks[0].rows(),tracks[1].rows());
+  }
   function report(){
    const lines=[];
    if(sample){
@@ -213,7 +216,7 @@
    });
    return lines;
   }
-  return {clear,read:()=>sample,tracks,report};
+  return {clear,read:()=>sample,tracks,report,phases};
  }
  const host=add(root,'div');
  const result=add(root,'output');
