@@ -48,6 +48,12 @@
   const fields=[['duration','Cykl','s'],['support','Podpór','s'],['swing','Przenoszenie','s'],['share','Udział podporu','p.p.']];
   add(parent,'p',fields.map(([key,label,unit])=>label+' '+fmt(b[key]-a[key])+' '+unit).join(' · '));
  }
+ const phaseNames={both:'Obie stopy',left:'Tylko lewa',right:'Tylko prawa',neither:'Bez kontaktu'};
+ function phaseText(data){
+  const windowText='Wspólny odcinek pełnych cykli '+data.start.toFixed(3)+'–'+data.end.toFixed(3)+' s';
+  return [windowText,...Object.entries(phaseNames).map(([key,title])=>
+   title+' '+data.seconds[key].toFixed(3)+' s ('+fmt(data.share[key])+'%)')].join(' · ');
+ }
  function pane(parent,name,change){
   const box=add(parent,'fieldset');
   add(box,'legend',name);
@@ -194,6 +200,17 @@
    item.src=url=URL.createObjectURL(file);
   };
   button(box,'Usuń materiał',()=>{clear();input.value='';});
+  const bilateral=add(gait,'div');
+  function refreshPhases(){
+   bilateral.replaceChildren();
+   if(!tracks.some(track=>track.events()))return;
+   const segments=phases(),data=bilateralSummary(segments);
+   if(!data){
+    add(bilateral,'p','Oznacz pełne cykle obu stóp we wspólnym zakresie czasu.');
+    return;
+   }
+   add(bilateral,'p',phaseText(data));
+  }
   function phases(){
    return bilateralPhases(tracks[0].rows(),tracks[1].rows());
   }
@@ -216,7 +233,7 @@
    });
    return lines;
   }
-  return {clear,read:()=>sample,tracks,report,phases};
+  return {clear,read:()=>sample,tracks,report,phases,refreshPhases};
  }
  const host=add(root,'div');
  const result=add(root,'output');
@@ -262,6 +279,7 @@
   result.textContent='';
   differences.replaceChildren();
   for(const [index,panel] of [left,right].entries()){
+   panel.refreshPhases();
    difference(differences,'Ujęcie '+(index+1)+' · prawa minus lewa',panel.tracks[0].summary(),panel.tracks[1].summary());
   }
   ['Lewa','Prawa'].forEach((side,i)=>{
