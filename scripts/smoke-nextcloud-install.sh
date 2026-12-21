@@ -6,8 +6,8 @@ if [[ $# -lt 1 || $# -gt 3 || -z "$1" ]]; then
  echo 'Usage: bash scripts/smoke-nextcloud-install.sh PACKAGE_DIR [LOCAL_IMAGE [EXPECTED_VERSION]]' >&2
  exit 2
 fi
-root="$(cd -- "$(dirname -- "$0")/.." && pwd)"
-out="$(cd -- "$1" && pwd)"
+root="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+out="$(CDPATH= cd -- "$1" && pwd)"
 image="${2:-nextcloud:27.1.11-apache}"
 expected="${3:-27.1.11}"
 [[ "$expected" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Expected exact server version' >&2; exit 2; }
