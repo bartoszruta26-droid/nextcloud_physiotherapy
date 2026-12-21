@@ -224,7 +224,21 @@
      update()
     }
    }
-   function update(){}
+   const baseline=add('select',add('label',body,'Data odniesienia '))
+   entries.forEach(([date])=>{add('option',baseline,date).value=date})
+   baseline.value=entries[0][0]
+   baseline.onchange=update
+   const note=add('p',body)
+   note.setAttribute('role','status')
+   function update(){
+    const base=chosen.get(baseline.value)
+    for(const [date,cell] of cells){
+     const delta=mapChange(base,chosen.get(date))
+     cell.textContent=delta===null?'—':(delta>0?'+':'')+delta.toLocaleString('pl-PL',{maximumFractionDigits:6})+' '+base.unit
+    }
+    note.textContent=base?'Zmiana względem '+baseline.value+'. Kreska oznacza brak porównywalnego wyniku.':'Wybierz wpis dla daty odniesienia.'
+   }
+   update()
    add('p',body,entries[0][0]+' – '+entries[entries.length-1][0]+' · liczba wpisów '+entries.reduce((n,[,list])=>n+list.length,0))
    add('p',body,'Brak wpisu w danym dniu nie przesądza o ustąpieniu objawu.')
   }
