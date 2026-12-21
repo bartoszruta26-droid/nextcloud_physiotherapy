@@ -45,13 +45,25 @@
    }
    for (const pick of selected.values()) {
     const item = document.createElement('li');
-    item.textContent = pick.parentElement.textContent.trim().split(' · ').slice(1).join(' · ');
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.textContent = 'Usuń · '+pick.parentElement.querySelector('span').textContent;
+    remove.addEventListener('click',()=>{
+     pick.checked = false;
+     pick.dispatchEvent(new Event('change'));
+     box.querySelector('select').focus();
+    });
+    item.append(remove);
     list.append(item);
    }
    box.querySelector('p[role]').textContent = 'Wybrano pozycji: '+selected.size;
   }
   for (const pick of picks) {
    pick.parentElement.hidden = false;
+   const back = document.createElement('a');
+   back.href = '#exercise-selection';
+   back.textContent = ' Przejdź do wyboru';
+   pick.parentElement.after(back);
    pick.addEventListener('change',()=>{
     for (const other of picks) {
      if (pick.dataset.exerciseKey === other.dataset.exerciseKey && pick.value === other.value)
