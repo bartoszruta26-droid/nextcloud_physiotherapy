@@ -155,8 +155,12 @@
     button(a,'Skopiuj sekcję do schowka',()=>captureSection(i));
     button(a,'Usuń sekcję',()=>removeSection(i));
     button(a,'Zmień nazwę sekcji',()=>{const name=window.prompt('Nowa nazwa sekcji',v.section);if(name!==null)renameSection(i,name);});
+    const sectionLabel=(v.section?.trim()||'Bez nazwy')+', od ćwiczenia '+(i+1);
     const groupUp=button(a,'Sekcja ↑',()=>moveSection(i,-1));groupUp.disabled=i===0;
-    button(a,'Sekcja ↓',()=>moveSection(i,1)).disabled=!draft.slice(i+1).some(x=>x.section!==v.section);
+    groupUp.setAttribute('aria-label','Sekcja wyżej: '+sectionLabel);
+    const groupDown=button(a,'Sekcja ↓',()=>moveSection(i,1));
+    groupDown.disabled=!draft.slice(i+1).some(x=>x.section!==v.section);
+    groupDown.setAttribute('aria-label','Sekcja niżej: '+sectionLabel);
    }
    button(a,'Usuń z konspektu',()=>{
     draft.splice(i,1);
