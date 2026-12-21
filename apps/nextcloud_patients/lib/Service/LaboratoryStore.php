@@ -50,6 +50,14 @@ final class LaboratoryStore {
   return serialize($fields);
  }
 
+ private static function batchIndex(array $values): array {
+  $index = [];
+  foreach ($values as $position => $row) {
+   $index[self::observationKey($row)][] = $position + 1;
+  }
+  return $index;
+ }
+
  private function audit(string $uid,string $patient,string $action):void {
   $q=$this->db->getQueryBuilder();
   $q->insert('physio_patient_audit')->values(['id'=>$q->createNamedParameter(bin2hex(random_bytes(16))),
