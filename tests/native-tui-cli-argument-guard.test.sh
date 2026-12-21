@@ -15,12 +15,13 @@ cat > "$tmp/library.hpp" <<'CPP'
 #include <vector>
 namespace physio {
 struct Json {
+    bool created_plan = false;
     const Json& at(const char*) const { return *this; }
     const Json& operator[](const char*) const { return *this; }
     bool operator==(const std::string&) const { return false; }
     template<class T> T get() const { return T{}; }
     std::string value(const char*, const char*) const { return {}; }
-    std::string dump(int = 0) const { return "{\"renamed\":true}"; }
+    std::string dump(int = 0) const { return created_plan ? "{\"created\":true}" : "{\"renamed\":true}"; }
 };
 struct Rows : std::vector<Json> { std::string dump() const { return "[]"; } };
 struct Library {
@@ -30,8 +31,11 @@ struct Library {
     }
     Rows query(const std::string& = "", const std::string& = "") { return {}; }
     Json add(const std::string&, const std::string&) { throw std::logic_error("unexpected add"); }
-    Json add_plan(const std::string&, const std::vector<std::string>&) {
-        throw std::logic_error("unexpected add plan");
+    Json add_plan(const std::string& title, const std::vector<std::string>& ids) {
+        std::cerr << "ADD_PLAN|" << title;
+        for(const auto& id : ids) std::cerr << '|' << id;
+        std::cerr << '\n';
+        return {true};
     }
     Json rename(const std::string& kind,const std::string& id,const std::string& title) {
         std::cerr << "RENAME|" << kind << '|' << id << '|' << title << '\n';
@@ -66,7 +70,12 @@ expect_usage_without_open remove plans fixture --confirm extra
 expect_usage_without_open remove unknown fixture --confirm
 expect_usage_without_open list unknown
 expect_usage_without_open show exercises
+expect_usage_without_open add-plan
+expect_usage_without_open add-plan 'Fikcyjny konspekt'
 unset PHYSIO_TEST_UNAVAILABLE
+"$tmp/tui" add-plan 'Fikcyjny  konspekt' fixture-single >"$tmp/out" 2>"$tmp/err"
+printf '{"created":true}\n' | cmp - "$tmp/out"
+printf 'OPEN\nADD_PLAN|Fikcyjny  konspekt|fixture-single\n' | cmp - "$tmp/err"
 for kind in exercises plans; do
     "$tmp/tui" remove "$kind" fixture --confirm >"$tmp/out" 2>"$tmp/err"
     printf 'true\n' | cmp - "$tmp/out"
@@ -77,4 +86,4 @@ for kind in exercises plans; do
     printf 'false\n' | cmp - "$tmp/out"
     printf 'OPEN\nREMOVE|%s|missing\n' "$kind" | cmp - "$tmp/err"
 done
-echo '12 synthetic CLI cases passed'
+echo '15 synthetic CLI cases passed'
