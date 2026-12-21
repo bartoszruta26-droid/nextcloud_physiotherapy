@@ -36,4 +36,21 @@
    throw Error('Niepoprawna odpowiedź DAV.');
   return Array.from(doc.getElementsByTagNameNS(dav,'response'));
  }
+ async function calendars(signal) {
+  const base = home();
+  const rows = await query(base,'PROPFIND','<d:propfind xmlns:d="DAV:" xmlns:c="'+cal+'"><d:prop>'
+   +'<d:displayname/><d:resourcetype/><d:current-user-privilege-set/><c:supported-calendar-component-set/>'
+   +'</d:prop></d:propfind>',signal);
+  const items = [];
+  for (const row of rows) {
+   const tags = (ns,key)=>Array.from(row.getElementsByTagNameNS(ns,key));
+   const href = tags(dav,'href')[0]?.textContent;
+   if (!href || !tags(cal,'calendar').length || !tags(cal,'comp').some(c=>c.getAttribute('name')==='VEVENT')
+    || !['bind','write','all'].some(key=>tags(dav,key).length)) continue;
+   const url = new URL(href,base).href;
+   if (!url.startsWith(base) || !/^[^/?#]+\/$/.test(url.slice(base.length))) continue;
+   items.push({url,name:tags(dav,'displayname')[0]?.textContent || url.slice(base.length)});
+  }
+  return items;
+ }
 })();
