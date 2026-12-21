@@ -69,4 +69,38 @@
   panel.hidden=!handler;
   panel.open=false;
  }
+ function display(){
+  const table=document.createElement('table');
+  const head=table.createTHead().insertRow();
+  for(const title of ['Data','LOINC','Badanie','Wynik','Jednostka','Od','Do']){
+   const th=document.createElement('th');
+   th.scope='col';
+   th.textContent=title;
+   head.append(th);
+  }
+  const body=table.createTBody();
+  for(const row of rows){
+   const tr=body.insertRow();
+   for(const key of header)tr.insertCell().textContent=row[key]??'—';
+  }
+  preview.append(table);
+  status.textContent='Wyniki do sprawdzenia · '+rows.length;
+  accept.disabled=false;
+ }
+ file.onchange=async()=>{
+  if(busy||!send)return;
+  clear();
+  const ticket=generation,item=file.files[0];
+  if(!item)return;
+  if(item.size>65536){status.textContent='Maksymalny rozmiar to 64 KiB.';return;}
+  try{
+   const bytes=await item.arrayBuffer();
+   if(ticket!==generation)return;
+   const text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+   rows=parse(text);
+   display();
+  }catch(error){
+   if(ticket===generation)status.textContent=error instanceof TypeError?'Sprawdź kodowanie UTF-8.':error.message;
+  }
+ };
 })();
