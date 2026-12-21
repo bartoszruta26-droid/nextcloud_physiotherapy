@@ -33,11 +33,16 @@
   onState:()=>cineControls()
  });
  function navigation(){
+  const focused=document.activeElement;
+  const prev=get('prev'),first=get('first'),next=get('next'),last=get('last');
+  const ownedFocus=[slider,prev,first,next,last].includes(focused)&&!focused.disabled;
   const s=PhysioDicomStack.state(index,files.length);
   slider.max=String(s.max);slider.value=String(s.value||1);slider.disabled=files.length<2;
   sliceLabel.textContent=s.value+' / '+files.length;
-  get('prev').disabled=get('first').disabled=!s.previous;
-  get('next').disabled=get('last').disabled=!s.next;cineControls();
+  prev.disabled=first.disabled=!s.previous;
+  next.disabled=last.disabled=!s.next;
+  if(ownedFocus&&focused.disabled)viewport.focus({preventScroll:true});
+  cineControls();
  }
  function layout(){
   if(!image)return;
