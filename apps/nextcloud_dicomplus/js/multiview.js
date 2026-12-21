@@ -261,7 +261,7 @@
    });
    surface.addEventListener('pointermove',e=>{if(moveReferenceDrag(p,e))return;if(p.drag?.id!==e.pointerId||!p.displayed)return;p.settings.x=p.drag.px+e.clientX-p.drag.x;p.settings.y=p.drag.py+e.clientY-p.drag.y;fit(p);});
    for(const event of ['pointerup','pointercancel','lostpointercapture'])surface.addEventListener(event,e=>{if(referenceDrag?.id===e.pointerId){if(event==='pointerup')moveReferenceDrag(p,e,true);referenceDrag=null;}if(p.drag?.id===e.pointerId)p.drag=null;});
-   surface.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault();});
+   surface.addEventListener('auxclick',e=>{if(e.button===1&&p.displayed&&!e.defaultPrevented)e.preventDefault();});
    surface.addEventListener('wheel',e=>{
     if(e.defaultPrevented||active!==i||p.drag||!p.group||p.group.items.length<2||e.altKey||e.ctrlKey||e.shiftKey||e.metaKey||!e.deltaY||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
     e.preventDefault();const now=performance.now();if(now-p.lastWheel<100)return;p.lastWheel=now;navigate(p,e.deltaY>0?'next':'previous');
