@@ -186,6 +186,29 @@
   if(!values.every(v=>(typeof v==='number'||typeof v==='string'&&v.trim()!=='')&&Number.isFinite(Number(v))))return null
   return (Math.round(Number(b.value)*1e6)-Math.round(Number(a.value)*1e6))/1e6
  }
+ function timeline(host,days){
+  const groups=mapSeries(days)
+  if(!groups.length)return
+  const panel=add('details',host)
+  add('summary',panel,'Historia lokalizacji ze wszystkich dat')
+  const select=add('select',add('label',panel,'Seria oznaczeń '))
+  groups.forEach(({point:p,dates},i)=>{
+   const target=p.target?' → '+p.target.region+' · '+(sideLabels[p.target.side]||p.target.side):''
+   const caption=[p.type,p.region,sideLabels[p.side]||p.side,p.quality,p.unit].filter(Boolean).join(' · ')
+   add('option',select,caption+target+' · dni '+dates.size+' · nr wpisu '+p.sequence).value=String(i)
+  })
+  const body=add('div',panel)
+  function show(){
+   body.replaceChildren()
+   const {dates}=groups[Number(select.value)]
+   const entries=[...dates]
+   add('p',body,entries[0][0]+' – '+entries[entries.length-1][0]+' · liczba wpisów '+entries.reduce((n,[,list])=>n+list.length,0))
+   add('p',body,'Brak wpisu w danym dniu nie przesądza o ustąpieniu objawu.')
+  }
+  select.value='0'
+  select.onchange=show
+  panel.ontoggle=()=>{if(panel.open)show();else body.replaceChildren()}
+ }
  function mapComparison(host,days){
   host.replaceChildren()
   const dates=Object.keys(days).sort()
