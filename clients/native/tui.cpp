@@ -27,6 +27,11 @@ int main(int argc,char** argv){
         (cmd=="remove"&&argc==5&&validKind&&std::string(argv[4])=="--confirm"))){
         std::cerr<<"Usage: physio-tui [list exercises|plans [term] | show exercises|plans id | add title category | add-plan title exercise-id ... | rename kind id title | remove kind id --confirm]\n";return 2;
     }
+    if((cmd=="show"||cmd=="rename"||cmd=="remove")&&
+       std::string(argv[3]).find_first_not_of(" \t\r\n\v\f")==std::string::npos){
+        std::cerr<<"Podaj identyfikator rekordu.\n";
+        return 2;
+    }
     try{
         physio::Library lib;
         if(argc>1){
