@@ -122,7 +122,9 @@ static void details(GtkWidget*,gpointer p){
     try{
         const auto id=selected(u);const auto k=kind(u);const auto rows=u->lib.query(k);
         const auto it=std::find_if(rows.begin(),rows.end(),[&](const physio::Json& row){return row["id"]==id;});
-        if(it==rows.end())throw std::runtime_error("Rekord już nie istnieje");
+        if(it==rows.end()){
+            refresh(u);status(u,"Rekord już nie istnieje.");return;
+        }
         const auto& row=*it;
         std::string body=row["title"].get<std::string>()+"\n\n";
         auto append=[&](const physio::Json& obj,const char* key,const char* label){
