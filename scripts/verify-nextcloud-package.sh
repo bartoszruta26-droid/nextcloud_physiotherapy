@@ -5,6 +5,14 @@ set -euo pipefail
 archive=$1
 app=$2
 case "$app" in nextcloud_physiotherapy|nextcloud_patients|nextcloud_dicomplus|nextcloud_anatomy_atlas|nextcloud_exercise_atlas) ;; *) echo 'Unknown app ID' >&2; exit 2;; esac
+if [[ "$archive" == "-" ]]; then
+ echo 'Archive must be a local file, not stdin. Use ./- for a file named -.' >&2
+ exit 1
+fi
+if [[ ! -f "$archive" ]]; then
+ echo 'Archive is not a regular file.' >&2
+ exit 1
+fi
 listing=$(tar -tzf "$archive")
 [[ -n "$listing" ]] || { echo 'Empty archive' >&2; exit 1; }
 while IFS= read -r entry; do
