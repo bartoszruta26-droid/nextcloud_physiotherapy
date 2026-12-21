@@ -714,3 +714,20 @@ function atlasJointSelection(hash,options,planModels) {
     const missing=[...ids].filter(id=>!options.has(id))
     return {ids:missing.length?[]:[...ids],missing}
 }
+
+function atlasExerciseSearch(base, origin, muscles, structures, muscleMode, structureMode) {
+    if (!base || (!muscles.size && !structures.length)) return null
+    let url
+    try { url = new URL(base, origin) } catch { return null }
+    if (url.origin !== origin || !/^https?:$/.test(url.protocol)) return null
+    url.hash = ''
+    const params = url.searchParams
+    for (const key of [...params.keys()]) {
+        if (/^(muscle|structure|selectedMuscles|extraStructures|offset)(\[|$)/.test(key)) params.delete(key)
+    }
+    params.set('matchMode',muscleMode === 'all' ? 'all' : 'any')
+    params.set('structureMode',structureMode === 'any' ? 'any' : 'all')
+    for (const id of muscles) params.append('selectedMuscles[]',id)
+    for (const key of new Set(structures)) params.append('extraStructures[]',key)
+    return url.href
+}
