@@ -48,4 +48,53 @@
   parent.append(item);
   return item;
  }
+ const box=document.createElement('details');
+ body.closest('label').after(box);
+ add(box,'summary','Załącz plik z Nextcloud Files');
+ add(box,'p','Wpis zachowa odnośnik do bieżącego pliku. Nie tworzy kopii ani udziału. Pozostaw kod NCFILE w osobnym wierszu.');
+ const path=add(add(box,'label','Ścieżka w Plikach '),'input','');
+ path.autocomplete='off';
+ const verify=add(box,'button','Sprawdź plik');
+ const choose=add(box,'button','Dodaj do treści');
+ const status=add(box,'p','');
+ status.setAttribute('role','status');
+ let selected=null,revision=0;
+ function invalidate(){
+  revision++;
+  selected=null;
+  choose.disabled=true;
+  status.textContent='';
+ }
+ function reset(){
+  invalidate();
+  for(const request of pending)request.abort();
+  path.value='';
+  box.open=false;
+ }
+ reset();
+ path.oninput=invalidate;
+ path.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();verify.click();}};
+ verify.onclick=async()=>{
+  invalidate();
+  if(!path.value){status.textContent='Podaj ścieżkę pliku.';return;}
+  const ticket=revision;
+  status.textContent='Sprawdzanie…';
+  try{
+   const file=await lookup({path:path.value});
+   if(ticket!==revision)return;
+   selected=file;
+   status.textContent=file.name+' · nr '+file.id;
+   choose.disabled=false;
+  }catch{if(ticket===revision)status.textContent='Nie można odczytać pliku. Sprawdź ścieżkę i dostęp.';}
+ };
+ choose.onclick=()=>{
+  if(!selected||form.hidden||form.querySelector('button[type=submit]').disabled)return;
+  try{
+   body.value=append(body.value,selected,body.maxLength);
+   body.dispatchEvent(new Event('input',{bubbles:true}));
+   invalidate();
+   path.value='';
+   status.textContent='Dodano do szkicu. Zapisz wpis, aby zachować odnośnik.';
+  }catch(error){status.textContent=error.message;}
+ };
 })();
