@@ -48,6 +48,21 @@
 <button type="button">Odśwież uprawnienia</button><div data-list></div></details>
 <?php endif; ?>
 <button id="medical-close" type="button">Zamknij</button><p id="medical-status" role="status"></p>
+<details id="visit-calendar" hidden>
+<summary>Zarezerwuj termin w Nextcloud Calendar</summary>
+<p>W wybranym kalendarzu powstanie prywatne wydarzenie „Rezerwacja” bez danych pacjenta i bez powiązania z kartoteką. Osoby ze współdzielonym dostępem mogą widzieć termin. Zmiany i odwołania wykonaj w Kalendarzu.</p>
+<form>
+<fieldset>
+<button type="button">Pobierz kalendarze</button>
+<label>Kalendarz <select required name="calendar"></select></label>
+<label>Początek w strefie urządzenia <input type="datetime-local" required name="start"></label>
+<label>Czas w minutach <input type="number" name="minutes" min="5" max="480" value="60" required></label>
+<label><input type="checkbox" name="remind"> Przypomnij 15 minut wcześniej</label>
+<button type="submit">Sprawdź termin i zarezerwuj</button>
+</fieldset>
+<p role="status"></p>
+</form>
+</details>
 <details id="motion-review"><summary>Analiza postawy i ruchu na dwóch obrazach</summary>
 <p>Zdjęcia i filmy pozostają w przeglądarce. Możesz dodać sprawdzony raport tekstowy do szkicu wizyty lub wyniku badania. Dopiero zapis wpisu utrwala tekst w kartotece. Po zmianie pomiarów wcześniejszy tekst w szkicu pozostaje bez zmian. Wybierz zdjęcie lub zatrzymaj film i pobierz klatkę. Nowa klatka usuwa pomiar i kalibrację.</p>
 <p>Wskaż końce wzorca w płaszczyźnie pomiaru i podaj jego długość. Następnie zaznacz A, B i C w tej samej kolejności na obu obrazach. B jest wierzchołkiem kąta. Nachylenie liczone od poziomu w prawo, dodatnie ku górze. Pomiar 2D bez walidacji klinicznej.</p>
