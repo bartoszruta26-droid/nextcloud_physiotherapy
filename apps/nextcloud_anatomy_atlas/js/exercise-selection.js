@@ -23,4 +23,52 @@
   module.exports = destination;
   return;
  }
+ function init() {
+  const box = document.getElementById('exercise-selection');
+  if (!box) return;
+  const picks = Array.from(document.querySelectorAll('[data-exercise-key]'));
+  if (!picks.length) return;
+  const link = box.querySelector('[data-base]');
+  const modes = box.querySelectorAll('select');
+  const list = box.querySelector('ul');
+  const clear = box.querySelector('button');
+  function render() {
+   const href = destination(link,picks,modes);
+   link.hidden = !href;
+   clear.disabled = !href;
+   if (href) link.href = href;
+   else link.removeAttribute('href');
+   list.replaceChildren();
+   const selected = new Map();
+   for (const pick of picks) {
+    if (pick.checked) selected.set(pick.dataset.exerciseKey+':'+pick.value,pick);
+   }
+   for (const pick of selected.values()) {
+    const item = document.createElement('li');
+    item.textContent = pick.parentElement.textContent.trim().split(' · ').slice(1).join(' · ');
+    list.append(item);
+   }
+   box.querySelector('p[role]').textContent = 'Wybrano pozycji: '+selected.size;
+  }
+  for (const pick of picks) {
+   pick.parentElement.hidden = false;
+   pick.addEventListener('change',()=>{
+    for (const other of picks) {
+     if (pick.dataset.exerciseKey === other.dataset.exerciseKey && pick.value === other.value)
+      other.checked = pick.checked;
+    }
+    render();
+   });
+  }
+  clear.addEventListener('click',()=>{
+   for (const pick of picks) pick.checked = false;
+   render();
+  });
+  box.addEventListener('change',render);
+  window.addEventListener('pageshow',render);
+  box.hidden = false;
+  render();
+ }
+ if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',init);
+ else init();
 })();
