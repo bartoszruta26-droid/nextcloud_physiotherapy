@@ -32,6 +32,10 @@
   return {count:rows.length,duration:mean('duration'),support:mean('support'),
    swing:mean('swing'),share:mean('share')};
  }
+ if(typeof module!=='undefined'&&module.exports&&typeof document==='undefined'){
+  module.exports={cycles,bilateralPhases,bilateralSummary};
+  return;
+ }
  const root=document.getElementById('motion-review');
  if(!root)return;
  function add(parent,tag,text=''){
@@ -322,7 +326,6 @@
   left.clear();right.clear();host.replaceChildren();root.open=false;
   left=pane(host,'Pierwsze ujęcie',compare);right=pane(host,'Drugie ujęcie',compare);
  }};
-})();
 
 function bilateralPhases(leftRows,rightRows){
  const intervals=rows=>rows.flatMap(({start,off,end})=>[
@@ -352,3 +355,4 @@ function bilateralSummary(segments){
  for(const key of Object.keys(seconds))share[key]=100*seconds[key]/(end-start);
  return {start,end,seconds,share};
 }
+})();
