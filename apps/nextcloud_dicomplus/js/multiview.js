@@ -276,7 +276,10 @@
    populate(p);
   }
   function setLayout(){
-   referenceDrag=null;const next=PhysioDicomMultiState.layout(Number(layout.value),active);count=next.count;grid.dataset.count=String(count);expanded=false;delete grid.dataset.expanded;
+   referenceDrag=null;const next=PhysioDicomMultiState.layout(Number(layout.value),active);
+   const focused=document.activeElement;
+   const hidesFocus=focused&&panels.some(p=>!p.element.hidden&&p.number>=next.count&&p.element.contains(focused));
+   count=next.count;grid.dataset.count=String(count);expanded=false;delete grid.dataset.expanded;
    for(const p of panels){
     const wasHidden=p.element.hidden;p.element.hidden=p.number>=count;
     if(p.element.hidden)invalidate(p);
@@ -284,6 +287,9 @@
     fit(p);
    }
    activate(next.active);
+   if(hidesFocus&&(document.activeElement===focused||document.activeElement===document.body)){
+    panels[next.active]?.surface.focus({preventScroll:true});
+   }
   }
   function reset(){
    referenceDrag=null;pointAnchor=null;indexToken++;pending.clear();groups=[];files=[];entries.clear();volume=null;resetGpu();building=false;get('volume-status').textContent='';
