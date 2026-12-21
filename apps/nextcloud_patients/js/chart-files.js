@@ -25,4 +25,27 @@
   return flags.join(' · ')||'zgodna ścieżka i wersja';
  }
  if(typeof module!=='undefined'&&module.exports){module.exports={references,append,changes};return;}
+ const form=document.getElementById('medical-form');
+ if(!form)return;
+ const body=form.elements.body;
+ const pending=new Set();
+ async function lookup(params){
+  const controller=new AbortController();
+  pending.add(controller);
+  try{
+   const url=OC.generateUrl('/apps/nextcloud_patients/api/v1/chart-files/resolve');
+   const res=await fetch(url,{method:'POST',mode:'same-origin',redirect:'error',
+    headers:{requesttoken:OC.requestToken,'Content-Type':'application/json'},
+    body:JSON.stringify(params),signal:controller.signal});
+   if(!res.ok)throw Error('Plik niedostępny lub brak uprawnień.');
+   return await res.json();
+  }finally{pending.delete(controller);}
+ }
+ function add(parent,tag,text){
+  const item=document.createElement(tag);
+  item.textContent=text;
+  if(tag==='button')item.type='button';
+  parent.append(item);
+  return item;
+ }
 })();
