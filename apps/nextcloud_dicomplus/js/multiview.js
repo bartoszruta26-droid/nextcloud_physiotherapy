@@ -269,7 +269,7 @@
    surface.addEventListener('keydown',e=>{
     if(e.defaultPrevented||active!==i||e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
     const commands={ArrowRight:'next',ArrowDown:'next',PageDown:'next',ArrowLeft:'previous',ArrowUp:'previous',PageUp:'previous',Home:'first',End:'last'};
-    if(Object.hasOwn(commands,e.key)){if(e.shiftKey)return;e.preventDefault();navigate(p,commands[e.key]);}else if(p.displayed&&(e.key==='+'||e.key==='-')){e.preventDefault();p.settings.zoom=PhysioDicomViewportSettings.zoomFactor(p.settings.zoom*(e.key==='+'?1.25:0.8));fit(p);controls();}
+    if(Object.hasOwn(commands,e.key)){if(e.shiftKey||!p.group?.items.length)return;e.preventDefault();navigate(p,commands[e.key]);}else if(p.displayed&&(e.key==='+'||e.key==='-')){e.preventDefault();p.settings.zoom=PhysioDicomViewportSettings.zoomFactor(p.settings.zoom*(e.key==='+'?1.25:0.8));fit(p);controls();}
    });
    select.addEventListener('change',()=>{activate(i);selectSeries(p,select.value);});
    slider.addEventListener('input',()=>{activate(i);navigate(p,Number(slider.value)-1);});
