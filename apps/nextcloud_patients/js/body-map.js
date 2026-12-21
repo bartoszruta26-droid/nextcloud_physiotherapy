@@ -179,6 +179,13 @@
   }
   return [...groups.values()]
  }
+ function mapChange(a,b){
+  if(!a||!b||!Number.isInteger(a.series)||a.series!==b.series||
+   a.type!==b.type||a.unit!==b.unit||a.region!==b.region||a.side!==b.side)return null
+  const values=[a.value,b.value]
+  if(!values.every(v=>(typeof v==='number'||typeof v==='string'&&v.trim()!=='')&&Number.isFinite(Number(v))))return null
+  return (Math.round(Number(b.value)*1e6)-Math.round(Number(a.value)*1e6))/1e6
+ }
  function mapComparison(host,days){
   host.replaceChildren()
   const dates=Object.keys(days).sort()
