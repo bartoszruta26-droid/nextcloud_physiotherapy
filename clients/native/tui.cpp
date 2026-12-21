@@ -1,10 +1,17 @@
 #include "library.hpp"
 #include <iostream>
+#include <cstdio>
 #include <sstream>
 #include <algorithm>
 #include <stdexcept>
+struct InputReadError final : std::runtime_error {
+    InputReadError() : std::runtime_error("Nie udało się odczytać wejścia terminala.") {}
+};
 static bool read_input_line(std::string& line){
-    if (!std::getline(std::cin,line)) return false;
+    if (!std::getline(std::cin,line)){
+        if(std::cin.bad()||std::ferror(stdin)) throw InputReadError{};
+        return false;
+    }
     if (!line.empty() && line.back()=='\r') line.pop_back();
     return true;
 }
@@ -74,7 +81,8 @@ int main(int argc,char** argv){
                 const auto rows=lib.query(cmd=="2"||cmd=="6"?"plans":"exercises",term);
                 if(rows.empty())std::cout<<"Brak wyników.\n";
                 for(const auto& row:rows)std::cout<<row["title"].get<std::string>()<<" | "<<row.value("category","")<<" | "<<row["id"].get<std::string>()<<'\n';
-            }catch(const std::exception& e){std::cerr<<e.what()<<'\n';}
+            }catch(const InputReadError&){throw;}
+            catch(const std::exception& e){std::cerr<<e.what()<<'\n';}
         }
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }
