@@ -742,3 +742,12 @@ function atlasExerciseSearch(base, origin, muscles, structures, muscleMode, stru
     for (const key of new Set(structures)) params.append('extraStructures[]',key)
     return url.href
 }
+
+function atlasPartialTargets(models, catalogue) {
+    const partial = []
+    for (const [key, list] of catalogue) {
+        const missing = list.filter(id => !models.has(id))
+        if (missing.length && missing.length < list.length) partial.push({key, missing})
+    }
+    return partial
+}
