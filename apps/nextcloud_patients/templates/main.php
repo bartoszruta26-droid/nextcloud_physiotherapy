@@ -1,4 +1,4 @@
-<?php script('nextcloud_patients','motion-review');script('nextcloud_patients','consultations');script('nextcloud_patients','care-links');script('nextcloud_patients','body-map');script('nextcloud_patients','pain-surface');script('nextcloud_patients','pain-map');script('nextcloud_patients','measurement-sides');script('nextcloud_patients','neurology');script('nextcloud_patients','patients');style('nextcloud_patients','patients'); ?>
+<?php script('nextcloud_patients','chart-files');script('nextcloud_patients','motion-review');script('nextcloud_patients','consultations');script('nextcloud_patients','care-links');script('nextcloud_patients','body-map');script('nextcloud_patients','pain-surface');script('nextcloud_patients','pain-map');script('nextcloud_patients','measurement-sides');script('nextcloud_patients','neurology');script('nextcloud_patients','patients');style('nextcloud_patients','patients'); ?>
 <main id="patient-app" data-role="<?php p($_['role']); ?>" data-api="<?php p($_['api']); ?>">
 <h1>Kartoteka pacjentów</h1>
 <details id="consult-inbox"><summary>Konsultacje udostępnione mi</summary>
