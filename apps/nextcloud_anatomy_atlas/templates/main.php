@@ -104,6 +104,17 @@ if ($region !== null && ($peer || $physio)):
  </form>
  <p><?php p($l->t('Matching structures')); ?>: <?php p((string)array_sum(array_map('count',$_['groups']))); ?></p>
  <?php if (!$_['groups']): ?><p><?php p($l->t('No matching structures.')); ?></p><?php endif; ?>
+ <?php if ($exerciseAtlas): ?>
+ <fieldset id="exercise-selection" hidden>
+ <legend>Dobierz ćwiczenia według anatomii</legend>
+ <p>Zaznacz pozycje w katalogu poniżej. Jeśli wybierzesz obie grupy, ćwiczenie musi spełniać warunki obu grup.</p>
+ <label>Mięśnie <select name="matchMode"><option value="any">Dowolny</option><option value="all">Wszystkie</option></select></label>
+ <label>Stawy, więzadła i ścięgna <select name="structureMode"><option value="all">Wszystkie</option><option value="any">Dowolna struktura</option></select></label>
+ <p role="status"></p><ul></ul>
+ <button type="button">Wyczyść wybór</button>
+ <a data-base="<?php p($base); ?>" data-sex="<?php p($_['muscleSelection']['sex']); ?>" data-view="<?php p($_['muscleSelection']['view']); ?>" hidden>Znajdź ćwiczenia</a>
+ </fieldset>
+ <?php endif; ?>
  <?php foreach ($_['groups'] as $group => $entries): ?>
  <h3><?php p($l->t($group)); ?></h3>
  <dl>
