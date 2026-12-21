@@ -164,6 +164,9 @@ $planModels = [
     <span data-mark-summary></span>
     <?php if (!empty($_['optionalApps']['nextcloud_exercise_atlas'])): ?>
     <div data-mesh-search hidden>
+     <label>Mięśnie <select data-mesh-muscles><option value="any">Dowolny</option><option value="all">Wszystkie</option></select></label>
+     <label>Pozostałe struktury <select data-mesh-structures><option value="all">Wszystkie</option><option value="any">Dowolna</option></select></label>
+     <p>Jeśli wybrano obie grupy, ćwiczenie musi spełniać warunki obu grup. Mięśnie są grupowane bez rozróżnienia strony.</p>
      <a data-mesh-link data-base="<?php p($_['optionalApps']['nextcloud_exercise_atlas']); ?>" hidden>Wyszukaj w atlasie ćwiczeń</a>
     </div>
     <?php endif; ?>
