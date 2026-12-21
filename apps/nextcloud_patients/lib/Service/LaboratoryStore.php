@@ -58,6 +58,36 @@ final class LaboratoryStore {
   return $index;
  }
 
+ private function duplicatePositions(string $patient, array $values): array {
+  $index = self::batchIndex($values);
+  $duplicates = [];
+  foreach ($index as $positions) {
+   foreach (array_slice($positions, 1) as $position) {
+    $duplicates[$position] = true;
+   }
+  }
+  $q = $this->db->getQueryBuilder();
+  $dates = array_values(array_unique(array_column($values, 'date')));
+  $q->select('payload')->from('physio_lab_results')
+   ->where($q->expr()->eq('patient_id', $q->createNamedParameter($patient)))
+   ->andWhere($q->expr()->in('observed_on', $q->createNamedParameter($dates, IQueryBuilder::PARAM_STR_ARRAY)));
+  $cursor = $q->executeQuery();
+  try {
+   while ($record = $cursor->fetch(\PDO::FETCH_ASSOC)) {
+    $key = self::observationKey(json_decode($record['payload'], true, 512, JSON_THROW_ON_ERROR));
+    foreach ($index[$key] ?? [] as $position) {
+     $duplicates[$position] = true;
+    }
+    unset($index[$key]);
+    if (!$index) break;
+   }
+  } finally {
+   $cursor->closeCursor();
+  }
+  ksort($duplicates, SORT_NUMERIC);
+  return array_keys($duplicates);
+ }
+
  private function audit(string $uid,string $patient,string $action):void {
   $q=$this->db->getQueryBuilder();
   $q->insert('physio_patient_audit')->values(['id'=>$q->createNamedParameter(bin2hex(random_bytes(16))),
