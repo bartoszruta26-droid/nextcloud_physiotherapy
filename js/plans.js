@@ -219,7 +219,7 @@
  window.addEventListener('beforeunload',warnBeforeUnload);
  function reset(){editorGeneration++;form.reset();updateChoices();form.elements.id.value='';draft=[];revision=0;renderDraft();baseline=draftSignature();}
  templateName.addEventListener('input',()=>refreshTemplateControls());
- templateName.addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault();});
+ templateName.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)e.preventDefault();});
  templateSelect.addEventListener('change',()=>refreshTemplateControls());
  templateSave.addEventListener('click',templateAction(saveNamedTemplate));
  templateLoad.addEventListener('click',templateAction(restoreNamedTemplate));
