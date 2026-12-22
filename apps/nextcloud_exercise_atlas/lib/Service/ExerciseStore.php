@@ -22,9 +22,13 @@ final class ExerciseStore {
   $r=$q->executeQuery(); try {return $r->fetch(\PDO::FETCH_ASSOC)!==false;} finally {$r->closeCursor();}
  }
  public function create(string $uid,array $data): string {
-  $id=bin2hex(random_bytes(16)); $q=$this->db->getQueryBuilder();
-  $q->insert('exatlas_exercises')->values(['id'=>$q->createNamedParameter($id),'owner'=>$q->createNamedParameter($uid),'payload'=>$q->createNamedParameter(json_encode($data,JSON_THROW_ON_ERROR)),'updated_at'=>$q->createNamedParameter(time())])->executeStatement();
+  $id=bin2hex(random_bytes(16));
+  $this->insertPin($uid,$id,$data);
   return $id;
+ }
+ public function insertPin(string $uid,string $id,array $data):void {
+  $q=$this->db->getQueryBuilder();
+  $q->insert('exatlas_exercises')->values(['id'=>$q->createNamedParameter($id),'owner'=>$q->createNamedParameter($uid),'payload'=>$q->createNamedParameter(json_encode($data,JSON_THROW_ON_ERROR)),'updated_at'=>$q->createNamedParameter(time())])->executeStatement();
  }
  public function update(string $id,string $uid,array $data): bool {
   if (!$this->owns($id,$uid)) return false;
