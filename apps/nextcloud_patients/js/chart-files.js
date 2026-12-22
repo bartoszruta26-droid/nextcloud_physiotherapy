@@ -36,7 +36,41 @@
   }
   return files;
  }
- if(typeof module!=='undefined'&&module.exports){module.exports={references,append,changes,indexFiles};return;}
+ function registryPage(data,after){
+  if(data?.apiVersion!==1||!Array.isArray(data.items)||data.items.length>25)throw Error();
+  let last=BigInt(after||'0');
+  for(const item of data.items){
+   if(typeof item.id!=='string'||!/^[1-9]\d{0,18}$/.test(item.id)||BigInt(item.id)<=last)throw Error();
+   last=BigInt(item.id);
+   if(item.status==='available'&&
+    (typeof item.locationChanged!=='boolean'||typeof item.versionChanged!=='boolean'))throw Error();
+  }
+  if(data.next!==null&&(typeof data.next!=='string'||!/^[1-9]\d{0,18}$/.test(data.next)||
+   BigInt(data.next)<last||BigInt(data.next)<=BigInt(after||'0')))throw Error();
+  indexFiles(data.items.map(item=>item.id),data);
+  return data;
+ }
+ function eligibleReferences(refs,files){
+  const allowed=new Set(),blocked=new Set();
+  for(const ref of refs){
+   const file=files.get(ref.id);
+   if(file?.status==='available'&&file.id===ref.id&&file.version===ref.version&&file.location===ref.location){
+    allowed.add(ref.id);
+   }else blocked.add(ref.id);
+  }
+  return [...allowed].filter(id=>!blocked.has(id));
+ }
+ function receipt(ids,data){
+  if(data?.apiVersion!==1||!Array.isArray(data.items)||data.items.length!==ids.length)throw Error();
+  const expected=new Set(ids);
+  const counts={added:0,unchanged:0,changed:0,unavailable:0};
+  for(const item of data.items){
+   if(!expected.delete(item.id)||!Object.prototype.hasOwnProperty.call(counts,item.status))throw Error();
+   counts[item.status]++;
+  }
+  return counts;
+ }
+ if(typeof module!=='undefined'&&module.exports){module.exports={references,append,changes,indexFiles,registryPage,eligibleReferences,receipt};return;}
  const form=document.getElementById('medical-form');
  if(!form)return;
  const body=form.elements.body;
@@ -77,13 +111,86 @@
   choose.disabled=true;
   status.textContent='';
  }
+ const registryUrl='/apps/nextcloud_physiotherapy/api/v1/files/registry';
+ const registry=add(box,'details','');
+ add(registry,'summary','Wybierz z mojego rejestru Patients');
+ add(registry,'p','Prywatna lista konta obejmuje różne kartoteki. Sprawdź, czy plik dotyczy bieżącego pacjenta.');
+ const list=add(registry,'ul','');
+ const more=add(registry,'button','Pokaż kolejne');
+ const info=add(registry,'p','');
+ info.setAttribute('role','status');
+ let generation=0,cursor='';
+ function clearRegistry(){
+  generation++;
+  cursor='';
+  list.replaceChildren();
+  more.hidden=true;
+  info.textContent='';
+ }
+ function registryRow(file){
+  const row=add(list,'li','Nr '+file.id+' · ');
+  if(file.status!=='available'){
+   row.append('Brak dostępu lub pliku.');
+   return;
+  }
+  row.append(file.name+' ');
+  if(file.locationChanged||file.versionChanged){
+   row.append('Zmieniono ścieżkę lub wersję. Sprawdź plik w rejestrze Physiotherapy.');
+   return;
+  }
+  const insert=add(row,'button','Załącz do szkicu');
+  insert.onclick=async()=>{
+   if(form.hidden||!registry.open||!box.open)return;
+   const ticket=generation;
+   insert.disabled=true;
+   try{
+    const live=await lookup({id:file.id});
+    if(ticket!==generation||!row.isConnected||!registry.open||!box.open||
+      form.hidden||form.querySelector('button[type=submit]').disabled)return;
+    if(live.id!==file.id||live.version!==file.version||live.location!==file.location)throw Error();
+    body.value=append(body.value,live,body.maxLength);
+    body.dispatchEvent(new Event('input',{bubbles:true}));
+    invalidate();
+    info.textContent='Dodano odnośnik do szkicu. Sprawdź kartotekę przed zapisem.';
+   }catch{
+    if(ticket===generation)info.textContent='Nie dodano. Sprawdź wersję, dostęp, duplikaty i długość wpisu.';
+   }finally{insert.disabled=false;}
+  };
+ }
+ box.ontoggle=()=>{if(!box.open){registry.open=false;clearRegistry();}};
+ async function loadPage(){
+  const ticket=++generation;
+  more.hidden=true;
+  info.textContent='Pobieranie odnośników…';
+  try{
+   const data=await lookup({module:'patients',operation:'list',after:cursor},registryUrl);
+   if(ticket!==generation||!registry.open)return;
+   const page=registryPage(data,cursor);
+   for(const file of page.items)registryRow(file);
+   cursor=page.next;
+   more.hidden=!cursor;
+   info.textContent=list.children.length?'':'Brak odnośników w grupie Patients.';
+  }catch{
+   if(ticket!==generation)return;
+   clearRegistry();
+   info.textContent='Rejestr niedostępny. Możesz użyć ścieżki w Files.';
+  }
+ }
+ registry.ontoggle=()=>{
+  clearRegistry();
+  if(registry.open)loadPage();
+ };
+ more.onclick=loadPage;
  function reset(){
+  clearRegistry();
+  registry.open=false;
   invalidate();
   for(const request of pending)request.abort();
   path.value='';
   box.open=false;
  }
  reset();
+ window.addEventListener('pagehide',reset);
  path.oninput=invalidate;
  path.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();verify.click();}};
  verify.onclick=async()=>{
@@ -121,8 +228,76 @@
   }
   return files;
  }
+ function offerRegistry(parent,refs){
+  const panel=add(parent,'details','');
+  add(panel,'summary','Dodaj odnośniki do mojego rejestru Patients');
+  add(panel,'p','Rejestr jest prywatny dla konta i wspólny dla różnych kartotek. Nie tworzy kopii ani udziału.');
+  const check=add(panel,'button','Sprawdź przed dodaniem');
+  const message=add(panel,'p','');
+  message.setAttribute('role','status');
+  const save=add(panel,'button','Potwierdź dodanie');
+  save.hidden=true;
+  let ids=[],ticket=0;
+  save.onclick=async()=>{
+   if(!panel.open||!ids.length||check.disabled)return;
+   const step=++ticket,epoch=revision;
+   const valid=()=>step===ticket&&panel.isConnected&&panel.open&&epoch===revision;
+   const selectedIds=ids;
+   ids=[];
+   save.hidden=true;
+   check.disabled=true;
+   let started=false;
+   try{
+    const live=eligibleReferences(refs,await batch(refs));
+    if(!valid()||selectedIds.some(id=>!live.includes(id)))throw Error();
+    const counts={added:0,unchanged:0,changed:0,unavailable:0};
+    for(let i=0;i<selectedIds.length;i+=50){
+     if(!valid())throw Error();
+     const part=selectedIds.slice(i,i+50);
+     started=true;
+     const data=await lookup({module:'patients',operation:'include',ids:part},registryUrl);
+     const result=receipt(part,data);
+     for(const key of Object.keys(counts))counts[key]+=result[key];
+    }
+    if(!valid())throw Error();
+    message.textContent='Dodano: '+counts.added+' · bez zmian: '+counts.unchanged+
+     ' · zmiany w rejestrze: '+counts.changed+' · niedostępne: '+counts.unavailable;
+    if(registry.open){clearRegistry();loadPage();}
+   }catch{
+    if(step===ticket)message.textContent=started?'Nie potwierdzono całości. Część plików mogła zostać dodana.':
+     'Przerwano przed zapisem. Sprawdź załączniki ponownie.';
+   }finally{if(step===ticket)check.disabled=false;}
+  };
+  panel.ontoggle=()=>{
+   if(!panel.open){
+    ticket++;
+    ids=[];
+    message.textContent='';
+    save.hidden=true;
+    check.disabled=false;
+   }
+  };
+  check.onclick=async()=>{
+   const step=++ticket;
+   check.disabled=true;
+   save.hidden=true;
+   message.textContent='Sprawdzanie…';
+   try{
+    const files=await batch(refs);
+    if(step!==ticket||!panel.isConnected)return;
+    ids=eligibleReferences(refs,files);
+    const skipped=new Set(refs.map(ref=>ref.id)).size-ids.length;
+    message.textContent=(ids.length?'Do dodania · '+ids.join(', '):'Brak zgodnych plików.')+
+     ' · pominięto niedostępne lub zmienione: '+skipped;
+    save.hidden=!ids.length;
+   }catch{
+    if(step===ticket)message.textContent='Nie można sprawdzić plików. Sprawdź dostęp do Physiotherapy.';
+   }finally{if(step===ticket)check.disabled=false;}
+  };
+ }
  function show(parent,text){
   const refs=references(text);
+  if(refs.length)offerRegistry(parent,refs);
   const rows=[];
   const all=refs.length>1?add(parent,'button','Sprawdź wszystkie załączniki wpisu'):null;
   const summary=all?add(parent,'span',''):null;
