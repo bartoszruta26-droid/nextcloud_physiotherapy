@@ -1,5 +1,6 @@
 <?php declare(strict_types=1);
 script('nextcloud_exercise_atlas', 'atlas-media');
+script('nextcloud_exercise_atlas', 'pin-catalogue');
 script('nextcloud_exercise_atlas', 'pin-review');
 script('nextcloud_exercise_atlas', 'media-audit');
 use OCA\NextcloudExerciseAtlas\Service\MuscleLinks;
@@ -62,7 +63,9 @@ $anatomyLink = static function (string $id) use ($atlas, $_): ?string {
 <fieldset>
 <label>Grupa <select name="board"><?php foreach($boards as $slug=>$groups): ?><option value="<?php p($slug); ?>"><?php p($groups[0]); ?></option><?php endforeach; ?></select></label>
 <button name="refresh" type="button">Pobierz aktualizację</button>
-<label>Ostatnie piny <select name="recent"></select></label>
+<label><span>Archiwum JSON (lokalny podgląd)</span> <input type="file" name="archive" accept=".json,application/json"></label>
+<p>Nazwy na podstawie miniatur są robocze. Otwórz pin przed zatwierdzeniem.</p>
+<label>Katalog i nowe piny <select name="recent"></select></label>
 <a data-preview target="_blank" rel="noopener noreferrer">Sprawdź pin</a>
 <label>Adres pinu <input type="url" required name="pin"></label>
 <label>Nazwa ćwiczenia <input required maxlength="160" name="title"></label>
