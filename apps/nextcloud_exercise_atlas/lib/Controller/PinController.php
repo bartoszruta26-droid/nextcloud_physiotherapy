@@ -34,7 +34,7 @@ final class PinController extends Controller {
    if(!$feed || !isset($feed->channel))throw new \RuntimeException();
    $items=[];
    foreach($feed->channel->item as $item){
-    if(!preg_match('~^https://(?:www\.)?pinterest\.com/pin/([0-9]{5,24})/?(?:\?.*)?$~D',trim((string)$item->link),$m))continue;
+    if(!preg_match('~^https://(?:www\.)?pinterest\.com/pin/((?:[0-9]{5,24}|e1_[A-Za-z0-9_-]{20,128}))/?(?:\?.*)?$~D',trim((string)$item->link),$m))continue;
     $items[$m[1]]=['id'=>$m[1],'title'=>mb_substr(trim(strip_tags((string)$item->title)),0,160)];
     if(count($items)>=100)break;
    }
@@ -49,7 +49,7 @@ final class PinController extends Controller {
   $user=$this->session->getUser();
   if(!$user?->isEnabled() || $user->getBackend() instanceof \OCA\Guests\UserBackend)return new JSONResponse([],403);
   $group=PinBoards::GROUPS[$board]??[];
-  if(!$group || !preg_match('/^[0-9]{5,24}$/D',$pin) || !in_array($section,array_slice($group,1),true) || trim($instructions)==='')return new JSONResponse([],400);
+  if(!$group || !preg_match('/^(?:[0-9]{5,24}|e1_[A-Za-z0-9_-]{20,128})$/D',$pin) || !in_array($section,array_slice($group,1),true) || trim($instructions)==='')return new JSONResponse([],400);
   $url='https://www.pinterest.com/pin/'.$pin.'/';
   $description=$group[0].' / '.$section."\n".$url;
   try{
