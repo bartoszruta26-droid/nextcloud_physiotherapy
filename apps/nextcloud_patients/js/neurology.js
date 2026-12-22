@@ -243,11 +243,19 @@
    }
    const first=choice('A',exams.length-2)
    const second=choice('B',exams.length-1)
+   const category=add(add(panel,'label','Rodzaj badania '),'select')
+   add(category,'option','Wszystkie').value=''
+   for(const [key,label] of Object.entries(categories))add(category,'option',label).value=key
+   category.onchange=refresh
+   const query=field(panel,'Okolica, metoda lub FJ',120)
+   query.oninput=refresh
    const regions=globalThis.PatientSurface.regions()
    const status=add(panel,'p')
    status.setAttribute('role','status')
    const map=add(panel,'div')
    const picker=surfacePicker(map,regions,refresh)
+   const outside=add(picker.select,'option','Poza schematem')
+   outside.value='outside'
    const results=add(panel,'div')
    function refresh(){
     const a=exams[Number(first.value)],b=exams[Number(second.value)]
@@ -257,7 +265,8 @@
      status.textContent='Wybierz dwa różne wpisy.'
      return
     }
-    const data=coverage(a,b,regions,'','')
+    const data=coverage(a,b,regions,category.value,query.value)
+    outside.textContent='Poza schematem · A / B ('+data.outside.map(rows=>rows.length).join(' / ')+')'
     const counts=paintCoverage(picker,data.zones)
     status.textContent=coverageStyles.map(([label],i)=>label+' · '+counts[i]).join(' | ')
     showCoverage(results,data,picker.select.value,[a,b])
