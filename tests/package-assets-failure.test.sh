@@ -35,6 +35,7 @@ status=0
 bash "$repo/scripts/package-nextcloud.sh" "$out" > "$tmp/stdout" 2> "$tmp/stderr" || status=$?
 [[ "$status" == 73 ]]
 grep -Fxq 'synthetic asset build failed' "$tmp/stderr"
+grep -Fxq 'Asset build failed for nextcloud_dicomplus (exit 73); no packages were replaced.' "$tmp/stderr"
 if grep -Fq 'verification must not begin' "$tmp/stderr" || grep -Fq 'Packages in' "$tmp/stdout"; then
   echo 'An asset build failure cannot start verification or claim success.' >&2
   exit 1
