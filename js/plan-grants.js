@@ -23,7 +23,55 @@
  if(panel && form){
  window.PhysioPlanGrants={async open(plan){selected=plan;panel.hidden=false;form.reset();status.textContent='Konspekt: '+plan.title;try{await refresh();}catch(e){if(selected===plan)status.textContent=e.message;}}};
  get('grant-close').addEventListener('click',()=>{selected=null;serial++;panel.hidden=true;form.reset();list.replaceChildren();status.textContent='';});
- form.addEventListener('submit',async e=>{e.preventDefault();const p=selected,b=form.querySelector('button[type=submit]');if(!p||!form.elements.confirmed.checked)return;b.disabled=true;try{await req('','POST',{planId:p.id,revision:p.revision,recipient:form.elements.recipient.value,days:Number(form.elements.days.value)});if(selected===p){form.reset();status.textContent='Utworzono link dla wskazanego konta';await refresh();}}catch(e){if(selected===p)status.textContent=e.message;}finally{b.disabled=false;}});
+ let generation=0;
+ const invite=form.elements.inviteGuest;
+ const recipientInput=form.elements.recipient;
+ function mode(){
+  recipientInput.type=invite?.checked?'email':'text';
+  form.elements.confirmed.checked=false;
+ }
+ invite?.addEventListener('change',mode);
+ form.addEventListener('reset',()=>{generation++;recipientInput.type='text';});
+ recipientInput.addEventListener('input',()=>{form.elements.confirmed.checked=false;});
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const p=selected,b=form.querySelector('button[type=submit]');
+  if(!p||b.disabled||!form.elements.confirmed.checked)return;
+  const ticket=generation;
+  const current=()=>selected===p&&ticket===generation;
+  const inviteGuest=!!invite?.checked;
+  const recipient=recipientInput.value.trim();
+  const days=Number(form.elements.days.value);
+  if(!recipient)return;
+  let created=false;
+  const controls=Array.from(form.elements);
+  controls.forEach(control=>{control.disabled=true;});
+  try{
+   if(inviteGuest){
+    if(location.protocol!=='https:'){status.textContent='Zaproszenie wymaga HTTPS.';return;}
+    status.textContent='Tworzenie konta Guests…';
+    await createGuest(recipient);
+    created=true;
+    if(!current())return;
+    invite.checked=false;
+    mode();
+   }
+   status.textContent='Tworzenie przydziału…';
+   const result=await req('','POST',{planId:p.id,revision:p.revision,recipient,days,inviteGuest});
+   if(!current())return;
+   form.reset();
+   status.textContent=!inviteGuest?'Utworzono link dla wskazanego konta':
+    result.welcomeShared?'Utworzono przydział i udostępniono plik powitalny. Sprawdź odbiór zaproszenia.':
+    'Przydział zapisany. Sprawdź w Plikach udostępnienie pliku powitalnego i odbiór zaproszenia. Nie powtarzaj przydziału.';
+   try{await refresh();}catch(error){if(selected===p)status.textContent+=' Odśwież listę przydziałów.';}
+  }catch(error){
+   if(current()){
+    form.elements.confirmed.checked=false;
+    status.textContent=inviteGuest&&!created?'Nie potwierdzono utworzenia konta. Sprawdź Guests i ograniczenia grup. Konspekt nie został wysłany.':
+     (created?'Utworzono konto. ':'')+'Nie potwierdzono przydziału. Przed ponowieniem sprawdź listę przydziałów i Pliki.';
+   }
+  }finally{controls.forEach(control=>{control.disabled=false;});}
+ });
  }
  async function receive(){const ticket=++readSerial;shared=null;play.disabled=true;body.replaceChildren();const m=/^#physio-grant=([a-f0-9]{32})$/.exec(location.hash);received.hidden=!m;if(!m)return;rs.textContent='Wczytywanie…';try{const result=await req('/'+m[1]);if(ticket!==readSerial)return;shared=result.plan;el(body,'h3',shared.title);el(body,'p',shared.description);for(const item of shared.items){el(body,'h4',item.title);for(const k of ['instructions','precautions','equipment','notes'])if(item[k])el(body,'p',item[k]);el(body,'p',item.sets+' serii / '+item.repetitions+' powt. / '+item.durationSeconds+' s / przerwa '+item.restSeconds+' s');}rs.textContent='Ważność do '+new Date(result.expiresAt*1000).toLocaleString();play.disabled=false;}catch(e){if(ticket===readSerial)rs.textContent='Konspekt niedostępny dla tego konta lub wygasł.';}}
  play.addEventListener('click',async()=>{const m=/^#physio-grant=([a-f0-9]{32})$/.exec(location.hash);if(!m)return;const ticket=readSerial;play.disabled=true;try{const r=await req('/'+m[1]);if(ticket===readSerial)window.PhysioPlayerUI.open(r.plan);}catch(e){if(ticket===readSerial){body.replaceChildren();shared=null;rs.textContent='Konspekt niedostępny';}}finally{if(ticket===readSerial)play.disabled=!shared;}});
