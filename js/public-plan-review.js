@@ -72,6 +72,61 @@
   let ready=false,opener=null,canSave=false,fileBusy=false,fileSaved=false,fileTicket=0;
   const checkPanel=document.getElementById('physio-link-check'),check=document.getElementById('physio-check-links'),resultBox=document.getElementById('physio-link-result');
   let savedCopy=null;
+  const access=document.getElementById('patient-access');
+  const password=document.getElementById('patient-password'),days=document.getElementById('patient-days');
+  const issue=document.getElementById('patient-create'),remove=document.getElementById('patient-revoke');
+  const output=document.getElementById('patient-url'),notice=document.getElementById('patient-status');
+  let activeLink=null;
+  async function sendLink(endpoint,data){
+   const response=await fetch(endpoint,{method:'POST',credentials:'same-origin',mode:'same-origin',redirect:'error',cache:'no-store',
+    headers:{Accept:'application/json','Content-Type':'application/json',requesttoken:OC.requestToken},body:JSON.stringify(data)});
+   if(!response.ok)throw Error();
+   return response.json();
+  }
+  if(access){
+   issue.addEventListener('click',async()=>{
+    if(issue.disabled||!ready||activeLink)return;
+    if(!confirm.checked){notice.textContent='Najpierw potwierdź sprawdzenie treści.';return;}
+    if(password.value.trim().length<12||password.value.trim()!==password.value){
+     notice.textContent='Wpisz minimum 12 znaków bez spacji na początku i końcu.';return;
+    }
+    const ticket=fileTicket;
+    issue.disabled=true;
+    notice.textContent='Tworzenie linku…';
+    try{
+     const data={...review.exportFile(true),password:password.value,days:Number(days.value)};
+     password.value='';
+     const result=await sendLink(access.dataset.create,data);
+     if(ticket!==fileTicket)return;
+     const url=new URL(result.url);
+     if(url.protocol!=='https:'||url.origin!==root.location.origin||!result.shareId||!result.fileId)throw Error();
+     activeLink={name:result.name,fileId:result.fileId,shareId:result.shareId};
+     output.value=url.href;
+     output.hidden=remove.hidden=false;
+     notice.textContent=result.name+' • Link wygasa '+new Date(result.expires).toLocaleString('pl-PL')+'. Skopiuj link i przekaż hasło osobno.';
+     output.select();
+    }catch(e){
+     if(ticket===fileTicket)notice.textContent='Nie potwierdzono utworzenia linku. Sprawdź kopię i udostępnienia w Plikach przed ponownym otwarciem podglądu.';
+    }
+   });
+   remove.addEventListener('click',async()=>{
+    if(!activeLink||remove.disabled)return;
+    const ticket=fileTicket;
+    remove.disabled=true;
+    try{
+     const result=await sendLink(access.dataset.revoke,activeLink);
+     if(ticket!==fileTicket)return;
+     if(result.revoked!==true)throw Error();
+     output.value='';
+     output.hidden=remove.hidden=true;
+     activeLink=null;
+     issue.disabled=false;
+     notice.textContent='Link unieważniono. Kopia pozostała w Plikach.';
+    }catch(e){
+     if(ticket===fileTicket)notice.textContent='Nie potwierdzono cofnięcia. Sprawdź udostępnienia w Plikach.';
+    }finally{if(ticket===fileTicket)remove.disabled=false;}
+   });
+  }
   if(check && resultBox)check.addEventListener('click',async()=>{
    if(!savedCopy||check.disabled)return;
    const ticket=fileTicket;
@@ -102,6 +157,14 @@
    panel.hidden=state==='closed';body.textContent=text;confirm.checked=false;
    ready=state==='ready';confirm.disabled=!ready;save.disabled=true;if(print)print.disabled=true;
    savedCopy=null;
+   if(access){
+    activeLink=null;
+    access.hidden=!ready||!available||!access.dataset.create||!access.dataset.revoke||root.location.protocol!=='https:';
+    output.value=password.value=notice.textContent='';
+    output.hidden=remove.hidden=true;
+    issue.disabled=remove.disabled=false;
+    days.value='3';
+   }
    if(checkPanel)checkPanel.hidden=true;
    if(resultBox)resultBox.textContent='';
    if(check)check.disabled=false;

@@ -145,7 +145,17 @@ script('nextcloud_physiotherapy','session-timer');
  <button type="button" id="physio-check-links">Sprawdź moje linki publiczne do tej kopii</button>
  <p role="status" id="physio-link-result"></p>
  <p>Kontrola obejmuje bezpośrednie linki do pliku. Pomija udostępnienia folderów i kont. Otwórz link w prywatnym oknie bez logowania i sprawdź, czy treść jest dostępna dopiero po wpisaniu hasła.</p>
- </div><button id="physio-public-review-close" type="button">Zamknij</button>
+ </div><fieldset id="patient-access" hidden data-create="<?php p($_['patientLink'] ?? ''); ?>" data-revoke="<?php p($_['patientRevoke'] ?? ''); ?>">
+ <legend>Pacjent bez konta i logowania</legend>
+ <p>Powstanie osobna kopia TXT tylko do odczytu. Każdy, kto zna link i hasło, może ją pobrać. Hasło przekaż innym kanałem. Nie edytuj udostępnionej kopii w Plikach.</p>
+ <label>Hasło (minimum 12 znaków) <input type="password" id="patient-password" autocomplete="new-password" minlength="12" maxlength="64"></label>
+ <label>Wygaśnięcie o północy według serwera <select id="patient-days"><option value="1">jutro</option><option value="3" selected>za 3 dni</option><option value="7">za 7 dni</option></select></label>
+ <button type="button" id="patient-create">Utwórz chroniony link</button>
+ <input id="patient-url" aria-label="Link do skopiowania" readonly hidden>
+ <button type="button" id="patient-revoke" hidden>Unieważnij link</button>
+ <p role="status" id="patient-status"></p>
+ <p>Po zamknięciu podglądu zarządzaj linkiem w Plikach. Jeśli chcesz zaprosić pacjenta do konta Guests, wybierz „Zapisz w Plikach Nextcloud” i użyj panelu udostępniania w Plikach.</p>
+ </fieldset><button id="physio-public-review-close" type="button">Zamknij</button>
  </section>
  <details><summary>Szablon programu wielodniowego</summary>
  <p>Szkic zniknie po odświeżeniu strony. Sprawdzenie wysyła szkic na serwer bez zapisu. Nie wpisuj danych pacjenta.</p>
