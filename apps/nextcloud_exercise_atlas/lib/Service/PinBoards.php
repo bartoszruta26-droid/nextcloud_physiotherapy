@@ -1,0 +1,13 @@
+<?php
+declare(strict_types=1);
+namespace OCA\NextcloudExerciseAtlas\Service;
+
+final class PinBoards {
+ public const BASE='https://www.pinterest.com/bp_tyt_dr/';
+ public const GROUPS=[
+  'joga'=>['Joga','Pozycje stojące','Pozycje siedzące','Równowaga','Sekwencje','Oddech'],
+  'functional-training'=>['Trening funkcjonalny','Przysiad','Wykrok','Pchanie','Przyciąganie','Rotacja','Stabilizacja'],
+  'pilates'=>['Pilates','Reformer','Ring 2','Pad slider','BOSU','Klocek','No','Roller','Kij','Taśma','Ring','Duża piłka','Hantle'],
+  'qigong'=>['QiGong','Oddech','Ruchy ramion','Przenoszenie ciężaru','Sekwencje'],
+ ];
+}
