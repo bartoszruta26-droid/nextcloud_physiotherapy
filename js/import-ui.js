@@ -54,7 +54,12 @@
    render();
   }catch(e){if(current===ticket){rows=[];render();status.textContent=e.message;}}
  });
- search.addEventListener('input',()=>{page=0;render();});
+ function updateSearch(){page=0;render();}
+ search.addEventListener('input',updateSearch);
+ search.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||busy||!search.value)return;
+  e.preventDefault();search.value='';updateSearch();
+ });
  function turnPage(button,opposite,offset){
   if(button.disabled)return;
   const moveFocus=document.activeElement===button;
