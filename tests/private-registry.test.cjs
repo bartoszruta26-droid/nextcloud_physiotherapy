@@ -22,6 +22,12 @@ namespace {
  $live=fn($id)=>['id'=>$id,'name'=>'private-name','status'=>'available','version'=>'v1','location'=>'original'];
  for ($i=26;$i>=1;$i--) $registry->remember('a','patients',$live((string)$i));
  check(!str_contains(json_encode($memory->data),'private-name'));
+ check($registry->includeFile('a','anatomy',$live('12'))==='added');
+ check($registry->includeFile('a','anatomy',$live('12'))==='unchanged');
+ check($registry->includeFile('a','anatomy',['location'=>'new']+$live('12'))==='changed');
+ check($registry->includeFile('a','anatomy',$live('12'))==='unchanged');
+ check($registry->includeFile('a','anatomy',['id'=>'13','status'=>'unavailable'])==='unavailable');
+ check(count($registry->page('a','anatomy','',$live)['items'])===1);
  check(!$registry->page('b','patients','',$live)['items']);
  check(!$registry->page('a','exercise','',$live)['items']);
  $page=$registry->page('a','patients','',$live);
