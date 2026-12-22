@@ -1,5 +1,6 @@
 <?php declare(strict_types=1);
 script('nextcloud_exercise_atlas', 'atlas-media');
+script('nextcloud_exercise_atlas', 'media-audit');
 use OCA\NextcloudExerciseAtlas\Service\MuscleLinks;
 $extra=$_['extraStructures']??[];
 $structureMode=$_['structureMode']??'all';
@@ -178,6 +179,14 @@ Bez mięśnia głównego — <?php p((string)$coverage['noPrimary']); ?>. Jedno 
 <?php endif; ?>
 <p><?php p($l->t('Exercises available')); ?>: <?php p((string)($_['page']['total'] ?? count($_['exercises']))); ?></p>
 <?php if (!$_['exercises']): ?><p><?php p(($_['query'] ?? '') !== '' || ($_['category'] ?? '') !== '' || $structure!=='' || $extra || $gap!=='' || !empty($chosen) || ($_['difficulty'] ?? '') !== '' || ($_['equipment'] ?? '') !== '' ? $l->t('No matching exercises.') : $l->t('No exercises available.')); ?></p><?php endif; ?>
+<details data-nextcloud_exercise_atlas-audit>
+ <summary>Kontrola materiałów z Nextcloud</summary>
+ <p>Kontrola obejmuje widoczne pozycje z identyfikatorem materiałów i odnosi się do uprawnień bieżącego konta.</p>
+ <button type="button">Sprawdź widoczne pozycje</button>
+ <label><input type="checkbox" checked> Ukryj pozycje z dostępnymi materiałami bez błędów</label>
+ <output aria-live="polite"></output>
+ <ol></ol>
+</details>
 <?php foreach ($_['exercises'] as $exercise): ?>
 <article><p><?php p(!empty($exercise['editable']) ? $l->t('Own exercise') : $l->t('Shared exercise (read only)')); ?></p><h3><?php p($exercise['title'] ?? ''); ?></h3>
 <?php if (!empty($exercise['id'])): ?>
