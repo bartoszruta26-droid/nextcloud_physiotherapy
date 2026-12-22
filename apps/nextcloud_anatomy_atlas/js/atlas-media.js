@@ -34,7 +34,7 @@
                 if (!/^[1-9][0-9]*$/.test(item.fileId) || typeof item.name!=='string') throw Error()
                 files.set(String(item.fileId),item)
             }
-            if (page.next===null) return {files,partial}
+            if (page.next===null) return {files,partial,setVersion}
             if (!Number.isSafeInteger(page.next)||page.next<=after) throw Error()
             after=page.next
         }
@@ -64,6 +64,44 @@
         return counts
     }
     const pending = new WeakMap()
+    function offerImport(output,source,id,version,size,reviewButton) {
+        const button=document.createElement('button')
+        button.type='button'
+        const caption='Dodaj zestaw do mojego rejestru ('+size+')'
+        button.textContent=caption
+        const status=document.createElement('span')
+        status.setAttribute('role','status')
+        output.append(' ',button,status)
+        let active
+        button.onclick=async()=>{
+            if (active) { active.abort(); return }
+            if (source.value!==id) return
+            active=new AbortController()
+            reviewButton.disabled=true
+            button.textContent='Przerwij dodawanie'
+            status.textContent=' Ponowne sprawdzanie zestawu…'
+            let saving=false
+            try {
+                const current=await audit(id,active.signal)
+                if (active.signal.aborted || source.value!==id || !button.isConnected ||
+                    current.partial || current.setVersion!==version || current.files.size!==size) throw Error()
+                saving=true
+                const counts=await registerFiles(current.files,active.signal,(done,total)=>{
+                    status.textContent=' Potwierdzono '+done+' z '+total
+                })
+                status.textContent=' Dodano: '+counts.added+' · bez zmian: '+counts.unchanged+
+                    ' · zmiany do sprawdzenia: '+counts.changed+' · niedostępne: '+counts.unavailable
+            } catch {
+                status.textContent=saving?
+                    ' Nie potwierdzono całości. Część wpisów mogła zostać zapisana. Sprawdź dostęp do Physiotherapy i ponów.':
+                    ' Przerwano przed zapisem. Sprawdź zestaw ponownie.'
+            } finally {
+                active=null
+                reviewButton.disabled=false
+                button.textContent=caption
+            }
+        }
+    }
     async function review(control) {
         const previous=pending.get(control)
         if (previous) { previous.abort(); return }
@@ -75,11 +113,12 @@
         control.textContent='Anuluj przegląd'
         output.textContent='Sprawdzanie zatwierdzonych materiałów…'
         try {
-            const {files,partial}=await audit(id,controller.signal)
+            const {files,partial,setVersion}=await audit(id,controller.signal)
             if (controller.signal.aborted || source.value!==id) throw Error()
             output.textContent=(partial?'Wynik niepełny. ':'')+'Dostępne pliki według rozszerzenia · '+
                 files.size+' · '+mediaSummary(files.values())+
                 (partial?' · Część plików lub stron niedostępna.':'')
+            if (!partial && files.size && output.append) offerImport(output,source,id,setVersion,files.size,control)
         } catch {
             output.textContent=controller.signal.aborted?'Anulowano przegląd.':'Nie można potwierdzić zawartości biblioteki. Ponów przegląd.'
         } finally {
