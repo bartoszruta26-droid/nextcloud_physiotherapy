@@ -1,6 +1,7 @@
 <?php declare(strict_types=1);
 script('nextcloud_anatomy_atlas', 'atlas-media');
 script('nextcloud_anatomy_atlas', 'media-audit');
+script('nextcloud_anatomy_atlas', 'exercise-selection');
 use OCA\NextcloudAnatomyAtlas\Service\MuscleLinks;
 $exerciseAtlas = $_['optionalApps']['nextcloud_exercise_atlas'] ?? null;
 $exerciseLinks = [];
@@ -113,7 +114,18 @@ if ($region !== null && ($peer || $physio)):
  <output aria-live="polite"></output>
  <ol></ol>
 </details>
-<?php foreach ($_['groups'] as $group => $entries): ?>
+ <?php if ($exerciseAtlas): ?>
+ <fieldset id="exercise-selection" hidden>
+ <legend>Dobierz ćwiczenia według anatomii</legend>
+ <p>Zaznacz pozycje w katalogu poniżej. Jeśli wybierzesz obie grupy, ćwiczenie musi spełniać warunki obu grup.</p>
+ <label>Mięśnie <select name="matchMode"><option value="any">Dowolny</option><option value="all">Wszystkie</option></select></label>
+ <label>Stawy, więzadła i ścięgna <select name="structureMode"><option value="all">Wszystkie</option><option value="any">Dowolna struktura</option></select></label>
+ <p role="status"></p><ul></ul>
+ <button type="button">Wyczyść wybór</button>
+ <a data-base="<?php p($base); ?>" data-sex="<?php p($_['muscleSelection']['sex']); ?>" data-view="<?php p($_['muscleSelection']['view']); ?>" hidden>Znajdź ćwiczenia</a>
+ </fieldset>
+ <?php endif; ?>
+ <?php foreach ($_['groups'] as $group => $entries): ?>
  <h3><?php p($l->t($group)); ?></h3>
  <dl>
  <?php foreach ($entries as $name => $latin): ?>
@@ -129,9 +141,11 @@ if ($region !== null && ($peer || $physio)):
 <?php endif; ?>
  <?php if ($exerciseAtlas && isset($structureFilters[$name])): ?>
  <?php foreach (['left'=>'lewa strona','right'=>'prawa strona'] as $side=>$sideLabel): ?>
+ <label hidden><input type="checkbox" data-exercise-key="extraStructures" value="<?php p($structureFilters[$name].'-'.$side); ?>"> Dodaj do wyboru · <span><?php p($l->t($name).' · '.$sideLabel); ?></span></label>
  · <a href="<?php p($base.(str_contains($base,'?')?'&':'?').http_build_query(['structure'=>$structureFilters[$name].'-'.$side])); ?>">Ćwiczenia – <?php p($sideLabel); ?></a>
  <?php endforeach; endif; ?>
  <?php if ($slug && isset($exerciseLinks[$slug])): ?>
+ <label hidden><input type="checkbox" data-exercise-key="selectedMuscles" value="<?php p($slug); ?>"> Dodaj do wyboru · <span><?php p($l->t($name)); ?></span></label>
  · <a href="<?php p($exerciseLinks[$slug]); ?>"><?php p($l->t('Find exercises')); ?></a>
  <?php endif; ?>
  <?php if (!empty($_['optionalApps']['nextcloud_physiotherapy']) && isset(MuscleLinks::LABELS[$slug])): ?>
