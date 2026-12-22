@@ -41,11 +41,11 @@
  if(!form)return;
  const body=form.elements.body;
  const pending=new Set();
- async function lookup(params){
+ async function lookup(params,endpoint='/apps/nextcloud_patients/api/v1/chart-files/resolve'){
   const controller=new AbortController();
   pending.add(controller);
   try{
-   const url=OC.generateUrl('/apps/nextcloud_patients/api/v1/chart-files/resolve');
+   const url=OC.generateUrl(endpoint);
    const res=await fetch(url,{method:'POST',mode:'same-origin',redirect:'error',
     headers:{requesttoken:OC.requestToken,'Content-Type':'application/json'},
     body:JSON.stringify(params),signal:controller.signal});
@@ -109,6 +109,18 @@
    status.textContent='Dodano do szkicu. Zapisz wpis, aby zachować odnośnik.';
   }catch(error){status.textContent=error.message;}
  };
+ async function batch(refs){
+  const ids=[...new Set(refs.map(ref=>ref.id))];
+  const files=new Map();
+  const ticket=revision;
+  for(let i=0;i<ids.length;i+=50){
+   const part=ids.slice(i,i+50);
+   const data=await lookup({ids:part},'/apps/nextcloud_physiotherapy/api/v1/files/resolve');
+   if(ticket!==revision)throw Error();
+   for(const [id,file] of indexFiles(part,data))files.set(id,file);
+  }
+  return files;
+ }
  function show(parent,text){
   for(const ref of references(text)){
    const row=add(parent,'div','');
