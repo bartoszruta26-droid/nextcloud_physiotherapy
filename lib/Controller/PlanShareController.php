@@ -11,7 +11,9 @@ use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\IRequest;
 use OCP\IUserSession;
 final class PlanShareController extends Controller {
- public function __construct(IRequest $request,private IUserSession $session,private NativeAccountPlanPolicy $policy,private PlanShareStore $store){parent::__construct('nextcloud_physiotherapy',$request);}
+ public function __construct(IRequest $request,private IUserSession $session,private NativeAccountPlanPolicy $policy,private PlanShareStore $store,
+  private \OCA\NextcloudPhysiotherapy\Service\GuestAccessService $accounts,
+  private \OCA\NextcloudPhysiotherapy\Service\GuestWelcome $welcome){parent::__construct('nextcloud_physiotherapy',$request);}
  private function uid():?string{
   $user=$this->session->getUser();
   return $user!==null&&$user->isEnabled()&&PlanShareData::validUid($user->getUID())?$user->getUID():null;
@@ -19,14 +21,23 @@ final class PlanShareController extends Controller {
  private function reply(array $data,int $status=200):JSONResponse{$r=new JSONResponse($data,$status);$r->addHeader('Cache-Control','no-store');return $r;}
  /** @NoAdminRequired */
  #[NoAdminRequired]
- public function create(string $planId,string $recipient,int $days,int $revision):JSONResponse{
+ public function create(string $planId,string $recipient,int $days,int $revision,bool $inviteGuest=false):JSONResponse{
   if($this->uid()===null)return $this->reply([],403);
   try{
    if(!PlanShareData::validId($planId)||$revision<1)throw new InvalidArgumentException();
    $uid=$this->policy->authorize($recipient,$days,time());
+   if($inviteGuest && !$this->accounts->matchesGuest($recipient))return $this->reply([],403);
    $data=$this->store->create($uid,$planId,$recipient,$days,$revision);
   }
   catch(InvalidArgumentException $e){return $this->reply(['error'=>'Invalid share parameters'],400);}
+  if($data!==null && $inviteGuest){
+   try {
+    $this->welcome->send($uid,$recipient,$days);
+    $data['welcomeShared']=true;
+   } catch(\Throwable $error) {
+    $data['welcomeShared']=false;
+   }
+  }
   return $data===null?$this->reply(['error'=>'Plan unavailable or revision conflict'],409):$this->reply($data,201);
  }
  /** @NoAdminRequired */
