@@ -24,15 +24,15 @@
  window.PhysioPlanGrants={async open(plan){selected=plan;panel.hidden=false;form.reset();status.textContent='Konspekt: '+plan.title;try{await refresh();}catch(e){if(selected===plan)status.textContent=e.message;}}};
  get('grant-close').addEventListener('click',()=>{selected=null;serial++;panel.hidden=true;form.reset();list.replaceChildren();status.textContent='';});
  let generation=0;
- const invite=form.elements.inviteGuest;
- const recipientInput=form.elements.recipient;
+ const invite=form.elements?.inviteGuest;
+ const recipientInput=form.elements?.recipient;
  function mode(){
   recipientInput.type=invite?.checked?'email':'text';
   form.elements.confirmed.checked=false;
  }
  invite?.addEventListener('change',mode);
- form.addEventListener('reset',()=>{generation++;recipientInput.type='text';});
- recipientInput.addEventListener('input',()=>{form.elements.confirmed.checked=false;});
+ form.addEventListener('reset',()=>{generation++;if(recipientInput)recipientInput.type='text';});
+ recipientInput?.addEventListener('input',()=>{form.elements.confirmed.checked=false;});
  form.addEventListener('submit',async e=>{
   e.preventDefault();
   const p=selected,b=form.querySelector('button[type=submit]');
