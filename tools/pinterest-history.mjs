@@ -1,9 +1,11 @@
-// Node 18+. Pass four board IDs in the documented order. Token stays in the environment.
+// Node 18+. Optionally override all four bp_tyt_dr board IDs in the documented order. Token stays in the environment.
 const boards=['functional-training','joga','pilates','qigong'];
-const ids=process.argv.slice(2);
+const ids=process.argv.length>2?process.argv.slice(2):[
+ '750764269071769915','750764269072150987','750764269072149535','750764269072149492'
+];
 const token=process.env.PINTEREST_ACCESS_TOKEN;
 if(!token||ids.length!==4||new Set(ids).size!==4||ids.some(x=>!/^\d+$/.test(x))){
- throw Error('Set PINTEREST_ACCESS_TOKEN and supply four different numeric board IDs: '+boards.join(', '));
+ throw Error('Set PINTEREST_ACCESS_TOKEN and optionally supply four different numeric board IDs: '+boards.join(', '));
 }
 const rows=new Map();
 for(const [index,board] of boards.entries()){
@@ -26,6 +28,7 @@ for(const [index,board] of boards.entries()){
   seen.add(bookmark);
   url.searchParams.set('bookmark',bookmark);
  }
+ if(!count)throw Error('Empty board: '+board);
  console.error(board,count);
 }
 console.log(JSON.stringify([...rows.values()],null,2));
