@@ -73,7 +73,11 @@
   for(const shape of atlas.querySelectorAll('svg [data-area]'))shape.classList.toggle('selected',shape.dataset.area===area);
   pageIndex=0;render();
  }
- atlas.addEventListener('click',e=>{const target=e.target.closest('[data-area]');if(target&&atlas.contains(target))chooseArea(target.dataset.area===area?'':target.dataset.area);});
+ atlas.addEventListener('click',e=>{
+  if(e.defaultPrevented)return;
+  const target=e.target?.closest?.('[data-area]');
+  if(target&&atlas.contains(target))chooseArea(target.dataset.area===area?'':target.dataset.area);
+ });
  const changed=()=>{pageIndex=0;render();};search.addEventListener('input',changed);for(const field of [filter,region,difficulty,scope,equipment,sort])field.addEventListener('change',changed);
  function changePage(delta,button,alternative){
   const wasFocused=document.activeElement===button;
