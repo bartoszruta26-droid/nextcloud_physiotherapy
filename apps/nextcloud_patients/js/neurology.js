@@ -223,6 +223,48 @@
   }
   scene(host,structures)
  }
+ function historySurface(parent,series){
+  if(!globalThis.PatientSurface)return
+  const exams=surfaceExams(series)
+  if(exams.length<2)return
+  const panel=add(parent,'details')
+  add(panel,'summary','Nałóż lokalizacje z dwóch badań')
+  let ready=false
+  panel.ontoggle=()=>{
+   if(!panel.open||ready)return
+   ready=true
+   add(panel,'p','Porównanie pokazuje obecność zapisu w okolicy po danej stronie. Wspólna lokalizacja może dotyczyć różnych prób. Brak zapisu nie oznacza ustąpienia objawu.')
+   function choice(name,index){
+    const box=add(add(panel,'label',name+' '),'select')
+    for(const [i,exam] of exams.entries())add(box,'option',exam.date+' · nr '+exam.sequence).value=String(i)
+    box.value=String(index)
+    box.onchange=refresh
+    return box
+   }
+   const first=choice('A',exams.length-2)
+   const second=choice('B',exams.length-1)
+   const regions=globalThis.PatientSurface.regions()
+   const status=add(panel,'p')
+   status.setAttribute('role','status')
+   const map=add(panel,'div')
+   const picker=surfacePicker(map,regions,refresh)
+   const results=add(panel,'div')
+   function refresh(){
+    const a=exams[Number(first.value)],b=exams[Number(second.value)]
+    map.hidden=a===b
+    if(a===b){
+     results.replaceChildren()
+     status.textContent='Wybierz dwa różne wpisy.'
+     return
+    }
+    const data=coverage(a,b,regions,'','')
+    const counts=paintCoverage(picker,data.zones)
+    status.textContent=coverageStyles.map(([label],i)=>label+' · '+counts[i]).join(' | ')
+    showCoverage(results,data,picker.select.value,[a,b])
+   }
+   refresh()
+  }
+ }
  function surfaceReview(parent,observations){
   if(!globalThis.PatientSurface)return
   const panel=add(parent,'details')
