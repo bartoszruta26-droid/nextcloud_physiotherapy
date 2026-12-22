@@ -11,6 +11,10 @@
  output.before(searchLabel,planCount);
  function filterPlans(){const term=planSearch.value.normalize('NFKC').trim().toLocaleLowerCase('pl');let shown=0;for(const card of output.children){card.hidden=!(card.dataset.planSearch??'').includes(term);if(!card.hidden)shown++;}planCount.textContent='Konspekty: '+shown+' / '+output.children.length;}
  planSearch.addEventListener('input',filterPlans);
+ planSearch.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!planSearch.value)return;
+  e.preventDefault();planSearch.value='';filterPlans();
+ });
  const fields={sets:['Serie',100],repetitions:['Powtórzenia',1000],durationSeconds:['Czas (s)',86400],restSeconds:['Przerwa (s)',3600]};
  function el(p,t,v=''){const e=document.createElement(t);e.textContent=v;p.append(e);return e;}
  function button(p,v,action){const b=el(p,'button',v);b.type='button';b.addEventListener('click',async()=>{if(b.disabled)return;b.disabled=true;try{await action();}catch(e){status.textContent=e.message;}finally{b.disabled=false;}});return b;}
