@@ -196,10 +196,104 @@
    table(section,'Wyniki badania',[{...item,date:entry.eventDate,sequence:entry.sequence}],Boolean(item.central))
   }
  }
+ function indexExams(series){
+  const exams=new Map()
+  for(const group of series){
+   for(const point of group.points){
+    const key=JSON.stringify([point.date,point.sequence])
+    if(!exams.has(key))exams.set(key,{key,date:point.date,sequence:point.sequence,rows:new Map()})
+    const rows=exams.get(key).rows
+    if(!rows.has(group))rows.set(group,[])
+    rows.get(group).push(point)
+   }
+  }
+  return [...exams.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.sequence-b.sequence)
+ }
+ function compareExams(before,after){
+  const pairs=[]
+  for(const group of new Set([...before.rows.keys(),...after.rows.keys()])){
+   const first=before.rows.get(group)||[]
+   const second=after.rows.get(group)||[]
+   for(const side of ['left','right','central']){
+    const values=points=>points.map(point=>point[side]).filter(value=>value!=null&&value!=='')
+    const a=values(first),b=values(second)
+    if(!a.length&&!b.length)continue
+    const state=!a.length?'onlySecond':!b.length?'onlyFirst':
+     a.length>1||b.length>1?'multiple':a[0]===b[0]?'same':'different'
+    pairs.push({group,side,a,b,state})
+   }
+  }
+  return pairs
+ }
+ const states={
+  onlyFirst:'Zapis tylko w A',onlySecond:'Zapis tylko w B',multiple:'Wiele zapisów',
+  same:'Identyczny tekst',different:'Różny tekst'
+ }
+ function comparisonTable(parent,pairs,a,b){
+  const grid=add(parent,'table')
+  add(grid,'caption','Porównanie opisów bez interpretacji klinicznej')
+  const head=add(add(grid,'thead'),'tr')
+  for(const label of ['Badanie','Strona','A · '+a,'B · '+b,'Porównanie'])add(head,'th',label).scope='col'
+  const body=add(grid,'tbody')
+  for(const pair of pairs){
+   const row=add(body,'tr')
+   const header=add(row,'th',title(pair.group))
+   header.scope='row'
+   anatomy(header,pair.group.structure)
+   add(row,'td',({left:'Lewa',right:'Prawa',central:'Bez podziału'})[pair.side])
+   for(const values of [pair.a,pair.b]){
+    const cell=add(row,'td')
+    for(const result of values)add(cell,'div',result)
+    if(!values.length)cell.textContent='Brak zapisu'
+   }
+   add(row,'td',states[pair.state])
+  }
+ }
+ function examReview(parent,series){
+  const exams=indexExams(series)
+  if(exams.length<2)return
+  const panel=add(parent,'details')
+  add(panel,'summary','Porównaj dwa wpisy neurologiczne')
+  const label=exam=>exam.date+' · nr '+exam.sequence
+  function select(name,index){
+   const box=add(add(panel,'label',name+' '),'select')
+   for(const [i,exam] of exams.entries())add(box,'option',label(exam)).value=String(i)
+   box.value=String(index)
+   return box
+  }
+  const first=select('Wpis A',exams.length-2)
+  const second=select('Wpis B',exams.length-1)
+  function filterBox(name,labels){
+   const box=add(add(panel,'label',name+' '),'select')
+   add(box,'option','Wszystkie').value=''
+   for(const [key,value] of Object.entries(labels))add(box,'option',value).value=key
+   box.onchange=refresh
+   return box
+  }
+  const category=filterBox('Rodzaj badania',categories)
+  const state=filterBox('Porównanie',states)
+  const output=add(panel,'div')
+  function refresh(){
+   output.replaceChildren()
+   if(!panel.open)return
+   const a=exams[Number(first.value)],b=exams[Number(second.value)]
+   if(a===b){add(output,'p','Wybierz dwa różne wpisy.');return}
+   const pairs=compareExams(a,b).filter(pair=>
+    (!category.value||pair.group.category===category.value)&&(!state.value||pair.state===state.value))
+   if(!pairs.length){add(output,'p','Brak wyników dla tych filtrów.');return}
+   const counts=Object.entries(states).map(([key,name])=>
+    name+' · '+pairs.filter(pair=>pair.state===key).length)
+   add(output,'p',counts.join(' | ')).setAttribute('role','status')
+   scene(output,pairs.map(pair=>pair.group.structure))
+   comparisonTable(output,pairs,label(a),label(b))
+  }
+  first.onchange=second.onchange=panel.ontoggle=refresh
+ }
  function history(parent,data){
   parent.replaceChildren()
   if(data.complete!==true){add(parent,'p','Historia przekracza limit 1000 wpisów. Nie wyświetlono niepełnego zestawienia.');return}
   if(!data.series.length){add(parent,'p','Brak badań neurologicznych do porównania.');return}
+  examReview(parent,data.series)
   const search=field(parent,'Filtruj według okolicy, metody, rodzaju badania lub FJ',120)
   const summary=add(parent,'div')
   const choice=add(add(parent,'label','Porównaj wyniki '),'select')
