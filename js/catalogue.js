@@ -44,7 +44,8 @@
    add(item,'h2',row.title);globalThis.PhysioAtlas?.links(item,row);
    add(item,'p',labels[row.category]||row.category);
    for(const [key,label] of Object.entries({description:'Opis',instructions:'Instrukcja',precautions:'Ostrożność',bodyRegion:'Obszar ciała',equipment:'Sprzęt',mediaReference:'Materiał'})) if(row[key]) add(item,'p',label+': '+row[key]);
-   add(item,'p','Serie: '+row.sets+' | Powtórzenia: '+row.repetitions+' | Czas: '+row.durationSeconds+' s | Przerwa: '+row.restSeconds+' s');
+   const dose=(value,unit='')=>Number.isSafeInteger(value)&&value>=0?value+unit:'brak danych';
+   add(item,'p','Serie: '+dose(row.sets)+' | Powtórzenia: '+dose(row.repetitions)+' | Czas: '+dose(row.durationSeconds,' s')+' | Przerwa: '+dose(row.restSeconds,' s'));
    if(row.editable){
     button(item,'Edytuj',()=>{for(const element of form.elements){if(element.name&&Object.hasOwn(row,element.name)) element.value=row[element.name];}globalThis.PhysioAtlas?.fill(row);document.getElementById('physio-editor').open=true;form.elements.title.focus();});
     button(item,'Usuń',async(trigger,wasFocused)=>{
