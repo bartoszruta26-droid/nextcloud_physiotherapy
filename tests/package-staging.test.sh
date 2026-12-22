@@ -97,6 +97,31 @@ for mode in extra empty; do
 done
 echo 'Invalid output arguments leave all candidates unchanged.'
 
+# A manifest summary is part of the pre-publication check. If the last
+# summary cannot be read, none of the five candidates should be replaced.
+real_awk="$(command -v awk)"
+mkdir -p "$tmp/manifest-bin"
+cat > "$tmp/manifest-bin/awk" <<'STUB_AWK'
+#!/usr/bin/env bash
+set -euo pipefail
+manifest=$(cat)
+if [[ "$manifest" == *'<id>nextcloud_exercise_atlas</id>'* ]]; then
+ printf '%s\n' 'synthetic exercise atlas manifest summary failure' >&2
+ exit 76
+fi
+printf '%s\n' "$manifest" | "$REAL_AWK" "$@"
+STUB_AWK
+chmod +x "$tmp/manifest-bin/awk"
+status=0
+PATH="$tmp/manifest-bin:$PATH" REAL_AWK="$real_awk" TMPDIR="$tmp/staging" \
+ bash "$repo/scripts/package-nextcloud.sh" "$out" > "$tmp/manifest.log" 2>&1 || status=$?
+[[ "$status" == 76 ]]
+grep -Fq 'synthetic exercise atlas manifest summary failure' "$tmp/manifest.log"
+if grep -Fq 'Packages in ' "$tmp/manifest.log"; then exit 1; fi
+(cd -- "$out" && sha256sum -c "$tmp/original.sha256")
+[[ -z "$(find "$tmp/staging" -mindepth 1 -print -quit)" ]]
+echo 'A failure summarizing the fifth manifest preserves every previous package.'
+
 # A successful rebuild must publish all five updated archive contents.
 bash "$repo/scripts/package-nextcloud.sh" "$out"
 for app in nextcloud_physiotherapy nextcloud_patients nextcloud_dicomplus nextcloud_anatomy_atlas nextcloud_exercise_atlas; do
