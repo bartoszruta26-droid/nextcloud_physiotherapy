@@ -4,7 +4,20 @@
   if(!form)return;
   const f=form.elements, status=form.querySelector('output');
   const groups=JSON.parse(form.dataset.groups);
+  const source=document.createElement('a');
+  source.textContent='Otwórz sekcję Pilates';
+  source.target='_blank';
+  source.rel='noopener noreferrer';
+  f.section.parentNode.after(source);
+  const sections=['reformer','ring2','pad-slider','bosu','brick','no','roller','stick','band','ring','big-ball','hantle'];
+  f.section.onchange=()=>{
+   const slug=sections[f.section.selectedIndex-1];
+   source.hidden=f.board.value!=='pilates'||!slug;
+   if(!source.hidden)source.href='https://www.pinterest.com/bp_tyt_dr/pilates/'+slug+'/';
+  };
   function reset(){
+   source.hidden=true;
+   form.querySelector('a[data-preview]').removeAttribute('href');
    f.recent.replaceChildren(new Option('Wybierz pin',''));
    f.section.replaceChildren(new Option('Wybierz podgrupę',''),...groups[f.board.value].slice(1).map(s=>new Option(s,s)));
    f.pin.value=f.title.value=f.instructions.value=f.difficulty.value='';
@@ -38,6 +51,7 @@
    const label=f.recent.selectedOptions[0].text;
    const match=groups[f.board.value].slice(1).find(s=>s.length>3&&label.toLowerCase().includes(s.toLowerCase()));
    if(match)f.section.value=match;
+   f.section.onchange();
    form.querySelector('a[data-preview]').href=f.pin.value;
   };
   f.pin.oninput=()=>form.querySelector('a[data-preview]').removeAttribute('href');
