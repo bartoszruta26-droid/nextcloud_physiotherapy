@@ -43,7 +43,10 @@
  function regions(rows){
   const seen=new Map();
   for(const r of rows){if(typeof r.bodyRegion!=='string')continue;const value=r.bodyRegion.trim(),key=normalize(value);if(key&&!seen.has(key))seen.set(key,value);}
-  return [...seen.values()].sort(collator.compare);
+  // Numeric Polish collation can tie distinct options (e.g. "Strefa 02" and "Strefa 2").
+  return [...seen].sort(([keyA,labelA],[keyB,labelB])=>
+   collator.compare(labelA,labelB)||(keyA<keyB?-1:keyA>keyB?1:0)
+  ).map(([,label])=>label);
  }
  function page(rows,index,size=25){
   if(!Number.isInteger(size)||size<1||size>100)throw Error('Invalid page size');
