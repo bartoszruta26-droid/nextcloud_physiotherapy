@@ -50,6 +50,16 @@
   indexFiles(data.items.map(item=>item.id),data);
   return data;
  }
+ function eligibleReferences(refs,files){
+  const allowed=new Set(),blocked=new Set();
+  for(const ref of refs){
+   const file=files.get(ref.id);
+   if(file?.status==='available'&&file.id===ref.id&&file.version===ref.version&&file.location===ref.location){
+    allowed.add(ref.id);
+   }else blocked.add(ref.id);
+  }
+  return [...allowed].filter(id=>!blocked.has(id));
+ }
  if(typeof module!=='undefined'&&module.exports){module.exports={references,append,changes,indexFiles};return;}
  const form=document.getElementById('medical-form');
  if(!form)return;
