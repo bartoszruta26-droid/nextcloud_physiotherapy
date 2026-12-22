@@ -81,6 +81,14 @@
    const label=f.recent.selectedOptions[0].text;
    const match=groups[f.board.value].slice(1).find(s=>s.length>3&&label.toLowerCase().includes(s.toLowerCase()));
    const row=records.get(f.board.value+'/'+f.recent.value);
+   if(row?.section==='Sprzęt'){
+    status.textContent='Materiał sprzętowy bez demonstracji ćwiczenia.';
+    form.querySelector('a[data-preview]').href=f.pin.value;
+    f.pin.value='';
+    source.hidden=true;
+    return;
+   }
+   status.textContent='';
    if(row?.section)f.title.value=row.title;
    f.section.value=row?.section||match||'';
    f.section.onchange();
