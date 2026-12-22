@@ -55,7 +55,11 @@ check_enabled(){
 check_enabled
 for app in "${apps[@]}"; do
  occ app:disable "$app"
- occ app:enable "$app"
+ occ app:enable "$app" || {
+  enable_status=$?
+  printf 'Error: could not re-enable application in disposable container: %s\n' "$app" >&2
+  exit "$enable_status"
+ }
 done
 check_enabled
 if [[ "${PHYSIO_REAL_DB_TEST:-0}" == 1 ]]; then
