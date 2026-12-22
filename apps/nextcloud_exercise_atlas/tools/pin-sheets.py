@@ -45,11 +45,17 @@ def main(source, destination):
         seen.add(key)
     out = Path(destination)
     out.mkdir(parents=True, exist_ok=False)
+    known = {}
+    manifest = Path(__file__).with_name('pin-images.tsv')
+    if manifest.exists():
+        with manifest.open(encoding='utf8') as reference:
+            for entry in csv.DictReader(reference, delimiter='\t'):
+                known.setdefault(entry['sha256'], []).append(entry['board']+'/'+entry['id'])
     hashes = {}
     failed = 0
     with (out / 'review.csv').open('w', newline='', encoding='utf8') as file, ThreadPoolExecutor(4) as pool:
         report = csv.writer(file)
-        report.writerow(['number', 'board', 'pin', 'sheet', 'status', 'sha256', 'same_image_as'])
+        report.writerow(['number', 'board', 'pin', 'sheet', 'status', 'sha256', 'same_image_as', 'catalogue_image_matches'])
         for start in range(0, len(rows), 20):
             batch = rows[start:start + 20]
             name = 'sheet-%04d.jpg' % (start // 20 + 1)
@@ -67,7 +73,7 @@ def main(source, destination):
                 draw.text((x+5, y+264), str(number)+' '+row['board'], fill='black')
                 draw.text((x+5, y+280), row['id'], fill='black')
                 report.writerow([number, row['board'], 'https://www.pinterest.com/pin/'+row['id']+'/',
-                                 name, status, digest, hashes.get(digest, '')])
+                                 name, status, digest, hashes.get(digest, ''), ' '.join(known.get(digest, []))])
                 if digest:
                     hashes.setdefault(digest, number)
             sheet.save(out / name, quality=92)
