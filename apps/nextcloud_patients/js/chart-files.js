@@ -122,24 +122,57 @@
   return files;
  }
  function show(parent,text){
-  for(const ref of references(text)){
+  const refs=references(text);
+  const rows=[];
+  const all=refs.length>1?add(parent,'button','Sprawdź wszystkie załączniki wpisu'):null;
+  const summary=all?add(parent,'span',''):null;
+  if(all){
+   summary.setAttribute('role','status');
+   all.onclick=async()=>{
+    all.disabled=true;
+    summary.textContent=' Sprawdzanie…';
+    for(const row of rows){row.button.disabled=true;row.output.textContent='';}
+    try{
+     const files=await batch(refs);
+     if(!all.isConnected)return;
+     let available=0;
+     for(const row of rows){
+      const file=files.get(row.ref.id);
+      if(file.status==='available'){row.display(file);available++;}
+      else row.output.textContent=' Plik niedostępny lub brak uprawnień.';
+     }
+     summary.textContent=' Dostępne odnośniki: '+available+' z '+refs.length+'.';
+    }catch{
+     summary.textContent=' Nie udało się sprawdzić zestawu. Sprawdź pliki pojedynczo.';
+    }finally{
+     all.disabled=false;
+     for(const row of rows)row.button.disabled=false;
+    }
+   };
+  }
+  for(const ref of refs){
    const row=add(parent,'div','');
    const button=add(row,'button','Sprawdź załącznik nr '+ref.id);
    const output=add(row,'span','');
    output.setAttribute('role','status');
-   button.onclick=async()=>{
-    output.textContent=' Sprawdzanie…';
-    button.disabled=true;
-    try{
-     const file=await lookup({id:ref.id});
-     if(!row.isConnected)return;
+   function display(file){
      output.textContent=' '+changes(ref,file)+' · ';
      const link=add(output,'a','Otwórz aktualny plik · '+file.name);
      link.href=OC.generateUrl('/f/'+ref.id);
      link.target='_blank';
      link.rel='noopener noreferrer';
+   }
+   rows.push({button,output,ref,display});
+   button.onclick=async()=>{
+    if(all){all.disabled=true;summary.textContent='';}
+    output.textContent=' Sprawdzanie…';
+    button.disabled=true;
+    try{
+     const file=await lookup({id:ref.id});
+     if(!row.isConnected)return;
+     display(file);
     }catch{output.textContent=' Plik niedostępny lub brak uprawnień.';}
-    finally{button.disabled=false;}
+    finally{button.disabled=false;if(all)all.disabled=rows.some(item=>item.button.disabled);}
    };
   }
  }
