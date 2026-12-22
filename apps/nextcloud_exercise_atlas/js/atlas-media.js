@@ -40,6 +40,29 @@
         }
         return {files,partial:true}
     }
+    async function registerFiles(files, signal, progress) {
+        const ids = [...files.keys()]
+        const counts = {added:0, unchanged:0, changed:0, unavailable:0}
+        for (let offset=0; offset<ids.length; offset+=50) {
+            if (signal.aborted) throw Error()
+            const batch = ids.slice(offset,offset+50)
+            const response = await fetch(OC.generateUrl('/apps/nextcloud_physiotherapy/api/v1/files/registry'), {
+                method:'POST', mode:'same-origin', cache:'no-store', redirect:'error', signal,
+                headers:{'Content-Type':'application/json',requesttoken:OC.requestToken},
+                body:JSON.stringify({module:'exercise',operation:'include',ids:batch})
+            })
+            if (!response.ok) throw Error()
+            const data = await response.json()
+            if (data.apiVersion!==1 || !Array.isArray(data.items) || data.items.length!==batch.length) throw Error()
+            const expected = new Set(batch)
+            for (const item of data.items) {
+                if (!expected.delete(item.id) || !Object.prototype.hasOwnProperty.call(counts,item.status)) throw Error()
+                counts[item.status]++
+            }
+            progress(offset+batch.length,ids.length)
+        }
+        return counts
+    }
     const pending = new WeakMap()
     async function review(control) {
         const previous=pending.get(control)
