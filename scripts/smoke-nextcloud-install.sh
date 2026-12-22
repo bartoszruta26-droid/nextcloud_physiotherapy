@@ -35,7 +35,11 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 # No network, host mounts, published ports, existing volumes or server credentials.
 cid=$(docker run --pull=never -d --network none --user 0:0 --label org.physiotherapy.smoke=true --entrypoint /bin/sleep "$image" infinity)
-docker exec "$cid" sh -ec 'test -f /usr/src/nextcloud/occ; test ! -f /var/www/html/config/config.php; cp -a /usr/src/nextcloud/. /var/www/html/; chown -R www-data:www-data /var/www/html'
+docker exec "$cid" sh -ec 'test -f /usr/src/nextcloud/occ; test ! -f /var/www/html/config/config.php; cp -a /usr/src/nextcloud/. /var/www/html/; chown -R www-data:www-data /var/www/html' || {
+ status=$?
+ printf 'Error: could not initialize disposable Nextcloud filesystem (exit %s)\n' "$status" >&2
+ exit "$status"
+}
 occ(){ docker exec -u www-data -w /var/www/html "$cid" php occ "$@"; }
 # Generated credential exists only for this disposable fixture.
 password=$(docker exec "$cid" php -r 'echo bin2hex(random_bytes(24));')
