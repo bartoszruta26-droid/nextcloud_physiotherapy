@@ -64,7 +64,8 @@
         return counts
     }
     const pending = new WeakMap()
-    function offerImport(output,source,id,version,size,reviewButton) {
+    function offerImport(output,source,id,version,original,reviewButton) {
+        const size=original.size
         const button=document.createElement('button')
         button.type='button'
         const caption='Dodaj zestaw do mojego rejestru ('+size+')'
@@ -84,9 +85,11 @@
             try {
                 const current=await audit(id,active.signal)
                 if (active.signal.aborted || source.value!==id || !button.isConnected ||
-                    current.partial || current.setVersion!==version || current.files.size!==size) throw Error()
+                    current.partial || current.setVersion!==version || current.files.size!==size ||
+                    [...original.keys()].some(key=>!current.files.has(key))) throw Error()
                 saving=true
                 const counts=await registerFiles(current.files,active.signal,(done,total)=>{
+                    if (source.value!==id || !button.isConnected) throw Error()
                     status.textContent=' Potwierdzono '+done+' z '+total
                 })
                 status.textContent=' Dodano: '+counts.added+' · bez zmian: '+counts.unchanged+
@@ -118,7 +121,7 @@
             output.textContent=(partial?'Wynik niepełny. ':'')+'Dostępne pliki według rozszerzenia · '+
                 files.size+' · '+mediaSummary(files.values())+
                 (partial?' · Część plików lub stron niedostępna.':'')
-            if (!partial && files.size && output.append) offerImport(output,source,id,setVersion,files.size,control)
+            if (!partial && files.size && output.append) offerImport(output,source,id,setVersion,files,control)
         } catch {
             output.textContent=controller.signal.aborted?'Anulowano przegląd.':'Nie można potwierdzić zawartości biblioteki. Ponów przegląd.'
         } finally {
