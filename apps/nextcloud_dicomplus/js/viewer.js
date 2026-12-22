@@ -135,7 +135,7 @@
   }
  });
  viewport.addEventListener('pointerdown',e=>{
-  if(!image||drag||e.button!==0)return;
+  if(e.defaultPrevented||!image||drag||e.button!==0)return;
   // Do not claim a drag or pause playback if the pointer has already ended.
   try{viewport.setPointerCapture(e.pointerId);}catch(err){if(err?.name==='NotFoundError')return;throw err;}
   cine.stop();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:viewport.scrollLeft,top:viewport.scrollTop};
