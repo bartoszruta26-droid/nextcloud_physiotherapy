@@ -235,7 +235,10 @@
    }
    el(a,'p','Zapis: '+new Date(entry.createdAt*1000).toLocaleString()+' · nr '+entry.sequence);
    if(entry.createdBy)el(a,'p','Konto autora: '+entry.createdBy);
-   if(entry.kind==='consultation')el(a,'p','Wpis źródłowy '+entry.sourceEntry.slice(0,8));
+   if(entry.kind==='consultation'){
+    const source=typeof entry.sourceEntry==='string'?entry.sourceEntry.trim():'';
+    el(a,'p',source?'Wpis źródłowy '+source.slice(0,8):'Nie podano wpisu źródłowego.');
+   }
    if(entry.therapySession)showSession(a,entry);
    el(a,'p',entry.body).className='medical-body';globalThis.PatientChartFiles?.show(a,entry.body);for(const [key,[label]] of Object.entries(Object.hasOwn(detailFields,entry.kind)?detailFields[entry.kind]:{})){if(typeof entry.details?.[key]==='string'&&entry.details[key]){el(a,'strong',label);el(a,'p',entry.details[key]).className='medical-body';}}if(entry.corrects)el(a,'p','Sprostowanie wpisu: '+entry.corrects);el(a,'small','ID: '+entry.id);
    if(entry.kind==='functional_scale'&&entry.details?.bergItems)el(a,'p','Berg · '+entry.details.bergItems.split(',').map((v,i)=>'Zadanie '+(i+1)+' – '+v).join(' · '));
