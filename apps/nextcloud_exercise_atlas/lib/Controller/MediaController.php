@@ -70,6 +70,7 @@ final class MediaController extends Controller
                 }
                 $meta = ['restart'=>false, 'setVersion'=>$version];
             }
+            $follow = ($cfg['follow_moves'] ?? false) === true;
             $items = [];
             foreach ($page['entries'] as $entry) {
                 $path = $entry['path'] ?? '';
@@ -77,7 +78,7 @@ final class MediaController extends Controller
                     || !is_string($entry['etag'] ?? null) || !is_string($entry['author'] ?? null)
                     || !is_string($entry['license'] ?? null) || !is_int($entry['approved'] ?? null)) continue;
                 try {
-                    $file = $base->get($path);
+                    $file = self::resolveFile($base, $path, $entry, $follow);
                     if (!$file instanceof File || !$file->isReadable()) continue;
                     if (isset($entry['fileId']) && $entry['fileId'] !== (string)$file->getId()) continue;
                     $etag = $file->getEtag();
@@ -93,6 +94,46 @@ final class MediaController extends Controller
         } catch (\Throwable $e) {
             return new JSONResponse([],502);
         }
+    }
+
+    private static function numericId(mixed $id): ?int
+    {
+        if (!is_string($id) || !preg_match('/^[1-9][0-9]{0,18}$/D', $id)) return null;
+        $value = (int)$id;
+        return (string)$value === $id ? $value : null;
+    }
+
+    private static function resolveFile(Folder $base, string $path, array $entry, bool $follow): ?File
+    {
+        try {
+            $file = $base->get($path);
+            if (!$file->isReadable()) return null;
+            if ($file instanceof File && (!array_key_exists('fileId', $entry)
+                || $entry['fileId'] === (string)$file->getId())) return $file;
+        } catch (\OCP\Files\NotFoundException $e) {
+            // Only a missing or replaced path may fall back to a stable ID.
+        }
+        return $follow ? self::relocated($base, $entry['fileId'] ?? null) : null;
+    }
+
+    private static function relocated(Folder $base, mixed $id): ?File
+    {
+        $number = self::numericId($id);
+        if ($number === null) return null;
+        $matches = $base->getById($number);
+        if (count($matches) !== 1) return null;
+        $candidate = reset($matches);
+        if (!$candidate instanceof File || !$candidate->isReadable() ||
+            (string)$candidate->getId() !== $id) return null;
+        $prefix = rtrim($base->getPath(), '/') . '/';
+        $absolute = $candidate->getPath();
+        if (!str_starts_with($absolute, $prefix)) return null;
+        $path = substr($absolute, strlen($prefix));
+        if (!self::relative($path)) return null;
+        $current = $base->get($path);
+        if (!$current instanceof File || !$current->isReadable() ||
+            $current->getPath() !== $absolute || (string)$current->getId() !== $id) return null;
+        return $current;
     }
 
     private static function relative(string $path): bool
