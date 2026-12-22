@@ -32,6 +32,10 @@
   return {count:rows.length,duration:mean('duration'),support:mean('support'),
    swing:mean('swing'),share:mean('share')};
  }
+ if(typeof module!=='undefined'&&module.exports&&typeof document==='undefined'){
+  module.exports={cycles,bilateralPhases,bilateralSummary};
+  return;
+ }
  const root=document.getElementById('motion-review');
  if(!root)return;
  function add(parent,tag,text=''){
@@ -47,6 +51,12 @@
   add(parent,'h5',title+' · liczba cykli '+b.count+' i '+a.count);
   const fields=[['duration','Cykl','s'],['support','Podpór','s'],['swing','Przenoszenie','s'],['share','Udział podporu','p.p.']];
   add(parent,'p',fields.map(([key,label,unit])=>label+' '+fmt(b[key]-a[key])+' '+unit).join(' · '));
+ }
+ const phaseNames={both:'Obie stopy',left:'Tylko lewa',right:'Tylko prawa',neither:'Bez kontaktu'};
+ function phaseText(data){
+  const windowText='Wspólny odcinek pełnych cykli '+data.start.toFixed(3)+'–'+data.end.toFixed(3)+' s';
+  return [windowText,...Object.entries(phaseNames).map(([key,title])=>
+   title+' '+data.seconds[key].toFixed(3)+' s ('+fmt(data.share[key])+'%)')].join(' · ');
  }
  function pane(parent,name,change){
   const box=add(parent,'fieldset');
@@ -171,7 +181,7 @@
     mark.textContent=times.length%2?'Zaznacz oderwanie':'Zaznacz kontakt';
     feedback.textContent='Zdarzenia: '+times.length;
    }
-   return {reset(){times.length=0;render();},summary:()=>summarize(times),events:()=>times.length};
+   return {reset(){times.length=0;render();},summary:()=>summarize(times),rows:()=>cycles(times),events:()=>times.length};
   });
   function clear(){
    rate.value="1";gait.hidden=true;tracks.forEach(track=>track.reset());
@@ -194,6 +204,30 @@
    item.src=url=URL.createObjectURL(file);
   };
   button(box,'Usuń materiał',()=>{clear();input.value='';});
+  const bilateral=add(gait,'div');
+  function refreshPhases(){
+   bilateral.replaceChildren();
+   if(!tracks.some(track=>track.events()))return;
+   const segments=phases(),data=bilateralSummary(segments);
+   if(!data){
+    add(bilateral,'p','Oznacz pełne cykle obu stóp we wspólnym zakresie czasu.');
+    return;
+   }
+   add(bilateral,'p',phaseText(data));
+   const review=add(bilateral,'details');
+   add(review,'summary','Sprawdź odcinki nagrania · '+segments.length);
+   const list=add(review,'ol');
+   for(const {start,end,phase} of segments){
+    button(add(list,'li'),phaseNames[phase]+' · '+start.toFixed(3)+'–'+end.toFixed(3)+' s',()=>{
+     if(!media||!Number.isFinite(media.duration))return;
+     media.pause();
+     media.currentTime=Math.min(media.duration,(start+end)/2);
+    });
+   }
+  }
+  function phases(){
+   return bilateralPhases(tracks[0].rows(),tracks[1].rows());
+  }
   function report(){
    const lines=[];
    if(sample){
@@ -211,9 +245,11 @@
      ' s ('+fmt(data.share)+'%) · przenoszenie '+fmt(data.swing)+' s'+
      (track.events()%2===0?' · pominięto niedokończony cykl':''));
    });
+   const shared=bilateralSummary(phases());
+   if(shared)lines.push(phaseText(shared));
    return lines;
   }
-  return {clear,read:()=>sample,tracks,report};
+  return {clear,read:()=>sample,tracks,report,phases,refreshPhases};
  }
  const host=add(root,'div');
  const result=add(root,'output');
@@ -259,13 +295,20 @@
   result.textContent='';
   differences.replaceChildren();
   for(const [index,panel] of [left,right].entries()){
+   panel.refreshPhases();
    difference(differences,'Ujęcie '+(index+1)+' · prawa minus lewa',panel.tracks[0].summary(),panel.tracks[1].summary());
   }
   ['Lewa','Prawa'].forEach((side,i)=>{
    difference(differences,side+' stopa · drugie ujęcie minus pierwsze',
     left.tracks[i].summary(),right.tracks[i].summary());
   });
-  if(differences.childElementCount)add(differences,'p','Porównanie średnich z oznaczonych cykli. Sprawdź zgodność warunków nagrań. Bez interpretacji klinicznej.');
+  const first=bilateralSummary(left.phases()),second=bilateralSummary(right.phases());
+  if(first&&second){
+   const delta=Object.entries(phaseNames).map(([key,title])=>
+    title+' '+fmt(second.share[key]-first.share[key])+' p.p.');
+   add(differences,'p','Udział czasu kontaktu · drugie ujęcie minus pierwsze · '+delta.join(' · '));
+  }
+  if(differences.childElementCount)add(differences,'p','Porównanie średnich z oznaczonych cykli. Udziały kontaktu obu stóp dotyczą tylko wspólnego odcinka w każdym nagraniu. Sprawdź zgodność warunków nagrań. Bez interpretacji klinicznej.');
   const a=left.read(),b=right.read();
   if(!a||!b)return;
   const lines=['Drugie ujęcie minus pierwsze'];
@@ -283,4 +326,33 @@
   left.clear();right.clear();host.replaceChildren();root.open=false;
   left=pane(host,'Pierwsze ujęcie',compare);right=pane(host,'Drugie ujęcie',compare);
  }};
+
+function bilateralPhases(leftRows,rightRows){
+ const intervals=rows=>rows.flatMap(({start,off,end})=>[
+  {start,end:off,contact:true},{start:off,end,contact:false}
+ ]);
+ const left=intervals(leftRows),right=intervals(rightRows),segments=[];
+ let i=0,j=0;
+ while(i<left.length&&j<right.length){
+  const a=left[i],b=right[j];
+  const start=Math.max(a.start,b.start),end=Math.min(a.end,b.end);
+  if(end>start){
+   const phase=a.contact?(b.contact?'both':'left'):(b.contact?'right':'neither');
+   segments.push({start,end,phase});
+  }
+  if(a.end<=b.end)i++;
+  if(b.end<=a.end)j++;
+ }
+ return segments;
+}
+
+function bilateralSummary(segments){
+ if(!segments.length)return null;
+ const seconds={both:0,left:0,right:0,neither:0};
+ for(const segment of segments)seconds[segment.phase]+=segment.end-segment.start;
+ const start=segments[0].start,end=segments[segments.length-1].end;
+ const share={};
+ for(const key of Object.keys(seconds))share[key]=100*seconds[key]/(end-start);
+ return {start,end,seconds,share};
+}
 })();
