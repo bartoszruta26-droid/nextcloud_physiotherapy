@@ -1,5 +1,7 @@
 <?php declare(strict_types=1);
 script('nextcloud_exercise_atlas', 'atlas-media');
+script('nextcloud_exercise_atlas', 'pin-catalogue');
+script('nextcloud_exercise_atlas', 'pin-review');
 script('nextcloud_exercise_atlas', 'media-audit');
 use OCA\NextcloudExerciseAtlas\Service\MuscleLinks;
 $extra=$_['extraStructures']??[];
@@ -49,6 +51,32 @@ $anatomyLink = static function (string $id) use ($atlas, $_): ?string {
 <?php endif; ?>
 </section>
 <?php endif; ?>
+<?php $boards=\OCA\NextcloudExerciseAtlas\Service\PinBoards::GROUPS; ?>
+<details>
+<summary>Ustawienia atlasu – aktualizacja z Pinterest</summary>
+<p><a href="https://www.pinterest.com/bp_tyt_dr/" target="_blank" rel="noopener noreferrer">Profil źródłowy</a>
+<?php foreach($boards as $slug=>$groups): ?>
+<a target="_blank" rel="noopener noreferrer" href="<?php p(\OCA\NextcloudExerciseAtlas\Service\PinBoards::BASE.$slug.'/'); ?>"><?php p($groups[0]); ?></a>
+<?php endforeach; ?></p>
+<p>Kanał RSS może zawierać tylko ostatnie piny. Zweryfikuj ruch i wpisz własny opis. Wyszukasz zapisane ćwiczenia po nazwie grupy lub podgrupy.</p>
+<form id="pin-review" method="post" data-groups="<?php p(json_encode($boards)); ?>">
+<fieldset>
+<label>Grupa <select name="board"><?php foreach($boards as $slug=>$groups): ?><option value="<?php p($slug); ?>"><?php p($groups[0]); ?></option><?php endforeach; ?></select></label>
+<button name="refresh" type="button">Pobierz aktualizację</button>
+<label><span>Archiwum JSON (lokalny podgląd)</span> <input type="file" name="archive" accept=".json,application/json"></label>
+<p>Nazwy na podstawie miniatur są robocze. Otwórz pin przed zatwierdzeniem.</p>
+<label>Katalog i nowe piny <select name="recent"></select></label>
+<a data-preview target="_blank" rel="noopener noreferrer">Sprawdź pin</a>
+<label>Adres pinu <input type="url" required name="pin"></label>
+<label>Nazwa ćwiczenia <input required maxlength="160" name="title"></label>
+<label>Podgrupa <select required name="section"></select></label>
+<label>Kategoria <select name="category"><?php foreach(\OCA\NextcloudExerciseAtlas\Service\ExerciseData::CATEGORIES as $cat): ?><option value="<?php p($cat); ?>"><?php p($l->t($cat)); ?></option><?php endforeach; ?></select></label>
+<label>Poziom <select name="difficulty" required><option value="">Wybierz</option><option value="beginner">Podstawowy</option><option value="intermediate">Średni</option><option value="advanced">Zaawansowany</option></select></label>
+<label>Instrukcja <textarea name="instructions" required maxlength="16000"></textarea></label>
+<button type="submit">Zatwierdź i dodaj ćwiczenie</button>
+</fieldset><output role="status"></output>
+</form>
+</details>
 <form method="get">
 <fieldset>
 <legend><?php p($l->t('Muscle diagram')); ?></legend>

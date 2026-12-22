@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 return ['routes' => [
+ ['name'=>'pin#refresh','url'=>'/api/v1/pins/refresh','verb'=>'POST'],
+ ['name'=>'pin#approve','url'=>'/api/v1/pins/approve','verb'=>'POST'],
  ['name'=>'media#index','url'=>'/api/v1/media','verb'=>'POST'],
  ['name'=>'page#index','url'=>'/','verb'=>'GET'],
  ['name'=>'exercise#index','url'=>'/api/v1/exercises','verb'=>'GET'],
