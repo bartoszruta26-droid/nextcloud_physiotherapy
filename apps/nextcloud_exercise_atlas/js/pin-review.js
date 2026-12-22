@@ -15,6 +15,17 @@
    source.hidden=f.board.value!=='pilates'||!slug;
    if(!source.hidden)source.href='https://www.pinterest.com/bp_tyt_dr/pilates/'+slug+'/';
   };
+  const candidate=document.createElement('a');
+  candidate.target='_blank';
+  candidate.rel='noopener noreferrer';
+  candidate.hidden=true;
+  status.after(candidate);
+  const matches=new Map();
+  for(const row of window.AtlasPinCatalogue||[]){
+   if(!/^\d{5,24}$/.test(row.possiblePinId||''))continue;
+   matches.set(row.board+'/'+row.id,row.possiblePinId);
+   matches.set(row.board+'/'+row.possiblePinId,row.id);
+  }
   const records=new Map();
   function merge(rows){
    if(!Array.isArray(rows)||rows.length>20000)throw Error('Oczekiwano listy do 20 000 pinów.');
@@ -30,6 +41,7 @@
    }
   }
   function show(){
+   candidate.hidden=true;
    const rows=[...records.values()].filter(r=>r.board===f.board.value);
    f.recent.replaceChildren(new Option('Wybierz pin',''),...rows.map(r=>new Option((r.section?r.section+' • ':'')+(r.title||r.id),r.id)));
    status.textContent='W grupie: '+rows.length+' • W katalogu: '+records.size;
@@ -46,6 +58,7 @@
    f.archive.value='';
   };
   function reset(){
+   candidate.hidden=true;
    source.hidden=true;
    form.querySelector('a[data-preview]').removeAttribute('href');
    f.recent.replaceChildren(new Option('Wybierz pin',''));
@@ -75,7 +88,14 @@
    finally{f.refresh.disabled=f.board.disabled=false;}
   };
   f.recent.onchange=()=>{
+   candidate.hidden=true;
    if(!f.recent.value)return;
+   const possible=matches.get(f.board.value+'/'+f.recent.value);
+   if(possible){
+    candidate.href='https://www.pinterest.com/pin/'+possible+'/';
+    candidate.textContent='Porównaj pin z taką samą miniaturą przed dodaniem';
+    candidate.hidden=false;
+   }
    f.pin.value='https://www.pinterest.com/pin/'+f.recent.value+'/';
    f.title.value=f.instructions.value=f.section.value=f.difficulty.value='';
    const label=f.recent.selectedOptions[0].text;
@@ -101,7 +121,7 @@
    f.section.onchange();
    form.querySelector('a[data-preview]').href=f.pin.value;
   };
-  f.pin.oninput=()=>form.querySelector('a[data-preview]').removeAttribute('href');
+  f.pin.oninput=()=>{candidate.hidden=true;form.querySelector('a[data-preview]').removeAttribute('href');};
   form.onsubmit=async e=>{
    e.preventDefault();
    const match=/^https:\/\/(?:www\.|pl\.)?pinterest\.com\/pin\/(\d{5,24}|e1_[A-Za-z0-9_-]{20,128})\/?(?:\?.*)?$/.exec(f.pin.value.trim());
