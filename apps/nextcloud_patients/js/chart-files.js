@@ -36,6 +36,20 @@
   }
   return files;
  }
+ function registryPage(data,after){
+  if(data?.apiVersion!==1||!Array.isArray(data.items)||data.items.length>25)throw Error();
+  let last=BigInt(after||'0');
+  for(const item of data.items){
+   if(typeof item.id!=='string'||!/^[1-9]\d{0,18}$/.test(item.id)||BigInt(item.id)<=last)throw Error();
+   last=BigInt(item.id);
+   if(item.status==='available'&&
+    (typeof item.locationChanged!=='boolean'||typeof item.versionChanged!=='boolean'))throw Error();
+  }
+  if(data.next!==null&&(typeof data.next!=='string'||!/^[1-9]\d{0,18}$/.test(data.next)||
+   BigInt(data.next)<last||BigInt(data.next)<=BigInt(after||'0')))throw Error();
+  indexFiles(data.items.map(item=>item.id),data);
+  return data;
+ }
  if(typeof module!=='undefined'&&module.exports){module.exports={references,append,changes,indexFiles};return;}
  const form=document.getElementById('medical-form');
  if(!form)return;
