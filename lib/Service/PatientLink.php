@@ -39,7 +39,7 @@ final class PatientLink {
        || $created->getPermissions() !== Constants::PERMISSION_READ || $created->getShareType() !== IShare::TYPE_LINK) {
     throw new \RuntimeException();
    }
-   $url = $this->urls->linkToRouteAbsolute('files_sharing.share.showShare', ['token'=>$created->getToken()]);
+   $url = $this->urls->linkToRouteAbsolute('files_sharing.sharecontroller.showShare', ['token'=>$created->getToken()]);
    if (parse_url($url, PHP_URL_SCHEME) !== 'https' || !parse_url($url, PHP_URL_HOST)) {
     throw new \RuntimeException();
    }
