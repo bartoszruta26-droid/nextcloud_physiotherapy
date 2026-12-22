@@ -4,14 +4,14 @@ const vm=require('node:vm')
 const fs=require('node:fs')
 const path=require('node:path')
 function node(tag){
- return {tag,children:[],appendChild(child){this.children.push(child)},replaceChildren(){this.children=[]},
+ return {tag,style:{},children:[],appendChild(child){this.children.push(child)},replaceChildren(){this.children=[]},
   setAttribute(name,value){this[name]=value},value:''}
 }
 function setup(){
  const scope={document:{createElement:node,createElementNS:(_,tag)=>node(tag)}}
  for(const file of ['body-map','neurology']){
   const src=fs.readFileSync(path.resolve(__dirname,'../apps/nextcloud_patients/js/'+file+'.js'),'utf8')
-  vm.runInNewContext(src.replace('globalThis.PatientNeurology={','globalThis.PatientNeurology={surfaceRows,surfaceReview,'),scope)
+  vm.runInNewContext(src.replace('globalThis.PatientNeurology={','globalThis.PatientNeurology={surfaceRows,surfaceReview,surfaceExams,coverage,historySurface,'),scope)
  }
  return scope
 }
@@ -47,3 +47,46 @@ test('surface click narrows results and category filter updates count',()=>{
  assert.match(status.textContent,/0 z 0/)
 })
 
+
+function sample(){
+ const {PatientSurface,PatientNeurology:api}=setup()
+ const regions=PatientSurface.regions()
+ const point=(sequence,values)=>({sequence,date:'2026-01-02',...values})
+ const series=[
+  {category:'myotome',region:regions[0],method:'Próba',points:[point(10,{right:'X'}),point(2,{left:'0',right:'Y'})]},
+  {category:'sensation',region:'?',method:'Test',points:[point(2,{central:'Z'})]}
+ ]
+ return {api,regions,series,exams:api.surfaceExams(series)}
+}
+test('same-day chronology and separate off-map findings',()=>{
+ const {api,exams,regions}=sample()
+ assert.deepEqual(Array.from(exams,e=>e.sequence),[2,10])
+ const data=api.coverage(...exams,regions,'','')
+ assert.equal(data.outside[0][0].value,'Z')
+ assert.equal(data.zones.size,2)
+ assert.equal(data.zones.get('left:'+regions[0])[0][0].value,'0')
+ assert.equal(data.zones.get('left:'+regions[0])[1].length,0)
+})
+test('category and normalized search apply to both entries',()=>{
+ const {api,exams,regions}=sample()
+ const data=api.coverage(...exams,regions,'myotome','proba')
+ assert.equal(data.outside[0].length,0)
+ assert.deepEqual(Array.from(data.zones.get('right:'+regions[0]),rows=>rows.length),[1,1])
+ assert.equal(api.coverage(...exams,regions,'sensation','proba').zones.size,0)
+})
+test('same entry hides overlay and clears earlier findings',()=>{
+ const {api,series}=sample()
+ const host=node('div')
+ api.historySurface(host,series)
+ const panel=host.children[0]
+ panel.open=true
+ panel.ontoggle()
+ const [, ,first,second,,,status,map,,,results]=panel.children
+ assert.equal(map.hidden,false)
+ assert.ok(results.children.length)
+ second.children[0].value=first.children[0].value
+ second.children[0].onchange()
+ assert.equal(map.hidden,true)
+ assert.equal(results.children.length,0)
+ assert.match(status.textContent,/różne/)
+})

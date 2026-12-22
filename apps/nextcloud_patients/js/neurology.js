@@ -157,6 +157,138 @@
    apply.disabled=true
   }
  }
+ function surfaceExams(series){
+  const exams=new Map()
+  for(const {category,method,structure,region,points} of series){
+   for(const {date,sequence,left,right,central} of points){
+    const key=JSON.stringify([date,sequence])
+    if(!exams.has(key))exams.set(key,{date,sequence,items:[]})
+    exams.get(key).items.push({category,method,structure,region,left,right,central})
+   }
+  }
+  return [...exams.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.sequence-b.sequence)
+ }
+ function coverage(a,b,regions,category,query){
+  const zones=new Map()
+  const outside=[[],[]]
+  const terms=normalize(query).split(/\s+/).filter(Boolean)
+  for(const [index,exam] of [a,b].entries()){
+   for(const row of surfaceRows(exam.items,regions)){
+    if(category&&row.item.category!==category)continue
+    const name=normalize(title(row.item)+' '+(row.item.structure||''))
+    if(!terms.every(term=>name.includes(term)))continue
+    if(!row.mapped){outside[index].push(row);continue}
+    const key=row.side+':'+row.item.region
+    if(!zones.has(key))zones.set(key,[[],[]])
+    zones.get(key)[index].push(row)
+   }
+  }
+  return {zones,outside}
+ }
+ const coverageStyles=[
+  ['Bez zapisu','currentColor'],['Tylko A','#995019'],['Tylko B','#1268a0'],['A i B','#624197']
+ ]
+ function paintCoverage(picker,zones){
+  const counts=[0,0,0,0]
+  for(const [key,zone] of picker.paths){
+   const [a,b]=zones.get(key)||[[],[]]
+   const mode=(a.length?1:0)+(b.length?2:0)
+   counts[mode]++
+   const [label,color]=coverageStyles[mode]
+   zone.path.setAttribute('fill',color)
+   zone.path.setAttribute('fill-opacity',mode?'0.9':'0.08')
+   zone.option.textContent=zone.region+' · '+sideNames[zone.side]+' · '+label+' ('+a.length+' / '+b.length+')'
+  }
+  return counts
+ }
+ function showCoverage(host,data,selected,exams){
+  host.replaceChildren()
+  const structures=[]
+  for(const [index,exam] of exams.entries()){
+   add(host,'h4',(index?'B':'A')+' · '+exam.date+' · nr '+exam.sequence)
+   const list=add(host,'ul')
+   let count=0
+   function result(row){
+    const line=add(list,'li',title(row.item)+' · '+sideNames[row.side]+' · '+row.value+
+     (row.mapped?'':' (poza schematem)'))
+    anatomy(line,row.item.structure)
+    structures.push(row.item.structure)
+    count++
+   }
+   for(const [key,pair] of data.zones){
+    if(!selected||key===selected)pair[index].forEach(result)
+   }
+   if(!selected||selected==='outside')data.outside[index].forEach(result)
+   if(!count)add(list,'li','Brak zapisów dla tego wyboru.')
+  }
+  scene(host,structures)
+ }
+ function historySurface(parent,series){
+  if(!globalThis.PatientSurface)return
+  const exams=surfaceExams(series)
+  if(exams.length<2)return
+  const panel=add(parent,'details')
+  add(panel,'summary','Nałóż lokalizacje z dwóch badań')
+  let ready=false
+  panel.ontoggle=()=>{
+   if(!panel.open||ready)return
+   ready=true
+   add(panel,'p','Porównanie pokazuje obecność zapisu w okolicy po danej stronie. Wspólna lokalizacja może dotyczyć różnych prób. Brak zapisu nie oznacza ustąpienia objawu.')
+   function choice(name,index){
+    const box=add(add(panel,'label',name+' '),'select')
+    for(const [i,exam] of exams.entries())add(box,'option',exam.date+' · nr '+exam.sequence).value=String(i)
+    box.value=String(index)
+    box.onchange=refresh
+    return box
+   }
+   const first=choice('A',exams.length-2)
+   const second=choice('B',exams.length-1)
+   const category=add(add(panel,'label','Rodzaj badania '),'select')
+   add(category,'option','Wszystkie').value=''
+   for(const [key,label] of Object.entries(categories))add(category,'option',label).value=key
+   category.onchange=refresh
+   const query=field(panel,'Okolica, metoda lub FJ',120)
+   query.oninput=refresh
+   const regions=globalThis.PatientSurface.regions()
+   const status=add(panel,'p')
+   status.setAttribute('role','status')
+   const map=add(panel,'div')
+   const legend=add(map,'p')
+   for(const [label,color] of coverageStyles.slice(1)){
+    add(legend,'span','● ').style.color=color
+    add(legend,'span',label+'  ')
+   }
+   const picker=surfacePicker(map,regions,refresh)
+   const outside=add(picker.select,'option','Poza schematem')
+   outside.value='outside'
+   action(panel,'Zamień A i B',()=>{
+    const previous=first.value
+    first.value=second.value
+    second.value=previous
+    refresh()
+   })
+   action(panel,'Wyczyść filtry mapy',()=>{
+    query.value=category.value=picker.select.value=''
+    picker.select.onchange()
+   })
+   const results=add(panel,'div')
+   function refresh(){
+    const a=exams[Number(first.value)],b=exams[Number(second.value)]
+    map.hidden=a===b
+    if(a===b){
+     results.replaceChildren()
+     status.textContent='Wybierz dwa różne wpisy.'
+     return
+    }
+    const data=coverage(a,b,regions,category.value,query.value)
+    outside.textContent='Poza schematem · A / B ('+data.outside.map(rows=>rows.length).join(' / ')+')'
+    const counts=paintCoverage(picker,data.zones)
+    status.textContent=coverageStyles.map(([label],i)=>label+' · '+counts[i]).join(' | ')
+    showCoverage(results,data,picker.select.value,[a,b])
+   }
+   refresh()
+  }
+ }
  function surfaceReview(parent,observations){
   if(!globalThis.PatientSurface)return
   const panel=add(parent,'details')
@@ -313,6 +445,7 @@
   parent.replaceChildren()
   if(data.complete!==true){add(parent,'p','Historia przekracza limit 1000 wpisów. Nie wyświetlono niepełnego zestawienia.');return}
   if(!data.series.length){add(parent,'p','Brak badań neurologicznych do porównania.');return}
+  historySurface(parent,data.series)
   const search=field(parent,'Filtruj według okolicy, metody, rodzaju badania lub FJ',120)
   const summary=add(parent,'div')
   const choice=add(add(parent,'label','Porównaj wyniki '),'select')
