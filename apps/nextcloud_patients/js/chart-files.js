@@ -237,6 +237,36 @@
   const save=add(panel,'button','Potwierdź dodanie');
   save.hidden=true;
   let ids=[],ticket=0;
+  save.onclick=async()=>{
+   if(!panel.open||!ids.length||check.disabled)return;
+   const step=++ticket,epoch=revision;
+   const valid=()=>step===ticket&&panel.isConnected&&panel.open&&epoch===revision;
+   const selectedIds=ids;
+   ids=[];
+   save.hidden=true;
+   check.disabled=true;
+   let started=false;
+   try{
+    const live=eligibleReferences(refs,await batch(refs));
+    if(!valid()||selectedIds.some(id=>!live.includes(id)))throw Error();
+    const counts={added:0,unchanged:0,changed:0,unavailable:0};
+    for(let i=0;i<selectedIds.length;i+=50){
+     if(!valid())throw Error();
+     const part=selectedIds.slice(i,i+50);
+     started=true;
+     const data=await lookup({module:'patients',operation:'include',ids:part},registryUrl);
+     const result=receipt(part,data);
+     for(const key of Object.keys(counts))counts[key]+=result[key];
+    }
+    if(!valid())throw Error();
+    message.textContent='Dodano: '+counts.added+' · bez zmian: '+counts.unchanged+
+     ' · zmiany w rejestrze: '+counts.changed+' · niedostępne: '+counts.unavailable;
+    if(registry.open){clearRegistry();loadPage();}
+   }catch{
+    if(step===ticket)message.textContent=started?'Nie potwierdzono całości. Część plików mogła zostać dodana.':
+     'Przerwano przed zapisem. Sprawdź załączniki ponownie.';
+   }finally{if(step===ticket)check.disabled=false;}
+  };
   panel.ontoggle=()=>{
    if(!panel.open){
     ticket++;
@@ -266,6 +296,7 @@
  }
  function show(parent,text){
   const refs=references(text);
+  if(refs.length)offerRegistry(parent,refs);
   const rows=[];
   const all=refs.length>1?add(parent,'button','Sprawdź wszystkie załączniki wpisu'):null;
   const summary=all?add(parent,'span',''):null;
