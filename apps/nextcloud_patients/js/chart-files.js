@@ -111,7 +111,48 @@
   choose.disabled=true;
   status.textContent='';
  }
+ const registryUrl='/apps/nextcloud_physiotherapy/api/v1/files/registry';
+ const registry=add(box,'details','');
+ add(registry,'summary','Wybierz z mojego rejestru Patients');
+ add(registry,'p','Prywatna lista konta obejmuje różne kartoteki. Sprawdź, czy plik dotyczy bieżącego pacjenta.');
+ const list=add(registry,'ul','');
+ const more=add(registry,'button','Pokaż kolejne');
+ const info=add(registry,'p','');
+ info.setAttribute('role','status');
+ let generation=0,cursor='';
+ function clearRegistry(){
+  generation++;
+  cursor='';
+  list.replaceChildren();
+  more.hidden=true;
+  info.textContent='';
+ }
+ async function loadPage(){
+  const ticket=++generation;
+  more.hidden=true;
+  info.textContent='Pobieranie odnośników…';
+  try{
+   const data=await lookup({module:'patients',operation:'list',after:cursor},registryUrl);
+   if(ticket!==generation||!registry.open)return;
+   const page=registryPage(data,cursor);
+   for(const file of page.items)registryRow(file);
+   cursor=page.next;
+   more.hidden=!cursor;
+   info.textContent=list.children.length?'':'Brak odnośników w grupie Patients.';
+  }catch{
+   if(ticket!==generation)return;
+   clearRegistry();
+   info.textContent='Rejestr niedostępny. Możesz użyć ścieżki w Files.';
+  }
+ }
+ registry.ontoggle=()=>{
+  clearRegistry();
+  if(registry.open)loadPage();
+ };
+ more.onclick=loadPage;
  function reset(){
+  clearRegistry();
+  registry.open=false;
   invalidate();
   for(const request of pending)request.abort();
   path.value='';
