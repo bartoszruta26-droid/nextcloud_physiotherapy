@@ -8,7 +8,7 @@ use OCP\Share\IManager;
 use OCP\Share\IShare;
 
 final class PatientLink {
- public function __construct(private PublicPlanFileExport $exports, private IManager $shares, private IURLGenerator $urls) {}
+ public function __construct(private PublicPlanFileExport $exports, private IManager $shares, private IURLGenerator $urls, private \OCP\Files\IRootFolder $root) {}
 
  public function create(string $uid, string $planId, int $revision, string $digest, bool $reviewed, string $password, int $days): array {
   if ($days < 1 || $days > 7 || mb_strlen(trim($password)) < 12 || strlen($password) > 256 || trim($password) !== $password) {
@@ -48,5 +48,23 @@ final class PatientLink {
    $this->shares->deleteShare($created);
    throw $error;
   }
+ }
+
+ public function revoke(string $uid, string $name, int $fileId, string $shareId): bool {
+  if ($fileId <= 0 || !preg_match('/^konspekt-cwiczen-[a-f0-9]{16}\.txt$/D', $name) || !ctype_digit($shareId)) {
+   return false;
+  }
+  $file = $this->root->getUserFolder($uid)->get($name);
+  if (!$file instanceof \OCP\Files\File || $file->getId() !== $fileId || $file->getOwner()?->getUID() !== $uid) {
+   return false;
+  }
+  foreach ($this->shares->getSharesBy($uid, IShare::TYPE_LINK, $file, false, 100) as $link) {
+   if ((string)$link->getId() === $shareId && $link->getSharedBy() === $uid
+       && $link->getShareType() === IShare::TYPE_LINK && (int)$link->getNodeId() === $fileId) {
+    $this->shares->deleteShare($link);
+    return true;
+   }
+  }
+  return false;
  }
 }
