@@ -185,6 +185,22 @@
   }
   return {zones,outside}
  }
+ const coverageStyles=[
+  ['Bez zapisu','currentColor'],['Tylko A','#995019'],['Tylko B','#1268a0'],['A i B','#624197']
+ ]
+ function paintCoverage(picker,zones){
+  const counts=[0,0,0,0]
+  for(const [key,zone] of picker.paths){
+   const [a,b]=zones.get(key)||[[],[]]
+   const mode=(a.length?1:0)+(b.length?2:0)
+   counts[mode]++
+   const [label,color]=coverageStyles[mode]
+   zone.path.setAttribute('fill',color)
+   zone.path.setAttribute('fill-opacity',mode?'0.9':'0.08')
+   zone.option.textContent=zone.region+' · '+sideNames[zone.side]+' · '+label+' ('+a.length+' / '+b.length+')'
+  }
+  return counts
+ }
  function surfaceReview(parent,observations){
   if(!globalThis.PatientSurface)return
   const panel=add(parent,'details')
