@@ -135,10 +135,24 @@
  }
  function renderDraft(focusIndex=-1,direction=0){
   items.replaceChildren();
+  const sectionCopyButtons=new Map();
+  function updateSectionCopyLimits(){
+   let first=0;
+   while(first<draft.length){
+    let end=first+1;
+    while(end<draft.length&&draft[end].section===draft[first].section)end++;
+    const disabled=draft.length+end-first>100;
+    for(let i=first;i<end;i++){
+     const control=sectionCopyButtons.get(i);
+     if(control)control.disabled=disabled;
+    }
+    first=end;
+   }
+  }
   draft.forEach((v,i)=>{
    const a=el(items,'article');a.className='physio-item';el(a,'h3',v.title);
    globalThis.PhysioAtlas?.links(a,catalogue.find(x=>x.id===v.exerciseId));
-   const section=editInput(a,'Sekcja',v.section,x=>v.section=x);
+   const section=editInput(a,'Sekcja',v.section,x=>{v.section=x;updateSectionCopyLimits();});
    editInput(a,'Uwagi',v.notes,x=>v.notes=x,'text',2000);
    for(const [k,[label,max]] of Object.entries(fields))editInput(a,label,v[k],x=>v[k]=x,'number',max);
    const up=button(a,'↑',()=>moveDraft(i,-1)),down=button(a,'↓',()=>moveDraft(i,1));
@@ -151,7 +165,7 @@
    if(i===0||draft[i-1].section!==v.section){
     const groupCopy=button(a,'Kopiuj sekcję',()=>copySection(i));
     groupCopy.setAttribute('aria-label','Kopiuj sekcję: '+v.section);
-    groupCopy.disabled=draft.length>=100;
+    sectionCopyButtons.set(i,groupCopy);
     button(a,'Skopiuj sekcję do schowka',()=>captureSection(i));
     button(a,'Usuń sekcję',()=>removeSection(i));
     button(a,'Zmień nazwę sekcji',()=>{const name=window.prompt('Nowa nazwa sekcji',v.section);if(name!==null)renameSection(i,name);});
@@ -169,6 +183,7 @@
     (preferred.disabled?(direction<0?down:up):preferred).focus();
    }
   });
+  updateSectionCopyLimits();
   refreshTemplateControls();
  }
  async function refreshCatalogue(){
