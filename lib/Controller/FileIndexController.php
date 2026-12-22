@@ -44,7 +44,7 @@ final class FileIndexController extends Controller {
 
  /** @NoAdminRequired */
  #[NoAdminRequired]
- public function registry(string $module='',string $operation='list',string $id='',string $after=''): JSONResponse {
+ public function registry(string $module='',string $operation='list',string $id='',string $after='',array $ids=[]): JSONResponse {
   $user=$this->session->getUser();
   if (!$user) return $this->reply(['error'=>'authentication_required'],403);
   if (!in_array($module,FileRegistry::MODULES,true)) return $this->reply(['error'=>'invalid_module'],400);
@@ -55,6 +55,14 @@ final class FileIndexController extends Controller {
     return $this->reply(['removed'=>true],200);
    }
    $folder=$this->files->getUserFolder($uid);
+   if ($operation==='include') {
+    $items=[];
+    foreach (FileReferences::ids($ids) as $key) {
+     $file=$this->index->resolve($folder,$key);
+     $items[]=['id'=>$key,'status'=>$this->registry->includeFile($uid,$module,$file)];
+    }
+    return $this->reply(['items'=>$items],200);
+   }
    if ($operation==='list') {
     return $this->reply($this->registry->page($uid,$module,$after,
      fn(string $key)=>$this->index->resolve($folder,$key)),200);
