@@ -292,7 +292,7 @@
   }
   async function indexFiles(){
    reset();const token=indexToken,chosen=Array.from(input.files);
-   if(!chosen.length)return;
+   if(!chosen.length){summary.textContent='Nie wybrano plików do porównania.';return;}
    if(chosen.length>100||chosen.some(f=>f.size>32*1024*1024)||chosen.reduce((n,f)=>n+f.size,0)>256*1024*1024){summary.textContent='Limit: 100 plików, 32 MiB każdy, 256 MiB razem';return;}
    if(typeof dicomParser==='undefined'){summary.textContent='Brak lokalnego parsera DICOM';return;}
    const found=[];let rejected=0;
