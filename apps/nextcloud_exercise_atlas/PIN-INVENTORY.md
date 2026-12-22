@@ -1,6 +1,6 @@
 # Przegląd miniatur z 22 grudnia 2026
 
-Każdy wiersz odpowiada jednemu pinowi z RSS. Nazwy i podgrupy są propozycjami na podstawie pojedynczych ujęć. Nie potwierdzają przebiegu ruchu, liczby ćwiczeń w zestawie ani przydatności terapeutycznej.
+Pozycje 1–100 pochodzą z RSS. Pozycje 101–193 pochodzą z podglądów 14 sekcji Pilates. Sekcja źródłowa nie gwarantuje obecności sprzętu w kadrze. Nazwy i podgrupy są propozycjami na podstawie pojedynczych ujęć. Nie potwierdzają przebiegu ruchu, liczby ćwiczeń w zestawie ani przydatności terapeutycznej.
 
 | Nr | Tablica | Podgrupa | Obserwacja i źródło |
 |---|---|---|---|
@@ -104,3 +104,96 @@ Każdy wiersz odpowiada jednemu pinowi z RSS. Nazwy i podgrupy są propozycjami 
 |98|qigong|Siad|[Siad na ławce z ugiętymi kolanami](https://www.pinterest.com/pin/e1_AfqPShxd_Ql8NbN-gEPTiRnGlUNltYQyWie4kOvfpTHxxxAzxjw0/)|
 |99|qigong|Automasaż|[Dłonie na odcinku lędźwiowym](https://www.pinterest.com/pin/e1_AfqPShwOlGnEUpMJI1YoJcDEiKyQ7-pjoDy92BGKpNSAZC8Rx2Qo/)|
 |100|qigong|Ruchy ramion|[Wypchnięcie otwartych dłoni w przód](https://www.pinterest.com/pin/e1_AfqPShx9lSuPk7JCbw9LXOKIL4Jwyl5hw6Hmv4atl5_iwvO6jpHM/)|
+|101|pilates|Reformer|[Leżenie na wózku z nogami uniesionymi w paskach](https://www.pinterest.com/pin/750764200428155690/)|
+|102|pilates|Reformer|[Klęk z wysunięciem ramion w przód](https://www.pinterest.com/pin/750764200428155674/)|
+|103|pilates|Reformer|[Podpór z wyprostowaną nogą na platformie](https://www.pinterest.com/pin/750764200428155672/)|
+|104|pilates|Reformer|[Wykrok na reformerze z ramionami w przód](https://www.pinterest.com/pin/750764200428155670/)|
+|105|pilates|Reformer|[Podpór bokiem z uniesioną nogą](https://www.pinterest.com/pin/750764200428155661/)|
+|106|pilates|Reformer|[Leżenie tyłem z nogami przy platformie do odbić](https://www.pinterest.com/pin/750764200428155652/)|
+|107|pilates|Reformer|[Skłon boczny z ramieniem nad głową](https://www.pinterest.com/pin/750764200428155643/)|
+|108|pilates|Reformer|[Klęk na wózku z linkami](https://www.pinterest.com/pin/750764200428155637/)|
+|109|pilates|Reformer|[Sięganie do drążka w klęku jednonóż](https://www.pinterest.com/pin/750764200428155631/)|
+|110|pilates|Ring 2|[Wygięcie tułowia nad obręczą](https://www.pinterest.com/pin/750764200420237624/)|
+|111|pilates|Pad slider|[Klęk podparty z podkładką pod kolanami](https://www.pinterest.com/pin/750764200420237656/)|
+|112|pilates|Pad slider|[Przysiad z krążkami w dłoniach](https://www.pinterest.com/pin/750764200420134352/)|
+|113|pilates|Pad slider|[Podpór tyłem na podkładkach](https://www.pinterest.com/pin/750764200420134351/)|
+|114|pilates|Pad slider|[Deska z biodrami wysoko na ślizgaczach](https://www.pinterest.com/pin/750764200420134349/)|
+|115|pilates|Pad slider|[Pompka z dłońmi na krążkach](https://www.pinterest.com/pin/750764200420134344/)|
+|116|pilates|Pad slider|[Wykrok z tylną stopą na ślizgaczu](https://www.pinterest.com/pin/750764200420134339/)|
+|117|pilates|Pad slider|[Most biodrowy z podkładkami pod stopami](https://www.pinterest.com/pin/750764200420134326/)|
+|118|pilates|Pad slider|[Siad podparty z wysuniętą nogą](https://www.pinterest.com/pin/750764200420134313/)|
+|119|pilates|Pad slider|[Przyklęk z hantlami przy barkach](https://www.pinterest.com/pin/750764200420134308/)|
+|120|pilates|Pad slider|[Przysiad w rozkroku na krążkach](https://www.pinterest.com/pin/750764200420134304/)|
+|121|pilates|BOSU|[Przysiad na półkuli](https://www.pinterest.com/pin/750764200420076080/)|
+|122|pilates|BOSU|[Wykrok na półkulę z ramionami w górze](https://www.pinterest.com/pin/750764200420076078/)|
+|123|pilates|Klocek|[Klęk podparty z kolanem na klocku](https://www.pinterest.com/pin/750764200420063339/)|
+|124|pilates|Klocek|[Zestaw podporów i wykroków z klockami](https://www.pinterest.com/pin/750764200420062759/)|
+|125|pilates|Klocek|[Leżenie tyłem z klockiem pod plecami](https://www.pinterest.com/pin/750764200420062732/)|
+|126|pilates|Klocek|[Leżenie przodem z klockiem w wyciągniętych dłoniach](https://www.pinterest.com/pin/750764200420062730/)|
+|127|pilates|Klocek|[Spięcie tułowia z klockiem między udami](https://www.pinterest.com/pin/750764200420062728/)|
+|128|pilates|Klocek|[Kolano uniesione z klockiem przy ścianie](https://www.pinterest.com/pin/750764200420062727/)|
+|129|pilates|Klocek|[Podpór z jedną stopą na klocku](https://www.pinterest.com/pin/750764200420062723/)|
+|130|pilates|No|[Klęk wysoki z rękami w górze](https://www.pinterest.com/pin/750764200428155699/)|
+|131|pilates|No|[Siad równoważny na przedramieniu ze skłonem bocznym](https://www.pinterest.com/pin/750764200428155695/)|
+|132|pilates|No|[Przyciągnięcie kolana w podporze przodem](https://www.pinterest.com/pin/750764200428153414/)|
+|133|pilates|No|[Podpór tyłem z uniesionym kolanem](https://www.pinterest.com/pin/750764200424722137/)|
+|134|pilates|No|[Podpór bokiem na kolanie z wyprostem nogi](https://www.pinterest.com/pin/750764200423583652/)|
+|135|pilates|Roller|[Podpór z nogami na wałku](https://www.pinterest.com/pin/750764200420134436/)|
+|136|pilates|Roller|[Most jednonóż z wałkiem pod barkami](https://www.pinterest.com/pin/750764200420134434/)|
+|137|pilates|Roller|[Nogi pionowo w leżeniu z podparciem na wałku](https://www.pinterest.com/pin/750764200420134432/)|
+|138|pilates|Roller|[Leżenie na wałku z ugięciem jednej nogi](https://www.pinterest.com/pin/750764200420134428/)|
+|139|pilates|Roller|[Most z wałkiem pod miednicą i wyprostem ramion](https://www.pinterest.com/pin/750764200420134422/)|
+|140|pilates|Roller|[Uniesione nogi z podparciem na wałku](https://www.pinterest.com/pin/750764200420134418/)|
+|141|pilates|Roller|[Leżenie na wałku z nogami w pozycji stolika](https://www.pinterest.com/pin/750764200420134415/)|
+|142|pilates|Roller|[Dwa warianty mostu z wałkiem](https://www.pinterest.com/pin/750764200420134410/)|
+|143|pilates|Roller|[Nożyce nad wałkiem pod miednicą](https://www.pinterest.com/pin/750764200420134404/)|
+|144|pilates|Roller|[Wykrok z tylną nogą opartą na wałku](https://www.pinterest.com/pin/750764200420134403/)|
+|145|pilates|Kij|[Skłon boczny z kijem w siadzie rozkrocznym](https://www.pinterest.com/pin/750764200420062546/)|
+|146|pilates|Kij|[Skręt w szerokim skłonie z kijem](https://www.pinterest.com/pin/750764200420062543/)|
+|147|pilates|Taśma|[Siad boczny z taśmą i uniesieniem ręki](https://www.pinterest.com/pin/750764200428153466/)|
+|148|pilates|Taśma|[Rozwarcie kolan w podporze na przedramieniu z gumą](https://www.pinterest.com/pin/750764200423583704/)|
+|149|pilates|Taśma|[Rozciąganie taśmy za plecami](https://www.pinterest.com/pin/750764200420124085/)|
+|150|pilates|Taśma|[Leżenie z nogami na ścianie i gumą](https://www.pinterest.com/pin/750764200420124084/)|
+|151|pilates|Taśma|[Skłon biodrowy z taśmą nad kolanami](https://www.pinterest.com/pin/750764200420062808/)|
+|152|pilates|Taśma|[Taśma za barkami z ramionami w górę](https://www.pinterest.com/pin/750764200420062781/)|
+|153|pilates|Taśma|[Most biodrowy z taśmą](https://www.pinterest.com/pin/750764200420062687/)|
+|154|pilates|Taśma|[Leżenie tyłem z ramionami wyciągniętymi ku górze](https://www.pinterest.com/pin/750764200420062533/)|
+|155|pilates|Ring|[Odwrócenie tułowia z nogami pionowo](https://www.pinterest.com/pin/750764200428155693/)|
+|156|pilates|Ring|[Stanie jednonóż z obręczą przy tułowiu](https://www.pinterest.com/pin/750764200428155676/)|
+|157|pilates|Ring|[Siad skrzyżny z obręczą](https://www.pinterest.com/pin/750764200420062511/)|
+|158|pilates|Ring|[Wyciągnięcie ramion z obręczą w leżeniu](https://www.pinterest.com/pin/750764200420062508/)|
+|159|pilates|Ring|[Obręcz w dłoniach nad klatką piersiową](https://www.pinterest.com/pin/750764200420062504/)|
+|160|pilates|Ring|[Klęk wysoki z obręczą przed sobą](https://www.pinterest.com/pin/750764200420062503/)|
+|161|pilates|Ring|[Leżenie tyłem z ugiętymi kolanami i obręczą](https://www.pinterest.com/pin/750764200420062502/)|
+|162|pilates|Ring|[Obręcz między kolanami w leżeniu](https://www.pinterest.com/pin/750764200420062496/)|
+|163|pilates|Duża piłka|[Siad na piłce z dłońmi przy głowie](https://www.pinterest.com/pin/750764200420237613/)|
+|164|pilates|Duża piłka|[Siad na piłce z uniesieniem nogi](https://www.pinterest.com/pin/750764200420134364/)|
+|165|pilates|Duża piłka|[Podpór na barkach ze stopami na piłce przy ścianie](https://www.pinterest.com/pin/750764200420124061/)|
+|166|pilates|Duża piłka|[Most z barkami na piłce i uniesieniem ręki](https://www.pinterest.com/pin/750764200420124059/)|
+|167|pilates|Duża piłka|[Wyprost tułowia w leżeniu przodem na piłce](https://www.pinterest.com/pin/750764200420124058/)|
+|168|pilates|Duża piłka|[Siad podparty ze stopami na piłce](https://www.pinterest.com/pin/750764200420124057/)|
+|169|pilates|Duża piłka|[Most z plecami na piłce i dłońmi za głową](https://www.pinterest.com/pin/750764200420124056/)|
+|170|pilates|Duża piłka|[Klęk wysoki z dłońmi na piłce](https://www.pinterest.com/pin/750764200420124048/)|
+|171|pilates|Duża piłka|[Plansza zestawu ćwiczeń z obciążeniem](https://www.pinterest.com/pin/750764200420124045/)|
+|172|pilates|Hantle|[Most jednonóż z hantlem nad klatką](https://www.pinterest.com/pin/750764200420086176/)|
+|173|pilates|Hantle|[Wyprost przeciwległej ręki i nogi w klęku podpartym](https://www.pinterest.com/pin/750764200420085841/)|
+|174|pilates|Hantle|[Leżenie z jedną nogą ugiętą i obciążeniem przy biodrach](https://www.pinterest.com/pin/750764200420085831/)|
+|175|pilates|Hantle|[Uniesienie tułowia z hantlami i podparciem na wałku](https://www.pinterest.com/pin/750764200420062628/)|
+|176|pilates|Hantle|[Podpór bokiem z hantlem w górze](https://www.pinterest.com/pin/750764200420062419/)|
+|177|pilates|Hantle|[Przyciąganie kolana w podporze z hantlami](https://www.pinterest.com/pin/750764200420062417/)|
+|178|pilates|Hantle|[Przenoszenie ciężaru w rozkroku z hantlami](https://www.pinterest.com/pin/750764200420062412/)|
+|179|pilates|Skrzynia|[Podpór bokiem na skrzyni reformera](https://www.pinterest.com/pin/750764200428155646/)|
+|180|pilates|Skrzynia|[Siad na łuku z ugiętymi nogami](https://www.pinterest.com/pin/750764200419997946/)|
+|181|pilates|Skrzynia|[Klęk jednonóż przy beczce Pilates](https://www.pinterest.com/pin/750764200419997945/)|
+|182|pilates|Skrzynia|[Skłon boczny na beczce z ramieniem nad głową](https://www.pinterest.com/pin/750764200419997944/)|
+|183|pilates|Skrzynia|[Stanie przy przyrządzie Pilates z uniesioną stopą](https://www.pinterest.com/pin/750764200419997943/)|
+|184|pilates|Skrzynia|[Wygięcie w tył na beczce Pilates](https://www.pinterest.com/pin/750764200419997942/)|
+|185|pilates|Skrzynia|[Stanie z jedną nogą na beczce](https://www.pinterest.com/pin/750764200419997939/)|
+|186|pilates|Skrzynia|[Siad na beczce ze stopami na szczeblu](https://www.pinterest.com/pin/750764200419997932/)|
+|187|pilates|Skrzynia|[Stanie za krzesłem Pilates z rękami za głową](https://www.pinterest.com/pin/750764200419997930/)|
+|188|pilates|Mała piłka|[Podpór na przedramieniu z nogami przy ścianie i piłką](https://www.pinterest.com/pin/750764200428155689/)|
+|189|pilates|Mała piłka|[Siad równoważny z piłką między nogami](https://www.pinterest.com/pin/750764200428155630/)|
+|190|pilates|Mała piłka|[Klęk podparty z piłką pod brzuchem i ugiętą nogą w górze](https://www.pinterest.com/pin/750764200428155621/)|
+|191|pilates|Mała piłka|[Wykrok boczny z małą piłką](https://www.pinterest.com/pin/750764200428155612/)|
+|192|pilates|Mała piłka|[Przysiad w rozkroku z piłką nad głową](https://www.pinterest.com/pin/750764200426702784/)|
+|193|pilates|Mała piłka|[Podpór bokiem na przedramieniu z piłką między udami](https://www.pinterest.com/pin/750764200424935679/)|
