@@ -15,6 +15,36 @@
    source.hidden=f.board.value!=='pilates'||!slug;
    if(!source.hidden)source.href='https://www.pinterest.com/bp_tyt_dr/pilates/'+slug+'/';
   };
+  const records=new Map();
+  function merge(rows){
+   if(!Array.isArray(rows)||rows.length>20000)throw Error('Oczekiwano listy do 20 000 pinów.');
+   const valid=rows.map(({board,id,title='',section=''})=>{
+    if(!Object.hasOwn(groups,board)||typeof board!=='string'||typeof id!=='string'||
+     !/^(?:[0-9]{5,24}|e1_[A-Za-z0-9_-]{20,128})$/.test(id)||typeof title!=='string'||
+     (section!==''&&!groups[board].slice(1).includes(section)))throw Error('Niepoprawny rekord archiwum.');
+    return {board,id,title:title.slice(0,160),section};
+   });
+   for(const row of valid){
+    const key=row.board+'/'+row.id;
+    if(!records.has(key))records.set(key,row);
+   }
+  }
+  function show(){
+   const rows=[...records.values()].filter(r=>r.board===f.board.value);
+   f.recent.replaceChildren(new Option('Wybierz pin',''),...rows.map(r=>new Option((r.section?r.section+' • ':'')+(r.title||r.id),r.id)));
+   status.textContent='W grupie: '+rows.length+' • W katalogu: '+records.size;
+  }
+  merge(window.AtlasPinCatalogue||[]);
+  f.archive.onchange=async()=>{
+   const file=f.archive.files[0];
+   if(!file)return;
+   try{
+    if(file.size>10000000)throw Error('Limit 10 MB');
+    merge(JSON.parse(await file.text()));
+    reset();
+   }catch(error){status.textContent='Nie wczytano archiwum. '+error.message;}
+   f.archive.value='';
+  };
   function reset(){
    source.hidden=true;
    form.querySelector('a[data-preview]').removeAttribute('href');
@@ -22,7 +52,7 @@
    f.section.replaceChildren(new Option('Wybierz podgrupę',''),...groups[f.board.value].slice(1).map(s=>new Option(s,s)));
    f.pin.value=f.title.value=f.instructions.value=f.difficulty.value='';
    f.category.value=f.board.value==='functional-training'?'functional':'gymnastics';
-   status.textContent='';
+   show();
   }
   f.board.onchange=reset;
   reset();
@@ -39,8 +69,8 @@
    status.textContent='Pobieranie…';
    try{
     const rows=await send('refresh',{board:f.board.value});
-    f.recent.replaceChildren(new Option('Wybierz pin',''),...rows.map(r=>new Option(r.title||r.id,r.id)));
-    status.textContent='Ostatnie piny w kanale: '+rows.length;
+    merge(rows.map(row=>({...row,board:f.board.value})));
+    show();
    }catch(e){status.textContent=e.message;}
    finally{f.refresh.disabled=f.board.disabled=false;}
   };
@@ -50,14 +80,16 @@
    f.title.value=f.instructions.value=f.section.value=f.difficulty.value='';
    const label=f.recent.selectedOptions[0].text;
    const match=groups[f.board.value].slice(1).find(s=>s.length>3&&label.toLowerCase().includes(s.toLowerCase()));
-   if(match)f.section.value=match;
+   const row=records.get(f.board.value+'/'+f.recent.value);
+   if(row?.section)f.title.value=row.title;
+   f.section.value=row?.section||match||'';
    f.section.onchange();
    form.querySelector('a[data-preview]').href=f.pin.value;
   };
   f.pin.oninput=()=>form.querySelector('a[data-preview]').removeAttribute('href');
   form.onsubmit=async e=>{
    e.preventDefault();
-   const match=/^https:\/\/(?:www\.|pl\.)?pinterest\.com\/pin\/(\d{5,24})\/?(?:\?.*)?$/.exec(f.pin.value.trim());
+   const match=/^https:\/\/(?:www\.|pl\.)?pinterest\.com\/pin\/(\d{5,24}|e1_[A-Za-z0-9_-]{20,128})\/?(?:\?.*)?$/.exec(f.pin.value.trim());
    if(!match){status.textContent='Podaj pełny adres pinterest.com/pin/…';return;}
    const data={pin:match[1]};
    for(const key of ['board','section','title','category','difficulty','instructions'])data[key]=f[key].value;
