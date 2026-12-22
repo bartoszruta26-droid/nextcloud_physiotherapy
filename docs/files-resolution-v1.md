@@ -13,3 +13,13 @@ Każdy obiekt zawiera id i status. Dla available zwracane są też name, locatio
 Błędy walidacji mają kod HTTP 400, brak sesji w kontrolerze 403, awaria magazynu 503. Warstwa Nextcloud może wcześniej odmówić dostępu. Klient odrzuca odpowiedź z obcymi, brakującymi lub powtórzonymi ID.
 
 API nie tworzy udziałów ani kopii. Uprawnienie do kartoteki nie daje dostępu do plików. Powiązania pozostają w module źródłowym. Patients zachowuje sprawdzanie pojedynczych odnośników również bez głównej aplikacji.
+
+## Prywatny rejestr odnośników
+
+POST /apps/nextcloud_physiotherapy/api/v1/files/registry używa tych samych zabezpieczeń sesji i CSRF. Grupa module przyjmuje physiotherapy, patients, exercise, anatomy, dicom lub next_gpt. Jest etykietą użytkownika, nie dowodem pochodzenia ani uprawnieniem do kartoteki.
+
+- {"module":"patients","operation":"remember","id":"12"} zapisuje albo zastępuje dwa znaczniki po sprawdzeniu dostępu.
+- {"module":"patients","operation":"list","after":""} zwraca items oraz next (kolejne after albo null). Strony zawierają do 25 odniesień według rosnących ID. Dostępne pliki mają locationChanged i versionChanged.
+- {"module":"patients","operation":"forget","id":"12"} usuwa wyłącznie powiązanie, również po utracie dostępu do pliku.
+
+Każdy wpis ma osobny klucz preferencji Nextcloud. Lista wymaga odczytu kluczy konta, dlatego ten wariant jest przeznaczony do ręcznego katalogowania. Nie importuje automatycznie załączników ani nie tworzy indeksu wszystkich plików serwera.
