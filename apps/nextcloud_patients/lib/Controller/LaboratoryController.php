@@ -28,6 +28,9 @@ final class LaboratoryController extends Controller {
   if (!$this->access->uid(Access::APPEND)) return $this->reply(['error'=>'Forbidden'],403);
   if (!preg_match('/^[a-f0-9]{32}$/D',$id)||$revision<1||$revision>=2147483647) return $this->reply(['error'=>'Invalid parameters'],400);
   try {$ids=$this->store->appendBatch($id,$revision,$observations);}
+  catch (\OCA\NextcloudPatients\Service\DuplicateObservations $e) {
+   return $this->reply(['error'=>'duplicate_observations','positions'=>$e->positions],409);
+  }
   catch (\InvalidArgumentException $e){return $this->reply(['error'=>'Invalid batch'],400);}
   return $ids===null?$this->reply(['error'=>'Record unavailable or revision conflict'],409):$this->reply(['ids'=>$ids,'revision'=>$revision+1],201);
  }

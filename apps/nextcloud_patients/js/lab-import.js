@@ -43,7 +43,12 @@
   return result?.revision===revision+1&&Array.isArray(result.ids)&&result.ids.length===count&&
    result.ids.every(id=>typeof id==='string'&&id.length>0)&&new Set(result.ids).size===count;
  }
- if(typeof module!=='undefined'&&module.exports){module.exports={parse,confirmed};return;}
+ function conflictLines(positions,count){
+  if(!Array.isArray(positions)||!positions.length||positions.length>count||
+   !positions.every(p=>Number.isInteger(p)&&p>=1&&p<=count))throw Error();
+  return [...new Set(positions)].sort((a,b)=>a-b).map(p=>p+1);
+ }
+ if(typeof module!=='undefined'&&module.exports){module.exports={parse,confirmed,conflictLines};return;}
  const panel=document.getElementById('lab-import');
  if(!panel)return;
  const file=panel.querySelector('input[type=file]');
@@ -113,7 +118,20 @@
   busy=file.disabled=accept.disabled=save.disabled=true;
   status.textContent='Zapisywanie…';
   try{
-   await send(rows,confirmed);
+   const response=await send(rows,confirmed);
+   if(ticket!==generation)return;
+   if(response?.error==='duplicate_observations'){
+    const lines=conflictLines(response.positions,count);
+    for(const line of lines){
+     const cell=preview.querySelector('tbody').rows[line-2].cells[0];
+     cell.append(' · powtórzenie');
+    }
+    status.textContent='Nic nie zapisano. Sprawdź wiersze TSV nr '+lines.join(', ')+'. Wybierz poprawiony plik.';
+    file.value='';
+    accept.checked=false;
+    busy=file.disabled=false;
+    return;
+   }
    if(ticket!==generation)return;
    clear();
    file.value='';
