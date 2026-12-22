@@ -24,7 +24,19 @@
   if(ref.version!==file.version)flags.push('zmieniony znacznik wersji');
   return flags.join(' · ')||'zgodna ścieżka i wersja';
  }
- if(typeof module!=='undefined'&&module.exports){module.exports={references,append,changes};return;}
+ function indexFiles(ids,data){
+  if(data?.apiVersion!==1||!Array.isArray(data.items)||data.items.length!==ids.length)throw Error();
+  const files=new Map();
+  for(const item of data.items){
+   if(!ids.includes(item.id)||files.has(item.id))throw Error();
+   if(item.status==='available'){
+    if(typeof item.name!=='string'||![item.location,item.version].every(v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v)))throw Error();
+   }else if(item.status!=='unavailable')throw Error();
+   files.set(item.id,item);
+  }
+  return files;
+ }
+ if(typeof module!=='undefined'&&module.exports){module.exports={references,append,changes,indexFiles};return;}
  const form=document.getElementById('medical-form');
  if(!form)return;
  const body=form.elements.body;
