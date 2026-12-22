@@ -203,7 +203,7 @@ window.AtlasPinCatalogue = [
 {"board":"functional-training","id":"750764200424379862","section":"Podpory","title":"Klęk z rękami szeroko na podłodze"},
 {"board":"functional-training","id":"750764200424379860","section":"Siad","title":"Siad ze złączonymi stopami i wałkiem pod stopami"},
 {"board":"functional-training","id":"750764200424032609","section":"Siła","title":"Szeroki rozkrok z obciążeniem nad głową"},
-{"board":"functional-training","id":"750764200424032600","section":"Do weryfikacji","title":"Portret w stroju wyjściowym – brak widocznego ćwiczenia"},
+{"board":"functional-training","id":"750764200424032600","section":"Do weryfikacji","title":"Zdjęcie w sukni i szpilkach – brak widocznego ćwiczenia"},
 {"board":"functional-training","id":"750764200424032553","section":"Podpory","title":"Podpór z kolanem przy ramieniu"},
 {"board":"functional-training","id":"750764200423915571","section":"Równowaga","title":"Deska na odwróconym BOSU"},
 {"board":"functional-training","id":"750764200423743379","section":"Taśmy","title":"Podparcie bokiem z wyciągiem nad głową"},
@@ -341,6 +341,6 @@ window.AtlasPinCatalogue = [
 {"board":"qigong","id":"750764200419997439","section":"Wygięcia","title":"Odchylenie głowy i tułowia z rękami za plecami"},
 {"board":"qigong","id":"750764200419997438","section":"Postawa","title":"Zbliżenie ustawienia stóp – reszta sylwetki poza kadrem"},
 {"board":"qigong","id":"750764200419997437","section":"Ruchy ramion","title":"Dłonie przy twarzy w pozycji stojącej"},
-{"board":"qigong","id":"750764200419997435","section":"Do weryfikacji","title":"Widoczna górna część sylwetki nad wodą – ruch nieczytelny"},
-{"board":"qigong","id":"750764200419997434","section":"Do weryfikacji","title":"Stanie bokiem z grafiką zasłaniającą nogi – ruch nieczytelny"}
+{"board":"qigong","id":"750764200419997435","section":"Do weryfikacji","title":"Stanie z zamkniętymi oczami nad wodą – materiał o złości, ruch nieczytelny"},
+{"board":"qigong","id":"750764200419997434","section":"Do weryfikacji","title":"Pochylenie z opuszczonymi rękami – materiał o napięciu górnej części pleców"}
 ];
