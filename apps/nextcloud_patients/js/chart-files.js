@@ -60,6 +60,16 @@
   }
   return [...allowed].filter(id=>!blocked.has(id));
  }
+ function receipt(ids,data){
+  if(data?.apiVersion!==1||!Array.isArray(data.items)||data.items.length!==ids.length)throw Error();
+  const expected=new Set(ids);
+  const counts={added:0,unchanged:0,changed:0,unavailable:0};
+  for(const item of data.items){
+   if(!expected.delete(item.id)||!Object.prototype.hasOwnProperty.call(counts,item.status))throw Error();
+   counts[item.status]++;
+  }
+  return counts;
+ }
  if(typeof module!=='undefined'&&module.exports){module.exports={references,append,changes,indexFiles};return;}
  const form=document.getElementById('medical-form');
  if(!form)return;
