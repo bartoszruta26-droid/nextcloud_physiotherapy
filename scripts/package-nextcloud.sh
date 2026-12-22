@@ -41,7 +41,11 @@ for app in nextcloud_anatomy_atlas nextcloud_exercise_atlas; do
  cp LICENSE "$stage/$app/"
 done
 cp apps/nextcloud_dicomplus/package.json apps/nextcloud_dicomplus/build-assets.sh "$stage/nextcloud_dicomplus/"
-bash "$stage/nextcloud_dicomplus/build-assets.sh"
+bash "$stage/nextcloud_dicomplus/build-assets.sh" || {
+ asset_status=$?
+ printf 'Asset build failed for nextcloud_dicomplus (exit %s); no packages were replaced.\n' "$asset_status" >&2
+ exit "$asset_status"
+}
 rm -rf -- "$stage/nextcloud_dicomplus/node_modules"
 if [[ -f "$stage/nextcloud_anatomy_atlas/templates/models.php" ]]; then
 # Build in isolation. No CDN or npm access is needed on the installed server.
