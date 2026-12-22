@@ -157,6 +157,17 @@
    apply.disabled=true
   }
  }
+ function surfaceExams(series){
+  const exams=new Map()
+  for(const {category,method,structure,region,points} of series){
+   for(const {date,sequence,left,right,central} of points){
+    const key=JSON.stringify([date,sequence])
+    if(!exams.has(key))exams.set(key,{date,sequence,items:[]})
+    exams.get(key).items.push({category,method,structure,region,left,right,central})
+   }
+  }
+  return [...exams.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.sequence-b.sequence)
+ }
  function surfaceReview(parent,observations){
   if(!globalThis.PatientSurface)return
   const panel=add(parent,'details')
