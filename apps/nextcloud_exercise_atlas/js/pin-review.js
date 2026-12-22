@@ -21,7 +21,7 @@
    const valid=rows.map(({board,id,title='',section=''})=>{
     if(!Object.hasOwn(groups,board)||typeof board!=='string'||typeof id!=='string'||
      !/^(?:[0-9]{5,24}|e1_[A-Za-z0-9_-]{20,128})$/.test(id)||typeof title!=='string'||
-     (section!==''&&!groups[board].slice(1).includes(section)))throw Error('Niepoprawny rekord archiwum.');
+     (section!==''&&section!=='Sprzęt'&&!groups[board].slice(1).includes(section)))throw Error('Niepoprawny rekord archiwum.');
     return {board,id,title:title.slice(0,160),section};
    });
    for(const row of valid){
@@ -89,6 +89,13 @@
     return;
    }
    status.textContent='';
+   if(row?.section==='Do weryfikacji'){
+    status.textContent='Sprawdź oryginał i wybierz właściwą podgrupę przed dodaniem.';
+    f.section.value='';
+    source.hidden=true;
+    form.querySelector('a[data-preview]').href=f.pin.value;
+    return;
+   }
    if(row?.section)f.title.value=row.title;
    f.section.value=row?.section||match||'';
    f.section.onchange();
@@ -99,6 +106,11 @@
    e.preventDefault();
    const match=/^https:\/\/(?:www\.|pl\.)?pinterest\.com\/pin\/(\d{5,24}|e1_[A-Za-z0-9_-]{20,128})\/?(?:\?.*)?$/.exec(f.pin.value.trim());
    if(!match){status.textContent='Podaj pełny adres pinterest.com/pin/…';return;}
+   const section=records.get(f.board.value+'/'+match[1])?.section;
+   if(section==='Sprzęt'||f.section.value==='Do weryfikacji'){
+    status.textContent='Wybierz ćwiczenie i właściwą podgrupę.';
+    return;
+   }
    const data={pin:match[1]};
    for(const key of ['board','section','title','category','difficulty','instructions'])data[key]=f[key].value;
    const fields=form.querySelector('fieldset');
