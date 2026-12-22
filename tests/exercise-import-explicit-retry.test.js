@@ -54,5 +54,12 @@ test('explicit import retry skips both a confirmed save and an unconfirmed save 
   assert.deepEqual(stored.map(x => x.title), ['Próba A', 'Próba B', 'Próba C']);
   assert.equal(confirmation.length, 2);
   assert.match(control('status').textContent, /Zapisano 1; pominięto 1/);
+  const preview=control('preview').children;
+  assert.equal(preview.length, 3);
+  assert.match(preview[0].children[1], /Próba A.*\(zapisano\)/);
+  assert.match(preview[1].children[1], /Próba B.*\(już w katalogu\)/);
+  assert.doesNotMatch(preview[1].children[1], /\(zapisano\)/);
+  assert.match(preview[2].children[1], /Próba C.*\(zapisano\)/);
+  assert.equal(preview[1].children[0].disabled, true);
   assert.equal(control('save').disabled, true);
 });
