@@ -1,6 +1,6 @@
 # Przegląd miniatur z 22 grudnia 2026
 
-Pozycje 1–100 pochodzą z RSS. Pozycje 101–193 pochodzą z podglądów 14 sekcji Pilates. Pozycje 194–197 pochodzą z okładek tablic. Pozycja 194 to wyposażenie. Sekcja źródłowa nie gwarantuje obecności sprzętu w kadrze. Nazwy i podgrupy są propozycjami na podstawie pojedynczych ujęć. Nie potwierdzają przebiegu ruchu, liczby ćwiczeń w zestawie ani przydatności terapeutycznej.
+Pozycje 1–100 pochodzą z RSS. Pozycje 101–193 pochodzą z podglądów 14 sekcji Pilates. Pozycje 194–197 pochodzą z okładek tablic. Pozycja 194 to wyposażenie. Pozycje 198–343 pochodzą z widżetów czterech tablic. Pozycje 326 i 327 mają różne identyfikatory i identyczne miniatury. Sekcja źródłowa nie gwarantuje obecności sprzętu w kadrze. Nazwy i podgrupy są propozycjami na podstawie pojedynczych ujęć. Nie potwierdzają przebiegu ruchu, liczby ćwiczeń w zestawie ani przydatności terapeutycznej.
 
 | Nr | Tablica | Podgrupa | Obserwacja i źródło |
 |---|---|---|---|
@@ -201,3 +201,149 @@ Pozycje 1–100 pochodzą z RSS. Pozycje 101–193 pochodzą z podglądów 14 se
 |195|joga|Leżenie|[Leżenie przodem z ramionami wyciągniętymi przed głowę](https://www.pinterest.com/pin/750764200420083445/)|
 |196|pilates|Mata|[Podparcie tułowia i nogi na podwyższeniach z drugą nogą pionowo](https://www.pinterest.com/pin/750764200419989992/)|
 |197|qigong|Ruchy ramion|[Stanie z rozłożonymi ramionami – ujęcie z sekwencji QiGong](https://www.pinterest.com/pin/750764200419986739/)|
+|198|functional-training|Mobilność|[Leżenie przodem z rozłożonymi rękami i ugiętą nogą](https://www.pinterest.com/pin/750764200424666708/)|
+|199|functional-training|Mobilność|[Odchylenie tułowia w klęku wysokim](https://www.pinterest.com/pin/750764200424379868/)|
+|200|functional-training|Podpory|[Klęk podparty – krążenia bioder według podpisu](https://www.pinterest.com/pin/750764200424379866/)|
+|201|functional-training|Podpory|[Klęk z rękami szeroko na podłodze](https://www.pinterest.com/pin/750764200424379862/)|
+|202|functional-training|Siad|[Siad ze złączonymi stopami i wałkiem pod stopami](https://www.pinterest.com/pin/750764200424379860/)|
+|203|functional-training|Siła|[Szeroki rozkrok z obciążeniem nad głową](https://www.pinterest.com/pin/750764200424032609/)|
+|204|functional-training|Do weryfikacji|[Portret w stroju wyjściowym – brak widocznego ćwiczenia](https://www.pinterest.com/pin/750764200424032600/)|
+|205|functional-training|Podpory|[Podpór z kolanem przy ramieniu](https://www.pinterest.com/pin/750764200424032553/)|
+|206|functional-training|Równowaga|[Deska na odwróconym BOSU](https://www.pinterest.com/pin/750764200423915571/)|
+|207|functional-training|Taśmy|[Podparcie bokiem z wyciągiem nad głową](https://www.pinterest.com/pin/750764200423743379/)|
+|208|functional-training|Podpory|[Klęk podparty z dłońmi pod barkami](https://www.pinterest.com/pin/750764200423672180/)|
+|209|functional-training|Stabilizacja|[Most biodrowy z uniesioną ugiętą nogą](https://www.pinterest.com/pin/750764200423672173/)|
+|210|functional-training|Piłka|[Siad podparty z jedną stopą na piłce i drugą nogą w górze](https://www.pinterest.com/pin/750764200423670587/)|
+|211|functional-training|Mobilność|[Rotacja bioder w siadzie podpartym przy basenie](https://www.pinterest.com/pin/750764200423247572/)|
+|212|functional-training|Piłka|[Szeroki siad na małej piłce](https://www.pinterest.com/pin/750764200423247561/)|
+|213|functional-training|Mobilność|[Klęk przy ścianie z dłońmi za plecami](https://www.pinterest.com/pin/750764200422472920/)|
+|214|functional-training|Mobilność|[Unoszenie rąk w siadzie tyłem do kamery](https://www.pinterest.com/pin/750764200422472914/)|
+|215|functional-training|Podpory|[Podpór na poręczach przyrządu](https://www.pinterest.com/pin/750764200422143184/)|
+|216|functional-training|Równowaga|[Zabawy dzieci w kołyskach i na piłce](https://www.pinterest.com/pin/750764200422054228/)|
+|217|functional-training|Równowaga|[Stanie na dysku sensorycznym](https://www.pinterest.com/pin/750764200422054221/)|
+|218|functional-training|Stabilizacja|[Odwrócony podpór z ugiętymi kolanami](https://www.pinterest.com/pin/750764200421818771/)|
+|219|functional-training|Mobilność|[Stanie z kijem za barkami](https://www.pinterest.com/pin/750764200420385005/)|
+|220|functional-training|Siad|[Siad rozkroczny przy klockach – praca bioder](https://www.pinterest.com/pin/750764200420361873/)|
+|221|functional-training|Piłka|[Uniesienie nogi w leżeniu bokiem na piłce](https://www.pinterest.com/pin/750764200420312543/)|
+|222|functional-training|Piłka|[Podparcie pleców na piłce ze stopami na ławce](https://www.pinterest.com/pin/750764200420312542/)|
+|223|functional-training|Siła|[Pozycja pochylona na urządzeniu treningowym](https://www.pinterest.com/pin/750764200420312510/)|
+|224|functional-training|Piłka|[Leżenie na plecach z piłką pod tułowiem i nogami w górze](https://www.pinterest.com/pin/750764200420281290/)|
+|225|functional-training|Piłka|[Podpór tyłem na ławce ze stopami na piłce](https://www.pinterest.com/pin/750764200420281285/)|
+|226|functional-training|Piłka|[Utrzymanie piłki między rękami a nogami w leżeniu](https://www.pinterest.com/pin/750764200420281282/)|
+|227|functional-training|Piłka|[Deska z dłońmi na dużej piłce](https://www.pinterest.com/pin/750764200420281280/)|
+|228|functional-training|Piłka|[Leżenie z nogami pionowo i piłką przy ścianie](https://www.pinterest.com/pin/750764200420281279/)|
+|229|functional-training|Piłka|[Deska na przedramionach z podudziami na piłce](https://www.pinterest.com/pin/750764200420281278/)|
+|230|functional-training|Piłka|[Podpór na dłoniach z nogami na piłce](https://www.pinterest.com/pin/750764200420281277/)|
+|231|functional-training|Piłka|[Stanie w rozkroku nad piłką z łokciami na boki](https://www.pinterest.com/pin/750764200420281275/)|
+|232|functional-training|Piłka|[Unoszenie bioder w podporze ze stopami na piłce](https://www.pinterest.com/pin/750764200420281274/)|
+|233|functional-training|Piłka|[Podpór ze stopami na piłce i wysoko uniesioną miednicą](https://www.pinterest.com/pin/750764200420281273/)|
+|234|functional-training|Piłka|[Podpór boczny między ławką a piłką](https://www.pinterest.com/pin/750764200420281272/)|
+|235|functional-training|Piłka|[Wysunięcie ramion na piłce w klęku](https://www.pinterest.com/pin/750764200420272790/)|
+|236|functional-training|Piłka|[Podparcie przedramion na piłce z uniesionymi stopami](https://www.pinterest.com/pin/750764200420272789/)|
+|237|functional-training|Piłka|[Podparcie grzbietu na piłce z obciążeniem nad klatką](https://www.pinterest.com/pin/750764200420272787/)|
+|238|joga|Podpory|[Klęk podparty ze stopą na małej piłce](https://www.pinterest.com/pin/750764200424379856/)|
+|239|joga|Wygięcia|[Rozciągnięcie ramion w klęku z biodrami wysoko](https://www.pinterest.com/pin/750764200421833532/)|
+|240|joga|Leżenie|[Leżenie tyłem z nogami pionowo w górze](https://www.pinterest.com/pin/750764200421821365/)|
+|241|joga|Pozycje stojące|[Szeroki rozkrok z ramionami przed sobą](https://www.pinterest.com/pin/750764200421821364/)|
+|242|joga|Klęk|[Klęk z odwiedzioną nogą i chwytem tylnej stopy](https://www.pinterest.com/pin/750764200421821363/)|
+|243|joga|Podpory|[Niski podpór z ugiętymi łokciami](https://www.pinterest.com/pin/750764200421597149/)|
+|244|joga|Podpory|[Podpór na jednej dłoni z otwarciem klatki](https://www.pinterest.com/pin/750764200421580286/)|
+|245|joga|Leżenie|[Przyciąganie kolana z drugą nogą w pionie](https://www.pinterest.com/pin/750764200421580284/)|
+|246|joga|Wygięcia|[Uniesienie klatki w leżeniu z wałkiem pod tułowiem](https://www.pinterest.com/pin/750764200421580283/)|
+|247|joga|Klęk|[Siad na piętach z dłońmi przy mostku](https://www.pinterest.com/pin/750764200421580282/)|
+|248|joga|Wygięcia|[Mostek na palcach stóp](https://www.pinterest.com/pin/750764200421580281/)|
+|249|joga|Pozycje stojące|[Skłon w rozkroku z rękami na podłodze](https://www.pinterest.com/pin/750764200421580280/)|
+|250|joga|Równowaga|[Siad równoważny z prostymi nogami w górze](https://www.pinterest.com/pin/750764200421580245/)|
+|251|joga|Klęk|[Odchylenie w klęku z nogą na kanapie](https://www.pinterest.com/pin/750764200421580244/)|
+|252|joga|Podpory|[Wysoka deska nad jeziorem](https://www.pinterest.com/pin/750764200421580243/)|
+|253|joga|Wygięcia|[Łuk tułowia w niskiej pozycji na trawie](https://www.pinterest.com/pin/750764200421580241/)|
+|254|joga|Wykroki|[Klęk jednonóż z wyprostowaną przednią nogą](https://www.pinterest.com/pin/750764200421580240/)|
+|255|joga|Klęk|[Siad na piętach na macie](https://www.pinterest.com/pin/750764200421580239/)|
+|256|joga|Równowaga|[Drzewo z dłońmi nad głową](https://www.pinterest.com/pin/750764200421580238/)|
+|257|joga|Pozycje stojące|[Skłon w rozkroku z dłońmi na macie](https://www.pinterest.com/pin/750764200421580237/)|
+|258|joga|Wygięcia|[Mostek na piasku z jedną nogą w górze](https://www.pinterest.com/pin/750764200421580236/)|
+|259|joga|Wykroki|[Głęboki wykrok z chwytem tylnej stopy za głową](https://www.pinterest.com/pin/750764200421580235/)|
+|260|joga|Pozycje siedzące|[Siad skrzyżny z otwartymi ramionami](https://www.pinterest.com/pin/750764200421580234/)|
+|261|joga|Pozycje siedzące|[Siad z ugiętymi kolanami i odchyleniem tułowia](https://www.pinterest.com/pin/750764200421580233/)|
+|262|joga|Równowaga|[Stanie na jednej nodze ze skłonem i skrętem](https://www.pinterest.com/pin/750764200421580232/)|
+|263|joga|Wygięcia|[Mostek na trawie](https://www.pinterest.com/pin/750764200421580230/)|
+|264|joga|Podpory|[Pies z głową w dół na leśnej ścieżce](https://www.pinterest.com/pin/750764200421580229/)|
+|265|joga|Klęk|[Siad na piętach z dłońmi złączonymi nad jeziorem](https://www.pinterest.com/pin/750764200421550654/)|
+|266|joga|Równowaga|[Balans na rękach z podparciem na klockach](https://www.pinterest.com/pin/750764200421550653/)|
+|267|joga|Klęk|[Odgięcie w klęku z uniesioną stopą](https://www.pinterest.com/pin/750764200421550652/)|
+|268|joga|Równowaga|[Siad z uniesionymi nogami i chwytem stopy](https://www.pinterest.com/pin/750764200421550651/)|
+|269|joga|Podpory|[Skręt w niskim podporze z ramieniem pionowo](https://www.pinterest.com/pin/750764200421514580/)|
+|270|joga|Odwrócone|[Balans na przedramionach z nogami w rozkroku](https://www.pinterest.com/pin/750764200421514578/)|
+|271|joga|Podpory|[Uniesienie tułowia na dłoniach z nogami na macie](https://www.pinterest.com/pin/750764200421514577/)|
+|272|joga|Wygięcia|[Łuk boczny w podporze na jednej dłoni](https://www.pinterest.com/pin/750764200421514576/)|
+|273|joga|Odwrócone|[Podparcie na przedramionach ze stopami na kole](https://www.pinterest.com/pin/750764200421362572/)|
+|274|joga|Wykroki|[Głęboki wykrok z rękami nad głową](https://www.pinterest.com/pin/750764200421362571/)|
+|275|joga|Klęk|[Skłon boczny w klęku z ręką nad głową](https://www.pinterest.com/pin/750764200421362566/)|
+|276|joga|Wygięcia|[Odchylenie w klęku z dłonią na podłodze](https://www.pinterest.com/pin/750764200421362564/)|
+|277|joga|Wykroki|[Odgięcie w wykroku przy jeziorze](https://www.pinterest.com/pin/750764200421362562/)|
+|278|joga|Sekwencje|[Trzy etapy skrętu w niskim wykroku](https://www.pinterest.com/pin/750764200421362561/)|
+|279|joga|Wykroki|[Wygięcie w tył w wykroku nad jeziorem](https://www.pinterest.com/pin/750764200421362560/)|
+|280|joga|Wykroki|[Wysoki wykrok z ramionami w górze](https://www.pinterest.com/pin/750764200421362558/)|
+|281|joga|Klęk|[Skłon w klęku z ramionami na podłodze](https://www.pinterest.com/pin/750764200421362556/)|
+|282|joga|Równowaga|[Stanie na jednej nodze z chwytem stopy za plecami](https://www.pinterest.com/pin/750764200421362555/)|
+|283|joga|Pozycje siedzące|[Siad ze złączonymi stopami i dłońmi przed sobą](https://www.pinterest.com/pin/750764200421191576/)|
+|284|pilates|Mata|[Wyprost nogi w klęku podpartym na zewnątrz](https://www.pinterest.com/pin/750764200428155701/)|
+|285|pilates|Reformer|[Stanie z pochyleniem i tylną stopą na wózku](https://www.pinterest.com/pin/750764200428155604/)|
+|286|pilates|Ring|[Plan sesji na reformerze z obręczą według podpisu](https://www.pinterest.com/pin/750764200428155601/)|
+|287|pilates|Reformer|[Most na wózku z jedną nogą w pionie](https://www.pinterest.com/pin/750764200428155596/)|
+|288|pilates|Mała piłka|[Leżenie z piłką między uniesionymi nogami](https://www.pinterest.com/pin/750764200424935674/)|
+|289|pilates|Mata|[Wyprost nogi w klęku na przedramionach](https://www.pinterest.com/pin/750764200424722119/)|
+|290|pilates|Hantle|[Most ze stopami na podwyższeniu i hantlami nad klatką](https://www.pinterest.com/pin/750764200424722115/)|
+|291|pilates|Reformer|[Uniesienie tułowia bokiem na wózku](https://www.pinterest.com/pin/750764200423861876/)|
+|292|pilates|Mała piłka|[Stanie z jedną stopą na piłce](https://www.pinterest.com/pin/750764200423788224/)|
+|293|pilates|Mała piłka|[Skłon z piłką między kolanami](https://www.pinterest.com/pin/750764200423783368/)|
+|294|pilates|Reformer|[Leżenie na wózku z ugiętymi nogami i piłką](https://www.pinterest.com/pin/750764200423743389/)|
+|295|pilates|Reformer|[Uniesienie nogi po skosie w leżeniu na wózku](https://www.pinterest.com/pin/750764200423743387/)|
+|296|qigong|Ruchy ramion|[Stanie z ramionami rozłożonymi na boki – dzień pierwszy](https://www.pinterest.com/pin/750764200421511797/)|
+|297|qigong|Ruchy ramion|[Asymetryczne ustawienie dłoni przed tułowiem w ogrodzie](https://www.pinterest.com/pin/750764200421462313/)|
+|298|qigong|Ruchy ramion|[Stanie bokiem z rękami wyciągniętymi do przodu](https://www.pinterest.com/pin/750764200420254326/)|
+|299|qigong|Równowaga|[Uniesienie kolana z zaokrąglonymi ramionami](https://www.pinterest.com/pin/750764200420254324/)|
+|300|qigong|Postawa|[Stanie tyłem w rozkroku na tarasie](https://www.pinterest.com/pin/750764200420254323/)|
+|301|qigong|Równowaga|[Stanie na jednej nodze ze zgięciem drugiej z tyłu](https://www.pinterest.com/pin/750764200420254321/)|
+|302|qigong|Skłony|[Skłon do jednej nogi w rozkroku](https://www.pinterest.com/pin/750764200420254319/)|
+|303|qigong|Ruchy ramion|[Rozłożenie ramion na wysokości barków w rozkroku](https://www.pinterest.com/pin/750764200420239285/)|
+|304|qigong|Przenoszenie ciężaru|[Wykrok z rękami skierowanymi do przodu](https://www.pinterest.com/pin/750764200420239282/)|
+|305|qigong|Ruchy ramion|[Opuszczenie ramion po skosie w widoku od tyłu](https://www.pinterest.com/pin/750764200420239281/)|
+|306|qigong|Ruchy ramion|[Ramiona przed klatką w szerokim staniu tyłem](https://www.pinterest.com/pin/750764200420239280/)|
+|307|qigong|Postawa|[Stanie bokiem przy balustradzie z rękami przy ciele](https://www.pinterest.com/pin/750764200420239279/)|
+|308|qigong|Postawa|[Rozkrok z dłońmi przed podbrzuszem](https://www.pinterest.com/pin/750764200420239277/)|
+|309|qigong|Skłony|[Głęboki skłon z dłońmi na ziemi](https://www.pinterest.com/pin/750764200420239276/)|
+|310|qigong|Równowaga|[Uniesienie ugiętej nogi przy balustradzie](https://www.pinterest.com/pin/750764200420239274/)|
+|311|qigong|Przenoszenie ciężaru|[Szeroki wykrok z dłońmi przed twarzą](https://www.pinterest.com/pin/750764200420239272/)|
+|312|qigong|Postawa|[Swobodne stanie na tle drewnianych drzwi](https://www.pinterest.com/pin/750764200420237372/)|
+|313|qigong|Ruchy ramion|[Dłonie jedna nad drugą przed brzuchem](https://www.pinterest.com/pin/750764200420237367/)|
+|314|qigong|Równowaga|[Kolano wysoko z dłońmi na wysokości twarzy](https://www.pinterest.com/pin/750764200420237362/)|
+|315|qigong|Ruchy ramion|[Jedno ramię w bok i drugie za plecami](https://www.pinterest.com/pin/750764200420237349/)|
+|316|qigong|Postawa|[Rozkrok nad morzem – odległy kadr](https://www.pinterest.com/pin/750764200420212571/)|
+|317|qigong|Postawa|[Stanie na piasku z rękami wzdłuż tułowia](https://www.pinterest.com/pin/750764200420212568/)|
+|318|qigong|Postawa|[Rozkrok na ugiętych kolanach przy brzegu](https://www.pinterest.com/pin/750764200420212366/)|
+|319|qigong|Postawa|[Stanie przodem z opuszczonymi rękami na plaży](https://www.pinterest.com/pin/750764200420212352/)|
+|320|qigong|Postawa|[Stanie na piasku z dłońmi przy udach](https://www.pinterest.com/pin/750764200420212255/)|
+|321|qigong|Postawa|[Wąskie ustawienie stóp na tle fal](https://www.pinterest.com/pin/750764200420212245/)|
+|322|qigong|Przenoszenie ciężaru|[Pozycja wykroczna przy wodzie – daleki plan](https://www.pinterest.com/pin/750764200420141847/)|
+|323|qigong|Przenoszenie ciężaru|[Szeroki krok na linii brzegu](https://www.pinterest.com/pin/750764200420141389/)|
+|324|qigong|Postawa|[Stanie ze stopami blisko siebie przy wodzie](https://www.pinterest.com/pin/750764200420139336/)|
+|325|qigong|Postawa|[Niska pozycja jeźdźca na piasku](https://www.pinterest.com/pin/750764200420139314/)|
+|326|qigong|Postawa|[Ugięcie kolan w rozkroku na tle fal](https://www.pinterest.com/pin/750764200420139291/)|
+|327|qigong|Postawa|[Ugięcie kolan na plaży – miniatura identyczna z pozycją 326](https://www.pinterest.com/pin/750764200420139053/)|
+|328|qigong|Postawa|[Szerokie ustawienie nóg na słonecznej plaży](https://www.pinterest.com/pin/750764200420138998/)|
+|329|qigong|Postawa|[Półprzysiad z rękami blisko ud przy morzu](https://www.pinterest.com/pin/750764200420138717/)|
+|330|qigong|Postawa|[Wyprostowana pozycja przodem w rozkroku na plaży](https://www.pinterest.com/pin/750764200420135641/)|
+|331|qigong|Postawa|[Stanie ze złączonymi nogami i rękami z przodu](https://www.pinterest.com/pin/750764200420135630/)|
+|332|qigong|Rotacja|[Skręt z ramionami ustawionymi łukiem](https://www.pinterest.com/pin/750764200420134159/)|
+|333|qigong|Siad|[Siad w rozkroku z dłońmi przed brzuchem](https://www.pinterest.com/pin/750764200419997445/)|
+|334|qigong|Przenoszenie ciężaru|[Niski przysiad boczny z drugą nogą wyprostowaną](https://www.pinterest.com/pin/750764200419997444/)|
+|335|qigong|Siad|[Siad na krześle z ramionami przed tułowiem](https://www.pinterest.com/pin/750764200419997443/)|
+|336|qigong|Skłony|[Skłon w szerokim rozkroku na tarasie](https://www.pinterest.com/pin/750764200419997442/)|
+|337|qigong|Ruchy ramion|[Stanie bokiem z pionowo ustawionymi dłońmi](https://www.pinterest.com/pin/750764200419997441/)|
+|338|qigong|Równowaga|[Pochylenie z wyprostem nogi do tyłu](https://www.pinterest.com/pin/750764200419997440/)|
+|339|qigong|Wygięcia|[Odchylenie głowy i tułowia z rękami za plecami](https://www.pinterest.com/pin/750764200419997439/)|
+|340|qigong|Postawa|[Zbliżenie ustawienia stóp – reszta sylwetki poza kadrem](https://www.pinterest.com/pin/750764200419997438/)|
+|341|qigong|Ruchy ramion|[Dłonie przy twarzy w pozycji stojącej](https://www.pinterest.com/pin/750764200419997437/)|
+|342|qigong|Do weryfikacji|[Widoczna górna część sylwetki nad wodą – ruch nieczytelny](https://www.pinterest.com/pin/750764200419997435/)|
+|343|qigong|Do weryfikacji|[Stanie bokiem z grafiką zasłaniającą nogi – ruch nieczytelny](https://www.pinterest.com/pin/750764200419997434/)|
