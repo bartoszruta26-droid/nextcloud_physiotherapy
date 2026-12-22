@@ -24,6 +24,19 @@ final class FileRegistry {
   $this->config->setUserValue($uid,self::APP,$key,json_encode($snapshot,JSON_THROW_ON_ERROR));
  }
 
+ public function includeFile(string $uid,string $module,array $file): string {
+  $key=$this->key($module,$file['id']);
+  if ($file['status']!=='available') return 'unavailable';
+  $raw=$this->config->getUserValue($uid,self::APP,$key,'');
+  if ($raw==='') {
+   $this->remember($uid,$module,$file);
+   return 'added';
+  }
+  $saved=json_decode($raw,true);
+  return ($saved['location']??null)===$file['location'] && ($saved['version']??null)===$file['version']
+   ? 'unchanged' : 'changed';
+ }
+
  public function forget(string $uid,string $module,string $id): void {
   $this->config->deleteUserValue($uid,self::APP,$this->key($module,$id));
  }

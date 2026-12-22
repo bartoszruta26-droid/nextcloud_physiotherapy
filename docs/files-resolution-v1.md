@@ -22,4 +22,10 @@ POST /apps/nextcloud_physiotherapy/api/v1/files/registry używa tych samych zabe
 - {"module":"patients","operation":"list","after":""} zwraca items oraz next (kolejne after albo null). Strony zawierają do 25 odniesień według rosnących ID. Dostępne pliki mają locationChanged i versionChanged.
 - {"module":"patients","operation":"forget","id":"12"} usuwa wyłącznie powiązanie, również po utracie dostępu do pliku.
 
-Każdy wpis ma osobny klucz preferencji Nextcloud. Lista wymaga odczytu kluczy konta, dlatego ten wariant jest przeznaczony do ręcznego katalogowania. Nie importuje automatycznie załączników ani nie tworzy indeksu wszystkich plików serwera.
+Każdy wpis ma osobny klucz preferencji Nextcloud. Lista wymaga odczytu kluczy konta, dlatego ten wariant jest przeznaczony do ręcznego katalogowania. Oba atlasy umożliwiają dodanie zestawu po przeglądzie zatwierdzonych materiałów. Użytkownik uruchamia import przyciskiem. Zmiana wersji lub zestawu identyfikatorów podczas ponownego odczytu przerywa operację przed zapisem.
+
+Przykład żądania do registry
+
+    {"module":"anatomy","operation":"include","ids":["12","19"]}
+
+Do 50 ID na żądanie. Pole items zawiera id i status added, unchanged, changed albo unavailable. Kolejne importy zachowują poprzednie znaczniki. Zaktualizuj je w panelu rejestru po sprawdzeniu zmian. Import nie jest transakcją. Przerwanie nie cofa wcześniejszych zapisów. Brak pliku w kolejnym zestawie nie powoduje automatycznego usunięcia odnośnika.

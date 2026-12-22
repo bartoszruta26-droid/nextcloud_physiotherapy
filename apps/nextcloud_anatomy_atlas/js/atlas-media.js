@@ -34,13 +34,77 @@
                 if (!/^[1-9][0-9]*$/.test(item.fileId) || typeof item.name!=='string') throw Error()
                 files.set(String(item.fileId),item)
             }
-            if (page.next===null) return {files,partial}
+            if (page.next===null) return {files,partial,setVersion}
             if (!Number.isSafeInteger(page.next)||page.next<=after) throw Error()
             after=page.next
         }
         return {files,partial:true}
     }
+    async function registerFiles(files, signal, progress) {
+        const ids = [...files.keys()]
+        const counts = {added:0, unchanged:0, changed:0, unavailable:0}
+        for (let offset=0; offset<ids.length; offset+=50) {
+            if (signal.aborted) throw Error()
+            const batch = ids.slice(offset,offset+50)
+            const response = await fetch(OC.generateUrl('/apps/nextcloud_physiotherapy/api/v1/files/registry'), {
+                method:'POST', mode:'same-origin', cache:'no-store', redirect:'error', signal,
+                headers:{'Content-Type':'application/json',requesttoken:OC.requestToken},
+                body:JSON.stringify({module:'anatomy',operation:'include',ids:batch})
+            })
+            if (!response.ok) throw Error()
+            const data = await response.json()
+            if (data.apiVersion!==1 || !Array.isArray(data.items) || data.items.length!==batch.length) throw Error()
+            const expected = new Set(batch)
+            for (const item of data.items) {
+                if (!expected.delete(item.id) || !Object.prototype.hasOwnProperty.call(counts,item.status)) throw Error()
+                counts[item.status]++
+            }
+            progress(offset+batch.length,ids.length)
+        }
+        return counts
+    }
     const pending = new WeakMap()
+    function offerImport(output,source,id,version,original,reviewButton) {
+        const size=original.size
+        const button=document.createElement('button')
+        button.type='button'
+        const caption='Dodaj zestaw do mojego rejestru ('+size+')'
+        button.textContent=caption
+        const status=document.createElement('span')
+        status.setAttribute('role','status')
+        output.append(' ',button,status)
+        let active
+        button.onclick=async()=>{
+            if (active) { active.abort(); return }
+            if (source.value!==id) return
+            active=new AbortController()
+            reviewButton.disabled=true
+            button.textContent='Przerwij dodawanie'
+            status.textContent=' Ponowne sprawdzanie zestawu…'
+            let saving=false
+            try {
+                const current=await audit(id,active.signal)
+                if (active.signal.aborted || source.value!==id || !button.isConnected ||
+                    current.partial || current.setVersion!==version || current.files.size!==size ||
+                    [...original.keys()].some(key=>!current.files.has(key))) throw Error()
+                saving=true
+                const counts=await registerFiles(current.files,active.signal,(done,total)=>{
+                    if (source.value!==id || !button.isConnected) throw Error()
+                    status.textContent=' Potwierdzono '+done+' z '+total
+                })
+                status.textContent=' Dodano: '+counts.added+' · bez zmian: '+counts.unchanged+
+                    ' · zmiany do sprawdzenia: '+counts.changed+' · niedostępne: '+counts.unavailable
+            } catch {
+                status.textContent=saving?
+                    ' Nie potwierdzono całości. Część wpisów mogła zostać zapisana. Sprawdź dostęp do Physiotherapy i ponów.':
+                    ' Przerwano przed zapisem. Sprawdź zestaw ponownie.'
+            } finally {
+                active=null
+                reviewButton.disabled=false
+                button.textContent=caption
+            }
+        }
+    }
     async function review(control) {
         const previous=pending.get(control)
         if (previous) { previous.abort(); return }
@@ -52,11 +116,12 @@
         control.textContent='Anuluj przegląd'
         output.textContent='Sprawdzanie zatwierdzonych materiałów…'
         try {
-            const {files,partial}=await audit(id,controller.signal)
+            const {files,partial,setVersion}=await audit(id,controller.signal)
             if (controller.signal.aborted || source.value!==id) throw Error()
             output.textContent=(partial?'Wynik niepełny. ':'')+'Dostępne pliki według rozszerzenia · '+
                 files.size+' · '+mediaSummary(files.values())+
                 (partial?' · Część plików lub stron niedostępna.':'')
+            if (!partial && files.size && output.append) offerImport(output,source,id,setVersion,files,control)
         } catch {
             output.textContent=controller.signal.aborted?'Anulowano przegląd.':'Nie można potwierdzić zawartości biblioteki. Ponów przegląd.'
         } finally {
