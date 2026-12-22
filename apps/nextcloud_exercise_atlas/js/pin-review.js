@@ -9,7 +9,7 @@
   source.target='_blank';
   source.rel='noopener noreferrer';
   f.section.parentNode.after(source);
-  const sections=['reformer','ring2','pad-slider','bosu','brick','no','roller','stick','band','ring','big-ball','hantle'];
+  const sections=['reformer','ring2','pad-slider','bosu','brick','no','roller','stick','band','ring','big-ball','hantle',null,null,'pilates-ball',null,'skrzynia'];
   f.section.onchange=()=>{
    const slug=sections[f.section.selectedIndex-1];
    source.hidden=f.board.value!=='pilates'||!slug;
