@@ -70,7 +70,7 @@
   }
   return counts;
  }
- if(typeof module!=='undefined'&&module.exports){module.exports={references,append,changes,indexFiles};return;}
+ if(typeof module!=='undefined'&&module.exports){module.exports={references,append,changes,indexFiles,registryPage,eligibleReferences,receipt};return;}
  const form=document.getElementById('medical-form');
  if(!form)return;
  const body=form.elements.body;
@@ -190,6 +190,7 @@
   box.open=false;
  }
  reset();
+ window.addEventListener('pagehide',reset);
  path.oninput=invalidate;
  path.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();verify.click();}};
  verify.onclick=async()=>{
