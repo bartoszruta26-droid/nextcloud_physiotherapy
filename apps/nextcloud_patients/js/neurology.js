@@ -261,6 +261,16 @@
    const picker=surfacePicker(map,regions,refresh)
    const outside=add(picker.select,'option','Poza schematem')
    outside.value='outside'
+   action(panel,'Zamień A i B',()=>{
+    const previous=first.value
+    first.value=second.value
+    second.value=previous
+    refresh()
+   })
+   action(panel,'Wyczyść filtry mapy',()=>{
+    query.value=category.value=picker.select.value=''
+    picker.select.onchange()
+   })
    const results=add(panel,'div')
    function refresh(){
     const a=exams[Number(first.value)],b=exams[Number(second.value)]
