@@ -168,6 +168,23 @@
   }
   return [...exams.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.sequence-b.sequence)
  }
+ function coverage(a,b,regions,category,query){
+  const zones=new Map()
+  const outside=[[],[]]
+  const terms=normalize(query).split(/\s+/).filter(Boolean)
+  for(const [index,exam] of [a,b].entries()){
+   for(const row of surfaceRows(exam.items,regions)){
+    if(category&&row.item.category!==category)continue
+    const name=normalize(title(row.item)+' '+(row.item.structure||''))
+    if(!terms.every(term=>name.includes(term)))continue
+    if(!row.mapped){outside[index].push(row);continue}
+    const key=row.side+':'+row.item.region
+    if(!zones.has(key))zones.set(key,[[],[]])
+    zones.get(key)[index].push(row)
+   }
+  }
+  return {zones,outside}
+ }
  function surfaceReview(parent,observations){
   if(!globalThis.PatientSurface)return
   const panel=add(parent,'details')
