@@ -201,6 +201,28 @@
   }
   return counts
  }
+ function showCoverage(host,data,selected,exams){
+  host.replaceChildren()
+  const structures=[]
+  for(const [index,exam] of exams.entries()){
+   add(host,'h4',(index?'B':'A')+' · '+exam.date+' · nr '+exam.sequence)
+   const list=add(host,'ul')
+   let count=0
+   function result(row){
+    const line=add(list,'li',title(row.item)+' · '+sideNames[row.side]+' · '+row.value+
+     (row.mapped?'':' (poza schematem)'))
+    anatomy(line,row.item.structure)
+    structures.push(row.item.structure)
+    count++
+   }
+   for(const [key,pair] of data.zones){
+    if(!selected||key===selected)pair[index].forEach(result)
+   }
+   if(!selected||selected==='outside')data.outside[index].forEach(result)
+   if(!count)add(list,'li','Brak zapisów dla tego wyboru.')
+  }
+  scene(host,structures)
+ }
  function surfaceReview(parent,observations){
   if(!globalThis.PatientSurface)return
   const panel=add(parent,'details')
