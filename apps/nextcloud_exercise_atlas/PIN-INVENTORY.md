@@ -16,6 +16,26 @@ Kod 1 oznacza błąd lub brak dopasowań. Kod 2 wskazuje na różnice względem 
 
 Próba z czterema widżetami Pinterest objęła 200 rekordów. Pobrano 200 miniatur, w tym 199 różnych obrazów. Wszystkie sumy SHA-256 zgadzały się z katalogiem. 169 identyfikatorów pasowało bezpośrednio, a 31 przez possiblePinId. Zgodność obrazu nie rozstrzyga tożsamości pinu. Format rzeczywistej kopii SendSafely pozostaje do sprawdzenia.
 
+## Kolejka przeglądu historii
+
+Po utworzeniu arkuszy uruchom w katalogu aplikacji:
+
+```sh
+python3 tools/pin-queue.py history.json review-01/review.csv kolejka-01
+```
+
+Wskaż ten sam plik wejściowy co przy tworzeniu arkuszy. Narzędzie sprawdza kolejność, identyfikatory i nazwy arkuszy. Tworzy nowy katalog lokalny i zapisuje tylko niepuste grupy. Każdy rekord zachowuje numer i nazwę arkusza. Nie dodawaj tych plików do Git.
+
+* new — obejrzyj ilustrację i określ podgrupę.
+* unclear — istniejąca pozycja czeka na weryfikację.
+* changed — ID jest znane, ale obraz wymaga porównania, np. po zmianie rozdzielczości.
+* alias, alias-conflict — możliwe powiązanie z RSS przy zgodnym lub odmiennym obrazie.
+* same-image — inne ID z identycznym obrazem. Zachowaj osobny wpis do sprawdzenia.
+* known — zgodne ID i obraz, poza grupą „Do weryfikacji”.
+* retry — brak poprawnej miniatury (kod zakończenia 2). Uzupełnij brakujące adresy i uruchom `python3 tools/pin-sheets.py kolejka-01/retry.json review-retry`.
+
+W próbie 200 pinów z widżetów rozdzielono 166 znanych, 31 możliwych powiązań RSS oraz 3 wymagające weryfikacji. Nie scalono żadnych identyfikatorów.
+
 ## Kontrola importu z czterech tablic
 
 22 grudnia 2026 ponownie pobrano miniatury pozycji 198–343. Wszystkie 146 plików dało się odczytać i miało identyczne SHA-256 jak w pierwszym pobraniu. W całym katalogu są 342 różne obrazy na 343 wpisy. Liczba unikalnych pinów wymaga porównania identyfikatorów RSS z historią API.
