@@ -11,3 +11,9 @@ Blokada dotyczy kont obsługiwanych przez OCA\Guests\UserBackend. Zwykłe konto 
 1. Jako gość otwórz oba atlasy, wyszukaj ćwiczenie, wyświetl model i uruchom przydzielony program.
 2. Zweryfikuj odmowę dostępu do strony i API Patients, tras /api/v1/patients w Physiotherapy, edycji ćwiczeń oraz cudzego przydziału.
 3. Cofnij przydział. Ponowne otwarcie programu ma się nie udać. Sprawdź dostęp terapeuty do kartoteki.
+
+## Przydział dla nowego gościa
+
+Na stronie HTTPS otwórz udostępnianie konspektu. Zaznacz utworzenie konta Guests, podaj e-mail do 64 znaków i potwierdź dane. Nie zamykaj formularza do zakończenia operacji. Guests otrzyma adres, język polski i pustą listę grup. Gdy wymagane jest członkostwo w grupie, użyj administracyjnego procesu zapraszania. Błąd tworzenia nie powoduje przydziału istniejącemu kontu.
+
+Po zapisie przydziału aplikacja udostępnia prywatnie plik portal-*.txt z adresem strony głównej. Guests 2.5.2 obsługuje zaproszenie nieaktywowanego konta przy udostępnieniu pliku. Wynik nie potwierdza dostarczenia poczty. Po błędzie sprawdź osobno konto, listę przydziałów i udział w Plikach. Aby uruchomić zaproszenie ręcznie, udostępnij neutralny plik temu gościowi. Cofnięcie przydziału nie usuwa konta ani udziału powitalnego.
