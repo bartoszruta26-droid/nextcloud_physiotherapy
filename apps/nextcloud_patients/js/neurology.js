@@ -253,6 +253,11 @@
    const status=add(panel,'p')
    status.setAttribute('role','status')
    const map=add(panel,'div')
+   const legend=add(map,'p')
+   for(const [label,color] of coverageStyles.slice(1)){
+    add(legend,'span','● ').style.color=color
+    add(legend,'span',label+'  ')
+   }
    const picker=surfacePicker(map,regions,refresh)
    const outside=add(picker.select,'option','Poza schematem')
    outside.value='outside'
@@ -430,6 +435,7 @@
   parent.replaceChildren()
   if(data.complete!==true){add(parent,'p','Historia przekracza limit 1000 wpisów. Nie wyświetlono niepełnego zestawienia.');return}
   if(!data.series.length){add(parent,'p','Brak badań neurologicznych do porównania.');return}
+  historySurface(parent,data.series)
   const search=field(parent,'Filtruj według okolicy, metody, rodzaju badania lub FJ',120)
   const summary=add(parent,'div')
   const choice=add(add(parent,'label','Porównaj wyniki '),'select')
