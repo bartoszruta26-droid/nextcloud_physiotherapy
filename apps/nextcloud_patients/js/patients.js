@@ -135,7 +135,7 @@
    }finally{recording=null;}
   }
  };
- function closeMedical(){globalThis.PatientMotionReview?.reset();clearBodyHistory();globalThis.PatientConsultations?.reset();globalThis.PatientTherapyHistory?.reset();globalThis.PatientPainMap?.reset();globalThis.PatientCareLinks?.reset();clearHistory();clearAudit();medicalTicket++;medicalPatient=null;medicalOffset=0;medicalRows=[];medicalFilter.value='';medical.hidden=true;mp.disabled=mn.disabled=true;mf.reset();detailBox.replaceChildren();ml.replaceChildren();mt.textContent='';ms.textContent='';}
+ function closeMedical(){globalThis.PatientChartFiles?.reset();globalThis.PatientMotionReview?.reset();clearBodyHistory();globalThis.PatientConsultations?.reset();globalThis.PatientTherapyHistory?.reset();globalThis.PatientPainMap?.reset();globalThis.PatientCareLinks?.reset();clearHistory();clearAudit();medicalTicket++;medicalPatient=null;medicalOffset=0;medicalRows=[];medicalFilter.value='';medical.hidden=true;mp.disabled=mn.disabled=true;mf.reset();detailBox.replaceChildren();ml.replaceChildren();mt.textContent='';ms.textContent='';}
  function appendMotionReport(body,report){
   const existing=body.value;
   if(!report.trim()||existing.includes(report))return 'Raport jest pusty lub już znajduje się w szkicu.';
@@ -146,7 +146,7 @@
   body.focus();
   return 'Dodano do szkicu. Sprawdź datę i treść przed zapisaniem wpisu.';
  }
- function resetEntry(){mf.reset();mf.elements.corrects.value='';mf.elements.kind.value='visit';renderDetailInputs();const d=new Date();mf.elements.eventDate.value=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
+ function resetEntry(){globalThis.PatientChartFiles?.reset();mf.reset();mf.elements.corrects.value='';mf.elements.kind.value='visit';renderDetailInputs();const d=new Date();mf.elements.eventDate.value=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
  async function openMedical(r){closeMedical();medicalPatient={...r};globalThis.PatientConsultations?.reset(medicalPatient);globalThis.PatientTherapyHistory?.reset(r.id);medical.hidden=false;mt.textContent=[r.givenName,r.familyName].filter(v=>typeof v==='string').join(' ');mf.hidden=mf.dataset?.role==='read'?true:r.archived;
   const owner=medicalPatient;
   if(globalThis.PatientMotionReview?.connect && !mf.hidden && ml.dataset?.readOnly!=='yes'){
@@ -223,7 +223,7 @@
    if(entry.createdBy)el(a,'p','Konto autora: '+entry.createdBy);
    if(entry.kind==='consultation')el(a,'p','Wpis źródłowy '+entry.sourceEntry.slice(0,8));
    if(entry.therapySession)showSession(a,entry);
-   el(a,'p',entry.body).className='medical-body';for(const [key,[label]] of Object.entries(Object.hasOwn(detailFields,entry.kind)?detailFields[entry.kind]:{})){if(typeof entry.details?.[key]==='string'&&entry.details[key]){el(a,'strong',label);el(a,'p',entry.details[key]).className='medical-body';}}if(entry.corrects)el(a,'p','Sprostowanie wpisu: '+entry.corrects);el(a,'small','ID: '+entry.id);
+   el(a,'p',entry.body).className='medical-body';globalThis.PatientChartFiles?.show(a,entry.body);for(const [key,[label]] of Object.entries(Object.hasOwn(detailFields,entry.kind)?detailFields[entry.kind]:{})){if(typeof entry.details?.[key]==='string'&&entry.details[key]){el(a,'strong',label);el(a,'p',entry.details[key]).className='medical-body';}}if(entry.corrects)el(a,'p','Sprostowanie wpisu: '+entry.corrects);el(a,'small','ID: '+entry.id);
    if(entry.kind==='functional_scale'&&entry.details?.bergItems)el(a,'p','Berg · '+entry.details.bergItems.split(',').map((v,i)=>'Zadanie '+(i+1)+' – '+v).join(' · '));
    if(entry.kind==='functional_scale'&&entry.details?.barthelItems)el(a,'p','Barthel · '+entry.details.barthelItems.split(',').map((v,i)=>(globalThis.barthelLabels?.[i]||('Pozycja '+(i+1)))+' – '+v).join(' · '));
    if(entry.kind==='functional_scale'&&entry.details?.dashItems){

@@ -1,0 +1,123 @@
+(() => {
+ 'use strict';
+ const pattern=/^\[NCFILE:([1-9]\d{0,18}):([a-f0-9]{64}):([a-f0-9]{64})\]$/;
+ function references(body){
+  const found=new Map();
+  for(const line of body.split(/\r?\n/)){
+   const match=pattern.exec(line.trim());
+   if(match)found.set(match[0],{id:match[1],location:match[2],version:match[3]});
+  }
+  return [...found.values()];
+ }
+ function append(body,file,limit){
+  const token='[NCFILE:'+file.id+':'+file.location+':'+file.version+']';
+  if(!pattern.test(token))throw Error('Nieprawidłowa odpowiedź Files.');
+  if(references(body).some(row=>row.id===file.id))throw Error('Plik jest już w tym wpisie.');
+  const result=body+(body.endsWith('\n')||!body?'':'\n')+token+'\n';
+  if(result.length>limit)throw Error('Za mało miejsca w treści wpisu.');
+  return result;
+ }
+ function changes(ref,file){
+  if(ref.id!==file.id)throw Error('Identyfikator nie pasuje.');
+  const flags=[];
+  if(ref.location!==file.location)flags.push('inna ścieżka na tym koncie');
+  if(ref.version!==file.version)flags.push('zmieniony znacznik wersji');
+  return flags.join(' · ')||'zgodna ścieżka i wersja';
+ }
+ if(typeof module!=='undefined'&&module.exports){module.exports={references,append,changes};return;}
+ const form=document.getElementById('medical-form');
+ if(!form)return;
+ const body=form.elements.body;
+ const pending=new Set();
+ async function lookup(params){
+  const controller=new AbortController();
+  pending.add(controller);
+  try{
+   const url=OC.generateUrl('/apps/nextcloud_patients/api/v1/chart-files/resolve');
+   const res=await fetch(url,{method:'POST',mode:'same-origin',redirect:'error',
+    headers:{requesttoken:OC.requestToken,'Content-Type':'application/json'},
+    body:JSON.stringify(params),signal:controller.signal});
+   if(!res.ok)throw Error('Plik niedostępny lub brak uprawnień.');
+   return await res.json();
+  }finally{pending.delete(controller);}
+ }
+ function add(parent,tag,text){
+  const item=document.createElement(tag);
+  item.textContent=text;
+  if(tag==='button')item.type='button';
+  parent.append(item);
+  return item;
+ }
+ const box=document.createElement('details');
+ body.closest('label').after(box);
+ add(box,'summary','Załącz plik z Nextcloud Files');
+ add(box,'p','Wpis zachowa odnośnik do bieżącego pliku. Nie tworzy kopii ani udziału. Pozostaw kod NCFILE w osobnym wierszu.');
+ const path=add(add(box,'label','Ścieżka w Plikach '),'input','');
+ path.autocomplete='off';
+ const verify=add(box,'button','Sprawdź plik');
+ const choose=add(box,'button','Dodaj do treści');
+ const status=add(box,'p','');
+ status.setAttribute('role','status');
+ let selected=null,revision=0;
+ function invalidate(){
+  revision++;
+  selected=null;
+  choose.disabled=true;
+  status.textContent='';
+ }
+ function reset(){
+  invalidate();
+  for(const request of pending)request.abort();
+  path.value='';
+  box.open=false;
+ }
+ reset();
+ path.oninput=invalidate;
+ path.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();verify.click();}};
+ verify.onclick=async()=>{
+  invalidate();
+  if(!path.value){status.textContent='Podaj ścieżkę pliku.';return;}
+  const ticket=revision;
+  status.textContent='Sprawdzanie…';
+  try{
+   const file=await lookup({path:path.value});
+   if(ticket!==revision)return;
+   selected=file;
+   status.textContent=file.name+' · nr '+file.id;
+   choose.disabled=false;
+  }catch{if(ticket===revision)status.textContent='Nie można odczytać pliku. Sprawdź ścieżkę i dostęp.';}
+ };
+ choose.onclick=()=>{
+  if(!selected||form.hidden||form.querySelector('button[type=submit]').disabled)return;
+  try{
+   body.value=append(body.value,selected,body.maxLength);
+   body.dispatchEvent(new Event('input',{bubbles:true}));
+   invalidate();
+   path.value='';
+   status.textContent='Dodano do szkicu. Zapisz wpis, aby zachować odnośnik.';
+  }catch(error){status.textContent=error.message;}
+ };
+ function show(parent,text){
+  for(const ref of references(text)){
+   const row=add(parent,'div','');
+   const button=add(row,'button','Sprawdź załącznik nr '+ref.id);
+   const output=add(row,'span','');
+   output.setAttribute('role','status');
+   button.onclick=async()=>{
+    output.textContent=' Sprawdzanie…';
+    button.disabled=true;
+    try{
+     const file=await lookup({id:ref.id});
+     if(!row.isConnected)return;
+     output.textContent=' '+changes(ref,file)+' · ';
+     const link=add(output,'a','Otwórz aktualny plik · '+file.name);
+     link.href=OC.generateUrl('/f/'+ref.id);
+     link.target='_blank';
+     link.rel='noopener noreferrer';
+    }catch{output.textContent=' Plik niedostępny lub brak uprawnień.';}
+    finally{button.disabled=false;}
+   };
+  }
+ }
+ globalThis.PatientChartFiles={reset,show};
+})();
