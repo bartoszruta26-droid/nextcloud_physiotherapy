@@ -27,4 +27,29 @@ final class FileRegistry {
  public function forget(string $uid,string $module,string $id): void {
   $this->config->deleteUserValue($uid,self::APP,$this->key($module,$id));
  }
+
+ public function page(string $uid,string $module,string $after,callable $resolve): array {
+  $this->key($module,$after===''?'1':$after);
+  $prefix=self::PREFIX.$module.'_';
+  $ids=[];
+  foreach ($this->config->getUserKeys($uid,self::APP) as $key) {
+   if (!str_starts_with($key,$prefix)) continue;
+   $id=substr($key,strlen($prefix));
+   if (preg_match('/^[1-9][0-9]{0,18}$/D',$id) && (string)(int)$id===$id && (int)$id>(int)$after) $ids[]=$id;
+  }
+  usort($ids,static fn($a,$b)=>(int)$a<=>(int)$b);
+  $items=[];
+  foreach (array_slice($ids,0,25) as $id) {
+   $raw=$this->config->getUserValue($uid,self::APP,$prefix.$id,'');
+   if ($raw==='') continue;
+   $saved=json_decode($raw,true);
+   $file=$resolve($id);
+   if ($file['status']==='available') {
+    $file['locationChanged']=($saved['location']??null)!==$file['location'];
+    $file['versionChanged']=($saved['version']??null)!==$file['version'];
+   }
+   $items[]=$file;
+  }
+  return ['items'=>$items,'next'=>count($ids)>25?$ids[24]:null];
+ }
 }
