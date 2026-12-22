@@ -40,7 +40,7 @@ def main(source, destination):
     seen = set()
     for row in rows:
         key = row['board'], row['id']
-        if key[0] not in ('functional-training', 'pilates', 'joga', 'qigong') or not isinstance(key[1], str) or not re.fullmatch('[0-9]{5,24}', key[1]) or key in seen:
+        if key[0] not in ('functional-training', 'pilates', 'joga', 'qigong') or not isinstance(key[1], str) or not re.fullmatch(r'(?:[0-9]{5,24}|e1_[A-Za-z0-9_-]{20,128})', key[1]) or key in seen:
             raise ValueError('Invalid or duplicate board/pin')
         seen.add(key)
     out = Path(destination)
