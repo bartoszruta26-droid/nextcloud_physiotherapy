@@ -1,6 +1,71 @@
 (() => {
     'use strict'
+    function mediaSummary(items) {
+        const counts = new Map()
+        for (const item of items) {
+            const ext = item.name.toLowerCase().split('.').pop()
+            const group = /^(jpg|jpeg|webp|png|gif|svg|avif)$/.test(ext) ? 'Obrazy' :
+                /^(mp4|webm|mov|mkv)$/.test(ext) ? 'Filmy' :
+                /^(mp3|wav|flac|ogg|m4a)$/.test(ext) ? 'Audio' :
+                /^(vtt|srt)$/.test(ext) ? 'Napisy' :
+                /^(glb|gltf|obj|stl)$/.test(ext) ? 'Modele 3D' : 'Inne'
+            counts.set(group,(counts.get(group)||0)+1)
+        }
+        return ['Obrazy','Filmy','Audio','Napisy','Modele 3D','Inne']
+            .map(group=>group+' '+(counts.get(group)||0)).join(' · ')
+    }
+    async function audit(id, signal) {
+        const files = new Map()
+        let after = 0, setVersion = 'latest', partial = false
+        for (let index=0; index<40; index++) {
+            const response = await fetch(OC.generateUrl('/apps/nextcloud_exercise_atlas/api/v1/media'), {
+                method:'POST', credentials:'same-origin', cache:'no-store', redirect:'error', signal,
+                headers:{'Content-Type':'application/json',requesttoken:OC.requestToken},
+                body:JSON.stringify({id,after,setVersion})
+            })
+            if (!response.ok) throw Error()
+            const page = await response.json()
+            if (page.restart !== false || !/^[a-f0-9]{64}$/.test(page.setVersion) ||
+                (after && page.setVersion!==setVersion) || !Array.isArray(page.items) ||
+                typeof page.partial!=='boolean') throw Error()
+            setVersion=page.setVersion
+            partial ||= page.partial
+            for (const item of page.items) {
+                if (!/^[1-9][0-9]*$/.test(item.fileId) || typeof item.name!=='string') throw Error()
+                files.set(String(item.fileId),item)
+            }
+            if (page.next===null) return {files,partial}
+            if (!Number.isSafeInteger(page.next)||page.next<=after) throw Error()
+            after=page.next
+        }
+        return {files,partial:true}
+    }
+    const pending = new WeakMap()
+    async function review(control) {
+        const previous=pending.get(control)
+        if (previous) { previous.abort(); return }
+        const panel=control.parentElement
+        const source=panel.querySelector('button[data-nextcloud_exercise_atlas-media]')
+        const output=panel.querySelector('[data-media-summary]')
+        const id=source.value, controller=new AbortController()
+        pending.set(control,controller)
+        control.textContent='Anuluj przegląd'
+        output.textContent='Sprawdzanie zatwierdzonych materiałów…'
+        try {
+            const {files,partial}=await audit(id,controller.signal)
+            if (controller.signal.aborted || source.value!==id) throw Error()
+            output.textContent=(partial?'Wynik niepełny. ':'')+'Dostępne pliki według rozszerzenia · '+
+                files.size+' · '+mediaSummary(files.values())+
+                (partial?' · Część plików lub stron niedostępna.':'')
+        } catch {
+            output.textContent=controller.signal.aborted?'Anulowano przegląd.':'Nie można potwierdzić zawartości biblioteki. Ponów przegląd.'
+        } finally {
+            pending.delete(control)
+            control.textContent='Sprawdź zestaw materiałów'
+        }
+    }
     document.addEventListener('click', async event => {
+        if (event.target.hasAttribute?.('data-exercise-audit')) return review(event.target)
         const button = event.target.closest('button[data-nextcloud_exercise_atlas-media]')
         if (!button || button.disabled) return
         button.disabled = true

@@ -122,6 +122,8 @@ if ($region !== null && ($peer || $physio)):
 <?php if (!empty($slug)): ?>
 <div class="atlas-media">
  <button type="button" data-nextcloud_anatomy_atlas-media value="<?php p($slug); ?>">Materiały z Nextcloud</button>
+ <button type="button" data-anatomy-audit>Sprawdź zestaw materiałów</button>
+ <output data-media-summary aria-live="polite"></output>
  <span role="status"></span><ul></ul>
 </div>
 <?php endif; ?>
