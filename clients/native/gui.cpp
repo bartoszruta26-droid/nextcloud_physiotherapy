@@ -263,7 +263,12 @@ int main(int argc,char** argv){
         auto selection=gtk_tree_view_get_selection(GTK_TREE_VIEW(u.view));gtk_tree_selection_set_mode(selection,GTK_SELECTION_SINGLE);
         g_signal_connect(selection,"changed",G_CALLBACK(selection_changed),&u);
         g_signal_connect(u.view,"row-activated",G_CALLBACK(row_activated),&u);
-        u.status=gtk_label_new("");gtk_box_pack_start(GTK_BOX(box),u.status,FALSE,FALSE,0);
+        u.status=gtk_label_new("");
+        gtk_label_set_xalign(GTK_LABEL(u.status),0.0f);
+        gtk_label_set_line_wrap(GTK_LABEL(u.status),TRUE);
+        // Long, unbroken local names must not set the window's minimum width.
+        gtk_label_set_line_wrap_mode(GTK_LABEL(u.status),PANGO_WRAP_WORD_CHAR);
+        gtk_box_pack_start(GTK_BOX(box),u.status,FALSE,FALSE,0);
         g_signal_connect(win,"destroy",G_CALLBACK(gtk_main_quit),nullptr);g_signal_connect(u.kind,"changed",G_CALLBACK(changed),&u);g_signal_connect(u.search,"changed",G_CALLBACK(changed),&u);
         g_signal_connect(button,"clicked",G_CALLBACK(add),&u);g_signal_connect(plan,"clicked",G_CALLBACK(new_plan),&u);g_signal_connect(rename,"clicked",G_CALLBACK(rename_record),&u);g_signal_connect(remove,"clicked",G_CALLBACK(delete_record),&u);g_signal_connect(preview,"clicked",G_CALLBACK(details),&u);g_signal_connect(dose,"clicked",G_CALLBACK(edit_dose),&u);g_signal_connect(order,"clicked",G_CALLBACK(edit_order),&u);
         refresh(&u);gtk_widget_show_all(win);gtk_main();
