@@ -307,6 +307,8 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
     }
     const planModels=Object.entries(JSON.parse(root.dataset.planModels || '{}'))
         .map(([key,list])=>[key,list.split(',')])
+    const meshSearch = get('[data-mesh-link]')?.dataset?.base ? get('[data-mesh-search]') : null
+    if (meshSearch) meshSearch.onchange = syncPlanSelection
     function syncPlanSelection() {
         const ids=new Set(), models=new Set(), linked=new Set(), keys=[]
         for (const p of marked) {
@@ -322,6 +324,33 @@ window.AtlasLayers = function(root,decode,renderer,connectPlan) {
             for (const id of list) linked.add(id)
         }
         connectPlan(get('[data-mark-plan]'),[...ids].join(','),undefined,keys.join(','))
+        if (meshSearch) {
+            const link = get('[data-mesh-link]')
+            const href = atlasExerciseSearch(link.dataset.base, location.origin, ids, keys,
+                get('[data-mesh-muscles]').value, get('[data-mesh-structures]').value)
+            meshSearch.hidden = !marked.size
+            link.hidden = !href
+            if (href) link.href = href
+            else link.removeAttribute('href')
+            const issues = get('[data-mesh-issues]')
+            const name = id => options.get(id)?.text || id
+            const messages = []
+            for (const id of models) {
+                if (!linked.has(id)) messages.push('Poza filtrem · '+name(id))
+            }
+            for (const {key, missing} of atlasPartialTargets(models, planModels)) {
+                messages.push(key+' · brakuje: '+missing.map(name).join(', '))
+            }
+            issues.replaceChildren(...messages.map(message => {
+                const item = document.createElement('li')
+                item.textContent = message
+                return item
+            }))
+            get('[data-mesh-audit]').hidden = !messages.length
+            get('[data-mesh-status]').textContent = !href
+                ? 'Brak filtrów do wyszukania.'
+                : 'Liczba modeli uwzględnionych w wyszukiwaniu: '+linked.size+' z '+models.size
+        }
         get('[data-mark-summary]').textContent=marked.size
             ? 'Mięśnie w filtrze: '+ids.size+' · Pozostałe filtry: '+keys.length+' · Struktury bez powiązania: '+(marked.size-linked.size) : ''
     }
@@ -713,4 +742,30 @@ function atlasJointSelection(hash,options,planModels) {
     }
     const missing=[...ids].filter(id=>!options.has(id))
     return {ids:missing.length?[]:[...ids],missing}
+}
+
+function atlasExerciseSearch(base, origin, muscles, structures, muscleMode, structureMode) {
+    if (!base || (!muscles.size && !structures.length)) return null
+    let url
+    try { url = new URL(base, origin) } catch { return null }
+    if (url.origin !== origin || !/^https?:$/.test(url.protocol)) return null
+    url.hash = ''
+    const params = url.searchParams
+    for (const key of [...params.keys()]) {
+        if (/^(muscle|structure|selectedMuscles|extraStructures|offset)(\[|$)/.test(key)) params.delete(key)
+    }
+    params.set('matchMode',muscleMode === 'all' ? 'all' : 'any')
+    params.set('structureMode',structureMode === 'any' ? 'any' : 'all')
+    for (const id of muscles) params.append('selectedMuscles[]',id)
+    for (const key of new Set(structures)) params.append('extraStructures[]',key)
+    return url.href
+}
+
+function atlasPartialTargets(models, catalogue) {
+    const partial = []
+    for (const [key, list] of catalogue) {
+        const missing = list.filter(id => !models.has(id))
+        if (missing.length && missing.length < list.length) partial.push({key, missing})
+    }
+    return partial
 }

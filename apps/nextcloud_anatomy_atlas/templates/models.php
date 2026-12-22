@@ -162,6 +162,20 @@ $planModels = [
     <legend>Zaznaczone struktury</legend>
     <a data-mark-plan hidden>Dobierz ćwiczenia do zaznaczonych struktur</a>
     <span data-mark-summary></span>
+    <?php if (!empty($_['optionalApps']['nextcloud_exercise_atlas'])): ?>
+    <div data-mesh-search hidden>
+     <label>Mięśnie <select data-mesh-muscles><option value="any">Dowolny</option><option value="all">Wszystkie</option></select></label>
+     <label>Pozostałe struktury <select data-mesh-structures><option value="all">Wszystkie</option><option value="any">Dowolna</option></select></label>
+     <p>Jeśli wybrano obie grupy, ćwiczenie musi spełniać warunki obu grup. Mięśnie są grupowane bez rozróżnienia strony.</p>
+     <details data-mesh-audit hidden>
+      <summary>Sprawdź pominięte modele i niepełne zestawy</summary>
+      <p>Filtr stawu wymaga zaznaczenia całego zestawu modeli. Jedna kość może należeć do kilku zestawów.</p>
+      <ul data-mesh-issues></ul>
+     </details>
+     <p role="status" data-mesh-status></p>
+     <a data-mesh-link data-base="<?php p($_['optionalApps']['nextcloud_exercise_atlas']); ?>" hidden>Wyszukaj w atlasie ćwiczeń</a>
+    </div>
+    <?php endif; ?>
     <button type="button" data-mark-solo>Pokaż tylko zaznaczone</button>
     <button type="button" data-mark-hide>Ukryj zaznaczone</button>
     <button type="button" data-mark-show>Przywróć zaznaczone</button>
