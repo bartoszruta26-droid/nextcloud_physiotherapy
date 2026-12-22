@@ -192,5 +192,9 @@ window.AtlasPinCatalogue = [
 {"board":"pilates","id":"750764200428155621","section":"Mała piłka","title":"Klęk podparty z piłką pod brzuchem i ugiętą nogą w górze"},
 {"board":"pilates","id":"750764200428155612","section":"Mała piłka","title":"Wykrok boczny z małą piłką"},
 {"board":"pilates","id":"750764200426702784","section":"Mała piłka","title":"Przysiad w rozkroku z piłką nad głową"},
-{"board":"pilates","id":"750764200424935679","section":"Mała piłka","title":"Podpór bokiem na przedramieniu z piłką między udami"}
+{"board":"pilates","id":"750764200424935679","section":"Mała piłka","title":"Podpór bokiem na przedramieniu z piłką między udami"},
+{"board":"functional-training","id":"750764200398903804","section":"Sprzęt","title":"Wyciąg linowy do siłowni domowej – sprzęt, bez demonstracji ruchu"},
+{"board":"joga","id":"750764200420083445","section":"Leżenie","title":"Leżenie przodem z ramionami wyciągniętymi przed głowę"},
+{"board":"pilates","id":"750764200419989992","section":"Mata","title":"Podparcie tułowia i nogi na podwyższeniach z drugą nogą pionowo"},
+{"board":"qigong","id":"750764200419986739","section":"Ruchy ramion","title":"Stanie z rozłożonymi ramionami – ujęcie z sekwencji QiGong"}
 ];
