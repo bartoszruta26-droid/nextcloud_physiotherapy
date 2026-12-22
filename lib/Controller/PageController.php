@@ -34,6 +34,6 @@ final class PageController extends Controller {
    $page->addHeader('Cache-Control', 'no-store');
    return $page;
   }
-  return new TemplateResponse('nextcloud_physiotherapy','main',['atlasLinks'=>$links,'api'=>$this->urls->linkToRoute('nextcloud_physiotherapy.exercise.index'),'plansApi'=>$this->urls->linkToRoute('nextcloud_physiotherapy.plan.index'),'grantsApi'=>$this->urls->linkToRoute('nextcloud_physiotherapy.planShare.create'),'publicPreviewApi'=>$this->urls->linkToRoute('nextcloud_physiotherapy.publicPlan.preview'),'planLinkApi'=>$this->urls->linkToRoute('nextcloud_physiotherapy.planLink.status'),'publicFileApi'=>$this->urls->linkToRoute('nextcloud_physiotherapy.publicPlan.saveFile')]);
+  return new TemplateResponse('nextcloud_physiotherapy','main',['canInviteGuest'=>$this->apps->isEnabledForUser('guests'),'atlasLinks'=>$links,'api'=>$this->urls->linkToRoute('nextcloud_physiotherapy.exercise.index'),'plansApi'=>$this->urls->linkToRoute('nextcloud_physiotherapy.plan.index'),'grantsApi'=>$this->urls->linkToRoute('nextcloud_physiotherapy.planShare.create'),'publicPreviewApi'=>$this->urls->linkToRoute('nextcloud_physiotherapy.publicPlan.preview'),'planLinkApi'=>$this->urls->linkToRoute('nextcloud_physiotherapy.planLink.status'),'publicFileApi'=>$this->urls->linkToRoute('nextcloud_physiotherapy.publicPlan.saveFile')]);
  }
 }
