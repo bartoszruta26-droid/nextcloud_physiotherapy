@@ -2,6 +2,20 @@
 
 Pozycje 1–100 pochodzą z RSS. Pozycje 101–193 pochodzą z podglądów 14 sekcji Pilates. Pozycje 194–197 pochodzą z okładek tablic. Pozycja 194 to wyposażenie. Pozycje 198–343 pochodzą z widżetów czterech tablic. Pozycje 326 i 327 mają różne identyfikatory i identyczne miniatury. Sekcja źródłowa nie gwarantuje obecności sprzętu w kadrze. Nazwy i podgrupy są propozycjami na podstawie pojedynczych ujęć. Nie potwierdzają przebiegu ruchu, liczby ćwiczeń w zestawie ani przydatności terapeutycznej.
 
+## Import lokalny z pliku pinów
+
+Po rozpakowaniu kopii konta wybierz tylko pliki z pinami. Pracuj poza repozytorium. Nie publikuj kopii konta ani plików roboczych.
+
+```sh
+python3 /sciezka/do/tools/pin-export.py pins.csv > selected.json
+```
+
+Obsługiwane są CSV UTF-8 z nagłówkiem oraz JSON w postaci listy lub obiektu z listą `pins` (opcjonalnie pod `data`). Domyślnie wymagany jest identyfikator jednej z czterech tablic w `board_id` lub `board.id`. Opcja `--names` dopuszcza też nazwy tablic. Opcje `--board "Board ID" --pin "Pin ID" --image "Image URL"` wskazują własne nagłówki. Zachowaj pełne cyfry ID. W wyniku pozostają tylko tablica, ID, zweryfikowany składniowo adres miniatury i puste pola tytułu oraz sekcji.
+
+Kod 1 oznacza błąd lub brak dopasowań. Kod 2 wskazuje na różnice względem historycznych liczebności, brak obrazu lub błędne ID. Sprawdź liczniki, w tym pominięte rekordy excluded. Częściowy wynik można przejrzeć poleceniem `python3 /sciezka/do/tools/pin-sheets.py selected.json review-02`. Zgodność liczebności sama nie dowodzi kompletności.
+
+Próba z czterema widżetami Pinterest objęła 200 rekordów. Pobrano 200 miniatur, w tym 199 różnych obrazów. Wszystkie sumy SHA-256 zgadzały się z katalogiem. 169 identyfikatorów pasowało bezpośrednio, a 31 przez possiblePinId. Zgodność obrazu nie rozstrzyga tożsamości pinu. Format rzeczywistej kopii SendSafely pozostaje do sprawdzenia.
+
 ## Kontrola importu z czterech tablic
 
 22 grudnia 2026 ponownie pobrano miniatury pozycji 198–343. Wszystkie 146 plików dało się odczytać i miało identyczne SHA-256 jak w pierwszym pobraniu. W całym katalogu są 342 różne obrazy na 343 wpisy. Liczba unikalnych pinów wymaga porównania identyfikatorów RSS z historią API.
@@ -220,7 +234,7 @@ Pierwszy etap zwraca kod 2 przy niezgodnych licznikach tablic. Drugi zwraca kod 
 |201|functional-training|Podpory|[Klęk z rękami szeroko na podłodze](https://www.pinterest.com/pin/750764200424379862/)|
 |202|functional-training|Siad|[Siad ze złączonymi stopami i wałkiem pod stopami](https://www.pinterest.com/pin/750764200424379860/)|
 |203|functional-training|Siła|[Szeroki rozkrok z obciążeniem nad głową](https://www.pinterest.com/pin/750764200424032609/)|
-|204|functional-training|Do weryfikacji|[Portret w stroju wyjściowym – brak widocznego ćwiczenia](https://www.pinterest.com/pin/750764200424032600/)|
+|204|functional-training|Do weryfikacji|[Zdjęcie w sukni i szpilkach – brak widocznego ćwiczenia](https://www.pinterest.com/pin/750764200424032600/)|
 |205|functional-training|Podpory|[Podpór z kolanem przy ramieniu](https://www.pinterest.com/pin/750764200424032553/)|
 |206|functional-training|Równowaga|[Deska na odwróconym BOSU](https://www.pinterest.com/pin/750764200423915571/)|
 |207|functional-training|Taśmy|[Podparcie bokiem z wyciągiem nad głową](https://www.pinterest.com/pin/750764200423743379/)|
@@ -358,5 +372,5 @@ Pierwszy etap zwraca kod 2 przy niezgodnych licznikach tablic. Drugi zwraca kod 
 |339|qigong|Wygięcia|[Odchylenie głowy i tułowia z rękami za plecami](https://www.pinterest.com/pin/750764200419997439/)|
 |340|qigong|Postawa|[Zbliżenie ustawienia stóp – reszta sylwetki poza kadrem](https://www.pinterest.com/pin/750764200419997438/)|
 |341|qigong|Ruchy ramion|[Dłonie przy twarzy w pozycji stojącej](https://www.pinterest.com/pin/750764200419997437/)|
-|342|qigong|Do weryfikacji|[Widoczna górna część sylwetki nad wodą – ruch nieczytelny](https://www.pinterest.com/pin/750764200419997435/)|
-|343|qigong|Do weryfikacji|[Stanie bokiem z grafiką zasłaniającą nogi – ruch nieczytelny](https://www.pinterest.com/pin/750764200419997434/)|
+|342|qigong|Do weryfikacji|[Stanie z zamkniętymi oczami nad wodą – materiał o złości, ruch nieczytelny](https://www.pinterest.com/pin/750764200419997435/)|
+|343|qigong|Do weryfikacji|[Pochylenie z opuszczonymi rękami – materiał o napięciu górnej części pleców](https://www.pinterest.com/pin/750764200419997434/)|
