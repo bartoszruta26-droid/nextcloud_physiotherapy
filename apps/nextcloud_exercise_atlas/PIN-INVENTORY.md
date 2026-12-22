@@ -1,6 +1,6 @@
 # Przegląd miniatur z 22 grudnia 2026
 
-Pozycje 1–100 pochodzą z RSS. Pozycje 101–193 pochodzą z podglądów 14 sekcji Pilates. Sekcja źródłowa nie gwarantuje obecności sprzętu w kadrze. Nazwy i podgrupy są propozycjami na podstawie pojedynczych ujęć. Nie potwierdzają przebiegu ruchu, liczby ćwiczeń w zestawie ani przydatności terapeutycznej.
+Pozycje 1–100 pochodzą z RSS. Pozycje 101–193 pochodzą z podglądów 14 sekcji Pilates. Pozycje 194–197 pochodzą z okładek tablic. Pozycja 194 to wyposażenie. Sekcja źródłowa nie gwarantuje obecności sprzętu w kadrze. Nazwy i podgrupy są propozycjami na podstawie pojedynczych ujęć. Nie potwierdzają przebiegu ruchu, liczby ćwiczeń w zestawie ani przydatności terapeutycznej.
 
 | Nr | Tablica | Podgrupa | Obserwacja i źródło |
 |---|---|---|---|
@@ -197,3 +197,7 @@ Pozycje 1–100 pochodzą z RSS. Pozycje 101–193 pochodzą z podglądów 14 se
 |191|pilates|Mała piłka|[Wykrok boczny z małą piłką](https://www.pinterest.com/pin/750764200428155612/)|
 |192|pilates|Mała piłka|[Przysiad w rozkroku z piłką nad głową](https://www.pinterest.com/pin/750764200426702784/)|
 |193|pilates|Mała piłka|[Podpór bokiem na przedramieniu z piłką między udami](https://www.pinterest.com/pin/750764200424935679/)|
+|194|functional-training|Sprzęt|[Wyciąg linowy do siłowni domowej – sprzęt, bez demonstracji ruchu](https://www.pinterest.com/pin/750764200398903804/)|
+|195|joga|Leżenie|[Leżenie przodem z ramionami wyciągniętymi przed głowę](https://www.pinterest.com/pin/750764200420083445/)|
+|196|pilates|Mata|[Podparcie tułowia i nogi na podwyższeniach z drugą nogą pionowo](https://www.pinterest.com/pin/750764200419989992/)|
+|197|qigong|Ruchy ramion|[Stanie z rozłożonymi ramionami – ujęcie z sekwencji QiGong](https://www.pinterest.com/pin/750764200419986739/)|
