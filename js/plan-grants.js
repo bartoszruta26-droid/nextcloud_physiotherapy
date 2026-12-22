@@ -9,6 +9,17 @@
  async function req(path='',method='GET',data){const r=await fetch(api+path,{method,headers:{Accept:'application/json','Content-Type':'application/json',requesttoken:OC.requestToken},credentials:'same-origin',cache:'no-store',body:data===undefined?undefined:JSON.stringify(data)});if(!r.ok)throw Error('HTTP '+r.status);return r.json();}
  function url(id){const u=new URL(location.href);u.search='';u.hash='physio-grant='+id;return u.href;}
  async function refresh(){const p=selected,ticket=++serial;if(!p)return;list.replaceChildren();const rows=await req('/outgoing/'+encodeURIComponent(p.id));if(ticket!==serial||selected!==p)return;for(const grant of rows){const a=el(list,'article');el(a,'p',grant.recipient+' · rewizja '+grant.revision+' · ważność '+new Date(grant.expiresAt*1000).toLocaleString());const link=el(a,'input');link.readOnly=true;link.value=url(grant.id);link.setAttribute('aria-label','Link dla odbiorcy');const qr=el(a,'button','Pokaż QR');qr.type='button';qr.disabled=grant.expiresAt*1000<=Date.now();const qrBox=el(a,'div');qrBox.hidden=true;qr.setAttribute('aria-expanded','false');qr.addEventListener('click',()=>{if(!qrBox.hidden){qrBox.hidden=true;qrBox.replaceChildren();qr.setAttribute('aria-expanded','false');qr.textContent='Pokaż QR';return;}if(grant.expiresAt*1000<=Date.now()){qr.disabled=true;return;}try{const canvas=el(qrBox,'canvas');canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Kod QR linku do konspektu');PhysioGrantQR.draw(canvas,link.value);el(qrBox,'p','Odbiorca musi zalogować się na wskazane konto. Nie udostępniaj kodu osobom postronnym.');qrBox.hidden=false;qr.setAttribute('aria-expanded','true');qr.textContent='Ukryj QR';}catch(e){qrBox.replaceChildren();status.textContent='Nie można wygenerować kodu QR.';}});window.PhysioTherapyReport.attach(a,grant,api);const b=el(a,'button','Cofnij');b.type='button';b.addEventListener('click',async()=>{if(!confirm('Cofnąć dostęp?'))return;b.disabled=true;try{await req('/'+encodeURIComponent(grant.id),'DELETE');if(selected===p)await refresh();}catch(e){if(selected===p)status.textContent=e.message;}finally{b.disabled=false;}});}}
+ async function createGuest(email){
+  const endpoint=OC.getRootPath()+'/ocs/v2.php/apps/guests/api/v1/users?format=json';
+  const response=await fetch(endpoint,{
+   method:'PUT',mode:'same-origin',credentials:'same-origin',redirect:'error',cache:'no-store',
+   headers:{Accept:'application/json','Content-Type':'application/json','OCS-APIRequest':'true',requesttoken:OC.requestToken},
+   body:JSON.stringify({email,displayName:'',language:'pl',groups:[]})
+  });
+  if(!response.ok)throw Error();
+  const result=await response.json();
+  if(result?.ocs?.meta?.status!=='ok')throw Error();
+ }
  if(panel && form){
  window.PhysioPlanGrants={async open(plan){selected=plan;panel.hidden=false;form.reset();status.textContent='Konspekt: '+plan.title;try{await refresh();}catch(e){if(selected===plan)status.textContent=e.message;}}};
  get('grant-close').addEventListener('click',()=>{selected=null;serial++;panel.hidden=true;form.reset();list.replaceChildren();status.textContent='';});
