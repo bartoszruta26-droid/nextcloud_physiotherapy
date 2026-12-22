@@ -2,6 +2,19 @@
 
 Pozycje 1–100 pochodzą z RSS. Pozycje 101–193 pochodzą z podglądów 14 sekcji Pilates. Pozycje 194–197 pochodzą z okładek tablic. Pozycja 194 to wyposażenie. Pozycje 198–343 pochodzą z widżetów czterech tablic. Pozycje 326 i 327 mają różne identyfikatory i identyczne miniatury. Sekcja źródłowa nie gwarantuje obecności sprzętu w kadrze. Nazwy i podgrupy są propozycjami na podstawie pojedynczych ujęć. Nie potwierdzają przebiegu ruchu, liczby ćwiczeń w zestawie ani przydatności terapeutycznej.
 
+## Kontrola importu z czterech tablic
+
+22 grudnia 2026 ponownie pobrano miniatury pozycji 198–343. Wszystkie 146 plików dało się odczytać i miało identyczne SHA-256 jak w pierwszym pobraniu. W całym katalogu są 342 różne obrazy na 343 wpisy. Liczba unikalnych pinów wymaga porównania identyfikatorów RSS z historią API.
+
+W katalogu aplikacji, z ustawioną lokalnie zmienną PINTEREST_ACCESS_TOKEN, użyj Node 18+, Pythona 3 z Pillow oraz curl. Wybierz nowy katalog wynikowy.
+
+```sh
+node tools/pinterest-history.mjs > history.json &&
+python3 tools/pin-sheets.py history.json review-01
+```
+
+Pierwszy etap zwraca kod 2 przy niezgodnych licznikach tablic. Drugi zwraca kod 2 przy brakujących lub nieczytelnych obrazach. Plik review.csv łączy numery na arkuszach JPG z odnośnikami do pinów. Kolumna same_image_as wskazuje wcześniejszy numer identycznego obrazu, a catalogue_image_matches podaje wpisy z tools/pin-images.tsv. Różne rozdzielczości mogą dawać różne sumy. Porównaj oryginały przed połączeniem wpisów. Zachowaj eksport i arkusze lokalnie.
+
 | Nr | Tablica | Podgrupa | Obserwacja i źródło |
 |---|---|---|---|
 |1|functional-training|Podpory|[Leżenie przodem na ławce terenowej](https://www.pinterest.com/pin/e1_AfqPShz_5pPaht_AVoWllXVNcE_QkSytC0OMe75PZPd-GhPlNe1M/)|
