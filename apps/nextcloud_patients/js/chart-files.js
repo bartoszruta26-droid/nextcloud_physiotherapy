@@ -127,6 +127,37 @@
   more.hidden=true;
   info.textContent='';
  }
+ function registryRow(file){
+  const row=add(list,'li','Nr '+file.id+' · ');
+  if(file.status!=='available'){
+   row.append('Brak dostępu lub pliku.');
+   return;
+  }
+  row.append(file.name+' ');
+  if(file.locationChanged||file.versionChanged){
+   row.append('Zmieniono ścieżkę lub wersję. Sprawdź plik w rejestrze Physiotherapy.');
+   return;
+  }
+  const insert=add(row,'button','Załącz do szkicu');
+  insert.onclick=async()=>{
+   if(form.hidden||!registry.open||!box.open)return;
+   const ticket=generation;
+   insert.disabled=true;
+   try{
+    const live=await lookup({id:file.id});
+    if(ticket!==generation||!row.isConnected||!registry.open||!box.open||
+      form.hidden||form.querySelector('button[type=submit]').disabled)return;
+    if(live.id!==file.id||live.version!==file.version||live.location!==file.location)throw Error();
+    body.value=append(body.value,live,body.maxLength);
+    body.dispatchEvent(new Event('input',{bubbles:true}));
+    invalidate();
+    info.textContent='Dodano odnośnik do szkicu. Sprawdź kartotekę przed zapisem.';
+   }catch{
+    if(ticket===generation)info.textContent='Nie dodano. Sprawdź wersję, dostęp, duplikaty i długość wpisu.';
+   }finally{insert.disabled=false;}
+  };
+ }
+ box.ontoggle=()=>{if(!box.open){registry.open=false;clearRegistry();}};
  async function loadPage(){
   const ticket=++generation;
   more.hidden=true;
