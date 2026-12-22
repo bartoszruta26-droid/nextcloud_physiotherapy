@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 return ['routes' => [
+ ['name'=>'fileIndex#registry','url'=>'/api/v1/files/registry','verb'=>'POST'],
  ['name'=>'fileIndex#resolve','url'=>'/api/v1/files/resolve','verb'=>'POST'],
  ['name'=>'page#index','url'=>'/','verb'=>'GET'],
  ['name'=>'exercise#index','url'=>'/api/v1/exercises','verb'=>'GET'],
