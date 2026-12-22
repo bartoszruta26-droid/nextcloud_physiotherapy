@@ -12,6 +12,12 @@ final class GuestAccessService {
   $user=$this->users->get($uid);
   return $user!==null&&$user->isEnabled()&&$user->getUID()===$uid?$user:null;
  }
+ public function matchesGuest(string $uid):bool {
+  $account=$this->resolve($uid);
+  return $account?->getBackend() instanceof \OCA\Guests\UserBackend
+   && filter_var($uid,FILTER_VALIDATE_EMAIL)!==false
+   && $account->getEMailAddress()===$uid;
+ }
  public function eligibleAccount(string $uid):bool {
   return $this->resolve($uid)!==null;
  }
