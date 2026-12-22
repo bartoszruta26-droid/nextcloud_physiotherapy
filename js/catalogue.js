@@ -9,7 +9,7 @@
  const search = document.getElementById('physio-search');
  const filter = document.getElementById('physio-filter');
  const status = document.getElementById('physio-status');
- let rows = [],pageIndex=0,refreshTicket=0,area='';
+ let rows = null,pageIndex=0,refreshTicket=0,area='';
  const atlas=document.getElementById('physio-atlas');
  const get=id=>document.getElementById('physio-'+id),region=get('region'),difficulty=get('difficulty-filter'),scope=get('scope'),equipment=get('no-equipment'),sort=get('sort'),prev=get('catalogue-prev'),next=get('catalogue-next'),count=get('catalogue-count');
  const labels = {gymnastics:'Gimnastyka',fitness:'Fitness',rehabilitation:'Rehabilitacja'};
@@ -32,6 +32,7 @@
   return el;
  }
  function render(){
+  if(rows===null)return;
   const focused=document.activeElement;
   list.replaceChildren();
   const matching=PhysioCatalogueFilter.filterRows(rows,{search:search.value,category:filter.value,region:region.value,area,difficulty:difficulty.value,scope:scope.value,noEquipment:equipment.checked,sort:sort.value});
@@ -83,6 +84,7 @@
  prev.addEventListener('click',()=>changePage(-1,prev,next));
  next.addEventListener('click',()=>changePage(1,next,prev));
  get('catalogue-reset').addEventListener('click',()=>{search.value=filter.value=region.value=difficulty.value=scope.value='';equipment.checked=false;sort.value='title';chooseArea('');});
+ count.textContent='Katalog nie został jeszcze wczytany.';
  // Atlas links carry only a region, never the source search text.
  const initialRegion=globalThis.location?.hash;
  if(initialRegion==='#physio-area-arm'||initialRegion==='#physio-area-torso'){
