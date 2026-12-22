@@ -22,7 +22,7 @@
   return details;
  }
  const fields=['givenName','familyName','birthDate','phone','email','preferredName','preferredLanguage','preferredContact'];
- async function req(path='',method='GET',data){const r=await fetch(api+path,{method,headers:{Accept:'application/json','Content-Type':'application/json',requesttoken:OC.requestToken},credentials:'same-origin',cache:'no-store',body:data===undefined?undefined:JSON.stringify(data)});if(r.status===409 && data?.entry?.sourcePlans && (await r.json().catch(()=>null))?.error==='Plan unavailable or changed')throw new Error('Konspekt zmienił się lub jest niedostępny. Sprawdź zalecenia i odłącz nieaktualne powiązania.');if(!r.ok)throw new Error('Błąd HTTP '+r.status);return r.json();}
+ async function req(path='',method='GET',data){const r=await fetch(api+path,{method,headers:{Accept:'application/json','Content-Type':'application/json',requesttoken:OC.requestToken},credentials:'same-origin',cache:'no-store',body:data===undefined?undefined:JSON.stringify(data)});if(r.status===409 && data?.observations && path.endsWith('/laboratory/import')){const conflict=await r.json();if(conflict.error==='duplicate_observations')return conflict;throw Error('Konflikt wersji kartoteki');}if(r.status===409 && data?.entry?.sourcePlans && (await r.json().catch(()=>null))?.error==='Plan unavailable or changed')throw new Error('Konspekt zmienił się lub jest niedostępny. Sprawdź zalecenia i odłącz nieaktualne powiązania.');if(!r.ok)throw new Error('Błąd HTTP '+r.status);return r.json();}
  function el(p,t,v=''){const e=document.createElement(t);e.textContent=v;p.append(e);return e;}
  function button(p,v,action){const b=el(p,'button',v);b.type='button';b.addEventListener('click',async()=>{b.disabled=true;try{await action();}catch(e){status.textContent=e.message;}finally{b.disabled=false;}});}
  function searchKey(value,fold=false){const key=value.trim().replace(/\s+/g,' ').toLocaleLowerCase('pl').normalize('NFC');return fold?key.normalize('NFD').replace(/\p{M}/gu,'').replace(/ł/g,'l'):key;}
@@ -135,7 +135,7 @@
    }finally{recording=null;}
   }
  };
- function closeMedical(){globalThis.PatientChartFiles?.reset();globalThis.PatientMotionReview?.reset();clearBodyHistory();globalThis.PatientConsultations?.reset();globalThis.PatientTherapyHistory?.reset();globalThis.PatientPainMap?.reset();globalThis.PatientCareLinks?.reset();clearHistory();clearAudit();medicalTicket++;medicalPatient=null;medicalOffset=0;medicalRows=[];medicalFilter.value='';medical.hidden=true;mp.disabled=mn.disabled=true;mf.reset();detailBox.replaceChildren();ml.replaceChildren();mt.textContent='';ms.textContent='';}
+ function closeMedical(){globalThis.PatientLabImport?.reset();globalThis.PatientLabHistory?.reset();globalThis.PatientCalendar?.reset();globalThis.PatientChartFiles?.reset();globalThis.PatientMotionReview?.reset();clearBodyHistory();globalThis.PatientConsultations?.reset();globalThis.PatientTherapyHistory?.reset();globalThis.PatientPainMap?.reset();globalThis.PatientCareLinks?.reset();clearHistory();clearAudit();medicalTicket++;medicalPatient=null;medicalOffset=0;medicalRows=[];medicalFilter.value='';medical.hidden=true;mp.disabled=mn.disabled=true;mf.reset();detailBox.replaceChildren();ml.replaceChildren();mt.textContent='';ms.textContent='';}
  function appendMotionReport(body,report){
   const existing=body.value;
   if(!report.trim()||existing.includes(report))return 'Raport jest pusty lub już znajduje się w szkicu.';
@@ -147,7 +147,21 @@
   return 'Dodano do szkicu. Sprawdź datę i treść przed zapisaniem wpisu.';
  }
  function resetEntry(){globalThis.PatientChartFiles?.reset();mf.reset();mf.elements.corrects.value='';mf.elements.kind.value='visit';renderDetailInputs();const d=new Date();mf.elements.eventDate.value=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
- async function openMedical(r){closeMedical();medicalPatient={...r};globalThis.PatientConsultations?.reset(medicalPatient);globalThis.PatientTherapyHistory?.reset(r.id);medical.hidden=false;mt.textContent=[r.givenName,r.familyName].filter(v=>typeof v==='string').join(' ');mf.hidden=mf.dataset?.role==='read'?true:r.archived;
+ async function openMedical(r){closeMedical();medicalPatient={...r};
+  globalThis.PatientLabHistory?.reset(offset=>req('/'+encodeURIComponent(r.id)+'/laboratory?offset='+offset));
+  globalThis.PatientConsultations?.reset(medicalPatient);globalThis.PatientTherapyHistory?.reset(r.id);medical.hidden=false;mt.textContent=[r.givenName,r.familyName].filter(v=>typeof v==='string').join(' ');mf.hidden=mf.dataset?.role==='read'?true:r.archived;
+  globalThis.PatientCalendar?.reset(!mf.hidden);
+  if(!mf.hidden){
+   const chart=medicalPatient;
+   globalThis.PatientLabImport?.reset(async(observations,confirmed)=>{
+    if(chart!==medicalPatient||medical.hidden||mf.hidden||chart.archived)throw Error();
+    const revision=chart.revision;
+    const saved=await req('/'+encodeURIComponent(chart.id)+'/laboratory/import','POST',{revision,observations});
+    if(chart===medicalPatient&&saved?.error==='duplicate_observations')return saved;
+    if(chart!==medicalPatient||!confirmed(saved,revision,observations.length))throw Error();
+    chart.revision=Math.max(chart.revision,saved.revision);
+   });
+  }
   const owner=medicalPatient;
   if(globalThis.PatientMotionReview?.connect && !mf.hidden && ml.dataset?.readOnly!=='yes'){
    globalThis.PatientMotionReview?.connect?.(report=>{

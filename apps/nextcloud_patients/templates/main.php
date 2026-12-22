@@ -1,4 +1,4 @@
-<?php script('nextcloud_patients','chart-files');script('nextcloud_patients','motion-review');script('nextcloud_patients','consultations');script('nextcloud_patients','care-links');script('nextcloud_patients','body-map');script('nextcloud_patients','pain-surface');script('nextcloud_patients','pain-map');script('nextcloud_patients','measurement-sides');script('nextcloud_patients','neurology');script('nextcloud_patients','patients');style('nextcloud_patients','patients'); ?>
+<?php script('nextcloud_patients','lab-import');script('nextcloud_patients','lab-history');script('nextcloud_patients','visit-calendar');script('nextcloud_patients','chart-files');script('nextcloud_patients','motion-review');script('nextcloud_patients','consultations');script('nextcloud_patients','care-links');script('nextcloud_patients','body-map');script('nextcloud_patients','pain-surface');script('nextcloud_patients','pain-map');script('nextcloud_patients','measurement-sides');script('nextcloud_patients','neurology');script('nextcloud_patients','patients');style('nextcloud_patients','patients'); ?>
 <main id="patient-app" data-role="<?php p($_['role']); ?>" data-api="<?php p($_['api']); ?>">
 <h1>Kartoteka pacjentów</h1>
 <details id="consult-inbox"><summary>Konsultacje udostępnione mi</summary>
@@ -48,6 +48,41 @@
 <button type="button">Odśwież uprawnienia</button><div data-list></div></details>
 <?php endif; ?>
 <button id="medical-close" type="button">Zamknij</button><p id="medical-status" role="status"></p>
+<details id="visit-calendar" hidden>
+<summary>Zarezerwuj termin w Nextcloud Calendar</summary>
+<p>W wybranym kalendarzu powstanie prywatne wydarzenie „Rezerwacja” bez danych pacjenta i bez powiązania z kartoteką. Osoby ze współdzielonym dostępem mogą widzieć termin. Zmiany i odwołania wykonaj w Kalendarzu.</p>
+<form>
+<fieldset>
+<button type="button">Pobierz kalendarze</button>
+<label>Kalendarz <select required name="calendar"></select></label>
+<label>Początek w strefie urządzenia <input type="datetime-local" required name="start"></label>
+<label>Czas w minutach <input type="number" name="minutes" min="5" max="480" value="60" required></label>
+<label><input type="checkbox" name="remind"> Przypomnij 15 minut wcześniej</label>
+<button type="submit">Sprawdź termin i zarezerwuj</button>
+</fieldset>
+<p role="status"></p>
+</form>
+</details>
+<details id="lab-history" hidden>
+<summary>Laboratorium · historia i zmiany wyników</summary>
+<p>Wykres i tabela obejmują wczytane wyniki o tej samej nazwie, kodzie i jednostce. Zakresy pochodzą z poszczególnych wpisów. Zmiana dotyczy poprzedniej daty i jest pomijana przy kilku wynikach z jednej z porównywanych dat.</p>
+<button type="button">Pobierz od początku</button>
+<button type="button" hidden>Wczytaj starsze wyniki</button>
+<p role="status"></p>
+<label>Badanie <select disabled></select></label>
+<div></div>
+</details>
+<details id="lab-import" hidden>
+<summary>Import wyników laboratoryjnych</summary>
+<p>Wybierz plik TSV w UTF-8 z nagłówkiem i maksymalnie 100 wynikami (64 KiB). Rozdziel kolumny tabulatorem. Data ma format RRRR-MM-DD. Granice zakresu można zostawić puste, zachowując obie kolumny.</p>
+<p>Sprawdź kod LOINC i jednostkę UCUM. Kontrola formatu nie sprawdza słowników. Jeśli data, kod, nazwa, jednostka, wynik i obie granice są identyczne z zapisanym badaniem, serwer odrzuci całą partię. Numeracja wierszy obejmuje nagłówek.</p>
+<button type="button" data-template>Pobierz nagłówek TSV</button>
+<label>Wyniki <input type="file" accept=".tsv,text/tab-separated-values"></label>
+<p role="status"></p><div></div>
+<label><input type="checkbox" disabled> Potwierdzam zgodność wyników z dokumentem i wybór właściwego pacjenta</label>
+<button type="button" data-save disabled>Zapisz wyniki w kartotece</button>
+<button type="button" data-clear>Wyczyść podgląd</button>
+</details>
 <details id="motion-review"><summary>Analiza postawy i ruchu na dwóch obrazach</summary>
 <p>Zdjęcia i filmy pozostają w przeglądarce. Możesz dodać sprawdzony raport tekstowy do szkicu wizyty lub wyniku badania. Dopiero zapis wpisu utrwala tekst w kartotece. Po zmianie pomiarów wcześniejszy tekst w szkicu pozostaje bez zmian. Wybierz zdjęcie lub zatrzymaj film i pobierz klatkę. Nowa klatka usuwa pomiar i kalibrację.</p>
 <p>Wskaż końce wzorca w płaszczyźnie pomiaru i podaj jego długość. Następnie zaznacz A, B i C w tej samej kolejności na obu obrazach. B jest wierzchołkiem kąta. Nachylenie liczone od poziomu w prawo, dodatnie ku górze. Pomiar 2D bez walidacji klinicznej.</p>

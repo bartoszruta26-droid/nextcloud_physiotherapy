@@ -283,6 +283,25 @@
   }
   draw()
  }
+ // Reuse the same projection in neurological entry and review.
+ globalThis.PatientSurface={
+  regions:()=>[...new Set(views2d.flat().map(area=>area.name))],
+  draw(host,decorate){
+   for(const [index,view] of views2d.entries()){
+    const caption=index?'Tył':'Przód'
+    const frame=add('figure',host)
+    add('figcaption',frame,caption)
+    const figure=svg('svg',frame,{viewBox:'0 0 200 470',width:160,height:376,'aria-hidden':'true'})
+    for(const area of view){
+     const path=outline(figure,area)
+     path.setAttribute('stroke','currentColor')
+     path.setAttribute('fill','currentColor')
+     path.setAttribute('fill-opacity','0.08')
+     decorate(path,area.name,area.left?'left':'right')
+    }
+   }
+  }
+ }
  globalThis.PatientBodyPreview={
   compare:mapComparison,
   marker(parent,d){
