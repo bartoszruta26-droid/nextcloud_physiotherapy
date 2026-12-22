@@ -1,4 +1,5 @@
 <?php
+script('nextcloud_physiotherapy','file-registry');
 script('nextcloud_physiotherapy','catalogue-filter');
 script('nextcloud_physiotherapy','atlas-bridge');
 script('nextcloud_physiotherapy','catalogue');
@@ -31,6 +32,24 @@ script('nextcloud_physiotherapy','session-timer');
 ?>
 <div id="physio-app" data-api="<?php p($_['api']); ?>" data-plans-api="<?php p($_['plansApi']); ?>" data-grants-api="<?php p($_['grantsApi']); ?>" data-public-preview-api="<?php p($_['publicPreviewApi']); ?>" data-plan-link-api="<?php p($_['planLinkApi'] ?? ''); ?>" data-public-file-api="<?php p($_['publicFileApi']); ?>">
  <h1>Fizjoterapia – katalog ćwiczeń</h1>
+ <details id="physio-file-registry">
+  <summary>Mój rejestr plików Nextcloud</summary>
+  <p>Wybierz grupę i podaj numer pliku z odnośnika /f/. Ponowne dodanie aktualizuje zapamiętany stan. Usunięcie odnośnika pozostawia plik w Files.</p>
+  <fieldset>
+   <legend>Odnośniki prywatne</legend>
+   <label>Grupa <select>
+    <option value="physiotherapy">Physiotherapy</option><option value="patients">Patients</option>
+    <option value="anatomy">Anatomy Atlas</option><option value="exercise">Exercise Atlas</option>
+    <option value="dicom">DICOM Plus</option><option value="next_gpt">Next GPT</option>
+   </select></label>
+   <label>ID pliku <input inputmode="numeric" maxlength="19" autocomplete="off"></label>
+   <button type="button" data-add>Dodaj do rejestru</button>
+   <button type="button" data-refresh>Odśwież</button>
+   <ul></ul>
+   <button type="button" data-next hidden>Pokaż kolejne</button>
+  </fieldset>
+  <output aria-live="polite"></output>
+ </details>
  <nav id="physio-links" aria-label="Atlasy" data-api="<?php p($_['atlasLinks']['api'] ?? ''); ?>">
  <?php foreach (['anatomy'=>'Atlas anatomii', 'exercise'=>'Atlas ćwiczeń'] as $key=>$label): ?>
  <?php if (!empty($_['atlasLinks'][$key])): ?>
