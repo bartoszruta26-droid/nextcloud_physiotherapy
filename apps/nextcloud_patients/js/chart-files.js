@@ -227,6 +227,43 @@
   }
   return files;
  }
+ function offerRegistry(parent,refs){
+  const panel=add(parent,'details','');
+  add(panel,'summary','Dodaj odnośniki do mojego rejestru Patients');
+  add(panel,'p','Rejestr jest prywatny dla konta i wspólny dla różnych kartotek. Nie tworzy kopii ani udziału.');
+  const check=add(panel,'button','Sprawdź przed dodaniem');
+  const message=add(panel,'p','');
+  message.setAttribute('role','status');
+  const save=add(panel,'button','Potwierdź dodanie');
+  save.hidden=true;
+  let ids=[],ticket=0;
+  panel.ontoggle=()=>{
+   if(!panel.open){
+    ticket++;
+    ids=[];
+    message.textContent='';
+    save.hidden=true;
+    check.disabled=false;
+   }
+  };
+  check.onclick=async()=>{
+   const step=++ticket;
+   check.disabled=true;
+   save.hidden=true;
+   message.textContent='Sprawdzanie…';
+   try{
+    const files=await batch(refs);
+    if(step!==ticket||!panel.isConnected)return;
+    ids=eligibleReferences(refs,files);
+    const skipped=new Set(refs.map(ref=>ref.id)).size-ids.length;
+    message.textContent=(ids.length?'Do dodania · '+ids.join(', '):'Brak zgodnych plików.')+
+     ' · pominięto niedostępne lub zmienione: '+skipped;
+    save.hidden=!ids.length;
+   }catch{
+    if(step===ticket)message.textContent='Nie można sprawdzić plików. Sprawdź dostęp do Physiotherapy.';
+   }finally{if(step===ticket)check.disabled=false;}
+  };
+ }
  function show(parent,text){
   const refs=references(text);
   const rows=[];
