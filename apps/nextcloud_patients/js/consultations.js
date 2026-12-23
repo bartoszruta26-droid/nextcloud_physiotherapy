@@ -60,11 +60,13 @@
    expiry=setTimeout(clear,Math.min(remaining,300000));
   }catch{if(ticket===serial)content.textContent='Wpis niedostępny. Odśwież listę.';}
  }
- async function list(panel,offset=0){
+ async function list(panel,offset=0,trigger=null){
   const sent=panel===history;
   if(sent&&!current)return;
   clear();const ticket=serial,box=panel.querySelector('[data-list]');
+  const restoreFocus=trigger&&document.activeElement===trigger;
   box.textContent='Wczytywanie…';
+  if(restoreFocus)panel.querySelector('button').focus();
   try{
    const data=await request((sent?'/'+current.id+'/consultations':'/consultations/incoming')+'?offset='+offset);
    if(ticket!==serial)return;
@@ -86,8 +88,8 @@
      catch{if(patient===current)line.textContent='Nie potwierdzono cofnięcia. Odśwież listę.';}
     });
    }
-   if(offset)button(box,'Poprzednie',()=>list(panel,offset-25));
-   if(data.hasMore)button(box,'Następne',()=>list(panel,offset+25));
+   if(offset)button(box,'Poprzednie',event=>list(panel,offset-25,event?.currentTarget));
+   if(data.hasMore)button(box,'Następne',event=>list(panel,offset+25,event?.currentTarget));
   }catch{if(ticket===serial)box.textContent='Nie udało się pobrać konsultacji.';}
  }
  async function share(entry,label,allowReply=0){
