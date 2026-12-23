@@ -87,6 +87,7 @@
  async function indexFiles(){
   cine.stop();const ticket=++indexTicket;request++;clearImage();files=[];index=0;navigation();groups=[];selector.replaceChildren();get('series-note').textContent='';get('index-summary').textContent='';selector.disabled=true;
   const chosen=Array.from(input.files);
+  if(!chosen.length){allFiles=[];setStatus('Nie wybrano plików.');return;}
   if(chosen.length>100||chosen.some(f=>f.size>32*1024*1024)||chosen.reduce((n,f)=>n+f.size,0)>256*1024*1024){allFiles=[];setStatus('Limit: 100 plików, 32 MiB na plik i 256 MiB łącznie');return;}
   if(typeof dicomParser==='undefined'){allFiles=[];setStatus('Brak lokalnego parsera DICOM');return;}
   allFiles=chosen;const entries=[];let rejected=0;

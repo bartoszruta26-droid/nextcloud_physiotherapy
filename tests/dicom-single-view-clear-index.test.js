@@ -52,3 +52,30 @@ for (const result of ['success', 'failure']) {
   assert.equal(previewClears, 2);
  });
 }
+
+for (const parserReady of [false,true]) {
+ test('an empty file selection is not a DICOM read error (parser ready: '+parserReady+')', async () => {
+  const view={'index-summary':{textContent:'stale'},'series-note':{textContent:'stale'}};
+  const status=[];
+  let parsed=0,grouped=0,cleared=0,stopped=0;
+  const selector={disabled:false,options:[{}],replaceChildren(){this.options=[];}};
+  const ctx={
+   input:{files:[]},selector,indexTicket:0,request:0,files:[{}],allFiles:[{}],groups:[{}],index:1,
+   cine:{stop(){stopped++;}},navigation(){},clearImage(){cleared++;},
+   setStatus:text=>status.push(text),get:id=>view[id],
+   dicomParser:parserReady?{parseDicom(){parsed++;}}:undefined,
+   PhysioDicomSeries:{group(){grouped++;return {groups:[],duplicates:0};}},
+  };
+  vm.runInNewContext(source.slice(start,end),ctx);
+  await ctx.indexFiles();
+  assert.deepEqual(status,['Nie wybrano plików.']);
+  assert.equal(parsed,0);
+  assert.equal(grouped,0);
+  assert.equal(cleared,1);
+  assert.equal(stopped,1);
+  assert.equal(ctx.allFiles.length,0);
+  assert.equal(selector.disabled,true);
+  assert.equal(view['index-summary'].textContent,'');
+  assert.equal(view['series-note'].textContent,'');
+ });
+}
