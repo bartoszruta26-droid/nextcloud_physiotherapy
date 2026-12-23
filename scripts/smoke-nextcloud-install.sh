@@ -67,7 +67,11 @@ check_enabled(){
 }
 check_enabled
 for app in "${apps[@]}"; do
- occ app:disable "$app"
+ occ app:disable "$app" || {
+  disable_status=$?
+  printf 'Error: could not disable application in disposable container: %s (exit %s)\n' "$app" "$disable_status" >&2
+  exit "$disable_status"
+ }
  occ app:enable "$app"
 done
 check_enabled
