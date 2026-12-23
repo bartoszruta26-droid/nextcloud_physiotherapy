@@ -81,7 +81,11 @@
  function go(command){cine.stop();const n=PhysioDicomStack.target(index,files.length,command);if(n!==null){index=n;open();}}
  const selector=get('series');
  function selectGroup(){
-  cine.stop();lastWheel=-Infinity;const g=groups[Number(selector.value)];files=g?g.items.map(i=>allFiles[i]):[];index=0;open();
+  cine.stop();lastWheel=-Infinity;
+  const selection=selector.value;
+  const g=/^(0|[1-9][0-9]*)$/.test(selection)?groups[Number(selection)]:undefined;
+  files=g?g.items.map(i=>allFiles[i]):[];index=0;open();
+  if(!g)setStatus('Nie wybrano serii.');
   get('series-note').textContent=!g?'':g.sortMethod==='position'?'Porządek wg położenia warstw; odstępy '+(g.geometry.uniform?'zbliżone':'nieregularne')+', przesunięcie w płaszczyźnie '+(g.geometry.aligned?'małe':'wykryte')+'. Test techniczny — nie kwalifikuje do MPR.':g.sortMethod==='instance'?'Kolejność wg InstanceNumber — brak potwierdzenia geometrii.':'Kolejność wyboru plików — brak potwierdzenia geometrii.';
  }
  async function indexFiles(){
