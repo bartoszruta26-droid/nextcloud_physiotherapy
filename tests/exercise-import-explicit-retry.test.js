@@ -7,7 +7,7 @@ const PhysioImport = require('../js/exercise-import.js');
 
 const source = fs.readFileSync(path.join(__dirname, '../js/import-ui.js'), 'utf8');
 
-test('explicit import retry skips both a confirmed save and an unconfirmed save found in the catalogue', async () => {
+async function exerciseExplicitRetry({ failFirstReconciliation = false } = {}) {
   const elements = new Map(), stored = [], calls = [];
   function element() {
     return {
@@ -23,6 +23,7 @@ test('explicit import retry skips both a confirmed save and an unconfirmed save 
   }
   getElementById('physio-app').dataset = { api: '/fixture' };
   const confirmation = [];
+  let reads = 0;
   vm.runInNewContext(source, {
     document: { getElementById, createElement: element, createTextNode: x => x },
     OC: { requestToken: 'fictional' }, PhysioImport,
@@ -30,6 +31,7 @@ test('explicit import retry skips both a confirmed save and an unconfirmed save 
     fetch: async (_url, req) => {
       if (req.method === 'GET') {
         calls.push('GET');
+        if (++reads === 3 && failFirstReconciliation) return { ok: false, status: 503 };
         return { ok: true, json: async () => stored.slice() };
       }
       const { exercise } = JSON.parse(req.body);
@@ -49,10 +51,25 @@ test('explicit import retry skips both a confirmed save and an unconfirmed save 
   assert.match(control('status').textContent, /Potwierdzone zapisy: 1; pominięte: 0/);
   assert.match(control('count').textContent, /Zaznaczono: 2 \/ 100/);
 
+  if (failFirstReconciliation) {
+    await control('save').click();
+    assert.deepEqual(calls, ['GET', 'GET', 'Próba A', 'Próba B', 'GET']);
+    assert.deepEqual(stored.map(x => x.title), ['Próba A', 'Próba B']);
+    assert.match(control('status').textContent, /przerwano.*HTTP 503/);
+    assert.match(control('count').textContent, /Zaznaczono: 2 \/ 100/);
+    assert.equal(control('save').disabled, false);
+  }
+
   await control('save').click();
-  assert.deepEqual(calls, ['GET', 'GET', 'Próba A', 'Próba B', 'GET', 'Próba C']);
+  assert.deepEqual(calls, ['GET', 'GET', 'Próba A', 'Próba B', 'GET',
+    ...(failFirstReconciliation ? ['GET'] : []), 'Próba C']);
   assert.deepEqual(stored.map(x => x.title), ['Próba A', 'Próba B', 'Próba C']);
-  assert.equal(confirmation.length, 2);
+  assert.equal(confirmation.length, failFirstReconciliation ? 3 : 2);
   assert.match(control('status').textContent, /Zapisano 1; pominięto 1/);
   assert.equal(control('save').disabled, true);
-});
+}
+
+test('explicit import retry skips both a confirmed save and an unconfirmed save found in the catalogue',
+  () => exerciseExplicitRetry());
+test('failed reconciliation does not POST or clear the pending import selection',
+  () => exerciseExplicitRetry({ failFirstReconciliation: true }));
