@@ -36,6 +36,11 @@ async function exerciseExplicitRetry({ firstReconciliationFailure = null } = {})
           if (firstReconciliationFailure === 'invalid-json') {
             return new Response('{', { status: 200, headers: { 'Content-Type': 'application/json' } });
           }
+          if (firstReconciliationFailure === 'null-member') {
+            return new Response(JSON.stringify([...stored, null]), {
+              status: 200, headers: { 'Content-Type': 'application/json' },
+            });
+          }
           return new Response(JSON.stringify({ items: stored }), {
             status: 200, headers: { 'Content-Type': 'application/json' },
           });
@@ -91,3 +96,6 @@ test('HTTP 200 with invalid JSON cannot authorize another import POST',
   () => exerciseExplicitRetry({ firstReconciliationFailure: 'invalid-json' }));
 test('HTTP 200 with non-array JSON cannot authorize another import POST',
   () => exerciseExplicitRetry({ firstReconciliationFailure: 'wrong-shape' }));
+
+test('a null catalogue entry does not permit retry, even after valid catalogue rows',
+  () => exerciseExplicitRetry({ firstReconciliationFailure: 'null-member' }));
