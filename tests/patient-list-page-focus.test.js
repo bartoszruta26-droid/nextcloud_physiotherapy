@@ -12,7 +12,7 @@ assert.ok(start >= 0 && end > start);
 function fixture(offset) {
  const document={activeElement:null,getElementById(){return null;}};
  const status={}, requests=[];
- let deliver,reject;
+ const pending=[];
  function control(value='') {
   const c={value,disabled:false,focus(){document.activeElement=c;},addEventListener(type,fn){c[type]=fn;}};
   return c;
@@ -21,10 +21,10 @@ function fixture(offset) {
  vm.runInNewContext('let rows=[],offset='+offset+',loadTicket=0,pageLoaded=false;\n'+source.slice(start,end),{
    document,status,prev,next,search,state,button(){},
    list:{replaceChildren(){}},el(){},
-   req:url=>{requests.push(url);return new Promise((resolve,fail)=>{deliver=resolve;reject=fail;});}
+   req:url=>{requests.push(url);return new Promise((resolve,fail)=>{pending.push({resolve,fail});});}
  });
- return {document,prev,next,search,status,requests,fail(message){reject(Error(message));},deliver(count){
-  deliver(Array.from({length:count},(_,i)=>({id:'fixture-'+i,givenName:'Test',archived:false})));
+ return {document,prev,next,search,status,requests,fail(message,index=pending.length-1){pending[index].fail(Error(message));},deliver(count,index=pending.length-1){
+  pending[index].resolve(Array.from({length:count},(_,i)=>({id:'fixture-'+i,givenName:'Test',archived:false})));
  }};
 }
 test('last page moves focus from disabled Next to available Previous',async()=>{
@@ -64,4 +64,32 @@ test('after a failed page, retry updates status without returning focus from sea
  assert.equal(f.next.disabled,true);
  assert.equal(f.prev.disabled,false);
  assert.equal(f.document.activeElement,f.search);
+});
+
+test('a late retry cannot displace the newer page announcement or keyboard focus',async()=>{
+ for(const outcome of ['success','failure']){
+  const f=fixture(100);f.next.focus();
+  const first=f.next.click();
+  f.fail('first synthetic error');await first;
+  assert.equal(f.status.textContent,'first synthetic error');
+
+  const older=f.next.click();
+  f.prev.focus();
+  const newer=f.prev.click();
+  f.search.focus();
+  f.deliver(100,2);await newer;
+  assert.deepEqual(f.requests,['?offset=200','?offset=200','?offset=0']);
+  assert.equal(f.status.textContent,'Załadowano rekordy na stronie: 100');
+  assert.equal(f.prev.disabled,true);
+  assert.equal(f.next.disabled,false);
+  assert.equal(f.document.activeElement,f.search);
+
+  if(outcome==='success')f.deliver(0,1);
+  else f.fail('late synthetic error',1);
+  await older;
+  assert.equal(f.status.textContent,'Załadowano rekordy na stronie: 100',outcome);
+  assert.equal(f.prev.disabled,true,outcome);
+  assert.equal(f.next.disabled,false,outcome);
+  assert.equal(f.document.activeElement,f.search,outcome);
+ }
 });
