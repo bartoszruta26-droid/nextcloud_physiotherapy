@@ -12,7 +12,7 @@ assert.ok(start >= 0 && end > start);
 function fixture(offset) {
  const document={activeElement:null,getElementById(){return null;}};
  const status={}, requests=[];
- const pending=[];
+ const pending=[],rendered=[];
  function control(value='') {
   const c={value,disabled:false,focus(){document.activeElement=c;},addEventListener(type,fn){c[type]=fn;}};
   return c;
@@ -20,10 +20,11 @@ function fixture(offset) {
  const prev=control(),next=control(),search=control('absent'),state=control('all');
  vm.runInNewContext('let rows=[],offset='+offset+',loadTicket=0,pageLoaded=false;\n'+source.slice(start,end),{
    document,status,prev,next,search,state,button(){},
-   list:{replaceChildren(){}},el(){},
+   list:{replaceChildren(){rendered.length=0;},dataset:{restricted:'yes'}},
+   el(_parent,tag,text){if(text!==undefined)rendered.push([tag,text]);return {};},
    req:url=>{requests.push(url);return new Promise((resolve,fail)=>{pending.push({resolve,fail});});}
  });
- return {document,prev,next,search,status,requests,fail(message,index=pending.length-1){pending[index].fail(Error(message));},deliverRaw(rows,index=pending.length-1){pending[index].resolve(rows);},deliver(count,index=pending.length-1){
+ return {document,prev,next,search,status,requests,rendered,fail(message,index=pending.length-1){pending[index].fail(Error(message));},deliverRaw(rows,index=pending.length-1){pending[index].resolve(rows);},deliver(count,index=pending.length-1){
   pending[index].resolve(Array.from({length:count},(_,i)=>({id:'fixture-'+i,givenName:'Test',archived:false})));
  }};
 }
@@ -122,4 +123,22 @@ test('empty first page hands focus to search only if focused Previous was disabl
   assert.equal(f.status.textContent,'Załadowano rekordy na stronie: 0');
   assert.equal(f.document.activeElement,focusMoves?independent:f.search);
  }
+});
+
+test('changing the local query while a page is pending filters the new snapshot without moving focus',async()=>{
+ const f=fixture(0);f.next.focus();
+ const run=f.next.click();
+ f.search.focus();f.search.value='Test';f.search.input();
+ f.deliver(100);await run;
+ assert.deepEqual(f.requests,['?offset=100']);
+ assert.equal(f.rendered.filter(([tag])=>tag==='h3').length,100);
+ assert.equal(f.document.activeElement,f.search);
+ assert.equal(f.next.disabled,false);
+ assert.equal(f.status.textContent,'Załadowano rekordy na stronie: 100');
+ f.search.value='absent';f.search.input();
+ assert.equal(f.rendered.filter(([tag])=>tag==='h3').length,0);
+ assert.deepEqual(f.rendered,[['p','Na tej stronie nie ma kartotek pasujących do filtrów.']]);
+ assert.equal(f.next.disabled,false);
+ assert.equal(f.document.activeElement,f.search);
+ assert.deepEqual(f.requests,['?offset=100']);
 });
