@@ -16,23 +16,26 @@ function fixture() {
   const panels = Array.from({length: 2}, (_, number) => ({
     number, displayed: true, settings: {zoom: 1}
   }));
+  const contexts = [];
   const dispatchers = panels.map((p, i) => {
     let onKey;
-    vm.runInNewContext(source.slice(start, end), {
+    const context = {
       surface: {addEventListener(_event, handler) { onKey = handler; }},
       p, i, active: 1,
       navigate: (panel, command) => calls.push(['navigate', panel.number, command]),
       fit: panel => calls.push(['fit', panel.number]),
       controls: () => calls.push(['controls']),
       PhysioDicomViewportSettings: {zoomFactor: factor => factor}
-    });
+    };
+    contexts.push(context);
+    vm.runInNewContext(source.slice(start, end), context);
     return (key, options = {}) => {
       let consumed = false;
       onKey({key, ...options, preventDefault() { consumed = true; }});
       return consumed;
     };
   });
-  return {calls, panels, keys: dispatchers};
+  return {calls, panels, keys: dispatchers, switchActive: i => contexts.forEach(context => { context.active = i; })};
 }
 
 test('only the active comparison panel handles plain frame navigation', () => {
@@ -56,4 +59,24 @@ test('shifted plus can zoom the active displayed panel, but browser shortcuts an
   f.panels[1].displayed = false;
   assert.equal(f.keys[1]('-'), false);
   assert.deepEqual(f.calls, [['fit', 1], ['controls']]);
+});
+
+test('changing active comparison panel retargets the keyboard commands without changing the other panel', () => {
+  const f = fixture();
+  assert.equal(f.keys[1]('End'), true);
+  f.switchActive(0);
+  assert.equal(f.keys[1]('PageUp'), false);
+  assert.equal(f.keys[1]('+'), false);
+  for (const [key, command] of [
+    ['PageDown', 'next'], ['ArrowDown', 'next'], ['PageUp', 'previous'],
+    ['ArrowUp', 'previous'], ['Home', 'first'], ['End', 'last']
+  ]) {
+    assert.equal(f.keys[0](key, {shiftKey:true}), false);
+    assert.equal(f.keys[0](key), true);
+    assert.deepEqual(f.calls.at(-1), ['navigate', 0, command]);
+  }
+  assert.equal(f.keys[0]('+', {shiftKey:true}), true);
+  assert.deepEqual(f.panels.map(p => p.settings.zoom), [1.25, 1]);
+  assert.deepEqual(f.calls.filter(call => call[1] === 1), [['navigate', 1, 'last']]);
+  assert.deepEqual(f.calls.slice(-2), [['fit', 0], ['controls']]);
 });
