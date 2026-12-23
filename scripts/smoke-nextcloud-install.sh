@@ -2,8 +2,21 @@
 # SPDX-License-Identifier: MIT
 # Smoke test of locally built, trusted project packages in a disposable container.
 set -euo pipefail
+usage='Usage: bash scripts/smoke-nextcloud-install.sh PACKAGE_DIR [LOCAL_IMAGE [EXPECTED_VERSION]]'
+if [[ ${1:-} == -h || ${1:-} == --help ]]; then
+ if (( $# != 1 )); then
+  printf '%s\n' "$usage" >&2
+  exit 2
+ fi
+ printf '%s\n' "$usage" \
+  'Runs a disposable SQLite installation with existing project archives and a trusted local image.' \
+  'Defaults: nextcloud:27.1.11-apache and expected server version 27.1.11; no automatic image pull.' \
+  'Set PHYSIO_REAL_DB_TEST, PHYSIO_REAL_HTTP_TEST or PHYSIO_REAL_RESTART_TEST to 1 to request additional checks.' \
+  'Use ./--help or ./-h for a package directory with one of those names.'
+ exit 0
+fi
 if [[ $# -lt 1 || $# -gt 3 || -z "$1" ]]; then
- echo 'Usage: bash scripts/smoke-nextcloud-install.sh PACKAGE_DIR [LOCAL_IMAGE [EXPECTED_VERSION]]' >&2
+ printf '%s\n' "$usage" >&2
  exit 2
 fi
 root="$(cd -- "$(dirname -- "$0")/.." && pwd)"
@@ -54,7 +67,11 @@ check_enabled(){
 }
 check_enabled
 for app in "${apps[@]}"; do
- occ app:disable "$app"
+ occ app:disable "$app" || {
+  disable_status=$?
+  printf 'Error: could not disable application in disposable container: %s (exit %s)\n' "$app" "$disable_status" >&2
+  exit "$disable_status"
+ }
  occ app:enable "$app"
 done
 check_enabled
