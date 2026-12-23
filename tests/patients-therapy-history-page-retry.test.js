@@ -65,3 +65,22 @@ test('a failed first page shows a message and does not enable paging',async()=>{
  assert.match(f.status.textContent,/Nie można/);
  assert.equal(f.next.disabled,true);assert.equal(f.prev.disabled,true);
 });
+
+test('invalid continuation flags preserve the last confirmed page and offset',async()=>{
+ for(const bad of [{hasMore:'false'},{hasMore:null},{hasMore:1},{}]){
+  const f=fixture(), first=f.load.onclick();reply(f.requests[0],[row(1)],true);await first;
+  const last=f.results.children[0];
+  const pending=f.next.onclick();
+  f.requests[1].resolve({ok:true,json:async()=>({items:[row(2)],...bad})});await pending;
+  assert.equal(f.results.children[0],last);
+  assert.match(f.status.textContent,/Nie można/);
+  assert.equal(f.prev.disabled,true);
+  assert.equal(f.next.disabled,false);
+  const retry=f.next.onclick();
+  assert.equal(f.requests[2].offset,'50');
+  reply(f.requests[2],[row(3)],false);await retry;
+  assert.match(sample(f),/3 ·/);
+  assert.equal(f.prev.disabled,false);
+  assert.equal(f.next.disabled,true);
+ }
+});
