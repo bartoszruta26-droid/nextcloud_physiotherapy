@@ -14,8 +14,8 @@ function fixture() {
   const navigation = [];
   let received, time = 50, prevented = 0;
   const state = vm.runInNewContext(
-    'let files=[0,1], drag=null, lastWheel=-Infinity;\n' + source.slice(start,end)
-    + '\n({setDrag(value){drag=value;}})',
+    'let files=[0,1,2], index=1, drag=null, lastWheel=-Infinity;\n' + source.slice(start,end)
+    + '\n({setDrag(value){drag=value;}, setIndex(value){index=value;}})',
     {viewport:{addEventListener(type, handler) {
       assert.equal(type, 'wheel');
       received = handler;
@@ -66,5 +66,22 @@ for (const [label, event] of [
     h.wheel({deltaY: -12});
     assert.deepEqual(h.navigation, ['previous']);
     assert.equal(h.prevented(), 1);
+  });
+}
+
+for (const [label, index, outbound, inbound, expected] of [
+  ['first', 0, -12, 12, 'next'],
+  ['last', 2, 12, -12, 'previous'],
+]) {
+  test(label + ' frame leaves outward wheel scrolling and does not throttle reversal', () => {
+    const h = fixture();
+    h.state.setIndex(index);
+    h.wheel({deltaY: outbound});
+    assert.equal(h.prevented(), 0);
+    assert.deepEqual(h.navigation, []);
+    h.setTime(51);
+    h.wheel({deltaY: inbound});
+    assert.equal(h.prevented(), 1);
+    assert.deepEqual(h.navigation, [expected]);
   });
 }

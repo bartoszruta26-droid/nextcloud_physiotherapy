@@ -144,8 +144,10 @@
  const end=e=>{if(drag?.id===e.pointerId)drag=null;};for(const name of ['pointerup','pointercancel','lostpointercapture'])viewport.addEventListener(name,end);
  viewport.addEventListener('wheel',e=>{
   if(e.defaultPrevented||files.length<2||e.altKey||e.shiftKey||e.ctrlKey||e.metaKey||drag||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
+  const forward=e.deltaY>0;
+  if(forward?index>=files.length-1:index<=0)return;
   e.preventDefault();const now=performance.now();if(now-lastWheel<120)return;
-  lastWheel=now;go(e.deltaY>0?'next':'previous');
+  lastWheel=now;go(forward?'next':'previous');
  },{passive:false});
  navigation();window.addEventListener('resize',layout);
 })();
