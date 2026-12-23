@@ -33,6 +33,26 @@ printf 'fixture source\n' > js/vendor/dicomParser.min.js
 printf 'fixture license\n' > js/vendor/dicom-parser.LICENSE
 ASSETS
 
+relative_stage="caller staging"
+relative_output="relative staging candidates"
+mkdir -p "$work/$relative_stage"
+(
+  cd -- "$work"
+  export CDPATH="$decoy"
+  export TMPDIR="$relative_stage"
+  bash "$repo/scripts/package-nextcloud.sh" "$relative_output"
+) > "$tmp/relative-staging.log" 2>&1 || { cat "$tmp/relative-staging.log" >&2; exit 1; }
+
+grep -Fxq "Packages in $work/$relative_output" "$tmp/relative-staging.log"
+for app in "${apps[@]}"; do
+  bash "$repo/scripts/verify-nextcloud-package.sh" "$work/$relative_output/$app.tar.gz" "$app"
+done
+test -z "$(find "$work/$relative_stage" -mindepth 1 -print -quit)" ||
+  { echo 'Temporary staging was not removed from the caller directory' >&2; exit 1; }
+test ! -e "$repo/$relative_stage" ||
+  { echo 'Temporary staging was redirected into the source tree' >&2; exit 1; }
+printf 'Relative TMPDIR stays in the caller directory and is cleaned.\n'
+
 (
   cd -- "$work"
   export CDPATH="$decoy"
