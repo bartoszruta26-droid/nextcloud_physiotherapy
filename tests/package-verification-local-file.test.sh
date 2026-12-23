@@ -28,7 +28,7 @@ check_refused(){
 }
 check_refused - 'Archive must be a local file, not stdin. Use ./- for a file named -.'
 for object in directory incoming missing; do
- check_refused "$tmp/$object" 'Archive is not a regular file.'
+ check_refused "$tmp/$object" "Archive is not a regular file: $tmp/$object"
 done
 
 printf '<info><id>%s</id></info>\n' "$app" > "$tmp/$app/appinfo/info.xml"

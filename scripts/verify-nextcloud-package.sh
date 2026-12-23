@@ -10,7 +10,7 @@ if [[ "$archive" == "-" ]]; then
  exit 1
 fi
 if [[ ! -f "$archive" ]]; then
- echo 'Archive is not a regular file.' >&2
+ printf 'Archive is not a regular file: %s\n' "$archive" >&2
  exit 1
 fi
 listing=$(tar -tzf "$archive")
