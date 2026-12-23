@@ -12,7 +12,7 @@ assert.ok(start >= 0 && end > start);
 function fixture(offset) {
  const document={activeElement:null,getElementById(){return null;}};
  const status={}, requests=[];
- let deliver;
+ let deliver,reject;
  function control(value='') {
   const c={value,disabled:false,focus(){document.activeElement=c;},addEventListener(type,fn){c[type]=fn;}};
   return c;
@@ -21,9 +21,9 @@ function fixture(offset) {
  vm.runInNewContext('let rows=[],offset='+offset+',loadTicket=0,pageLoaded=false;\n'+source.slice(start,end),{
    document,status,prev,next,search,state,button(){},
    list:{replaceChildren(){}},el(){},
-   req:url=>{requests.push(url);return new Promise(resolve=>{deliver=resolve;});}
+   req:url=>{requests.push(url);return new Promise((resolve,fail)=>{deliver=resolve;reject=fail;});}
  });
- return {document,prev,next,search,status,requests,deliver(count){
+ return {document,prev,next,search,status,requests,fail(message){reject(Error(message));},deliver(count){
   deliver(Array.from({length:count},(_,i)=>({id:'fixture-'+i,givenName:'Test',archived:false})));
  }};
 }
@@ -45,5 +45,23 @@ test('while navigation is pending, do not steal focus moved to search',async()=>
  const f=fixture(0); f.next.focus();
  const run=f.next.click(); f.search.focus(); f.deliver(0); await run;
  assert.equal(f.next.disabled,true);
+ assert.equal(f.document.activeElement,f.search);
+});
+
+test('after a failed page, retry updates status without returning focus from search',async()=>{
+ const f=fixture(0); f.next.focus();
+ const first=f.next.click();
+ f.fail('synthetic next failure'); await first;
+ assert.equal(f.status.textContent,'synthetic next failure');
+ assert.equal(f.next.disabled,false);
+ assert.equal(f.document.activeElement,f.next);
+
+ const retry=f.next.click();
+ f.search.focus();
+ f.deliver(0); await retry;
+ assert.deepEqual(f.requests,['?offset=100','?offset=100']);
+ assert.equal(f.status.textContent,'Załadowano rekordy na stronie: 0');
+ assert.equal(f.next.disabled,true);
+ assert.equal(f.prev.disabled,false);
  assert.equal(f.document.activeElement,f.search);
 });
