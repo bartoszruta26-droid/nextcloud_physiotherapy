@@ -23,7 +23,7 @@ function fixture(offset) {
    list:{replaceChildren(){}},el(){},
    req:url=>{requests.push(url);return new Promise((resolve,fail)=>{pending.push({resolve,fail});});}
  });
- return {document,prev,next,search,status,requests,fail(message,index=pending.length-1){pending[index].fail(Error(message));},deliver(count,index=pending.length-1){
+ return {document,prev,next,search,status,requests,fail(message,index=pending.length-1){pending[index].fail(Error(message));},deliverRaw(rows,index=pending.length-1){pending[index].resolve(rows);},deliver(count,index=pending.length-1){
   pending[index].resolve(Array.from({length:count},(_,i)=>({id:'fixture-'+i,givenName:'Test',archived:false})));
  }};
 }
@@ -92,4 +92,19 @@ test('a late retry cannot displace the newer page announcement or keyboard focus
   assert.equal(f.next.disabled,false,outcome);
   assert.equal(f.document.activeElement,f.search,outcome);
  }
+});
+
+test('invalid page keeps the last confirmed offset and allows a focused retry',async()=>{
+ const f=fixture(100);f.next.focus();
+ const setup=f.next.click();f.deliver(100);await setup;
+ const first=f.next.click();f.deliverRaw([{id:'synthetic-valid'},null]);await first;
+ assert.equal(f.status.textContent,'Nieprawidłowa odpowiedź kartoteki');
+ assert.equal(f.prev.disabled,false);
+ assert.equal(f.next.disabled,false);
+ assert.equal(f.document.activeElement,f.next);
+ const retry=f.next.click();f.deliver(0);await retry;
+ assert.deepEqual(f.requests,['?offset=200','?offset=300','?offset=300']);
+ assert.equal(f.status.textContent,'Załadowano rekordy na stronie: 0');
+ assert.equal(f.next.disabled,true);
+ assert.equal(f.document.activeElement,f.prev);
 });
