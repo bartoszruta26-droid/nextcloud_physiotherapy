@@ -8,7 +8,7 @@ const PhysioImport=require('../js/exercise-import.js');
 
 test('search reuses normalized rows until a different file replaces the preview',async()=>{
  const nodes=new Map(),normalizations=[];
- const element=()=>({children:[],value:'',files:[],append(...children){this.children.push(...children);},
+ const element=tagName=>({tagName,children:[],value:'',files:[],append(...children){this.children.push(...children);},
   replaceChildren(){this.children=[];},addEventListener(key,fn){this[key]=fn;}});
  const lookup=id=>{if(!nodes.has(id))nodes.set(id,element());return nodes.get(id);};
  const control=id=>lookup('physio-import-'+id);
@@ -27,7 +27,7 @@ test('search reuses normalized rows until a different file replaces the preview'
   control('file').files=[{name:'fixture.csv',size:data.length,arrayBuffer:async()=>data.buffer}];
   await control('file').change();
  };
- const labels=()=>control('preview').children.map(label=>label.children[1]);
+ const labels=()=>control('preview').children.filter(label=>label.tagName==='label').map(label=>label.children[1]);
  const find=value=>{control('search').value=value;control('search').input();return labels();};
 
  await selectFile('Żółty uchwyt,fitness,Łokieć,Piłka\nDruga próba,fitness,Stopa,Taśma');
