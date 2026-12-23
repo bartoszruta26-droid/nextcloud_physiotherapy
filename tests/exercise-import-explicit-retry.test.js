@@ -7,7 +7,7 @@ const PhysioImport = require('../js/exercise-import.js');
 
 const source = fs.readFileSync(path.join(__dirname, '../js/import-ui.js'), 'utf8');
 
-async function exerciseExplicitRetry({ failFirstReconciliation = false } = {}) {
+async function exerciseExplicitRetry({ firstReconciliationFailure = null } = {}) {
   const elements = new Map(), stored = [], calls = [];
   function element() {
     return {
@@ -31,7 +31,15 @@ async function exerciseExplicitRetry({ failFirstReconciliation = false } = {}) {
     fetch: async (_url, req) => {
       if (req.method === 'GET') {
         calls.push('GET');
-        if (++reads === 3 && failFirstReconciliation) return { ok: false, status: 503 };
+        if (++reads === 3 && firstReconciliationFailure) {
+          if (firstReconciliationFailure === 'http') return { ok: false, status: 503 };
+          if (firstReconciliationFailure === 'invalid-json') {
+            return new Response('{', { status: 200, headers: { 'Content-Type': 'application/json' } });
+          }
+          return new Response(JSON.stringify({ items: stored }), {
+            status: 200, headers: { 'Content-Type': 'application/json' },
+          });
+        }
         return { ok: true, json: async () => stored.slice() };
       }
       const { exercise } = JSON.parse(req.body);
@@ -51,20 +59,25 @@ async function exerciseExplicitRetry({ failFirstReconciliation = false } = {}) {
   assert.match(control('status').textContent, /Potwierdzone zapisy: 1; pominięte: 0/);
   assert.match(control('count').textContent, /Zaznaczono: 2 \/ 100/);
 
-  if (failFirstReconciliation) {
+  if (firstReconciliationFailure) {
     await control('save').click();
     assert.deepEqual(calls, ['GET', 'GET', 'Próba A', 'Próba B', 'GET']);
     assert.deepEqual(stored.map(x => x.title), ['Próba A', 'Próba B']);
-    assert.match(control('status').textContent, /przerwano.*HTTP 503/);
+    assert.match(control('status').textContent, /przerwano/);
+    if (firstReconciliationFailure === 'http') {
+      assert.match(control('status').textContent, /HTTP 503/);
+    } else {
+      assert.doesNotMatch(control('status').textContent, /HTTP 503/);
+    }
     assert.match(control('count').textContent, /Zaznaczono: 2 \/ 100/);
     assert.equal(control('save').disabled, false);
   }
 
   await control('save').click();
   assert.deepEqual(calls, ['GET', 'GET', 'Próba A', 'Próba B', 'GET',
-    ...(failFirstReconciliation ? ['GET'] : []), 'Próba C']);
+    ...(firstReconciliationFailure ? ['GET'] : []), 'Próba C']);
   assert.deepEqual(stored.map(x => x.title), ['Próba A', 'Próba B', 'Próba C']);
-  assert.equal(confirmation.length, failFirstReconciliation ? 3 : 2);
+  assert.equal(confirmation.length, firstReconciliationFailure ? 3 : 2);
   assert.match(control('status').textContent, /Zapisano 1; pominięto 1/);
   assert.equal(control('save').disabled, true);
 }
@@ -72,4 +85,9 @@ async function exerciseExplicitRetry({ failFirstReconciliation = false } = {}) {
 test('explicit import retry skips both a confirmed save and an unconfirmed save found in the catalogue',
   () => exerciseExplicitRetry());
 test('failed reconciliation does not POST or clear the pending import selection',
-  () => exerciseExplicitRetry({ failFirstReconciliation: true }));
+  () => exerciseExplicitRetry({ firstReconciliationFailure: 'http' }));
+
+test('HTTP 200 with invalid JSON cannot authorize another import POST',
+  () => exerciseExplicitRetry({ firstReconciliationFailure: 'invalid-json' }));
+test('HTTP 200 with non-array JSON cannot authorize another import POST',
+  () => exerciseExplicitRetry({ firstReconciliationFailure: 'wrong-shape' }));
