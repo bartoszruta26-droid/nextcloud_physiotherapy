@@ -42,7 +42,8 @@
   for(const row of page.rows){
    const item=add(list,'article','');item.className='physio-item';
    add(item,'h2',row.title);globalThis.PhysioAtlas?.links(item,row);
-   add(item,'p',labels[row.category]||row.category);
+   const category=typeof row.category==='string'?row.category.trim():'';
+   add(item,'p',Object.hasOwn(labels,category)?labels[category]:(category||'Kategoria nieznana'));
    for(const [key,label] of Object.entries({description:'Opis',instructions:'Instrukcja',precautions:'Ostrożność',bodyRegion:'Obszar ciała',equipment:'Sprzęt',mediaReference:'Materiał'})) if(row[key]) add(item,'p',label+': '+row[key]);
    add(item,'p','Serie: '+row.sets+' | Powtórzenia: '+row.repetitions+' | Czas: '+row.durationSeconds+' s | Przerwa: '+row.restSeconds+' s');
    if(row.editable){
