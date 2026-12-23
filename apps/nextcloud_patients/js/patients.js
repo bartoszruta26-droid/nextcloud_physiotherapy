@@ -229,14 +229,15 @@
    if(entry.kind==='consultation')el(a,'p','Wpis źródłowy '+entry.sourceEntry.slice(0,8));
    if(entry.therapySession)showSession(a,entry);
    el(a,'p',entry.body).className='medical-body';for(const [key,[label]] of Object.entries(Object.hasOwn(detailFields,entry.kind)?detailFields[entry.kind]:{})){if(typeof entry.details?.[key]==='string'&&entry.details[key]){el(a,'strong',label);el(a,'p',entry.details[key]).className='medical-body';}}if(entry.corrects)el(a,'p','Sprostowanie wpisu: '+entry.corrects);el(a,'small','ID: '+entry.id);
-   if(entry.kind==='functional_scale'&&entry.details?.bergItems)el(a,'p','Berg · '+entry.details.bergItems.split(',').map((v,i)=>'Zadanie '+(i+1)+' – '+v).join(' · '));
-   if(entry.kind==='functional_scale'&&entry.details?.barthelItems)el(a,'p','Barthel · '+entry.details.barthelItems.split(',').map((v,i)=>(globalThis.barthelLabels?.[i]||('Pozycja '+(i+1)))+' – '+v).join(' · '));
-   if(entry.kind==='functional_scale'&&entry.details?.dashItems){
+   if(entry.kind==='functional_scale'&&['bergItems','barthelItems','dashItems','odiItems'].some(key=>entry.details?.[key]!=null&&typeof entry.details[key]!=='string'))el(a,'p','Nieprawidłowy format listy odpowiedzi.');
+   if(entry.kind==='functional_scale'&&typeof entry.details?.bergItems==='string'&&entry.details.bergItems)el(a,'p','Berg · '+entry.details.bergItems.split(',').map((v,i)=>'Zadanie '+(i+1)+' – '+v).join(' · '));
+   if(entry.kind==='functional_scale'&&typeof entry.details?.barthelItems==='string'&&entry.details.barthelItems)el(a,'p','Barthel · '+entry.details.barthelItems.split(',').map((v,i)=>(globalThis.barthelLabels?.[i]||('Pozycja '+(i+1)))+' – '+v).join(' · '));
+   if(entry.kind==='functional_scale'&&typeof entry.details?.dashItems==='string'&&entry.details.dashItems){
     const values=entry.details.dashItems.split(',');
     el(a,'p',entry.details.instrument+' · odpowiedzi '+values.filter(v=>v!=='X').length+'/'+values.length);
     el(a,'p',values.map((v,i)=>'Pozycja '+(i+1)+' – '+(v==='X'?'pominięta':v)).join(' · '));
    }
-   if(entry.kind==='functional_scale'&&entry.details?.odiItems){
+   if(entry.kind==='functional_scale'&&typeof entry.details?.odiItems==='string'&&entry.details.odiItems){
     const d=entry.details;
     const percent=(100*Number(d.score)/Number(d.maximum)).toLocaleString('pl-PL',{maximumFractionDigits:2});
     el(a,'p','ODI · '+d.score+'/'+d.maximum+' pkt · '+percent+'%');
