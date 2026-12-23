@@ -45,7 +45,11 @@ occ config:system:set appstoreenabled --type=boolean --value=false
 status=$(occ status --output=json)
 printf '%s\n' "$status" | docker exec -i "$cid" php -r '$s=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);if(($s["installed"]??false)!==true||($s["versionstring"]??"")!==$argv[1]){fwrite(STDERR,"Unexpected installation/version\n");exit(1);}echo "Server ".$s["versionstring"]." installed\n";' "$expected"
 for app in "${apps[@]}"; do
- docker cp "$out/$app.tar.gz" "$cid:/tmp/$app.tar.gz"
+ docker cp "$out/$app.tar.gz" "$cid:/tmp/$app.tar.gz" || {
+  copy_status=$?
+  printf 'Error: could not copy package into disposable container: %s\n' "$app.tar.gz" >&2
+  exit "$copy_status"
+ }
  docker exec "$cid" sh -ec 'test ! -e "/var/www/html/apps/$1"; tar -xzf "/tmp/$1.tar.gz" -C /var/www/html/apps --no-same-owner; chown -R www-data:www-data "/var/www/html/apps/$1"; rm "/tmp/$1.tar.gz"' sh "$app"
  occ app:enable "$app"
 done
