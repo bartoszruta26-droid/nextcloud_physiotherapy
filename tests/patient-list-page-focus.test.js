@@ -108,3 +108,18 @@ test('invalid page keeps the last confirmed offset and allows a focused retry',a
  assert.equal(f.next.disabled,true);
  assert.equal(f.document.activeElement,f.prev);
 });
+
+test('empty first page hands focus to search only if focused Previous was disabled',async()=>{
+ for(const focusMoves of [false,true]){
+  const f=fixture(100);f.prev.focus();
+  const reversal=f.prev.click();
+  const independent= { id:'synthetic-independent-control' };
+  if(focusMoves)f.document.activeElement=independent;
+  f.deliver(0);await reversal;
+  assert.deepEqual(f.requests,['?offset=0']);
+  assert.equal(f.prev.disabled,true);
+  assert.equal(f.next.disabled,true);
+  assert.equal(f.status.textContent,'Załadowano rekordy na stronie: 0');
+  assert.equal(f.document.activeElement,focusMoves?independent:f.search);
+ }
+});
