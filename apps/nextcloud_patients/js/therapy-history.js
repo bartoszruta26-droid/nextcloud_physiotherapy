@@ -191,7 +191,14 @@
   for(const [field,ref] of refs){
    const line=add(selection,'p',ref.label+' ');
    const remove=add(line,'button','Odłącz');remove.type='button';
-   remove.onclick=()=>{if(busy)return;refs.delete(field);line.remove();};
+   remove.onclick=()=>{
+    if(busy)return;
+    const target=document.activeElement===remove
+     ?line.nextElementSibling?.querySelector('button')||line.previousElementSibling?.querySelector('button')||chart.querySelector('summary')
+     :null;
+    refs.delete(field);line.remove();
+    target?.focus({preventScroll:true});
+   };
   }
   chart.open=true;chart.scrollIntoView({block:'nearest'});
  }
