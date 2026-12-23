@@ -7,7 +7,7 @@ const PhysioImport = require('../js/exercise-import.js');
 
 const source = fs.readFileSync(path.join(__dirname, '../js/import-ui.js'), 'utf8');
 
-async function exerciseExplicitRetry({ firstReconciliationFailure = null, reorderReconciliation = false } = {}) {
+async function exerciseExplicitRetry({ firstReconciliationFailure = null, reorderReconciliation = false, persistBeforeFailure = true } = {}) {
   const elements = new Map(), stored = [], calls = [];
   function element() {
     return {
@@ -51,8 +51,11 @@ async function exerciseExplicitRetry({ firstReconciliationFailure = null, reorde
       }
       const { exercise } = JSON.parse(req.body);
       calls.push(exercise.title);
+      if (exercise.title === 'Próba B' && calls.filter(x => x === 'Próba B').length === 1) {
+        if (persistBeforeFailure) stored.push(exercise);
+        throw Error('Fikcyjna utrata odpowiedzi');
+      }
       stored.push(exercise);
-      if (exercise.title === 'Próba B') throw Error('Fikcyjna utrata odpowiedzi');
       return { ok: true, json: async () => ({}) };
     },
   });
@@ -82,10 +85,10 @@ async function exerciseExplicitRetry({ firstReconciliationFailure = null, reorde
 
   await control('save').click();
   assert.deepEqual(calls, ['GET', 'GET', 'Próba A', 'Próba B', 'GET',
-    ...(firstReconciliationFailure ? ['GET'] : []), 'Próba C']);
+    ...(firstReconciliationFailure ? ['GET'] : []), ...(persistBeforeFailure ? [] : ['Próba B']), 'Próba C']);
   assert.deepEqual(stored.map(x => x.title), ['Próba A', 'Próba B', 'Próba C']);
   assert.equal(confirmation.length, firstReconciliationFailure ? 3 : 2);
-  assert.match(control('status').textContent, /Zapisano 1; pominięto 1/);
+  assert.match(control('status').textContent, persistBeforeFailure ? /Zapisano 1; pominięto 1/ : /Zapisano 2; pominięto 0/);
   assert.equal(control('save').disabled, true);
 }
 
@@ -103,3 +106,6 @@ test('a null catalogue entry does not permit retry, even after valid catalogue r
   () => exerciseExplicitRetry({ firstReconciliationFailure: 'null-member' }));
 test('reordered catalogue after an uncertain save does not duplicate the imported exercise',
   () => exerciseExplicitRetry({ reorderReconciliation: true }));
+
+test('an unconfirmed save absent in a new catalogue snapshot is retried once before the remaining row',
+  () => exerciseExplicitRetry({ persistBeforeFailure: false }));
