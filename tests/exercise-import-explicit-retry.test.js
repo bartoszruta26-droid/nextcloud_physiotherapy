@@ -7,7 +7,7 @@ const PhysioImport = require('../js/exercise-import.js');
 
 const source = fs.readFileSync(path.join(__dirname, '../js/import-ui.js'), 'utf8');
 
-async function exerciseExplicitRetry({ firstReconciliationFailure = null } = {}) {
+async function exerciseExplicitRetry({ firstReconciliationFailure = null, reorderReconciliation = false } = {}) {
   const elements = new Map(), stored = [], calls = [];
   function element() {
     return {
@@ -45,7 +45,9 @@ async function exerciseExplicitRetry({ firstReconciliationFailure = null } = {})
             status: 200, headers: { 'Content-Type': 'application/json' },
           });
         }
-        return { ok: true, json: async () => stored.slice() };
+        const snapshot = stored.slice();
+        if (reorderReconciliation && reads >= 3) snapshot.reverse();
+        return { ok: true, json: async () => snapshot };
       }
       const { exercise } = JSON.parse(req.body);
       calls.push(exercise.title);
@@ -99,3 +101,5 @@ test('HTTP 200 with non-array JSON cannot authorize another import POST',
 
 test('a null catalogue entry does not permit retry, even after valid catalogue rows',
   () => exerciseExplicitRetry({ firstReconciliationFailure: 'null-member' }));
+test('reordered catalogue after an uncertain save does not duplicate the imported exercise',
+  () => exerciseExplicitRetry({ reorderReconciliation: true }));
