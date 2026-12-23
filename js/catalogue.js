@@ -27,7 +27,12 @@
   const el=add(parent,'button',text);el.type='button';
   el.addEventListener('click',async()=>{
    const wasFocused=document.activeElement===el;
-   el.disabled=true;try{await action(el,wasFocused);}catch(e){notify(e.message);}finally{el.disabled=false;}
+   el.disabled=true;
+   let failed=false;
+   try{await action(el,wasFocused);}catch(e){failed=true;notify(e.message);}finally{
+    el.disabled=false;
+    if(failed&&wasFocused&&el.isConnected&&document.activeElement===document.body)el.focus();
+   }
   });
   return el;
  }
