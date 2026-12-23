@@ -18,7 +18,16 @@
   const r=await fetch(root.dataset.api,{method,credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json','Content-Type':'application/json',requesttoken:OC.requestToken},body:exercise===undefined?undefined:JSON.stringify({exercise})});
   if(!r.ok)throw Error('HTTP '+r.status);return r.json();
  }
- function filtered(){const normalize=v=>v.normalize('NFD').toLocaleLowerCase('pl').replace(/\p{M}/gu,'').replace(/ł/g,'l').replace(/\s+/gu,' ').trim();const q=normalize(search.value);return rows.filter(r=>normalize([r.exercise.title,r.exercise.bodyRegion,r.exercise.equipment].join(' ')).includes(q));}
+ function filtered(){
+  const normalize=v=>v.normalize('NFD').toLocaleLowerCase('pl').replace(/\p{M}/gu,'').replace(/ł/g,'l').replace(/\s+/gu,' ').trim();
+  const q=normalize(search.value);
+  if(!q)return rows;
+  // A file selection replaces these row objects; selection/save only change flags.
+  return rows.filter(r=>{
+   if(r.searchKey===undefined)r.searchKey=normalize([r.exercise.title,r.exercise.bodyRegion,r.exercise.equipment].join(' '));
+   return r.searchKey.includes(q);
+  });
+ }
  function render(){
   const matching=filtered(),pages=Math.max(1,Math.ceil(matching.length/pageSize));page=Math.max(0,Math.min(pages-1,page));
   list.replaceChildren();visible=[];matchingCount=matching.length;pageCount=pages;
