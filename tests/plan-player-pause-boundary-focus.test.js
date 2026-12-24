@@ -53,3 +53,44 @@ for (const elapsed of [false, true]) {
     assert.equal(document.activeElement, elapsed ? get("next") : get("start"));
   });
 }
+
+for (const action of ["restart", "reset"]) {
+  test(action+" only moves focus if it was on the now disabled Pause",()=>{
+    for (const move of [true,false]) {
+      let id=0;
+      const nodes=new Map(), timers=new Map();
+      const root={hidden:true,contains:()=>false};
+      const document=emitter({activeElement:null,getElementById:getNode});
+      function getNode(id){
+        if(id==="physio-plan-player")return root;
+        if(!nodes.has(id))nodes.set(id,emitter({focus(){document.activeElement=this;}}));
+        return nodes.get(id);
+      }
+      const get=name=>getNode("physio-player-"+name);
+      const window=emitter({});
+      vm.runInNewContext(source,{
+        document,window,PhysioPlanPlayer,performance:{now:()=>0},
+        setInterval(fn){timers.set(++id,fn);return id;},
+        clearInterval(timer){assert.equal(timers.delete(timer),true);}
+      });
+      window.PhysioPlayerUI.open({items:[
+        {title:"Krok fikcyjny A",durationSeconds:5},
+        {title:"Krok fikcyjny B",durationSeconds:2}
+      ]});
+      get("next").click();
+      get("start").focus();
+      get("start").click();
+      assert.equal(document.activeElement,get("pause"));
+      assert.equal(timers.size,1);
+
+      const external=getNode("outside-control");
+      if(!move)external.focus();
+      get(action).click();
+      assert.equal(timers.size,0);
+      assert.equal(get("pause").disabled,true);
+      assert.equal(get("start").disabled,false);
+      assert.equal(document.activeElement,move?get("start"):external);
+      assert.equal(get("title").textContent,action==="reset"?"Krok fikcyjny A":"Krok fikcyjny B");
+    }
+  });
+}

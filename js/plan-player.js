@@ -145,8 +145,16 @@
   stop();cancelVoice();player?.previous();render();
   if(wasFocused&&get('previous').disabled)title.focus();
  });
- get('restart').addEventListener('click',()=>{if(!player?.current())return;stop();cancelVoice();player?.restart();render();});
- get('reset').addEventListener('click',()=>{stop();cancelVoice();player?.reset();render();if(player)syncExercises();});
+ function rewind(restartCurrent){
+  if(!player||(restartCurrent&&!player.current()))return;
+  const wasFocused=document.activeElement===get('pause');
+  stop();cancelVoice();
+  if(restartCurrent)player.restart();else player.reset();
+  render();if(!restartCurrent)syncExercises();
+  moveFocusAfterAction(wasFocused,'pause','start');
+ }
+ get('restart').addEventListener('click',()=>rewind(true));
+ get('reset').addEventListener('click',()=>rewind(false));
  get('close').addEventListener('click',()=>{
   stop();cancelVoice();player=null;lastStep=null;lastState=null;lastStatus='';root.hidden=true;choice?.replaceChildren?.();
   title.textContent='';detail.textContent='';clock.textContent='';status.textContent='';remaining.textContent='';voiceStatus.textContent='';if(upcoming)upcoming.textContent='';progress.max=1;progress.value=0;refreshSpeechControls();
