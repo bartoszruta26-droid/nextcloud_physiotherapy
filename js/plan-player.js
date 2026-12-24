@@ -5,6 +5,7 @@
  const get=id=>document.getElementById('physio-player-'+id),status=get('status'),title=get('title'),detail=get('detail'),clock=get('clock'),voice=get('voice');
  let player=null,timer=null,lastStatus='',lastStep=null,opener=null,lastState=null,voiceTicket=0,voiceAvailable=false,utteranceActive=false;
  let speechPageSuspended=false;
+ let hiddenPauseOwner=null;
  const voiceStatus=get('voice-status'),progress=get('progress'),remaining=get('remaining'),upcoming=get('upcoming');
  const repeat=get('repeat-voice');
  const instructionButton=get('read-instruction'),stopVoiceButton=get('stop-voice'),rate=get('voice-rate');
@@ -161,10 +162,23 @@
  window.speechSynthesis?.addEventListener?.('voiceschanged',()=>{if(!root.hidden&&!speechPageSuspended&&!document.hidden)updateVoiceStatus();});
  function pauseOnHide(){
   speechPageSuspended=true;
-  if(player?.state==='running'){player.pause();stop();render();}
+  if(player?.state==='running'){
+   hiddenPauseOwner=document.activeElement===get('pause')?player:null;
+   player.pause();stop();render();
+  }
   cancelVoice();refreshSpeechControls();
  }
- function restoreSpeechAfterHide(){speechPageSuspended=false;if(!root.hidden)updateVoiceStatus();}
+ function restoreSpeechAfterHide(){
+  if(document.hidden)return;
+  speechPageSuspended=false;
+  const pausedPlayer=hiddenPauseOwner;hiddenPauseOwner=null;
+  if(root.hidden)return;
+  updateVoiceStatus();
+  const active=document.activeElement;
+  if(!pausedPlayer||player!==pausedPlayer||(active&&active!==document.body&&active!==get('pause')))return;
+  const target=player.state==='paused'?get('start'):player.state==='elapsed'?get('next'):null;
+  if(target&&!target.disabled)target.focus();
+ }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseOnHide();else restoreSpeechAfterHide();});window.addEventListener('pagehide',pauseOnHide);
  window.addEventListener('pageshow',event=>{if(event?.persisted&&!document.hidden)restoreSpeechAfterHide();});
 })();
