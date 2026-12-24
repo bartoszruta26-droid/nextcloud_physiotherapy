@@ -29,6 +29,26 @@ control=0
 bash "$script" "$packages" > "$tmp/control" 2>&1 || control=$?
 [[ "$control" == 73 ]]
 [[ "$(cat "$MOCK_LOG")" == $'image\nrun' ]]
+
+# The caller's CDPATH must not redirect either local lookup.
+mkdir -p "$tmp/project/scripts" "$tmp/lookup/scripts" "$tmp/lookup/paczki próbne"
+cp "$root/scripts/smoke-nextcloud-install.sh" "$root/scripts/verify-nextcloud-package.sh" "$tmp/project/scripts/"
+for context in packages script; do
+ : > "$MOCK_LOG"
+ status=0
+ if [[ "$context" == packages ]]; then
+  (cd -- "$tmp"; CDPATH="$tmp/lookup" bash "$script" "paczki próbne") > "$tmp/cdpath" 2>&1 || status=$?
+ else
+  (cd -- "$tmp/project"; CDPATH="$tmp/lookup" bash scripts/smoke-nextcloud-install.sh "$packages") > "$tmp/cdpath" 2>&1 || status=$?
+ fi
+ if [[ "$status" != 73 || "$(cat "$MOCK_LOG")" != $'image\nrun' ]]; then
+  echo "CDPATH changed the local $context lookup" >&2
+  cat "$tmp/cdpath" >&2
+  exit 1
+ fi
+done
+echo 'Relative archive and script paths ignore CDPATH (mock only).'
+
 for app in nextcloud_anatomy_atlas nextcloud_exercise_atlas; do
  archive="$packages/$app.tar.gz"
  mv -- "$archive" "$tmp/$app.tar.gz"
