@@ -33,6 +33,18 @@ CPP
 sed -n '/^static void add(GtkWidget\*/,/^struct Draft /{ /^struct Draft /!p; }' "$root/clients/native/gui.cpp" >> "$tmp/test.cpp"
 cat >>"$tmp/test.cpp" <<'CPP'
 int main(){
+    for(const int invalid:{-1,3}){
+        Widget category{"",invalid},title{"Proba"},search{"Stary filtr"},kind{"",1};
+        Ui u{{false,0},&category,&title,&search,&kind,"",0};
+        add(nullptr,&u);
+        assert(u.message=="Wybierz kategorię ćwiczenia.");
+        assert(u.lib.calls==0 && u.refreshes==0);
+        assert(title.text=="Proba" && search.text=="Stary filtr" && kind.active==1);
+        category.active=1;
+        add(nullptr,&u);
+        assert(u.lib.calls==1 && u.refreshes==1);
+        assert(title.text.empty() && search.text.empty() && kind.active==0);
+    }
     for(bool failure:{false,true}){
         Widget category{"",1},title{"Proba"},search{"Stary filtr"},kind{"",1};
         Ui u{{failure,0},&category,&title,&search,&kind,"",0};
